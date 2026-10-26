@@ -1,0 +1,38 @@
+{
+  "name": "helix-aire",
+  "version": "1.0.0",
+  "description": "Installs and updates the Helix AIRE framework in a project repository: CLAUDE.md block, aire-workflow/, the AIRE Claude Code skills and the AIRE .gitattributes block. Your own content is preserved.",
+  "bin": {
+    "helix-aire": "bin/helix-aire.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "payload/",
+    "README.md"
+  ],
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build-payload.js",
+    "test": "node scripts/run-tests.js",
+    "prepack": "node scripts/build-payload.js",
+    "prepublishOnly": "node scripts/guard-publish.js"
+  },
+  "keywords": [
+    "helix",
+    "aire",
+    "claude-code",
+    "sdlc",
+    "framework"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/3PillarGlobal/Helix-AIRE",
+    "directory": "packages/helix-aire"
+  },
+  "author": "3Pillar Global - Helix AIRE",
+  "license": "UNLICENSED"
+}

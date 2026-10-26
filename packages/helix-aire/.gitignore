@@ -1,0 +1,4 @@
+# Built by `npm run build` / `npm pack` from the framework files at the repo root.
+payload/
+*.tgz
+node_modules/
