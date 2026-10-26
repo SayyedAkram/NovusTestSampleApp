@@ -106,8 +106,8 @@ There are two ways to get the framework. Pick **one** per project repository, do
 
 | | Option A: distribution pull requests | Option B: the `helix-aire` CLI |
 |---|---|---|
-| Who sets it up | A HELIX AIRE maintainer registers your repository once | You, from your own machine |
-| How updates arrive | A pull request opens in your repository after every framework change | You run `helix-aire update` whenever you choose |
+| Who sets it up | A Helix Aire maintainer registers your repository once | You (User), from your own machine |
+| How updates arrive | A pull request opens in your repository after every helix aire framework change | You run `helix-aire update` on terminal |
 
 
 ### Option A: distribution pull requests
@@ -141,7 +141,7 @@ Once the installation pull request is merged, set up the prerequisites below.
 
 ### Option B: the `helix-aire` Package
 
-You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
+You (User) need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
 
 #### First-time installation
 
@@ -531,13 +531,14 @@ The workflow then:
 1. Asks which tracker to use, unless the project already has one recorded.
 2. Records the Parent Epic in `runtime-artifacts/aire-state.md` and copies the Epic content into
    `spec/plans/epic-brief.md`, the brief that defines what to build.
-3. Checks for existing code. For existing code, migrations or integrations, the framework needs the
-   existing-system truth, the reverse engineering documentation (see Prerequisite 6). It looks for it
-   in this order:
+3. Checks for existing code. For existing code, the framework needs the
+   existing-system truth (reverse engineering documentation). It looks for it in this order:
    - The deep dive document is already in the repository: it is reused as it is.
-   - Otherwise it is fetched from Atlas through the Helix MCP.
-   - If Atlas has none, the framework stops and asks you to either connect Helix or supply exported
-     Atlas documents, or to let it generate the reverse engineering documents locally from the code.
+   - Otherwise it is fetched from Atlas through the Helix MCP. This needs the connection set up in
+     [Prerequisite 6](#6-helix-mcp-connection-recommended).
+   - If Helix is not connected, or Atlas has no deep dive document for this system, the framework
+     stops and gives you two choices: connect Helix (or create deep dive documents in Atlas) and run AIRE
+     again, or let it generate the reverse engineering documents locally from the code.
 
    For a new project with no existing system, this step is skipped.
 4. Creates the Epic branch, `epic/<EPIC-KEY>-<title>`, from the branch you were on, and records both.
