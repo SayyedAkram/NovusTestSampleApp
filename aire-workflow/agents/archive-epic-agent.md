@@ -273,7 +273,7 @@ complete record on their own:
    Step 5.
 2. **Story Tracker**: compute the resolved table (`common/parallel-work-state.md` Section 4 — later
    `Recorded` wins per row, then the more advanced status; fragment-only rows appended; any
-   `PR: pending` / `Merged: no` resolved live from the unit's branch) and write it over the shared
+   `PR: pending` / `Merged: no` resolved live from the story's branch) and write it over the shared
    `## Story Tracker`.
 3. **Union sections**: append every fragment's `## PR Feedback Rounds`, `## Defect Provenance Log`,
    `## Dependency Graph Additions` and `## Change Request Additions` rows to the shared sections of the
