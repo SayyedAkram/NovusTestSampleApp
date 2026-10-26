@@ -112,7 +112,7 @@ flowchart TD
     MORE -->|"Yes: type dev-implement again"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the Epic branch.<br/>Verification Engineer sign-off has been running per story<br/>as each pull request merged."]
 
-    MERGE_STORY -.-> SIGNOFF
+    MERGE_STORY -.->|"Each merged story, in parallel while the developer picks the next story"| SIGNOFF
     ALL_DONE --> SIGNOFF["<b>Verification Engineer sign-off with /ve-list-work</b> on the Epic branch,<br/>story by story as each pull request merges.<br/>The Verification Engineer builds the Epic branch locally, runs the story's<br/>test steps, and records one decision per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Ready for Testing.<br/>Reject: comment, ve-rejected label, and the story stays In Development;<br/>the problem is logged with /raise-defect and can be fixed with epic-bugfix workflow.<br/>When every story is approved, it offers to move the Epic to Ready for Testing."]
 
     %% Cycle close
@@ -255,7 +255,7 @@ flowchart TD
     MORE -->|"Yes: type dev-implement again"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the Epic branch.<br/>Verification Engineer sign-off has been running per story<br/>as each pull request merged."]
 
-    MERGE_STORY -.-> SIGNOFF
+    MERGE_STORY -.->|"Each merged story, in parallel while the developer picks the next story"| SIGNOFF
     ALL_DONE --> SIGNOFF["<b>Verification Engineer sign-off with /ve-list-work</b> on the Epic branch,<br/>story by story as each pull request merges.<br/>The Verification Engineer builds the Epic branch locally, runs the story's<br/>test steps, and records one decision per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Ready for Testing.<br/>Reject: comment, ve-rejected label, and the story stays In Development;<br/>the problem is logged with /raise-defect and can be fixed with epic-bugfix workflow.<br/>When every story is approved, it offers to move the Epic to Ready for Testing."]
 
     SIGNOFF --> EPIC_PR["<b>The user runs pr-generator on the Epic branch</b><br/>It raises or updates the [EPIC] pull request into the base branch."]

@@ -23,11 +23,11 @@ flowchart TD
 
     DESIGN --> UIUX{"<div style='text-align:left'><b>UI/UX Mockups</b> (optional, chosen during Requirements)<br/>- AIRE builds <b>HTML mockups</b> of every screen and opens them in the browser<br/>- <b>The Human reviewer requests changes</b> until the mockups are approved<br/>- If designs already exist in <b>spec/context-project/new-references/</b>, AIRE reads those instead<br/>- Code generation follows the approved mockups or provided designs</div>"}
     UIUX -->|"Request Changes"| UIUX
-    UIUX -->|"Approved, designs provided, or skipped"| SPECS["<div style='text-align:left'><b>Test Plans</b> (before any code)<br/>- For <b>every</b> story, AIRE writes the manual test plan in <b>spec/test-plans/</b> from its acceptance criteria<br/>- Every acceptance criterion must have at least one test case<br/>- <b>The Human reviewer approves</b> the whole set in one pass<br/>- The Verification Engineer can review the test plans before a line of code exists</div>"]
+    UIUX -->|"Approved or skipped"| SPECS["<div style='text-align:left'><b>Test Plans</b> (before any code)<br/>- For <b>every</b> story, AIRE writes the manual test plan in <b>spec/test-plans/</b> from its acceptance criteria<br/>- Every acceptance criterion must have at least one test case<br/>- The Verification Engineer can review the test plans before a line of code exists</div>"]
 
-    SPECS --> HANDOFF["<div style='text-align:left'><b>Human gate before code generation</b></div>"]
+    SPECS --> HANDOFF["<div style='text-align:left'><b>Stop Checkpoint before code generation</b></div>"]
 
-    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Dev runs <b>dev-implement</b> and selects a story<br/>- Framework <b>reads</b> the already-approved test plan in <b>spec/test-plans/</b> - it never rewrites it<br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full regression<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/>- <b>Self-heals up to 3 times</b></div>"]
+    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Developer runs <b>dev-implement</b> and selects a story<br/>- Framework <b>reads</b> the already-approved test plan in <b>spec/test-plans/</b><br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full unit tests suite<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/></div>"]
 
     DELIVERY --> STORY_PR["<div style='text-align:left'><b>Story PR</b><br/>- Automatic pull request raised with the code, the test results and the review results<br/>- Automatic PR review</div>"]
 
@@ -36,9 +36,11 @@ flowchart TD
     PR_REVIEW --> MORE{"All stories implemented?"}
     MORE -->|No| HANDOFF
 
-    MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Sign-off (ve-list-work)</b><br/>- The <b>Verification Engineer</b> runs each story's test plan against the merged code<br/>- If the <b>Verification Engineer</b> finds a bug, the story is rejected by the <b>Verification Engineer</b> and they log the bug via <b>/raise-defect</b></div>"]
+    PR_REVIEW -.->|"After each merge, in parallel while the developer picks the next story"| SIGNOFF
 
-    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release</b><br/>- Intent architect runs <b>/pr-generator</b><br/>- AIRE raises the final Epic pull request<br/>- AIRE creates a <b>release archive</b></div>"]
+    MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Sign-off (ve-list-work)</b><br/>- Verification Engineer runs this skill for <b>each story as soon as its PR merges</b>, in parallel with the developer building the next story<br/>- The <b>Verification Engineer</b> runs each story's test plan against the merged code<br/>- If the <b>Verification Engineer</b> finds a bug, the story is rejected by the <b>Verification Engineer</b> and they log the bug via <b>/raise-defect</b></div>"]
+
+    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (After all the stories are implemented and got approved by the Verification Engineer) </b><br/>- Intent architect runs <b>/pr-generator</b><br/>- AIRE raises the final Epic pull request<br/>- AIRE creates a <b>release archive</b></div>"]
 
     EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually</div>"]
 
