@@ -6,7 +6,7 @@ flowchart TD
 
     INTENT --> START["<div style='text-align:left'>Intent Architect starts <b>the Helix-AIRE framework</b> by typing:<br/>using <b>Helix AIRE</b> and <b>ATLAS</b> implement epic X</div>"]
 
-    START --> INTAKE["<div style='text-align:left'>- AIRE retrieves epic X through the <b>Helix MCP</b> and records it in <b>epic-brief.md</b><br/>- For a brownfield system, current-system knowledge is gathered from <b>ATLAS</b> and recorded in <b>atlas-deep-dive.md</b></div>"]
+    START --> INTAKE["<div style='text-align:left'>- AIRE retrieves epic X through the <b>Helix MCP or from any tracking board (eg: ADO)</b> and records it in <b>epic-brief.md</b><br/>- For a brownfield system, current-system knowledge is gathered from <b>ATLAS</b> and recorded in <b>atlas-deep-dive.md</b></div>"]
 
     INTAKE --> ATLAS_SYNC{"<div style='text-align:left'><b>ATLAS artifact question</b><br/>After creating the Epic branch, AIRE asks the user once whether to push<br/>the artifacts it creates (spec/, runtime-artifacts/, reports/, never code)<br/>to <b>ATLAS</b> through the <b>Helix MCP</b></div>"}
 

@@ -151,13 +151,13 @@ You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.co
 1. Clone this repository:
 
    ```bash
-   git clone https://github.com/3PillarGlobal/Helix-AIRE.git
+   git clone https://github.com/3PillarGlobal/AIRE-Annexus.git
    ```
 
 2. Switch to the `main_package_distribution_method` branch, if you are not already on it:
 
    ```bash
-   cd Helix-AIRE
+   cd AIRE-Annexus
    git checkout main_package_distribution_method
    ```
 
@@ -211,7 +211,7 @@ What `init` changes in your project:
 1. Pull the latest framework into your clone, on the `main_package_distribution_method` branch:
 
    ```bash
-   cd /path/to/Helix-AIRE
+   cd /path/to/AIRE-Annexus
    git checkout main_package_distribution_method
    git pull origin main_package_distribution_method
    ```

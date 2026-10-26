@@ -33,7 +33,7 @@ What it manages:
 
 // Where the framework files come from, in order:
 //   1. payloadDir (HELIX_AIRE_PAYLOAD_DIR; used by the package's own tests)
-//   2. the Helix-AIRE clone this package lives in (git clone + npm link): read live,
+//   2. the AIRE-Annexus clone this package lives in (git clone + npm link): read live,
 //      so a `git pull` in the clone takes effect with no rebuild
 //   3. the payload/ bundled by `npm pack` (installed from a .tgz or a registry)
 function resolvePayload({ payloadDir, pkgDir }) {

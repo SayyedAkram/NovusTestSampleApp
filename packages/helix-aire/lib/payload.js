@@ -72,7 +72,7 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
 function loadPayload(dir) {
   const metaPath = path.join(dir, 'payload.json');
   if (!fs.existsSync(metaPath)) {
-    throw new HelixError(`Framework payload not found at ${dir}. Reinstall helix-aire, or install it from a Helix-AIRE git clone with npm link.`);
+    throw new HelixError(`Framework payload not found at ${dir}. Reinstall helix-aire, or install it from an AIRE-Annexus git clone with npm link.`);
   }
   let meta;
   try {

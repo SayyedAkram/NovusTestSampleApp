@@ -113,7 +113,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   }
   if (installedVersion && compareVersions(payload.frameworkVersion, installedVersion) < 0) {
     if (!force) {
-      throw new HelixError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this helix-aire carries. Update your Helix-AIRE clone (git pull), or pass --force to downgrade.`);
+      throw new HelixError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this helix-aire carries. Update your AIRE-Annexus clone (git pull), or pass --force to downgrade.`);
     }
     warnings.push(`Downgrading AIRE v${installedVersion} to v${payload.frameworkVersion} (--force).`);
   }

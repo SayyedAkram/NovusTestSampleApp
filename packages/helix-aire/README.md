@@ -9,8 +9,8 @@ The package exists only on the `main_package_distribution_method` branch, so che
 before installing or updating.
 
 ```bash
-git clone https://github.com/3PillarGlobal/Helix-AIRE.git
-cd Helix-AIRE
+git clone https://github.com/3PillarGlobal/AIRE-Annexus.git
+cd AIRE-Annexus
 git checkout main_package_distribution_method
 cd packages/helix-aire
 npm install
@@ -79,7 +79,7 @@ Review what it changed with `git diff`; git is the undo.
 
 Exit codes: `0` success (including "already up to date"), `1` refused or failed, `2` usage error.
 
-## For maintainers (this folder lives in the Helix-AIRE repository)
+## For maintainers (this folder lives in the AIRE-Annexus repository)
 
 A clone + `npm link` install needs no build step. `npm pack` copies the framework files from the
 repository root into `payload/`, so the `.tgz` works without a clone. `payload/` is git-ignored and

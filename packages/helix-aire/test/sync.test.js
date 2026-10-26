@@ -157,7 +157,7 @@ test('repo installed by the distribution pull request is taken over by update', 
   const r = tmpRepo();
   t.after(() => rm(r));
   write(r, 'CLAUDE.md', frameworkClaude('1.0'));
-  write(r, '.aire-version', 'AIRE Framework Version: 1.0\nSource: org/Helix-AIRE@abc\nDistributed: 2026-10-01T00:00:00Z\n');
+  write(r, '.aire-version', 'AIRE Framework Version: 1.0\nSource: org/AIRE-Annexus@abc\nDistributed: 2026-10-01T00:00:00Z\n');
   write(r, 'aire-workflow/common/a.md', 'a v1.0\n');
   write(r, 'aire-workflow/old-leftover.md', 'stale\n');
   write(r, '.gitattributes', '# === AIRE — auto-managed (do not edit by hand) ===\nruntime-artifacts/audit.md merge=union\n# === end AIRE ===\n');

@@ -1,6 +1,6 @@
 'use strict';
 
-// Reading the framework straight from a Helix-AIRE git clone. Used two ways:
+// Reading the framework straight from an AIRE-Annexus git clone. Used two ways:
 //   - at runtime, when helix-aire runs from a clone (git clone + npm link), so a
 //     `git pull` takes effect immediately with no rebuild;
 //   - by scripts/build-payload.js, to bundle the same files into payload/ for npm pack.
@@ -22,7 +22,7 @@ function git(repoRoot, args) {
   }
 }
 
-// The Helix-AIRE repo root when pkgDir is <root>/packages/helix-aire inside a clone,
+// The AIRE-Annexus repo root when pkgDir is <root>/packages/helix-aire inside a clone,
 // otherwise null. An installed copy (node_modules/helix-aire) never matches: its
 // parent folder is not "packages" and it ships without scripts/.
 function findSourceRepo(pkgDir) {
