@@ -46,8 +46,10 @@ unit's uncommitted code).
     only** — the plan normally already exists from the checkpoint, so the caller checks for it and
     invokes this skill only when it is genuinely absent.
 
-  In both cases the invoking workflow has no approval gates of its own here and is already mid-run on
-  the relevant branch, so:
+  In both cases the skill asks nothing itself and the caller is already mid-run on the relevant branch.
+  The approval belongs to the caller: the STOP CHECKPOINT presents ONE approval for the whole set after
+  the last story's plan is written (`implementation/test-plans-checkpoint.md` Section 3); a backfill has
+  no approval gate. So:
 
   | Step | WORKFLOW MODE behaviour |
   |---|---|
@@ -56,11 +58,11 @@ unit's uncommitted code).
   | **Step 4 — Generate the artifacts** | **RUNS IN FULL**, with two carve-outs inside `test-plan.md`: its **Step 2 applicability confirmation is auto-confirmed** (announce the applicability table, do not wait), and its **Step 6 Approve/Request-Changes checkpoint is SKIPPED**. |
   | **Step 5 — Commit, push, raise the PR** | 🔴 **SKIPPED ENTIRELY.** No commit, no push, no PR, no labels. The generated `spec/test-plans/…` files are left in the working tree and ride the **caller's own commit** — the STOP CHECKPOINT's design commit, or the story's own commit when backfilling. |
   | **Step 6 — Completion + checkpoint** | Present a short **announcement** of what was generated (no Approve/Request-Changes question), then hand control straight back to the caller. |
-  | **Step 7 — Audit log** | **RUNS**, with `**Approve / Request Changes checkpoint**: Approved (automatic — workflow mode, no Verification Engineer review)` and an explicit `**Mode**: workflow (invoked by <workflow>) — no Verification Engineer branch, no Verification Engineer PR` line. |
+  | **Step 7 — Audit log** | **RUNS**, with `**Approve / Request Changes checkpoint**: deferred to the caller (workflow mode)` and an explicit `**Mode**: workflow (invoked by <workflow>) — no Verification Engineer branch, no Verification Engineer PR` line. |
 
   🔴 **WORKFLOW MODE changes nothing about the CONTENT you generate** — same black-box derivation from
   acceptance criteria, same mandatory `TC-[PLAN]-[nn]` format, same AC-coverage gate. It removes the
-  approvals and the git mechanics, never the rigour.
+  git mechanics and hands the approval to the caller, never the rigour.
 
   🔴 **WORKFLOW MODE is not Verification Engineer sign-off.** `ve-list-work` (Option B) remains the
   only sign-off path.
@@ -260,9 +262,12 @@ Wait for the user to select one story. **This table is shown ONLY when the track
 
 ### Step 6: Present Completion
 
+WORKFLOW MODE: **no handoff.** Present the short announcement from the Mode Detection table and return
+to the caller, which continues with its own next step — at the STOP CHECKPOINT, the next story's plan,
+then the Test Plans approval.
+
 STANDALONE: the Approve / Request Changes checkpoint and the audit entry already ran at Step 5 item 0.
-WORKFLOW MODE: the checkpoint is skipped (`test-plan.md` Step 6) and the caller logs the run. Then close with the handoff
-below — **it is the LAST thing the run outputs; say nothing after it.**
+Close with the handoff below — **it is the LAST thing the run outputs; say nothing after it.**
 
 🔴 **Resolve every placeholder AND print only the ONE bracketed variant that matches the cycle type** (`Workflow Type` in `## Tracker`) — never print both, and never ship `[EPIC cycles:]` / `[BUG/ENH cycles:]` labels to the user. The distinction is real, not cosmetic:
 - **Epic cycles** — the story's code reaches the epic branch through its own `[STORY]` PR, so there IS a dev PR to wait for.

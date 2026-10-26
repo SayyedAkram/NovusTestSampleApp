@@ -13,9 +13,7 @@ These diagrams show how the framework runs from start to finish.
 7. [Mid-Epic Change Request: epic-change-request](#7-mid-epic-change-request-epic-change-request)
 8. [Defect Lifecycle: From a Verification Engineer Finding a Bug to Ready for Testing](#8-defect-lifecycle-from-a-verification-engineer-finding-a-bug-to-ready-for-testing)
 9. [Existing-System Documentation: How It Stays Current](#9-existing-system-documentation-how-it-stays-current)
-10. [Distribution and Governance](#10-distribution-and-governance)
-11. [AI-Origin Detection: Line-Level Defect Provenance](#11-ai-origin-detection-line-level-defect-provenance)
-12. [How Code Gets Checked](#12-how-code-gets-checked)
+10. [AI-Origin Detection: Line-Level Defect Provenance](#10-ai-origin-detection-line-level-defect-provenance)
 
 
 ---
@@ -30,7 +28,7 @@ flowchart TD
     IDEA(["The user has an idea"])
     IDEA --> INTAKE["<b>The user runs the intent-intake skill</b><br/>The framework collects six baseline fields: the outcome,<br/>how success is measured, the success signal, what is out of scope,<br/>the known constraints, and the confidence level with open unknowns.<br/>It creates an Epic in Jira, Azure DevOps or GitHub, labelled intent-intake."]
     INTAKE --> REFINE["<b>The user runs the intent-refinement skill</b><br/>The framework works through the Epic until it defines:<br/>measurable criteria with thresholds, scope, constraints,<br/>domain model, quality expectations and risks.<br/>It updates the same Epic created by intent-intake skill and adds the label intake-refined."]
-    REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional.<br/>"]
+    REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional."]
 
     %% Planning
     EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with a Jira, Azure DevOps or GitHub link, <br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
@@ -43,7 +41,7 @@ flowchart TD
     RA --> RA_Q{"The user answers<br/>every question."}
     RA_Q -->|"An answer is unclear"| RA_FOLLOW["The framework asks follow-up questions<br/>until every decision is clear."]
     RA_FOLLOW --> RA_Q
-    RA_Q -->|"Every decision is clear"| RA_GEN["The framework writes <b>requirements.md</b>.<br/>Every requirement gets a permanent identifier such as REQ-F-03.<br/>."]
+    RA_Q -->|"Every decision is clear"| RA_GEN["The framework writes <b>requirements.md</b>.<br/>Every requirement gets a permanent identifier such as REQ-F-03."]
     RA_GEN --> RA_APPROVE{"<b>Requirements approval checkpoint</b><br/>The user chooses Request Changes<br/>or Approve and Continue."}
     RA_APPROVE -->|"Request Changes"| RA
     RA_APPROVE -->|"Approve and Continue"| RA_COMMIT["The planning documents are committed and pushed<br/>on the Epic branch. No pull request is raised here."]
@@ -62,11 +60,11 @@ flowchart TD
     AD --> FD["<b>Functional Design</b> (Conditional)<br/>Domain model, business rules, validation, data flows,<br/>integrations and edge cases written to functional-design.md and approved by the user."]
     FD --> NFR_R["<b>Non-functional Requirements</b> (Conditional)<br/>How fast, secure, reliable and scalable the system must be,<br/>recorded as measurable targets in nfr.md and approved by the user."]
     NFR_R --> NFR_D["<b>Non-functional Design</b> (Conditional)<br/>How those targets will be met, added to nfr.md."]
-    NFR_D --> INFRA["<b>Infrastructure Design</b> (Conditional)<br/>Environments, hosting, storage, messaging, networking and monitoring,<br/> written to infrastructure-design.md and approved by the user<br/>"]
+    NFR_D --> INFRA["<b>Infrastructure Design</b> (Conditional)<br/>Environments, hosting, storage, messaging, networking and monitoring,<br/>written to infrastructure-design.md and approved by the user"]
 
     %% Design handoff checkpoint
     INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs."]
-    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>Framework Generates: HTML mockups of every screen and open it in the browser<br/>and revise the design until the user approves them.<br/><br/>Code generation is later grounded in the approved mockups."}
+    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The user reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -81,19 +79,17 @@ flowchart TD
     INDEV --> SBR["<b>Story branch checkpoint</b><br/>The Epic branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the Epic branch,<br/>never from the base branch."]
     SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this story."]
     BASE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/.<br/>"]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| PLACE["<b>Test placement check</b><br/>Every new unit test must sit under tests/unit/,<br/>mirroring src/. Misplaced files are moved."]
-    PLACE --> REG{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| TPLAN["<b>Test plan check</b><br/>The approved test plan in spec/test-plans/ is present;<br/>if it is missing, ve-implement writes it."]
-    TPLAN --> ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REG -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the tests<br/>and the regression again, and reviews again.<br/>Up to three attempts."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the Epic branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -104,8 +100,8 @@ flowchart TD
     %% Merge and the next story
     RFD --> PR_HUMAN{"<b>Human review</b><br/>The developer and the Verification Engineer review<br/>the story pull request. Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
-    PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct.<br/>"]
-    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/> and post an automatic review.<br/>It never merges, approves or resolves review threads."]
+    PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct."]
+    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the Epic branch.<br/>The framework never merges on anyone's behalf.<br/>A story that depends on this one can start only after this merge."]
     MERGE_STORY --> MORE{"More stories<br/>to build?"}
@@ -147,7 +143,7 @@ flowchart TD
     class AD,FD,NFR_R,NFR_D,INFRA design
     class ARCHDOC,UIUX,SPECSET,DESIGN_PUSH handoff
     class STOP,BLOCK stop
-    class INDEV,SBR,BASE,PLAN,GEN,PLACE,TPLAN,COMMIT,RFD build
+    class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
     class COV_FIX,REG_FIX heal
     class ACR,REM,PR_REV review
     class STORY_PR,MERGE_STORY pr
@@ -189,7 +185,7 @@ flowchart TD
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework chat, in two parts:<br/>1) Existing knowledge about the current system,<br/>under spec/context-project/existing-knowledge/<br/>2) Reference materials for the new work,<br/>under spec/context-project/new-references/<br/>Each part is answered with a path to a reference document or with no."}
     ATLAS_SYNC -->|"No: the artifacts stay in the repository only"| CTX
-    CTX --> RA["<b>Requirements Analysis</b><br/>The framework reads epic-brief.md together with the existing-system<br/>documents, chooses the depth, and writes its questions to a file.<br/>"]
+    CTX --> RA["<b>Requirements Analysis</b><br/>The framework reads epic-brief.md together with the existing-system<br/>documents, chooses the depth, and writes its questions to a file."]
     RA --> RA_Q{"The user answers<br/>every question."}
     RA_Q -->|"An answer is unclear"| RA_FOLLOW["The framework asks follow-up questions<br/>until every decision is clear."]
     RA_FOLLOW --> RA_Q
@@ -209,7 +205,7 @@ flowchart TD
 
     AD --> DESIGN["<b>System-level design stages</b> (Conditional)<br/>Functional design, non-functional requirements, non-functional design<br/>and infrastructure design. The existing architecture from ATLAS is the<br/>starting point, and each document records the change from it.<br/>Each stage is written to its document and approved by the user."]
     DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS."]
-    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>Framework Generates: HTML mockups of every screen and open it in the browser<br/>and revise the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
+    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -224,19 +220,17 @@ flowchart TD
     INDEV --> SBR["<b>Story branch checkpoint</b><br/>The Epic branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the Epic branch,<br/>never from the base branch."]
     SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this story."]
     BASE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/.<br/>"]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| PLACE["<b>Test placement check</b><br/>Every new unit test must sit under tests/unit/,<br/>mirroring src/. Misplaced files are moved."]
-    PLACE --> REG{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| TPLAN["<b>Test plan check</b><br/>The approved test plan in spec/test-plans/ is present;<br/>if it is missing, ve-implement writes it."]
-    TPLAN --> ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REG -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the tests<br/>and the regression again, and reviews again.<br/>Up to three attempts."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the Epic branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -247,8 +241,8 @@ flowchart TD
     %% Merge and the next story
     RFD --> PR_HUMAN{"<b>Human review</b><br/>The developer and the Verification Engineer review<br/>the story pull request. Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
-    PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct.<br/>"]
-    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/> and post an automatic review.<br/>It never merges, approves or resolves review threads."]
+    PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct."]
+    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the Epic branch.<br/>The framework never merges on anyone's behalf.<br/>A story that depends on this one can start only after this merge."]
     MERGE_STORY --> MORE{"More stories<br/>to build?"}
@@ -291,7 +285,7 @@ flowchart TD
     class AD,DESIGN design
     class ARCHDOC,UIUX,SPECSET,DESIGN_PUSH handoff
     class STOP,BLOCK,HALT_A stop
-    class INDEV,SBR,BASE,PLAN,GEN,PLACE,TPLAN,COMMIT,RFD build
+    class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
     class COV_FIX,REG_FIX heal
     class ACR,REM,PR_REV review
     class STORY_PR,MERGE_STORY pr
@@ -327,11 +321,11 @@ flowchart TD
     ORIGIN_Q -->|"Yes, on positive evidence"| LABEL["The <b>ai-generated-defect</b> label is added to the ticket<br/>automatically, checked, and the evidence is logged."]
     ORIGIN_Q -->|"No"| LINK
     LABEL --> LINK["<b>Cause link</b> (automatic)<br/>The bug is linked, is caused by, to the story, bug or enhancement ticket<br/>that introduced the code."]
-    LINK --> STORY1{"<b>One story</b> is written from the ticket<br/> and no dependency graph."}
-    STORY1 --> WP["<b>Workflow Planning</b> (automatic)<br/>"]
+    LINK --> STORY1{"<b>One story</b> is written from the ticket<br/>and no dependency graph."}
+    STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the fix needs, each written to its document<br/>and approved by the user."]
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket."]
-    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>Framework Generates: HTML mockups of every screen and open it in the browser<br/>and revise the design until the user approves them.<br/>"}
+    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -343,18 +337,17 @@ flowchart TD
     BREAK -->|"yes: same session"| INDEV["<b>The ticket moves to In Development</b> (automatic)<br/>It is assigned to the developer automatically."]
     INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this fix."]
     BASELINE --> PLAN["<b>Plan</b><br/>The fix plan is written, each step tagged with<br/>the expected behaviour and impact entries it serves.<br/>Any newly implicated lines go through AI-origin detection as well."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/.<br/>"]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
 
     GEN --> FIX{"<b>Unit tests and coverage</b><br/>Tests reproduce the defect, and coverage of the changed lines<br/>must reach 90 percent."}
-    FIX -->|"A test fails or coverage is short"| FIX_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    FIX -->|"A test fails or coverage is short"| FIX_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     FIX_HEAL --> FIX
-    FIX -->|"Pass"| REGRESSION{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REGRESSION -->|"A new failure"| REG_HEAL["This fix caused it, so this fix repairs it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    FIX -->|"Pass"| REGRESSION{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REGRESSION -->|"A new failure"| REG_HEAL["This fix caused it, so this fix repairs it,<br/>never by deleting or weakening the test."]
     REG_HEAL --> REGRESSION
-    REGRESSION -->|"No new failures"| TPLAN["<b>Test plan check</b><br/>The approved test plan in spec/test-plans/ is present;<br/>if it is missing, ve-implement writes it."]
-    TPLAN --> ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REGRESSION -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the tests<br/>and the regression again, and reviews again.<br/>Up to three attempts."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[BUG][ticket-id] on the bug branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> BUG_PR["<b>Bug pull request</b> (through pr-generator)<br/>The bug branch is pushed and a [BUG] pull request is opened<br/>into the base branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -365,8 +358,8 @@ flowchart TD
     %% Pull request review
     STAYS --> PR_HUMAN{"<b>Human review</b><br/>The developer and the Verification Engineer review<br/>the bug pull request. Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
-    PF_READ --> PF_FIX["<b>Fix on the same bug branch</b><br/><br/>The fix is planned and made, then every bug-fix-implement check runs again<br/>on the whole fix, plus a check that each requested fix is correct.<br/>"]
-    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/> and post an automatic review.<br/>It never merges, approves or resolves review threads."]
+    PF_READ --> PF_FIX["<b>Fix on the same bug branch</b><br/>The fix is planned and made, then every bug-fix-implement check runs again<br/>on the whole fix, plus a check that each requested fix is correct."]
+    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
 
     %% Verification Engineer and close
@@ -400,7 +393,7 @@ flowchart TD
     class DESIGN design
     class BOOT,UIUX,SPECSET,PUSH handoff
     class HALT stop
-    class INDEV,BASELINE,PLAN,GEN,TPLAN,COMMIT,STAYS build
+    class INDEV,BASELINE,PLAN,GEN,COMMIT,STAYS build
     class FIX_HEAL,REG_HEAL heal
     class ACR,REM,PR_REV review
     class PF_READ,PF_FIX,PF_UPDATE prfix
@@ -421,7 +414,7 @@ flowchart TD
     TRIGGER(["The user types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>B) Enhancement</b>."])
 
     %% Phase A: analysis
-    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The Enhancement ticket is copied into <b>enhancement-brief.md</b>,<br/>and the state records Workflow Type: enhancement.<br/>"]
+    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The Enhancement ticket is copied into <b>enhancement-brief.md</b>,<br/>and the state records Workflow Type: enhancement."]
     TICKET --> BRANCH["<b>The framework creates the enhancement branch first</b><br/><b>enhancement/&lt;ticket-id&gt;-&lt;title&gt;</b>, cut from the base branch,<br/>before any requirements are written."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| RE{"<b>Existing-system truth</b><br/>read from the existing local deep dive or fetched from ATLAS via Helix MCP<br/>Reverse engineering runs only if neither is available."}
@@ -434,7 +427,7 @@ flowchart TD
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the change needs, each written to its document<br/>and approved by the user."]
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement."]
-    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>Framework Generates: HTML mockups of every screen and open it in the browser<br/>and revise the design until the user approves them.<br/>"}
+    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -446,18 +439,17 @@ flowchart TD
     READY -->|"yes"| INDEV["<b>The ticket moves to In Development</b> (automatic)<br/>It is assigned to the developer."]
     INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this change."]
     BASELINE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves.<br/>The impact analysis is checked again against the current code."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/.<br/>"]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
 
     GEN --> CODE{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    CODE -->|"A test fails or coverage is short"| CODE_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    CODE -->|"A test fails or coverage is short"| CODE_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     CODE_HEAL --> CODE
-    CODE -->|"Pass"| REGRESSION{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REGRESSION -->|"A new failure"| REG_HEAL["This change caused it, so this change repairs it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    CODE -->|"Pass"| REGRESSION{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REGRESSION -->|"A new failure"| REG_HEAL["This change caused it, so this change repairs it,<br/>never by deleting or weakening the test."]
     REG_HEAL --> REGRESSION
-    REGRESSION -->|"No new failures"| TPLAN["<b>Test plan check</b><br/>The approved test plan in spec/test-plans/ is present;<br/>if it is missing, ve-implement writes it."]
-    TPLAN --> ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REGRESSION -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> DECIDE{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the tests<br/>and the regression again, and reviews again.<br/>Up to three attempts."]
+    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
     REM --> ACR
     DECIDE -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[ENH][ticket-id] on the enhancement branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> ENH_PR["<b>Enhancement pull request</b> (through pr-generator)<br/>The enhancement branch is pushed and an [ENH] pull request is opened<br/>into the base branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -468,8 +460,8 @@ flowchart TD
     %% Pull request review
     STAYS --> PR_HUMAN{"<b>Human review</b><br/>The developer and the Verification Engineer review<br/>the enhancement pull request. Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
-    PF_READ --> PF_FIX["<b>Fix on the same enhancement branch</b><br/><br/>The fix is planned and made, then every enhancement-implement check runs again<br/>on the whole change, plus a check that each requested fix is correct.<br/>"]
-    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/> and post an automatic review.<br/>It never merges, approves or resolves review threads."]
+    PF_READ --> PF_FIX["<b>Fix on the same enhancement branch</b><br/>The fix is planned and made, then every enhancement-implement check runs again<br/>on the whole change, plus a check that each requested fix is correct."]
+    PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
 
     %% Verification Engineer and close
@@ -501,7 +493,7 @@ flowchart TD
     class DESIGN design
     class BOOT,UIUX,SPECSET,PUSH handoff
     class HALT stop
-    class INDEV,BASELINE,PLAN,GEN,TPLAN,COMMIT,STAYS build
+    class INDEV,BASELINE,PLAN,GEN,COMMIT,STAYS build
     class CODE_HEAL,REG_HEAL heal
     class ACR,REM,PR_REV review
     class PF_READ,PF_FIX,PF_UPDATE prfix
@@ -534,15 +526,14 @@ flowchart TD
     BRANCH --> SPECS["<b>Specification edits on the story branch</b><br/>stories.md with the new story and marked amendments, requirements.md,<br/>the dependency graph, test plans through ve-implement, and<br/>architecture.md only if a design decision changed."]
     SPECS --> BUILD["<b>Build</b><br/>First the application change, then the authorised test updates,<br/>then new tests. The document's plan section is the plan."]
     BUILD --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| PLACE["<b>Test placement check</b><br/>Every new unit test must sit under tests/unit/,<br/>mirroring src/. Misplaced files are moved."]
-    PLACE --> REG{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
     REG -->|"No new failures"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>The changes to tests and specifications match the authorization list exactly,<br/>and every new or amended acceptance criterion has a test case."}
-    TIR -->|"A mismatch: up to three attempts"| COV
+    TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The change story's acceptance criteria plus every amended criterion<br/>of the affected stories and the Security Baseline,<br/>with automatic remediation."]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the Epic branch</b><br/>The description carries the test and review results and the change impact,<br/>and the automatic pr review follows."]
     PR --> HANDOFF(["<b>Handoff</b><br/>PR is reviewed by the Developer and Verification Engineer. If it is rejected, Developer can use pr-fix.<br/>After the merge, the Verification Engineer runs ve-list-work to approve or reject the change<br/>story."])
@@ -561,7 +552,6 @@ flowchart TD
     class CAP,IMPACT,TIA,SPECONLY step
     class DOC doc
     class CLAIM,BRANCH,SPECS,BUILD,REVIEW,PR build
-    class PLACE build
     class COV_FIX,REG_FIX heal
     class BLOCK stop
     class HANDOFF done
@@ -576,7 +566,7 @@ flowchart TD
     TRIGGER["The user types <b>epic-bugfix &lt;TICKET-ID or description&gt; on the epic branch</b><br/>while the Epic cycle is open"]
     TRIGGER --> CAP["<b>Capture the defect</b><br/>What was observed, what was expected (with the acceptance criterion<br/>or requirement it breaks), how to trigger it, the environment and the severity."]
     CAP --> LOCATE["<b>Locate the defect</b><br/>The root cause with exact file and line ranges <br/>, how far it reaches, and the paths, acceptance<br/>criteria and tests mapped to the stories that own them."]
-    LOCATE --> PROV["<b>AI-origin detection, automatic</b><br/>The Defect Provenance Analyst traces each defective line range.<br/>"]
+    LOCATE --> PROV["<b>AI-origin detection, automatic</b><br/>The Defect Provenance Analyst traces each defective line range."]
     PROV --> MARK{"<b>Does the introducing commit carry a AI generated marker?</b><br/>The ai-generated pull request label, a Claude co-author line,<br/>or an AIRE-Version trailer"}
     MARK -->|"At least one: AI-generated"| AILAB["<b>The label is applied automatically</b><br/>ai-generated-defect on the bug, checked,<br/>with the evidence recorded."]
     MARK -->|"None"| HUMAN["Verdict: human. No label."]
@@ -584,26 +574,25 @@ flowchart TD
     HUMAN --> LINK
     LINK["<b>Cause link, automatic</b><br/>The bug is linked, is caused by, to the originating story, with the<br/>direction checked, and the originating story gets a comment.<br/>One row per line range is added to the defect provenance log.<br/>The origin is recorded as this Epic, or as code already on the base branch."]
     LINK --> ROUTE{"<b>State of the originating story</b>"}
-    ROUTE -->|"Its pull request is still open, or it is being built"| BLOCK(["<b>The run stops: blocked</b><br/>Finish that story first, or put the fix<br/>on its pull request review and run pr-fix.<br/>"])
-    ROUTE -->|"Merged"| TIMPACT["<b>Test impact analysis: what the fix affects</b><br/><br/>The framework works out why no test caught the bug, and closes that gap:<br/>the test that reproduces the bug is kept in the test suite,<br/>and the missed case is added to the original story's test plan."]
+    ROUTE -->|"Its pull request is still open, or it is being built"| BLOCK(["<b>The run stops: blocked</b><br/>Finish that story first, or put the fix<br/>on its pull request review and run pr-fix."])
+    ROUTE -->|"Merged"| TIMPACT["<b>Test impact analysis: what the fix affects</b><br/>The framework works out why no test caught the bug, and closes that gap:<br/>the test that reproduces the bug is kept in the test suite,<br/>and the missed case is added to the original story's test plan."]
     TIMPACT --> DOC["<b>The one document</b><br/>spec/plans/bugfix-story-N.M.md<br/>The defect, the reproduction, the root cause, the AI-origin verdict table,<br/>the test impact, the fix plan, and the decisions."]
     DOC --> APPROVE{"<b>The only question: approve the plan</b><br/>A) Request Changes<br/>B) Approve and Fix"}
     APPROVE -->|"A: overrule any decision"| DOC
     APPROVE -->|"B) Approve and Fix"| CLAIM["<b>After approval</b><br/>The bug is linked to the Parent Epic, or created and then labelled and linked.<br/>It is added to the Story Tracker and claimed In Development.<br/>The originating story's status is left as it is."]
     CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;bug-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the Epic branch,<br/>and the unit test baseline."]
     BRANCH --> REPRO2{"<b>Reproduction on the branch</b><br/>The reproduction test must fail on the baseline."}
-    REPRO2 -->|"It passes: already fixed"| FIXED(["The run stops: nothing to fix.<br/>"])
+    REPRO2 -->|"It passes: already fixed"| FIXED(["The run stops: nothing to fix."])
     REPRO2 -->|"It fails as documented"| FIX["<b>Specification edits, then the fix</b><br/>Test plans through ve-implement, the fix, and the reproduction and missed-case tests.<br/>Any lines changed beyond the defective ranges get their own provenance check."]
     FIX --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test. Up to three attempts."]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| PLACE["<b>Test placement check</b><br/>Every new unit test must sit under tests/unit/,<br/>mirroring src/. Misplaced files are moved."]
-    PLACE --> REG{"<b>Full regression</b><br/>The whole suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test. Up to three attempts."]
+    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
     REG -->|"No new failures"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>Only authorised test changes. The reproduction test failed on the baseline,<br/>passes now, and is committed to the suite."}
-    TIR -->|"A mismatch: up to three attempts"| COV
+    TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The bugfix acceptance criteria plus the criterion that was broken,<br/>and the Security Baseline, with automatic remediation."]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the Epic branch</b><br/>The description carries the test and review results and the defect provenance,<br/>and the automatic pr review follows."]
     PR --> HANDOFF(["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>PR is reviewed by the Developer and Verification Engineer. If it is rejected, Developer can use pr-fix.<br/>After the merge, the Verification Engineer runs ve-list-work to test the originating story again<br/>and to approve or reject the bugfix story."])
@@ -627,7 +616,6 @@ flowchart TD
     class HUMAN neutral
     class DOC doc
     class CLAIM,BRANCH,FIX,REVIEW,PR build
-    class PLACE build
     class COV_FIX,REG_FIX heal
     class BLOCK,FIXED stop
     class HANDOFF done
@@ -657,7 +645,7 @@ flowchart TD
     CP -->|"A: overrule any decision; the draft is redone"| VER
     CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the bundle is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, test plans, architecture and graph.<br/>Everything is committed and pushed on the Epic branch."]
     APPLY --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at Ready for Development. Affected stories<br/>receive a comment, and the Epic is reopened if it had reached Ready for Testing."]
-    TRACKER --> HANDOFF(["<b>Handoff</b><br/><br/>To build the new story, type dev-implement and pick it. It runs every check<br/>and raises the [STORY] pull request."])
+    TRACKER --> HANDOFF(["<b>Handoff</b><br/>To build the new story, type dev-implement and pick it. It runs every check<br/>and raises the [STORY] pull request."])
     APPLY -.->|"When every affected story was not yet started"| SPECDONE(["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement as usual."])
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
@@ -688,7 +676,7 @@ flowchart TD
 flowchart TD
     FOUND(["The Verification Engineer finds a bug<br/>while testing"])
 
-    FOUND --> RD["<b>The Verification Engineer runs /raise-defect</b><br/>Five fields: title, description, severity (Low, Medium, High, Critical),<br/>environment found and discovery activity.<br/>On Jira, Components is always Default and Associated Org is always All."]
+    FOUND --> RD["<b>The Verification Engineer runs /raise-defect</b><br/>Five fields: title, description, severity (Low, Medium, High, Critical),<br/>environment found and discovery activity.<br/>"]
     RD --> RD_DRAFT["<b>The framework drafts the defect</b><br/>Issue type Bug, labelled bug, defect, ai-generated<br/>and the AIRE version."]
     RD_DRAFT --> RD_CP{"<b>Approval checkpoint</b><br/>Does the Verification Engineer<br/>approve the draft?"}
     RD_CP -->|"Edits needed"| RD
@@ -757,13 +745,13 @@ flowchart TD
 flowchart TD
     START(["A cycle starts<br/>(an Epic with Using AIRE,<br/>or a bug or enhancement with ticket-implement)"])
     START --> HOME{"Does aire-archives/local-re/<br/>hold stitched local Reverse Engineering documents?"}
-    HOME -->|"Yes: scenario 4"| RESTORE["Copy them into spec/plans/<br/>."]
+    HOME -->|"Yes: scenario 4"| RESTORE["Copy them into spec/plans/"]
     HOME -->|"No"| LOCAL{"Is atlas-deep-dive.md<br/>already in the repository?"}
     RESTORE --> REUSE
     LOCAL -->|"Yes: scenario 1"| REUSE["Reuse it as it is."]
     LOCAL -->|"No"| ATLAS{"Does ATLAS hold a deep dive document,<br/>which is reachable through the Helix MCP?"}
     ATLAS -->|"Yes: scenario 2"| PULL["Copy it verbatim from ATLAS<br/>into spec/plans/atlas-deep-dive.md."]
-    ATLAS -->|"No: scenario 3"| CONNECT{"<b>Helix connect checkpoint where user have to choose</b><br/>A) Connect Helix MCP, then run the framework again<br/>B) Continue without ATLAS"}
+    ATLAS -->|"No: scenario 3"| CONNECT{"<b>Helix connect checkpoint: the user chooses</b><br/>A) Connect Helix MCP, then run the framework again<br/>B) Continue without ATLAS"}
     CONNECT -->|"A"| WAIT(["Stop until deep dive from ATLAS is available via Helix MCP."])
     CONNECT -->|"B"| LOCALRE["<b>Reverse engineering</b> generates the documents locally,<br/>each marked as not fetched from ATLAS,<br/>and the user approves them."]
     REUSE --> READY(["Existing-system documents are ready"])
@@ -800,50 +788,7 @@ flowchart TD
 
 ---
 
-# 10. Distribution and Governance
-
-How a new framework version reaches every repository that uses it, and how each team can see which
-version delivered each piece of work.
-
-```mermaid
-flowchart TD
-    UPDATE(["<b>The framework is updated in the central repository</b><br/>The version is raised, for example from v2 to v3,<br/>on the AIRE Framework Version line in CLAUDE.md.<br/>No other file holds the version; they all read it from there."])
-    UPDATE --> GHW["<b>GitHub workflow</b><br/>When the change reaches main and touches CLAUDE.md, aire-workflow/,<br/>.claude/skills/ or .gitattributes, the workflow reads the subscriber list<br/>and raises a pull request in each subscribing repository."]
-    GHW --> VSTAMP["<b>Every distribution pull request</b><br/>uses the branch aire/framework-update-&lt;target-branch&gt;,<br/>writes the version and source commit into .aire-version,<br/>and updates an open pull request instead of opening a second one."]
-    VSTAMP --> PR_A["<b>Team A repository</b><br/>pull request raised, currently on v2"]
-    VSTAMP --> PR_B["<b>Team B repository</b><br/>pull request raised, currently on v2"]
-    VSTAMP --> PR_N["<b>Team N repository</b><br/>pull request raised, currently on v1<br/>(it skipped an update, and this pull request<br/>takes it straight to v3)"]
-    PR_A --> MRG_A["Team A reviews and merges<br/>and its CLAUDE.md records v3"]
-    PR_B --> MRG_B["Team B reviews and merges<br/>and its CLAUDE.md records v3"]
-    PR_N --> MRG_N["Team N has not merged yet<br/>and its CLAUDE.md still records v1"]
-    MRG_A --> GOV["<b>Version traceability</b><br/>In every repository, the version in CLAUDE.md is:<br/>1. Shown in the welcome message of every run<br/>2. Recorded on every audit entry<br/>3. Added as a label to every tracker story the framework creates<br/>4. Added as a label to every pull request the framework raises<br/>5. Added as an AIRE-Version trailer to every commit the framework makes<br/>6. Written to the .aire-version file by every distribution pull request"]
-    MRG_B --> GOV
-    MRG_N --> GOV
-    GOV --> BOARD_A["Team A: later stories and pull requests<br/>are labelled v3"]
-    GOV --> BOARD_B["Team B: later stories and pull requests<br/>are labelled v3"]
-    GOV --> BOARD_N["Team N: later stories and pull requests<br/>are labelled v1, so the old version<br/>is visible on the tracker and on GitHub"]
-    BOARD_A --> ANSWER(["For every repository and team it is always clear<br/><b>which framework version is in use, and which version<br/>delivered each story and each pull request</b>"])
-    BOARD_B --> ANSWER
-    BOARD_N --> ANSWER
-
-    classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
-    classDef step fill:#BBDEFB,stroke:#1565C0,stroke-width:2px,color:#1F1F1F
-    classDef team fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#1F1F1F
-    classDef behind fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#1F1F1F
-    classDef gov fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
-    classDef done fill:#A5D6A7,stroke:#2E7D32,stroke-width:3px,color:#1F1F1F
-
-    class UPDATE start
-    class GHW,VSTAMP step
-    class PR_A,PR_B,MRG_A,MRG_B,BOARD_A,BOARD_B team
-    class PR_N,MRG_N,BOARD_N behind
-    class GOV gov
-    class ANSWER done
-```
-
----
-
-# 11. AI-Origin Detection: Line-Level Defect Provenance
+# 10. AI-Origin Detection: Line-Level Defect Provenance
 
 When a bug is worked through the bug flow, or through `epic-bugfix` inside an open Epic, the framework
 works out whether the code that caused it was AI-generated, and if so labels the ticket
@@ -917,60 +862,3 @@ flowchart TD
     class UND,NOLABEL neutral
     class CONT,BFI,GO done
 ```
-
----
-
-# 12. How Code Gets Checked
-
-```mermaid
-flowchart TD
-    START(["A developer starts a story with dev-implement.<br/>architecture.md and the story's approved test plan already exist,<br/>written once at the design handoff before any story branch."])
-    START --> BEFORE["<b>1. Baseline</b>, before any code<br/>Run the full unit test suite on the untouched story branch.<br/><i>Failures already present are recorded here<br/>and left out of this story's result.</i>"]
-    BEFORE --> WRITE["<b>2. Code generation</b><br/>The plan is carried out. Application code goes into src/,<br/>unit tests into tests/unit/."]
-    WRITE --> TESTS{"<b>3. Unit tests and coverage</b><br/>Run the unit tests and measure<br/>coverage of the changed lines.<br/><b>Minimum: 90 percent</b>"}
-    TESTS -->|"A test fails, or coverage is short"| FIXCODE["<b>Repair</b><br/>Find the cause first, then fix the code.<br/>Add tests only for paths that are genuinely untested.<br/><b>Up to three attempts.</b>"]
-    FIXCODE --> TESTS
-    TESTS -->|"Pass"| PLACE["<b>4. Test placement check</b><br/>Every new unit test is under tests/unit/, mirroring src/."]
-    PLACE --> OLD{"<b>5. Full regression</b><br/>Run the entire unit test suite again<br/>and compare it with the baseline from step 1."}
-    OLD -->|"A new failure<br/>(passed at baseline, fails now)"| FIX4["<b>Repair</b><br/>Fix what this story broke.<br/><b>Up to three attempts.</b><br/><i>Never by deleting, skipping or<br/>weakening the failing test.</i>"]
-    FIX4 --> OLD
-    OLD -->|"No new failures"| TPLAN["<b>6. Test plan check</b><br/>The story's approved test plan is present;<br/>if it is missing, ve-implement writes it."]
-    TPLAN --> REVIEW["<b>7. Automated code review</b><br/>Read-only; it never edits code.<br/>The report goes to reports/reviews/.<br/>It produces two results."]
-    REVIEW --> R1["<b>Acceptance criteria</b><br/>Every criterion and covered requirement<br/>is Met, Partially Met or Not Met,<br/>with the file and line that shows it."]
-    REVIEW --> R2["<b>Security Baseline</b><br/>All 16 security rules,<br/>applied to the changed code."]
-    R1 --> RESULT{"<b>Review result</b><br/>Any blocker or high finding?"}
-    R2 --> RESULT
-    RESULT -->|"Yes"| REDO["<b>Automatic remediation</b><br/>Fix every finding, run the unit tests and<br/>the regression again, review again.<br/><b>Up to three rounds.</b>"]
-    REDO --> REVIEW
-    RESULT -->|"Clean"| COMMIT["<b>8. Commit</b><br/>The evidence files are checked, then the story branch<br/>is committed with an AIRE-Version trailer."]
-    COMMIT --> PRRAISED(["<b>9. Pull request raised</b> through pr-generator<br/>The description carries the test and review results,<br/>and an automatic pull request review follows."])
-    PRRAISED --> MERGE(["<b>10. A person reviews and merges the pull request</b>"])
-
-    classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
-    classDef step fill:#BBDEFB,stroke:#1565C0,stroke-width:2px,color:#1F1F1F
-    classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
-    classDef heal fill:#FFE082,stroke:#FF6F00,stroke-width:2px,color:#1F1F1F
-    classDef review fill:#B3E5FC,stroke:#0277BD,stroke-width:2px,color:#1F1F1F
-    classDef done fill:#A5D6A7,stroke:#2E7D32,stroke-width:3px,color:#1F1F1F
-
-    class START start
-    class BEFORE,WRITE,PLACE,TPLAN,COMMIT step
-    class TESTS,OLD,RESULT checkpoint
-    class FIXCODE,FIX4,REDO heal
-    class REVIEW,R1,R2 review
-    class PRRAISED,MERGE done
-```
-
-## Why the baseline comes first
-
-Most existing codebases already have failing or flaky tests that nobody has fixed. If the regression
-check reported every one of them, every story would be blocked by other people's history, developers
-would stop trusting the result, and the check would soon be switched off.
-
-So the framework runs the unit test suite before touching anything, and compares against it afterwards.
-
-- A test that fails in both runs was already failing. It is recorded and ignored.
-- A test that passed at the baseline and fails after the story was broken by the story, and must be
-  fixed before the work continues.
-
-The rule is simple: leave the code no worse than you found it.

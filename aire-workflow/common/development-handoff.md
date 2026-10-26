@@ -5,8 +5,10 @@
 the moment the workflow hands off to development and Verification Engineer.
 
 **Load and emit this** at Step 4 of the STOP CHECKPOINT (after the design commit). Emit the block below **verbatim**, with
-every placeholder substituted from real values — never ship an unsubstituted placeholder. Then
-**HALT** and wait for the user to type `dev-implement`.
+every placeholder substituted from real values — never ship an unsubstituted placeholder. 🔴 **Emit
+nothing else**: no notes, caveats, tips or summary before or after it, and no extra lines inside it.
+Anything else worth keeping goes to `runtime-artifacts/audit.md`. Then **HALT** and wait for the user
+to type `dev-implement`.
 
 ```markdown
 # Design Done — Ready to Build

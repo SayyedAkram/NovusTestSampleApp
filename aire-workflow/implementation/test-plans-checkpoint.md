@@ -127,6 +127,8 @@ menu, and do not proceed on silence.
 - **Request Changes** → apply the change to the named test-plan file(s), re-run the coverage check,
   re-present this message, and return to this gate. Repeat until the user approves.
 - **Continue to Next Stage** → record the approval and proceed with the STOP CHECKPOINT.
+- 🔴 **Nothing after this gate runs until the user answers it** — not the state update, not the
+  design commit, not the Development Handoff. Writing the last story's plan is never the approval.
 - 🔴 Log the prompt before presenting it and the user's **complete raw response** after receiving it,
   per `common/audit-logging.md`.
 

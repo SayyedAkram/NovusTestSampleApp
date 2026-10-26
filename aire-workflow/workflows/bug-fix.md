@@ -302,7 +302,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
    - On **no** — halt here. The break is the end of the run; say nothing further.
    - On **yes** — read `workflows/bug-fix-implement.md` and follow it exactly from its Step 1, in the same session, as if the user had typed `bug-fix-implement`. That workflow is **fully automatic** — it asks nothing: the fix plan is announced and executed, and any code-review finding is auto-remediated and re-reviewed until the verdict is clean, after which the `[BUG]` PR is raised on its own.
 
-Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user.
+Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. 🔴 Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
 
 ---
 

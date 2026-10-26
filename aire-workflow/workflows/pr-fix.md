@@ -54,15 +54,15 @@ framework's own output **by record, not by login** (Step 4.3).
 
 | # | Scenario | Example comment | Ledger class (Step 5) |
 |---|---|---|---|
-| D1 | An AC is implemented but an edge case is wrong | "Empty cart still lets checkout through — AC-3 says it must be blocked." | FIX-CODE |
-| D2 | Code sits in the wrong layer or contradicts a decision in `architecture.md` | "Pricing logic is in the controller; architecture.md puts it in the service layer." | FIX-CODE |
-| D3 | Repo convention / naming / structure mismatch | "We use `snake_case` for DB columns in this repo." | FIX-CODE |
-| D4 | Tests are weak, missing or misplaced | "This test mocks the unit under test, it asserts nothing." | FIX-TEST |
-| D5 | Performance problem | "N+1 query in `listOrders` — load items in one query." | FIX-CODE |
-| D6 | Security concern on the changed surface | "The token is logged at INFO level." | FIX-CODE |
-| D7 | The PR no longer merges cleanly / integrates badly after a sibling story merged into the epic branch | "Conflicts with Story 1.3's migration." | handled by Step 3 (merge) + FIX-CODE |
-| D8 | Scope creep — unrelated files changed | "Why is `billing/` touched? Revert that." | FIX-CODE (revert) |
-| D9 | A question, no change requested | "Why a queue here instead of a direct call?" | ANSWER |
+| DR1 | An AC is implemented but an edge case is wrong | "Empty cart still lets checkout through — AC-3 says it must be blocked." | FIX-CODE |
+| DR2 | Code sits in the wrong layer or contradicts a decision in `architecture.md` | "Pricing logic is in the controller; architecture.md puts it in the service layer." | FIX-CODE |
+| DR3 | Repo convention / naming / structure mismatch | "We use `snake_case` for DB columns in this repo." | FIX-CODE |
+| DR4 | Tests are weak, missing or misplaced | "This test mocks the unit under test, it asserts nothing." | FIX-TEST |
+| DR5 | Performance problem | "N+1 query in `listOrders` — load items in one query." | FIX-CODE |
+| DR6 | Security concern on the changed surface | "The token is logged at INFO level." | FIX-CODE |
+| DR7 | The PR no longer merges cleanly / integrates badly after a sibling story merged into the epic branch | "Conflicts with Story 1.3's migration." | handled by Step 3 (merge) + FIX-CODE |
+| DR8 | Scope creep — unrelated files changed | "Why is `billing/` touched? Revert that." | FIX-CODE (revert) |
+| DR9 | A question, no change requested | "Why a queue here instead of a direct call?" | ANSWER |
 
 ### 1.3 Verification Engineer rejection scenarios
 
@@ -82,7 +82,7 @@ framework's own output **by record, not by login** (Step 4.3).
 | Situation | Ledger class | What happens |
 |---|---|---|
 | The request contradicts an approved AC / requirement | AMEND-AC | Asked once (Step 6): amend the contract, keep it, or defer |
-| The request would break the Security Baseline, a decision recorded in `architecture.md`, or is a forbidden shortcut ("skip this test", "disable the lint rule", "lower the coverage bar") | DECLINE | Not applied; the reply cites the rule it would break (SH-6) |
+| The request would break the Security Baseline, a decision recorded in `architecture.md`, or is a forbidden shortcut ("skip this test", "suppress the security finding", "lower the coverage bar") | DECLINE | Not applied; the reply cites the rule it would break (SH-6) |
 | Valid, but belongs to another story or is new scope | DEFER | Not applied; the reply recommends `/raise-defect` or a new story |
 | Two reviewers ask for incompatible things, or the comment is ambiguous | CONFLICT | Asked once (Step 6) |
 | The current head already satisfies it (often an outdated thread) | ALREADY-ADDRESSED | Reply with the `file:line` evidence |

@@ -414,7 +414,7 @@ Handoff below, then block until the user invokes `dev-implement`.
    (no `ve/…` branch, no PR — the files ride this checkpoint's own commit). Run the blocking coverage
    check (every AC has ≥ 1 test case), then present the standardized **2-option** completion message
    and **WAIT** for `Request Changes` / `Continue to Next Stage`; log the prompt and complete raw
-   response. 🔴 Scope derivation, NOT sign-off — the Verification Engineer signs off each story with
+   response. Steps 2–5 run only after the user approves. 🔴 Scope derivation, NOT sign-off — the Verification Engineer signs off each story with
    `ve-list-work`.
 2. Mark in `runtime-artifacts/aire-state.md`: `Design complete — awaiting dev-implement`.
 3. **Commit + push the design artifacts on the Epic branch (automatic)**: stage `spec/**`
@@ -427,8 +427,8 @@ Handoff below, then block until the user invokes `dev-implement`.
 
 ## Development Handoff — Use `dev-implement` to Build Each Story
 
-At Step 4 above, load `common/development-handoff.md` and emit its message **verbatim** — that file
-carries the template and substitution rules. Never ship an unsubstituted placeholder. Log the handoff,
+At Step 4 above, load `common/development-handoff.md` and emit its message **verbatim and nothing
+else** (no notes or caveats around it) — that file carries the template and substitution rules. Never ship an unsubstituted placeholder. Log the handoff,
 then **HALT**.
 
 ---

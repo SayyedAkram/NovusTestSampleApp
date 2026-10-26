@@ -312,12 +312,12 @@ present completion — add the missing cases first.
 **🔴 Confirm-first checkpoint — do not finish silently.** Immediately after the message above, ask:
 
 > 🔴 **WORKFLOW MODE exception** (`ve-implement-agent.md` Mode Detection): **SKIP this checkpoint
-> entirely.** The STOP CHECKPOINT test-plans stage approves the whole set at its own gate (an
-> implement workflow backfilling a missing plan has no approval gate). Record
-> `**Approve / Request Changes checkpoint**: Approved (automatic — workflow mode, no Verification Engineer review)` in
-> the Step 7 audit entry and hand control straight back to the caller. 🔴 Never present this
-> auto-approved content as ve-signed-off: ve's own standalone `/ve-implement` run and `ve-list-work`
-> remain the only sign-off path.
+> entirely.** The STOP CHECKPOINT test-plans stage approves the whole set at its own gate once every
+> story's plan is written (an implement workflow backfilling a missing plan has no approval gate).
+> Record `**Approve / Request Changes checkpoint**: deferred to the caller (workflow mode)` in the
+> Step 7 audit entry and hand control straight back to the caller. 🔴 Never present this content as
+> ve-signed-off: ve's own standalone `/ve-implement` run and `ve-list-work` remain the only sign-off
+> path.
 
 ```markdown
  **Do you approve this test plan, or do you want to request changes?**
