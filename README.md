@@ -90,10 +90,10 @@ paste.
 
 | Tracker | How stories reach it | Prerequisite |
 |---------|----------------------|--------------|
-| Jira | The Atlassian MCP server | Prerequisite 3 |
-| Azure DevOps | The `az boards` command line tool | Prerequisite 5 |
-| GitHub | The `gh` command line tool | Prerequisite 2 |
-| Local | Nothing leaves the repository.  | None |
+| Jira | Through the Atlassian MCP server | [Prerequisite 3](#3-atlassian-jira-mcp-connection) |
+| Azure DevOps | Through the `az boards` command line tool | [Prerequisite 5](#5-azure-cli) |
+| GitHub | Through the `gh` command line tool | [Prerequisite 2](#2-github-cli-gh) |
+| Local | Stories stay in the repository; nothing is sent to an external tracker | None |
 
 Everything else behaves the same whichever tracker you choose. The examples in this document use Jira
 keys; substitute an Azure DevOps work item number, a GitHub issue number, or nothing at all for Local.
@@ -106,8 +106,8 @@ There are two ways to get the framework. Pick **one** per project repository, do
 
 | | Option A: distribution pull requests | Option B: the `helix-aire` CLI |
 |---|---|---|
-| Who runs it | A HELIX AIRE maintainer registers your repository once | You, from your machine |
-| How updates arrive | A pull request opens in your repository after every framework change | You run `helix-aire update` when you choose |
+| Who sets it up | A HELIX AIRE maintainer registers your repository once | You, from your own machine |
+| How updates arrive | A pull request opens in your repository after every framework change | You run `helix-aire update` whenever you choose |
 
 
 ### Option A: distribution pull requests
@@ -143,9 +143,6 @@ Once the installation pull request is merged, set up the prerequisites below.
 
 You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
 
-> **The package exists only on the `main_package_distribution_method` branch.** Always install and
-> update from that branch, never from `main`.
-
 #### First-time installation
 
 1. Clone this repository:
@@ -154,34 +151,25 @@ You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.co
    git clone https://github.com/3PillarGlobal/AIRE-Annexus.git
    ```
 
-2. Switch to the `main_package_distribution_method` branch, if you are not already on it:
+2. Go to the CLI folder inside the cloned repo:
 
    ```bash
-   cd AIRE-Annexus
-   git checkout main_package_distribution_method
+   cd AIRE-Annexus/packages/helix-aire
    ```
 
-   Check with `git branch --show-current`; it must print `main_package_distribution_method`.
-
-3. Go to the CLI folder inside the cloned repo:
-
-   ```bash
-   cd packages/helix-aire
-   ```
-
-4. Install it:
+3. Install it:
 
    ```bash
    npm install
    ```
 
-5. Link the CLI globally, so the `helix-aire` command works from any folder:
+4. Link the CLI globally, so the `helix-aire` command works from any folder:
 
    ```bash
    npm link
    ```
 
-6. Verify:
+5. Verify:
 
    ```bash
    helix-aire --version
@@ -189,14 +177,14 @@ You need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.co
 
    It prints the CLI version, the framework version, and the clone it reads the framework from.
 
-7. Install the framework into your project. Run this at the root of the project repository:
+6. Install the framework into your project. Run this at the root of the project repository:
 
    ```bash
    cd /path/to/your/project
    helix-aire init
    ```
 
-8. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/` and
+7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/` and
    `.aire-version`
 
 What `init` changes in your project:
@@ -208,18 +196,22 @@ What `init` changes in your project:
 
 #### Updating to the latest framework
 
-1. Pull the latest framework into your clone, on the `main_package_distribution_method` branch:
+1. Pull the latest framework into your clone:
 
    ```bash
    cd /path/to/AIRE-Annexus
-   git checkout main_package_distribution_method
-   git pull origin main_package_distribution_method
+   git pull
    ```
 
-   The linked CLI reads the framework straight from the clone, so there is no need to run
-   `npm install` or `npm link` again.
+2. Reinstall and relink the CLI, so it picks up new dependencies and changes:
 
-2. Update each project that uses it:
+   ```bash
+   cd packages/helix-aire
+   npm install
+   npm link
+   ```
+
+3. Update each project that uses it:
 
    ```bash
    cd /path/to/your/project
@@ -230,7 +222,7 @@ What `init` changes in your project:
    own `.gitattributes` entries are kept. If nothing changed, it prints `Already up to date` and
    modifies no file.
 
-3. Commit the changes.
+4. Commit the changes.
 
 **Mac and Linux:** if `helix-aire` reports "permission denied", run
 `chmod +x packages/helix-aire/bin/helix-aire.js` in the clone, then try again.
@@ -454,7 +446,27 @@ spec/context-project/
     api-spec.yaml
 ```
 
-During workspace detection, the framework asks one two-part question in the chat:
+During workspace detection, the framework asks two separate questions in the chat, one after the
+other: first the Atlas push question, then the context question.
+
+### Atlas push question
+
+Asked once per cycle, right after the Epic branch is created:
+
+```
+Push the artifacts this cycle creates (spec/, runtime-artifacts/, reports/ — never code) to Atlas
+through the Helix MCP? (yes/no)
+```
+
+- Yes: the framework checks that the Helix MCP is connected and can write documents (see
+  [Prerequisite 6](#6-helix-mcp-connection-recommended)). It creates a folder in Atlas named after the
+  cycle and mirrors the artifacts into it before every commit. It never pushes `spec/context-project/`
+  or code. If Helix is not connected, the artifacts stay in the repository and the cycle carries on.
+- No: the artifacts stay in the repository only.
+
+### Context question
+
+Asked right after the Atlas push question:
 
 ```
 1) Existing knowledge: notes on how the current system works.
@@ -462,6 +474,9 @@ During workspace detection, the framework asks one two-part question in the chat
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
 ```
+
+Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
+
 ---
 
 ## Resumable Sessions
@@ -516,18 +531,28 @@ The workflow then:
 1. Asks which tracker to use, unless the project already has one recorded.
 2. Records the Parent Epic in `runtime-artifacts/aire-state.md` and copies the Epic content into
    `spec/plans/epic-brief.md`, the brief that defines what to build.
-3. Checks for existing code. For existing code, migrations or integrations, it can read the existing-system
-   truth from Atlas via Helix MCP (see Prerequisite 6).
+3. Checks for existing code. For existing code, migrations or integrations, the framework needs the
+   existing-system truth, the reverse engineering documentation (see Prerequisite 6). It looks for it
+   in this order:
+   - The deep dive document is already in the repository: it is reused as it is.
+   - Otherwise it is fetched from Atlas through the Helix MCP.
+   - If Atlas has none, the framework stops and asks you to either connect Helix or supply exported
+     Atlas documents, or to let it generate the reverse engineering documents locally from the code.
+
+   For a new project with no existing system, this step is skipped.
 4. Creates the Epic branch, `epic/<EPIC-KEY>-<title>`, from the branch you were on, and records both.
    All later work happens on this branch and on story branches cut from it.
 5. Asks once whether to push the artifacts it creates to Atlas through the Helix MCP. Yes: they are
-   pushed to a team folder named after the cycle. No: they stay in the repository only.
-6. Asks the context question.
+   pushed to a team folder named after the cycle. No: they stay in the repository only. This is about
+   what the framework sends to Atlas, while step 3 is about what it reads from Atlas. See
+   [Atlas push question](#atlas-push-question).
+6. Asks the context question. It is one question with two parts: existing knowledge (notes on how the
+   current system works) and new references (wireframes, mockups, API specs and diagrams for what to
+   build). You reply with the path of each, or "no". See [Context Project](#context-project) for where
+   to place the files.
 
 It then runs the planning stages:
 
-- Reverse engineering, for existing code only, when Atlas has no deep dive and you chose to generate
-  documentation locally.
 - Requirements analysis: The framework asks clarifying questions in a file, including whether to turn
   on the optional extensions (resiliency, property-based testing and UI/UX mockups). The Security
   Baseline is always on. It then writes `spec/plans/requirements.md`, where every requirement has a permanent identifier

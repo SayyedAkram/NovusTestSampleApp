@@ -5,14 +5,9 @@ Installs and updates the **Helix AIRE** framework in a project repository. It ha
 
 ## Install (clone and link)
 
-The package exists only on the `main_package_distribution_method` branch, so check that branch out
-before installing or updating.
-
 ```bash
 git clone https://github.com/3PillarGlobal/AIRE-Annexus.git
-cd AIRE-Annexus
-git checkout main_package_distribution_method
-cd packages/helix-aire
+cd AIRE-Annexus/packages/helix-aire
 npm install
 npm link
 helix-aire --version
@@ -22,13 +17,27 @@ Then, at the root of each project repository:
 
 ```bash
 helix-aire init              # first install
-helix-aire update            # after `git pull origin main_package_distribution_method` in the clone
+helix-aire update            # later, after updating the clone (see below)
 ```
 
+### Updating
+
+First pull the latest framework into the clone, then reinstall and relink the CLI so it picks up any
+new dependencies and changes:
+
+```bash
+cd /path/to/AIRE-Annexus
+git pull
+cd packages/helix-aire
+npm install
+npm link
+```
+
+Then run `helix-aire update` at the root of each project repository.
+
 When it runs from a clone, helix-aire reads the framework files **live from that clone**: `CLAUDE.md`,
-`.gitattributes`, `aire-workflow/` and `.claude/skills/` at the clone's root. So after a `git pull` in
-the clone, `helix-aire update` installs the new framework immediately. There is nothing to rebuild or
-re-link. `helix-aire --version` shows which clone and commit it reads.
+`.gitattributes`, `aire-workflow/` and `.claude/skills/` at the clone's root. `helix-aire --version`
+shows which clone and commit it reads.
 
 Installed from a packed `.tgz` instead (`npm install -g ./helix-aire-<version>.tgz`), it uses the copy
 of the framework bundled inside the package at pack time.
