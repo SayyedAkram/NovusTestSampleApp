@@ -1,7 +1,7 @@
 # HELIX AIRE EXAMPLE RUNBOOK
 
 **Prepared by:** Helix AIRE v1 Team
-**Date:** 2026-10-07
+**Date:** 2026-10-26
 
 
 ---
@@ -27,7 +27,7 @@ ways**.
 | **Where the Epic comes from** | You create it (`/intent-intake`, `/intent-refinement`) or point to one in Jira, Azure DevOps or GitHub | **Fetched from your Helix ATLAS solution** when it exists there otherwise created with `/intent-intake` and `/intent-refinement` | *(TBD)* |
 | **Existing-system description** | Reverse engineering runs locally (when no deep dive is in the repository) | **Deep dive fetched from ATLAS** when it exists there otherwise reverse engineering generates it | *(TBD)* |
 | **Where it runs** | Your machine | Your machine | *(TBD)* |
-| **Read** | **Way 1** (Phases 0–2, Steps 1–15) | **Way 2** (Steps 1–8) | *(TBD)* |
+| **Read** | **Way 1** (Phases 0–2, Steps 1–16) | **Way 2** (Steps 1–8) | *(TBD)* |
 
 
 The cycle runs in three phases:
@@ -42,7 +42,7 @@ Setup + Intent        --> Using AIRE              --> System design stages
                           Stories                     dev-implement per story, PR review + merge
                           Dependency graph            Verification Engineer sign-off
                           Workflow planning           archive-epic
-                          Application design          stitch-delta
+                          Application design          stitch-delta-local (Way 1) / stitch-delta (Way 2)
 ```
 
 ### Who's Who
@@ -223,7 +223,8 @@ whether to push the cycle's artifacts to ATLAS, and the context folders.
 ### Step 5 — Reverse Engineering (Existing Codebases Only, When Needed)
 
 **Runs:** automatically, only when the deep dive check finds no deep dive
-and no earlier reverse-engineering documents exist anywhere in the repository
+and no earlier reverse-engineering documents exist anywhere in the repository (including the ones
+`stitch-delta-local` keeps current, Step 16)
 
 1. The framework analyses the code and writes the business overview, architecture, code
    structure, APIs, component inventory, interaction diagrams, technology stack and dependencies
@@ -329,7 +330,8 @@ The **HOW**, in three parts:
   test plan.
 - **Build (Steps 11–14):** how developers build stories one at a time, how pull requests are reviewed and
   fixed, how the Verification Engineer signs each story off, and what to do when a change arrives mid-Epic.
-- **Close (Step 15):** how to raise the Epic pull request and archive the cycle.
+- **Close (Steps 15–16):** how to raise the Epic pull request, archive the cycle and refresh the
+  local reverse-engineering documents.
 
 ---
 
@@ -434,22 +436,10 @@ At this point the Epic branch should also hold:
    | Baseline | The full unit test suite runs *before* any code, so old failures are never blamed on this story |
    | Plan | Written to `spec/spec-generation/story-N.M-code-generation.md`.|
    | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/` |
-   | Tests | Unit tests with at least 90 percent coverage of the changed lines → test placement → full regression against the baseline → test plan check |
+   | Tests | Unit tests with at least 90 percent coverage of the changed lines → the full unit test suite, compared with the baseline |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
    | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
    | Pull request | A `[STORY]` pull request into the Epic branch with the test and review results in its description, then an automatic PR review |
-
-
-#### When dev-implement Stops: the Three-Attempt Limit
-
-Every automatic repair loop has three attempts. If a check is still failing after that, the run stops at
-that check and tells you what is failing, why it stopped, what it tried (left in your working tree), how to
-reproduce and fix it.
-
-1. **Fix the problem yourself.**
-2. **Type the same keyword again** (`dev-implement`). The framework finds the stopped work, looks at what
-   you changed, never undoes your edits, gives the loop a fresh three attempts, and carries on to the pull
-   request.
 
 > **Parallel development.** Two developers can each run `dev-implement` on different stories at the same
 > time by refering the dependency graph.
@@ -536,10 +526,31 @@ Before closing the cycle, confirm:
 
 ---
 
+### Step 16 — Refresh the Local Reverse-Engineering Documents with `stitch-delta-local`
+
+**Who:** Intent Architect · **Type:** `/stitch-delta-local` (on the base branch, after the merge)
+
+Run this when the cycle worked on an existing codebase and its reverse-engineering documents were
+generated locally (Step 5). Skip it for a new project for the first cycle.
+
+1. **Pull the base branch** after the Epic pull request has merged.
+2. **Type** `/stitch-delta-local`. It finds every archived delta not yet stitched and refreshes the
+   local reverse-engineering documents against the merged code, in `aire-archives/local-re/spec/plans/`.
+3. It raises a `[STITCH]` pull request. **Merge it manually.**
+
+**What you get:** reverse-engineering documents that describe the system as it is after this cycle. The
+next cycle copies them into `spec/plans/` at the start and skips reverse engineering.
+
+> **Don't skip this.** Without it, the next cycle runs reverse engineering again from scratch.
+
+---
+
 ### End of Cycle Checkpoint
 
 - The `[EPIC]` pull request is merged.
 - `aire-archives/epics/<EPIC-ID>-<name>/` holds the cycle record.
+- On an existing codebase, the `[STITCH]` pull request is merged and `aire-archives/local-re/spec/plans/`
+  describes the system as it is after this cycle.
 
 ---
 
@@ -554,9 +565,9 @@ intent) and the project **deep dive** document. Each one is fetched **only if it
 | | **Way 1 — Local** | **Way 2 — MCP** |
 |---|---|---|
 | **Epic** | Created with `/intent-intake` and `/intent-refinement`, or read from a tracker link | **Fetched from ATLAS** when it exists there. If it does not, create it with `/intent-intake` and `/intent-refinement` |
-| **Existing-system deep dive** | Never fetched. Reverse engineering writes it locally (Step 5) | **Fetched from ATLAS** when it exists there. If it does not, reverse engineering generates it locally |
+| **Existing-system deep dive** | Never fetched. Reverse engineering writes it locally (Step 5), and `stitch-delta-local` keeps it current (Step 16) | **Fetched from ATLAS** when it exists there. If it does not, reverse engineering generates it locally |
 | **Everything after that** | Steps 6–15 | **Identical: Steps 6–15 of Way 1** |
-| **Closing the cycle** | Step 15 | Step 15, then Step 16 (**refresh ATLAS**) |
+| **Closing the cycle** | Step 15, then Step 16 (**refresh the local documents**) | Way 1 Step 15, then Way 2 Step 8 (**refresh ATLAS**) |
 
 ### The Three Situations
 
@@ -597,7 +608,7 @@ the **deep dive** independently.
 ### Step 3 — Start the Workflow
 
 **Who:** Intent Architect · **Open Claude Code in the repository** and check out the base branch the Epic
-should eventually merge into (usually `main`), as in Step 4.
+should eventually merge into (usually `main`), as in Way 1, Step 4.
 
 **Type the keyword that matches your situation:**
 
@@ -606,7 +617,7 @@ Using AIRE, implement the epic from Helix                       # Situations A a
 Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42       # Situation B: the Epic you created in Step 2
 ```
 
-**Work through Workspace Detection.** The order is the same as Step 4, with these differences:
+**Work through Workspace Detection.** The order is the same as Way 1, Step 4, with these differences:
 - **Tracker question:** JIRA, ADO, GITHUB or LOCAL, asked once, as in Way 1.
 - **Epic capture:** in Situations A and C the Epic comes **from ATLAS through the Helix MCP**, not from a
   tracker fetch. It is copied verbatim into `spec/plans/epic-brief.md`, with its source recorded. In
@@ -614,7 +625,7 @@ Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42       # Situation B: t
 - **Project Type Detection:** existing codebase (brownfield), so the existing-system check follows.
 - **Helix gate (below):** the deep dive is looked up on ATLAS in every situation, and the Epic as well in
   Situations A and C.
-- **Epic branch and context question:** as in Step 4.
+- **Epic branch and context question:** as in Way 1, Step 4.
 
 #### The Helix Checkpoint
 
@@ -625,13 +636,34 @@ Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42       # Situation B: t
 | `spec/plans/atlas-deep-dive.md` already in the repository | Reused as it is. ATLAS is not asked for the deep dive again. Reverse engineering is skipped |
 | The deep dive is on ATLAS | Fetched **verbatim** into `spec/plans/atlas-deep-dive.md`. Reverse engineering is skipped |
 | The Epic is on ATLAS (Situations A and C) | Fetched **verbatim** into `spec/plans/epic-brief.md`. Intent Intake and Refinement are not used |
-| The deep dive is **not** on ATLAS, or Helix MCP is not connected | The workflow **stops** at a checkpoint with options **A** and **B**. **A)** connect Helix MCP, or create the deep dive on ATLAS, and run again. **B)** continue without it: the framework generates the existing-system documents locally, marked *"Existing-system context derived locally"*. This is **Reverse Engineering (Step 4)** |
+| The deep dive is **not** on ATLAS, or Helix MCP is not connected | The workflow **stops** at a checkpoint with options **A** and **B**. **A)** connect Helix MCP, or create the deep dive on ATLAS, and run again. **B)** continue without it: the framework generates the existing-system documents locally, marked *"Existing-system context derived locally"*. This is **Reverse Engineering (Step 5)** |
 | The Epic is **not** on ATLAS, and you started with `implement the epic from Helix` | The Epic cannot be fetched. Create it first with `/intent-intake` and `/intent-refinement`, then start again with its reference |
 
 
 ---
 
-### Step 4 — Reverse Engineering (Only When the Deep Dive Is Not on ATLAS)
+### Step 4 — Push the Specs Back to ATLAS (Optional)
+
+**Who:** Intent Architect · **You answer:** `yes` or `no`
+
+The fetch works in both directions. Right after the Epic branch is created, before reverse engineering
+and requirements, the framework **asks whether you want to push the specs to ATLAS**, *"Do you want to
+push the specs to ATLAS?"*, and it never pushes without your answer.
+
+| Your answer | What happens |
+|---|---|
+| **Yes** | The framework pushes the specs to your Helix ATLAS solution **through the Helix MCP**. They are then available on ATLAS along with other solution documents |
+| **No** | Nothing is sent. The specs stay in the repository only, and the cycle continues unchanged |
+
+- The push goes through the same **Helix MCP** you connected in Step 1. If it is not connected, the push
+  cannot happen.
+- Answering **no** never stops the cycle. You can still refresh the ATLAS deep dive at the end with
+  `/stitch-delta` (Step 8).
+- Every question and your answer are recorded in `runtime-artifacts/audit.md`, like every other decision.
+
+---
+
+### Step 5 — Reverse Engineering (Only When the Deep Dive Is Not on ATLAS)
 
 **Runs:** automatically
 
@@ -642,7 +674,7 @@ from ATLAS, this step is skipped and the skip is logged.
 
 ---
 
-### Step 5 — The Normal AIRE Flow Continues
+### Step 6 — The Normal AIRE Flow Continues
 
 From here **the AIRE framework works exactly as in Way 1**, whichever situation you were in. Nothing about
 the stages, questions or gates changes.
@@ -662,27 +694,6 @@ the stages, questions or gates changes.
 
 On the design documents, the deep dive (fetched or generated) is the starting point and each document
 records the change from it.
-
----
-
-### Step 6 — Push the Specs Back to ATLAS (Optional)
-
-**Who:** Intent Architect · **You answer:** `yes` or `no`
-
-The fetch works in both directions. During the cycle the framework **asks whether you want to push the
-specs to ATLAS**, *"Do you want to push the specs to ATLAS?"*, and it never pushes without your
-answer.
-
-| Your answer | What happens |
-|---|---|
-| **Yes** | The framework pushes the specs to your Helix ATLAS solution **through the Helix MCP**. They are then available on ATLAS along with other solution documents |
-| **No** | Nothing is sent. The specs stay in the repository only, and the cycle continues unchanged |
-
-- The push goes through the same **Helix MCP** you connected in Step 1. If it is not connected, the push
-  cannot happen.
-- Answering **no** never blocks the cycle. You can still refresh the ATLAS deep dive at the end with
-  `/stitch-delta` (Step 8).
-- Every question and your answer are recorded in `runtime-artifacts/audit.md`, like every other decision.
 
 ---
 
@@ -746,10 +757,6 @@ becomes the record and nothing is sent to an external tracker. Pull requests sti
 A: No. The UI/UX mockups stage is optional and is offered at Requirements Analysis. If you already have
 wireframes or designs, place them in `spec/context-project/new-references/` and the framework builds
 from them.
-
-**Q: A story keeps failing the same check. What do I do?**
-A: After three attempts the run stops with a report of what failed and how to fix it. Fix it by hand and
-type the same keyword again.
 
 **Q: An approved acceptance criterion turns out to be wrong. Can I just edit `stories.md`?**
 A: No — `dev-implement` builds against the approved acceptance criteria and test plan. Use `epic-change-request` if the requirement changed, or

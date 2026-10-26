@@ -322,7 +322,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
    phrasing is not a framework trigger and the workflow will not advance.
 ```
 
-**Block until the user answers.** On **no**, halt here (state is saved — re-invoking `enhancement-implement <TICKET-ID>` or `ticket-implement <TICKET-ID>` resumes at this checkpoint). On **yes**, log the response verbatim and continue to Phase B. Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user.
+**Block until the user answers.** On **no**, halt here (state is saved — re-invoking `enhancement-implement <TICKET-ID>` or `ticket-implement <TICKET-ID>` resumes at this checkpoint). On **yes**, log the response verbatim and continue to Phase B. Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. 🔴 Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
 
 ---
 
