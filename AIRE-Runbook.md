@@ -1,7 +1,7 @@
 # HELIX AIRE EXAMPLE RUNBOOK
 
 **Prepared by:** Helix AIRE v1 Team
-**Date:** 2026-10-07
+**Date:** 2026-10-26
 
 
 ---
@@ -434,22 +434,10 @@ At this point the Epic branch should also hold:
    | Baseline | The full unit test suite runs *before* any code, so old failures are never blamed on this story |
    | Plan | Written to `spec/spec-generation/story-N.M-code-generation.md`.|
    | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/` |
-   | Tests | Unit tests with at least 90 percent coverage of the changed lines → test placement → full regression against the baseline → test plan check |
+   | Tests | Unit tests with at least 90 percent coverage of the changed lines → the full unit test suite, compared with the baseline |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
    | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
    | Pull request | A `[STORY]` pull request into the Epic branch with the test and review results in its description, then an automatic PR review |
-
-
-#### When dev-implement Stops: the Three-Attempt Limit
-
-Every automatic repair loop has three attempts. If a check is still failing after that, the run stops at
-that check and tells you what is failing, why it stopped, what it tried (left in your working tree), how to
-reproduce and fix it.
-
-1. **Fix the problem yourself.**
-2. **Type the same keyword again** (`dev-implement`). The framework finds the stopped work, looks at what
-   you changed, never undoes your edits, gives the loop a fresh three attempts, and carries on to the pull
-   request.
 
 > **Parallel development.** Two developers can each run `dev-implement` on different stories at the same
 > time by refering the dependency graph.
@@ -746,10 +734,6 @@ becomes the record and nothing is sent to an external tracker. Pull requests sti
 A: No. The UI/UX mockups stage is optional and is offered at Requirements Analysis. If you already have
 wireframes or designs, place them in `spec/context-project/new-references/` and the framework builds
 from them.
-
-**Q: A story keeps failing the same check. What do I do?**
-A: After three attempts the run stops with a report of what failed and how to fix it. Fix it by hand and
-type the same keyword again.
 
 **Q: An approved acceptance criterion turns out to be wrong. Can I just edit `stories.md`?**
 A: No — `dev-implement` builds against the approved acceptance criteria and test plan. Use `epic-change-request` if the requirement changed, or

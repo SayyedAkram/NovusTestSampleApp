@@ -516,7 +516,7 @@ The workflow then:
 1. Asks which tracker to use, unless the project already has one recorded.
 2. Records the Parent Epic in `runtime-artifacts/aire-state.md` and copies the Epic content into
    `spec/plans/epic-brief.md`, the brief that defines what to build.
-3. Checks for existing code. For existing code, migrations or integrations, it reads the existing-system
+3. Checks for existing code. For existing code, migrations or integrations, it can read the existing-system
    truth from Atlas via Helix MCP (see Prerequisite 6).
 4. Creates the Epic branch, `epic/<EPIC-KEY>-<title>`, from the branch you were on, and records both.
    All later work happens on this branch and on story branches cut from it.
@@ -537,7 +537,7 @@ It then runs the planning stages:
   story names the requirements it covers, and every requirement must be covered. You then review the
   whole set at the story set approval checkpoint and choose Request Changes or Approve & Continue. On
   approval, the stories are created in your tracker, set to Ready for Development and linked to the
-  Parent Epic. Nothing is pushed for Local.
+  Parent Epic. Nothing is pushed if no tracker is being used.
 - Dependency graph. The framework works out which stories need which others to exist first and writes
   `spec/plans/dependency-graph.yml`. The stories, personas and graph are
   then committed and pushed together.
@@ -588,23 +588,17 @@ That is the only thing the run asks:
 6. Application code goes into `src/` and unit tests into `tests/unit/`.
 7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The raw output and a
    machine-readable coverage report are saved as evidence.
-8. Test placement check, which confirms every new unit test sits under `tests/unit/`, mirroring `src/`.
-9. Full regression: The whole suite runs again and is compared with the baseline. Any new failure was
-   caused by this story and is fixed in the same run.
-10. Test plan check: the story's approved test plan must be present; if it is missing, `ve-implement`
-    writes it.
-11. Automated code review: It checks each acceptance criterion and covered requirement and runs a
-    Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
-    automatically, for up to three rounds.
-12. Commit and pull request: The evidence files are checked and the commit carries an `AIRE-Version`
+8. Full unit test suite: The whole unit test suite runs again and is compared with the baseline. Any
+   new failure was caused by this story and is fixed in the same run.
+9. Automated code review: It checks each acceptance criterion and covered requirement and runs a
+   Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
+   automatically.
+10. Commit and pull request: The evidence files are checked and the commit carries an `AIRE-Version`
     trailer. `pr-generator` then opens the story pull request into the Epic branch, titled with a
     `[STORY]` prefix, labelled `ai-generated` and `aire-v<version>`, with the test and review results
     in its description. `pr-review` then posts an automatic review comment.
 
 The story stays In Development after its pull request is raised.
-
-Self heal loop above is capped at three attempts. When a loop runs out, the run stops at that check
-and tells you what is failing, why it stopped, what it tried, and how to fix it yourself .
 
 Developer reviews the story pull request with the Verification Engineer and the PR is merged manually.
 
@@ -731,8 +725,8 @@ resume a run that was stopped.
 3. The fix plan is written and announced. It is not an approval step.
 4. The fix is written, with unit tests that reproduce the defect and coverage of the changed lines of
    at least 90 percent.
-5. The same checks as `dev-implement` follow: test placement, full regression against the baseline,
-   and the test plan check. Only new failures block.
+5. The full unit test suite runs again and is compared with the baseline, as in `dev-implement`.
+   Only new failures block.
 6. Automated code review, with automatic fixes and re-review until the result is clean.
 7. The fix is committed on the bug branch, and `pr-generator` opens a `[BUG]` pull request into the
    base branch, followed by an automatic review. The test plan was already committed on the bug branch,
