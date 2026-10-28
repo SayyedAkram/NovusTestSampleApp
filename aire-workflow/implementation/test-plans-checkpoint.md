@@ -23,11 +23,13 @@ the Development Handoff:
 
 If `## Extension Configuration` records `UI/UX Mockups` = Yes, run
 `extensions/design/ui-ux/ui-ux-mockups.md` in full **now**, before writing any test plan, and continue
-with Section 2 only after that stage has returned. In `generate` mode, that means after the user has
-approved the mockups. A missing row, or `No`, means skip this section silently. Log the skip.
+with Section 2 only after that stage has returned. In `generate` and `figma` modes, that means after
+the user has approved the mockups or the Figma design page. A missing row, or `No`, means skip this
+section silently. Log the skip.
 
 This order lets the test plans use the screen names, labels and messages in the approved mockups. The
-mockups under `spec/plans/ui-ux/` ride the same design commit as the test plans.
+mockups under `spec/plans/ui-ux/` (or, in the Figma modes, `ui-ux-design.md` with its frame links)
+ride the same design commit as the test plans.
 
 ---
 

@@ -65,6 +65,7 @@ this file that describes a loop as repeating "until clean".**
 | **SH-LOOP-3** | Full Regression | Step 6.2 | Zero NEW failures versus `baseline-regression.log` |
 | **SH-LOOP-4** | Auto-Remediate (code review + security findings) | Section C | Review verdict clean — zero 🔴 and zero 🟠 |
 | **SH-LOOP-6** | Test Impact Reconciliation — Change Request stories only | Step 6.4 | The test diff matches the CR's Test Change Authorization list exactly (`workflows/epic-enhance.md` Step 12) |
+| **SH-LOOP-7** | Figma Fidelity — stories governed by an exact-match Figma design only | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
 
 **SH-1 — Attempt budget.** Each loop is allowed a **maximum of 3 remediation attempts**. One attempt
 is one complete `fix → re-verify` cycle. The initial verification run that first detects the failure

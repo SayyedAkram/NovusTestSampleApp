@@ -74,7 +74,9 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   │   ├── bugfix-story-<N.M>.md         #     epic-bugfix: the ONE bugfix document per bugfix story
 │   │   ├── change-requests/CR-<n>/       #     epic-change-request: the CR bundle
 │   │   ├── ui-ux-design.md               #     UI/UX Mockups (opt-in): screen inventory, decisions, review history
-│   │   ├── ui-ux/                        #     UI/UX Mockups (opt-in): self-contained HTML screens + index.html.
+│   │   ├── ui-ux/                        #     UI/UX Mockups (opt-in): self-contained HTML screens + index.html
+│   │   │                                 #     (+ directions/ while a greenfield direction is being chosen).
+│   │   │                                 #     Not written in the Figma modes (the design lives in Figma).
 │   │   │                                 #     Design artifacts, never imported by src/
 │   │   └── delta/<CYCLE-ID>-<slug>/      #     the cycle's RE delta — change record + evidence for
 │   │       └── delta.md                  #     atlas-deep-dive.md. Written by archive-epic (Step 3),
