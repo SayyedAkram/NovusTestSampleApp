@@ -64,7 +64,7 @@ flowchart TD
 
     %% Design handoff checkpoint
     INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs."]
-    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
+    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The user reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -205,7 +205,7 @@ flowchart TD
 
     AD --> DESIGN["<b>System-level design stages</b> (Conditional)<br/>Functional design, non-functional requirements, non-functional design<br/>and infrastructure design. The existing architecture from ATLAS is the<br/>starting point, and each document records the change from it.<br/>Each stage is written to its document and approved by the user."]
     DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS."]
-    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
+    ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -325,7 +325,7 @@ flowchart TD
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the fix needs, each written to its document<br/>and approved by the user."]
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket."]
-    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them."}
+    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
@@ -427,7 +427,7 @@ flowchart TD
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the change needs, each written to its document<br/>and approved by the user."]
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement."]
-    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen, opens them in the browser<br/>and revises the design until the user approves them."}
+    BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET

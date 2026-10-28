@@ -169,7 +169,17 @@ components are needed.
         Place under spec/context-project/existing-knowledge/      (existing codebases only)
      2) New references: what to build (wireframes, mockups, API specs, diagrams).
         Place under spec/context-project/new-references/
+        A Figma design can be given as its figma.com/design/... link instead.
      ```
+
+     **If you give a Figma link in part 2**, the framework builds the screens exactly as the Figma
+     frames show them: layout, spacing, sizes, colours, fonts, text, icons and images. It reads the
+     frames through the Figma MCP, so Figma must be connected (see
+     [README Prerequisite 7](README.md#7-figma-mcp-connection)). After building each screen, the
+     framework checks it against its frame, element by element, and it fixes any difference before the
+     code is committed. If a frame fails an accessibility check that only a visual change would fix
+     (for example, low text contrast), the screen is still built as drawn, and the gap is reported
+     in the pull request so the design can be fixed in Figma.
 
    **The deep dive check:**
 
@@ -252,12 +262,13 @@ and no earlier reverse-engineering documents exist anywhere in the repository (i
 
    | Your answer | What happens at Step 10 |
    |---|---|
-   | **A) Yes, produce HTML mockups for review** | The framework builds HTML mockups of every screen the stories touch and reviews them with you |
-   | **B) No, designs already exist** | Place your designs in `spec/context-project/new-references/` and enter the path after `[Answer]:`. The framework uses them instead of producing mockups |
-   | **C) No, skip this step** | No mockup stage. Choose this when the work has no user interface |
+   | **A) Yes, design mockups with Claude Design for review** | The framework designs every screen the stories touch with Claude Design's guidance, saves them as HTML mockups in `spec/plans/ui-ux/`, and reviews them with you |
+   | **B) Yes, design it in Figma** | Paste your project's Figma file link after `[Answer]:`, or write `new`. The framework adds a new page for this cycle to that file (or, after asking you, creates a new file), designs every screen there and reviews it with you. Figma must be connected in Claude Code (`/mcp`) |
+   | **C) No, designs already exist** | Place your designs in `spec/context-project/new-references/` (or paste a Figma link) and enter the path after `[Answer]:`. The framework uses them instead of producing mockups |
+   | **D) No, skip this step** | No mockup stage. Choose this when the work has no user interface |
 
    If you already gave designs at the context question (Step 4), the question asks only whether to
-   produce mockups for the screens your designs do not cover.
+   design the screens your designs do not cover, as HTML mockups or in Figma.
 3. **Review `spec/plans/requirements.md`.** Every requirement has a permanent identifier such as `REQ-F-03`.
 4. **Approve.** The planning documents are committed and pushed on the Epic branch. No pull request is
    raised.
@@ -388,13 +399,29 @@ story changes the user interface.
    file is written.
 2. **The framework builds the mockups** in `spec/plans/ui-ux/`: an `index.html` that links every
    screen, and one self-contained HTML file per screen covering its default, empty, loading, error and
-   success states.
+   success states. It designs them with Claude Design's own design guidance and your Claude Design
+   systems. The mockups stay local. On a new product with no brand to follow,
+   it may first show the first screen in two or three directions and ask which one to build in.
 3. **Review the mockups.** The framework opens `index.html` in your browser and summarises the screens in
    `spec/plans/ui-ux-design.md`.
    - **Request Changes:** describe what to change in the chat. The framework updates the screens, opens
      them again and presents the checkpoint again. Repeat as often as needed.
    - **Continue to Next Stage:** the mockups are approved and recorded as the design reference for
      every story they cover.
+
+**If you chose Figma**, steps 2 and 3 happen in Figma instead:
+- The framework checks that Figma is connected. If it is not, it stops, shows the setup steps (the
+  same as the README's "Figma MCP connection" prerequisite), and lets you connect it or switch this
+  cycle to HTML mockups.
+- It adds a page named after the cycle (for example `PROJ-12 — Customer Portal`) to your Figma file.
+  If you wrote `new`, it first asks before creating a new file in your Figma account. It never changes
+  any other page.
+- It uses your team's Figma library when there is one. Otherwise it creates the colour tokens as
+  Figma variables and builds reusable components. Every screen, state and supported screen size gets
+  its own frame.
+- You review the page in Figma. Ask for changes in the chat, or edit the page yourself and say so.
+  On approval, the Figma page is the design: `dev-implement` reads the frames from Figma when it
+  builds each story, so Figma must be connected in the developer's session too.
 
 **What you get:** an approved picture of every screen before any code is written. `dev-implement`
 builds each story's interface from it and applies the same accessibility, responsive and token
@@ -407,8 +434,8 @@ standards to the real code.
 At this point the Epic branch should also hold:
 - The design documents that ran, and `architecture.md`
 - One test plan folder per story
-- `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/`, if you opted in to
-  UI/UX mockups
+- `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/` (in Figma mode, the
+  screen inventory links to the cycle's Figma page instead), if you opted in to UI/UX mockups
 
 ---
 
@@ -755,8 +782,8 @@ becomes the record and nothing is sent to an external tracker. Pull requests sti
 
 **Q: Do we have to produce UI mockups?**
 A: No. The UI/UX mockups stage is optional and is offered at Requirements Analysis. If you already have
-wireframes or designs, place them in `spec/context-project/new-references/` and the framework builds
-from them.
+wireframes or designs, place them in `spec/context-project/new-references/` (or paste a Figma link) and
+the framework builds from them.
 
 **Q: An approved acceptance criterion turns out to be wrong. Can I just edit `stories.md`?**
 A: No — `dev-implement` builds against the approved acceptance criteria and test plan. Use `epic-change-request` if the requirement changed, or

@@ -28,11 +28,17 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
 | 2 | <abs path to spec>.docx | Spec document | Widget + queue detail |  | Requirements Analysis |
 ```
 
-- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `mockup or screenshot` / `spec document` / `data reference` / `reference implementation`
+- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `Figma design` / `Figma design (exact match)` / `Figma design (AIRE-generated)` / `mockup or screenshot` / `spec document` / `data reference` / `reference implementation`
 - `UI prototype (AIRE-generated)` rows are written by the UI/UX Mockups stage
-  (`extensions/design/ui-ux/ui-ux-mockups.md` Step 6) once the user approves the mockups. They are
-  grounded exactly like a user-provided reference (DR-5), with one precedence difference noted in
-  DR-8.
+  (`extensions/design/ui-ux/ui-ux-mockups.md` Step 6) once the user approves the mockups.
+  `Figma design (AIRE-generated)` rows are written by the same stage in its Figma modes (Section F5),
+  one per approved frame, with the frame link. Both are grounded exactly like
+  a user-provided reference (DR-5), with one precedence difference noted in DR-8.
+- `Figma design` is a `figma.com/design/...` link the user volunteers. Read it per DR-3.
+- `Figma design (exact match)` is a Figma link given at the Context Opt-In
+  (`planning/workspace-detection.md` Step 4.7, part 2). It is always followed exactly, and the user is
+  never asked how closely. It is read like any Figma link, and DR-9 sets how strictly it is followed.
+  A Figma link volunteered anywhere else is a `Figma design` row.
 - **Governs**: which requirements, stories, or components this reference is authoritative for — be specific; `all` is acceptable only when the reference genuinely covers the whole epic
 - **Read?**: `` only once **DR-2** is satisfied. `` is a **blocking** state, never a resting state.
 
@@ -80,6 +86,11 @@ Record what was extracted in the stage's own artifact (`requirements.md` groundi
 - `.xlsx` → unzip, read `xl/sharedStrings.xml` + `xl/worksheets/sheet*.xml`
 - `.pptx` → unzip, read `ppt/slides/slide*.xml`
 - `.pdf` → read via the Read tool's `pages` parameter
+- **Figma link** → when a Figma MCP provider resolves (`extensions/design/ui-ux/ui-ux-mockups.md`
+  Section F0 — the same runtime resolution, whether or not the UI/UX Mockups stage is enabled), read
+  the linked page or frame's structure, a screenshot of every frame in scope, and the design context
+  (layout, text, variables) of every frame that governs a component. No provider connected → ask for
+  an export, or for Figma to be connected, per `ui-ux-mockups.md` Step 7 item 2.
 
 Deferring a reference to a later stage **because of its file format** is a DR-2 violation.
 
@@ -165,12 +176,46 @@ The user retains full control at the stage's own existing approval point — the
 2. The **design reference** — on any point no artifact has reconciled
 3. The **framework artifact's generic wording** — where no reference covers the point at all
 
-**AIRE-generated mockups** are built from the approved acceptance criteria, so for them the criteria
+**AIRE-generated mockups** (HTML or Figma) are built from the approved acceptance criteria, so for them the criteria
 decide behaviour and scope, and the mockup decides only the layout, wording and visual detail the
 criteria leave open. A difference in behaviour between such a mockup and an AC is resolved in favour of
 the AC. It is never treated as the DR-6 "reference wins" case.
 
 **Never** let a later stage silently reverse an earlier deliberate decision, and **never** let a generic AC restatement suppress a design detail nobody ever considered. DR-8 separates those two cases; everything else in this file assumes it has been applied.
+
+## DR-9 — EXACT-MATCH Figma designs are followed 100% (MANDATORY)
+
+A `Figma design (exact match)` row changes DR-8 for everything the frames show. A Figma design the
+user brings as context is the design to build, so no stage may decide against what is drawn.
+
+- **The frames decide everything visible**: layout and order, spacing, sizes, colours, typography,
+  radii, borders, shadows, icons, images, text copy (verbatim) and every state and size frame drawn.
+  This also applies to an AC: where an AC contradicts what a frame shows (a label, a field, a column),
+  the frame wins, and the AC is amended per DR-6.
+- **No visual reconciliation may be recorded against it.** A stage may not restyle, simplify, reword,
+  re-space or re-colour anything the frames show. The only reconciliation allowed is a **scope
+  exclusion**: a screen or capability outside the approved ACs is not built at all. Whatever is built
+  is built exactly as drawn.
+- **AIRE's own design defaults never override it.** The UI/UX design standards
+  (`common/ui-ux-design-standards.md`) and any Claude Design guidance give way to the frames on every
+  visual point. Their non-visual parts still apply: semantic elements, labels linked to inputs,
+  `aria-*` attributes, keyboard operability and focus order. Focus styles come from the frames when
+  drawn, otherwise from the browser default.
+- **An accessibility gap in the design is reported, not fixed.** Where a frame fails WCAG 2.2 AA in a
+  way only a visual change would fix (for example, text contrast), build it as drawn and state the gap
+  in the code-generation plan, the Frontend Components Summary and the PR description, so the design
+  owner can fix it in Figma. This is the one case where DR-9 builds something the standards would
+  reject, and it is never silent.
+- **The ACs still decide behaviour the frames cannot show**: data, validation rules, API calls, error
+  handling and permissions.
+- **A screen or state the frames do not draw** (for example, an error state no frame shows) is built
+  from the file's own components and variables, matching the closest drawn pattern, and listed in the
+  plan as `not drawn in Figma`.
+- **Figma must be readable when the code is written.** An exact match cannot be built from memory or
+  from an export: the Code Generation HALT for a missing Figma provider
+  (`implementation/code-generation.md` Step 1.5) always applies to these rows.
+- **The built screens are checked against the frames** before the story's code is committed:
+  `implementation/code-generation.md` Step 1.7.
 
 ## DR-7 — The registry survives the session
 

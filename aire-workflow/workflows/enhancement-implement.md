@@ -93,6 +93,7 @@ this file that describes a loop as uncapped, unbounded, or repeating "until clea
 | **SH-LOOP-2** | Test Placement | Step 13.5 | Zero misplaced test files |
 | **SH-LOOP-3** | Full Regression | Step 14 | Zero NEW failures versus the Step 10 baseline |
 | **SH-LOOP-4** | Auto-Remediate (code review + security findings) | Step 15c | Review verdict clean — zero 🔴 and zero 🟠 |
+| **SH-LOOP-7** | Figma Fidelity — only when an exact-match Figma design governs the enhancement | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
 
 **SH-1 — Attempt budget.** Each loop is allowed a **maximum of 3 remediation attempts**. One attempt
 is one complete `fix → re-verify` cycle. The initial verification run that first detects the failure

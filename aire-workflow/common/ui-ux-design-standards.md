@@ -3,7 +3,9 @@
 The accessibility, responsiveness and design rules every AIRE-generated mockup follows. Loaded by
 `extensions/design/ui-ux/ui-ux-mockups.md` at Step 2. It is not an extension of its own and is never loaded
 at workflow start. The Step 4 self-check runs the checklist in Section 7 before the user
-sees anything.
+sees anything. In the Figma modes the same rules apply to the Figma frames: the Section 2 tokens
+become Figma variables, and Section F4 of that file runs the static subset of Section 7, leaving the
+code-only items to code generation Step 1.6.
 
 **Precedence**: an explicit user answer (Section 1), then the existing product's design system
 (brownfield), then the NFR targets in `spec/plans/nfr.md`, then the defaults in this file. 
@@ -34,9 +36,16 @@ D) The default scales of the project's CSS framework (for example Tailwind)
 
 E) A neutral custom style
 
+F) The Claude Design system "[DESIGN-SYSTEM-TITLE]"
+
 X) Other (please describe after [Answer]: tag below)
 
 [Answer]: 
+
+Option **F**: `extensions/design/ui-ux/ui-ux-mockups.md` Section C1 runs before this file is written.
+Add one F option per Claude Design system it found (the default one first, marked "(your
+organisation's default)"); when Claude Design is not available or offers no system, omit F. Choosing F
+applies that system's tokens and visual rules to the HTML mockups (Section C4 of that file).
 
 ## Question 2: Supported screen sizes
 Which screen sizes must the interface support?

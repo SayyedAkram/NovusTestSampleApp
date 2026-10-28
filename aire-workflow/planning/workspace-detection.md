@@ -238,11 +238,13 @@ Do you have any context I should use for this work?
 2) New references — what to BUILD: UX wireframes, design mockups, UI specs,
    API specs, architecture diagrams, research docs. Place under
    spec/context-project/new-references/
+   A Figma design can be given as its figma.com/design/... link instead.
+   The code will then match the Figma frames exactly.
 
 HOW TO ANSWER — give one ans per part shown above:
 
   1) <path>        or   1) no
-  2) <path>        or   2) no
+  2) <path or Figma link>        or   2) no
 
 Every part shown needs its own answer. Answering "no" to one part does not
 skip the other. For several paths in one part, separate them with commas.
@@ -253,6 +255,16 @@ Example answer:
 [Answer]:
 ```
 
+**A Figma link in part 2 is always an exact match.** Never ask how closely to follow it: the code
+must match its frames 100%, per `common/design-reference-grounding.md` DR-9.
+
+**Figma check** (the same check as `extensions/design/ui-ux/ui-ux-mockups.opt-in.md` uses at answer
+time): resolve a Figma MCP provider per `extensions/design/ui-ux/ui-ux-mockups.md` Section F0. If none
+resolves, say that Figma is not connected in this session and show the **How to connect Figma to
+Claude Code** steps from the F0 halt message (steps 1 to 7 and the note after them, without the A/B
+choice). Do not halt here. The link is registered now and must be read before Requirements Analysis
+completes (DR-4).
+
 Record the answer in `runtime-artifacts/aire-state.md`:
 
 ```markdown
@@ -261,7 +273,11 @@ Record the answer in `runtime-artifacts/aire-state.md`:
 - **Existing Knowledge Path(s)**: [exact path(s) the user gave — or —]
 - **New References**: [Yes/No]
 - **New Reference Path(s)**: [exact path(s) the user gave — or —]
+- **Figma Design(s)**: [the figma.com/design/... link(s) the user gave, followed exactly — or —]
 ```
+
+Register every Figma link in `## Design References` at once (DR-1), with Type
+`Figma design (exact match)`.
 
 Rules:
 - 🔴 **Both folder names appear in the asked question, spelled in full**:
@@ -270,7 +286,10 @@ Rules:
   user needs the exact name to put a file in the right one.
 - Record the paths **exactly as given**. Only those paths are ever read — there is no auto-scan of the
   rest of `spec/context-project/`.
-- If a supplied path does not exist, say so and re-ask that part.
+- If a supplied path does not exist, say so and re-ask that part. A Figma link is checked for its
+  form (`figma.com/design/<fileKey>/...`, optionally with `node-id`) rather than on disk; when the Figma
+  provider resolves, a link it cannot open is reported the same way. A part 2 answer that holds only
+  Figma links still records `New References: Yes`.
 - On greenfield, ask part 2 only — the answer is then a single line (`2) <path>` or `2) no`) — and
   record `Existing Knowledge: No`.
 - A reply that answers only ONE of two parts shown is INCOMPLETE, not a "no" to the other. Ask again

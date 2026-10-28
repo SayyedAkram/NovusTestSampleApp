@@ -368,6 +368,31 @@ documents, plans, state and evidence it wrote there. Code and tests are never se
 Helix is not connected, everything stays local as before. A failed upload is retried at the next commit
 and never blocks the work.
 
+### 7. Figma MCP connection
+
+1. In your terminal, run:
+
+   ```bash
+   claude mcp add --transport http figma https://mcp.figma.com/mcp
+   ```
+
+   By default, Claude Code adds the server to the current project only. To make it available in all
+   your projects, add `--scope user`:
+
+   ```bash
+   claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp
+   ```
+
+2. Start a new Claude Code session.
+3. Type `/mcp` and select **figma**.
+4. Select **Authenticate**. A browser page opens.
+5. Click **Allow access**.
+6. Go back to Claude Code. You should see `Authentication successful. Connected to figma.`
+7. To confirm the connection, type `/mcp` again.
+
+If you chose Figma and it is not connected when the design stage runs, AIRE stops, shows these same
+steps, and lets you connect it or switch the cycle to HTML mockups.
+
 ---
 
 ## Usage
@@ -408,7 +433,7 @@ The framework writes only into these locations:
   - `plans/`, every planning and design document: `epic-brief.md`, `requirements.md`,
     `stories.md`, `personas.md`, `dependency-graph.yml`, `executions.md`, `application-design.md`,
     `functional-design.md`, `nfr.md`, `infrastructure-design.md`, `architecture.md`,
-    `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in),
+    `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in; in Figma mode, links to the Figma page),
     `atlas-deep-dive.md` and the other existing-system documents, plus `delta/<CYCLE-ID>-<slug>/`,
     written when the cycle closes.
   - `spec-generation/`, the question files and generation plans.
@@ -476,6 +501,10 @@ Asked right after the Atlas push question:
 ```
 
 Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
+
+Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
+frames exactly, read through the [Figma MCP connection](#7-figma-mcp-connection), and every screen is
+checked against its frame before it is committed.
 
 ---
 
@@ -582,6 +611,8 @@ When design is done, the framework runs the design handoff checkpoint:
 1. It writes `spec/plans/architecture.md` from the approved design documents and the Atlas
    description of the existing system.
 2. If you opted in to UI/UX mockups, it builds an HTML mockup of every screen the stories touch,
+   using Claude Design's design guidance when available (or, if you chose Figma, designs them on a new
+   page for this cycle in your project's Figma file),
    following its accessibility (WCAG 2.2 AA minimum), responsive and design standards, opens them in
    your browser, and revises them until you approve. It first asks a few design questions (screen
    sizes, accessibility level, navigation and similar) when the requirements and design leave them
