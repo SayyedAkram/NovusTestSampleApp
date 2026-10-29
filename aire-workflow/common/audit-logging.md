@@ -30,7 +30,7 @@ MUST NOT be confirmed with the user, and MUST NOT be cached in any file.
   one. Even when a local template does not show `**User Email**:`, include it, directly after
   `**Timestamp**:`, in every entry written under that template.
 - **Attribution, not authentication** — this records who operated the session for the audit trail.
-  Non-repudiable records remain the authenticated systems: tracker transitions, GitHub PR actions,
+  Non-repudiable records remain the authenticated systems: tracker transitions, PR actions on the Repo Host,
   git commit authorship.
 
 ---

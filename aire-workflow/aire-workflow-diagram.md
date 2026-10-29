@@ -47,7 +47,7 @@ flowchart TD
     RA_APPROVE -->|"Approve and Continue"| RA_COMMIT["The planning documents are committed and pushed<br/>on the Epic branch. No pull request is raised here."]
 
     %% User stories and dependency graph
-    RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for a fixed team size of two. Every story lists its acceptance criteria<br/>and the requirements it covers.<br/>The Story Tracker is filled in with status Ready for Development."]
+    RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for the pod size the user gives. Every story lists its acceptance criteria,<br/>the requirements it covers and the files it touches.<br/>The Story Tracker is filled in with status Ready for Development."]
     US_GEN --> STORY_CP{"<b>Story set approval checkpoint</b><br/>The framework presents the complete story set.<br/>The user chooses Request Changes or Approve and Continue."}
     STORY_CP -->|"Request Changes"| US_GEN
     STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created in the chosen tracker, set to Ready for Development,<br/>linked to the Parent Epic, and its tracker ID is written back.<br/>For Local, nothing leaves the repository."]
@@ -194,7 +194,7 @@ flowchart TD
     RA_APPROVE -->|"Request Changes"| RA
     RA_APPROVE -->|"Approve and Continue"| RA_COMMIT["The planning documents are committed and pushed<br/>on the Epic branch. No pull request is raised here."]
 
-    RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for a fixed team size of two. Every story lists its acceptance criteria<br/>and the requirements it covers.<br/>The Story Tracker is filled in with status Ready for Development."]
+    RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for the pod size the user gives. Every story lists its acceptance criteria,<br/>the requirements it covers and the files it touches.<br/>The Story Tracker is filled in with status Ready for Development."]
     US_GEN --> STORY_CP{"<b>Story set approval checkpoint</b><br/>Request Changes or Approve and Continue."}
     STORY_CP -->|"Request Changes"| US_GEN
     STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created, set to Ready for Development and linked<br/>to the Parent Epic. For Local, nothing leaves the repository."]

@@ -132,8 +132,9 @@ did not approve, or change the status of anything the ve rejected.
    — it must then clearly report which tracker reads/transitions were skipped.)*
 2. `runtime-artifacts/aire-state.md` must exist with a `## Story Tracker` and a `## Branching` section.
    If it doesn't, stop and say there is no project state to read.
-3. The GitHub CLI (`gh`) must be available and authenticated (`gh auth status`). Merge state is
-   read from GitHub — never guessed. If `gh` is unavailable, stop and say so (Option C, which
+3. The repo host's CLI must be available and authenticated — run the access check for `## Repo Host` →
+   `Type` (`common/repo-host.md` Section 2: `gh` for GitHub, `az repos` for Azure Repos). Merge state is
+   read from the repo host — never guessed. If the check fails, stop and say so (Option C, which
    never needs merge state, may still proceed).
 
 ---
@@ -239,23 +240,25 @@ Classify every row using the live status plus merge state:
 
 **🟩 MERGED — testable now**:
 
-- **Epic cycles** — `Merged = yes`, **or** `PR` is populated and
-  `gh pr view <PR-URL-or-number> --json state,mergedAt,baseRefName` reports `state == "MERGED"`, AND
+- **Epic cycles** — `Merged = yes`, **or** `PR` is populated and reading it live
+  (`common/repo-host.md` RH-2) shows state **MERGED**, AND
   the live tracker status (or local Status) is still short of `Ready for Testing`. Sanity-check
-  `baseRefName` against the resolved integration branch — a story PR should have merged into the
+  the PR's target branch against the resolved integration branch — a story PR should have merged into the
   **epic branch**. If it merged somewhere else, note it but still treat it as merged.
 - 🔴 **Bug / enhancement cycles — do NOT require the `[BUG]`/`[ENH]` PR to be merged.** That PR targets
   the base branch and is still **open** at this point by design (it merges only after `archive-epic`).
   Testability here means the work is present on the cycle branch:
   1. the fix/enhancement commits are on the branch and the `[BUG]`/`[ENH]` PR has been raised (the PR
-     URL in the ticket's resolved row, or live via `gh pr list --head <cycle-branch> --state all`), **and**
+     URL in the ticket's resolved row, or live via `common/repo-host.md` RH-1 — source `<cycle-branch>`,
+     any state), **and**
   2. `spec/test-plans/<TICKET-ID>-…/` exists in the working tree — written at the ticket flow's own
-     checkpoint before any code; if the ve reworked it with `/ve-implement`, that `ve/…` PR must have
-     merged into the cycle branch too (`gh pr list --base <cycle-branch> --head ve/<TICKET-ID>`).
+     checkpoint before any code; if the Verification Engineer reworked it with `/ve-implement`, that
+     `ve/…` PR must have merged into the cycle branch too (RH-1 — source `ve/<TICKET-ID>-…`, target
+     `<cycle-branch>`).
   Treat the row as MERGED (testable) when both hold and the live tracker status is short of `Ready for
   Testing`. If the `[BUG]`/`[ENH]` PR happens to be merged already, that is fine too — but never wait for it.
   If (2) is missing, classify the row as NOT testable and say which test-plan folder is absent.
-When `gh` confirms a merge that the tracker still has as `Merged = no`, use `yes` for this run. Option A
+When the repo host confirms a merge that the tracker still has as `Merged = no`, use `yes` for this run. Option A
 only reports it; Option B writes it as part of the full resolved row it writes in Step 5 (never a
 partial row with a fresh `Recorded` — that would beat a newer fragment row, `common/parallel-work-state.md`
 Section 4). The **Status** column changes only through the ve's answer in Step 4.
@@ -264,8 +267,9 @@ Section 4). The **Status** column changes only through the ve's answer in Step 4
 listed**. It is not a sign-off candidate, so it does not belong in the output. Do NOT print a
 "still in development", "not started", "already actioned" or "needs attention" table.
 
-**Merged on** is the date part of `mergedAt` from the same `gh pr view` call used for the MERGED check —
-never a `Recorded`, `End` or commit date. On a bug/enhancement cycle whose PR is still open, show `open`.
+**Merged on** is the date part of the PR's merged date (`common/repo-host.md` Section 3) from the same
+RH-2 read used for the MERGED check — never a `Recorded`, `End` or commit date. On a bug/enhancement
+cycle whose PR is still open, show `open`. Show PRs as `#<n>` on GitHub and `!<n>` on Azure Repos.
 
 **Print exactly ONE table — the sign-off candidates** (merged PR + still short of Ready for
 Testing). This is the whole of Option A's output, and the same table Option B works from:
@@ -277,8 +281,8 @@ Testing). This is the whole of Option A's output, and the same table Option B wo
 
 | # | Story | Tracker ID | Title | PR | Merged on | Manual test steps | Live status |
 |---|-------|------------|-------|----|-----------|-------------------|-------------|
-| 1 | 1.1 | PROJ-101 | [title] | #12 | [mergedAt date] | `spec/test-plans/PROJ-101-<title>/` | In Development |
-| 2 | 1.2 | PROJ-102 | [title] | #15 | [mergedAt date] | `spec/test-plans/PROJ-102-<title>/` | In Development |
+| 1 | 1.1 | PROJ-101 | [title] | #12 | [merged date] | `spec/test-plans/PROJ-101-<title>/` | In Development |
+| 2 | 1.2 | PROJ-102 | [title] | #15 | [merged date] | `spec/test-plans/PROJ-102-<title>/` | In Development |
 
 (On a LOCAL tracker the last column is headed `Status (local tracker)` instead of `Live status`.)
 
@@ -674,7 +678,8 @@ the ONLY files this skill writes.** Option A writes nothing at all.
 - 🔴 **runtime-artifacts/audit.md records the mode (A/B/C) plus BOTH lists** — approvals and rejections, each with
   the tracker link (or local ID), the comment that was posted, the label applied, and (for rejections) the ve's
   stated finding.
-- 🔴 **NEVER guess merge state** — read it from `gh pr view`. If `gh` is unavailable, stop and report.
+- 🔴 **NEVER guess merge state** — read it live from the repo host (`common/repo-host.md` RH-2). If the
+  host CLI is unavailable, stop and report.
 - 🔴 **Always pull the integration branch first** (Step 1) — the epic / bug / enhancement branch — so the
   merged list is current.
 - 🔴 **Read merge state from the same tracker columns the dev workflows write** (`PR`, `Merged`) —

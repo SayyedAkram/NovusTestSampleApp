@@ -51,7 +51,8 @@ is true; the document must end up matching the code.
 
 1. **Resolve the base branch.** `runtime-artifacts/aire-state.md` does not exist at this point — the
    cycle deleted it. Resolve in order, announcing which was used:
-   1. The repository's default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`).
+   1. The repository's default branch (`common/repo-host.md` RH-10 — the host is detected from `origin`
+      per its Section 1, because `## Repo Host` was archived with the cycle).
    2. The `Base Branch` recorded in the most recent archive's
       `aire-archives/<type>/<ID>-<slug>/runtime-artifacts/aire-state.md`.
    3. Ask the user, naming what you found.
@@ -61,15 +62,14 @@ is true; the document must end up matching the code.
    ```
    🔴 Dirty tree → STOP and show `git status`. Never stash or discard the user's work.
    🔴 **The working tree must be the merged post-cycle state** — that is the ground truth Step 4 reads.
-3. **Verify each candidate cycle actually merged** (`gh pr view <PR> --json state,mergedAt,baseRefName`,
-   or the merge commit in `git log`). 🔴 An unmerged cycle is **skipped, not stitched** — publishing an
+3. **Verify each candidate cycle actually merged** (`common/repo-host.md` RH-2 — state MERGED into
+   base — or the merge commit in `git log`). 🔴 An unmerged cycle is **skipped, not stitched** — publishing an
    analysis of code that is not on base is the one failure this precondition prevents.
    - **`custom-branching-strategy`**: if the cycle PR targeted an intermediate branch (`dev`, `qa`,
      `preprod`), this agent still runs on **base only**, once the code has landed there.
 4. 🔴 **ONE STITCH RUN AT A TIME — refuse to start while a `stitch-delta/*` PR is open.**
-   ```bash
-   gh pr list --state open --search "head:stitch-delta/" --json number,title,url
-   ```
+   List the open PRs whose source branch starts with `stitch-delta/` (`common/repo-host.md` RH-1, by
+   branch prefix).
    Its ledger rows are not on base until it merges, so a second run would re-discover those deltas as
    pending. **One or more open** → STOP with nothing written:
    ```

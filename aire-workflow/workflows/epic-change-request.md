@@ -345,7 +345,7 @@ The analyst performs five walks. 🔴 **No artifact is "affected" without a reco
 4. **Story → tests** — the unit tests under `tests/unit/**` that assert an affected AC, plus the cases
    in `spec/test-plans/<ID>-*/`. This list is the input to the Test Change Authorization list (CR10).
 5. **Concurrency scan** — every story `In Development` without a merged PR, and every open `ve/…` PR,
-   whose diff touches the change surface (`gh pr diff <n> --name-only`).
+   whose diff touches the change surface (changed files via `common/repo-host.md` RH-6).
 
 Emit the impact tags (CR8): `affects_requirements`, `affects_stories`, `affects_shipped`,
 `code_touched`, `doc_only`.
@@ -363,7 +363,7 @@ Route every affected story on its **pre-run status** and its **live PR merge sta
 🔴 **Status is read from the git snapshot** — `git show origin/<epic-branch>:runtime-artifacts/aire-state.md`
 plus the committed `runtime-artifacts/stories/*/state.md` fragments, resolved per
 `common/parallel-work-state.md` Section 4 — **never from the working tree**, which the operator may have
-edited. 🔴 **Merge state is confirmed live** (`gh pr view <branch> --json state,mergedAt`; for LOCAL,
+edited. 🔴 **Merge state is confirmed live** (`common/repo-host.md` RH-2; with no remote,
 `git branch --merged <epic-branch>`) and is the authority over any tracker label
 (`common/tracker-sync.md` "Merge State Authority"). Both are re-asserted immediately before the Phase 10
 writes (TOCTOU).
@@ -486,8 +486,9 @@ write nothing. Cycles elsewhere are reported and do not block.
 - **`spec/plans/architecture.md`** — only when the change alters a design decision: amend per
   `implementation/architecture-doc.md` and bump its version.
 - **Dependency graph** — `spec/plans/dependency-graph.yml` and the shared `## Dependency Graph`
-  directly. It records the CR story's node with its `requires` / `enables`, and any new edge from a
-  not-yet-started story onto it.
+  directly. It records the CR story's node with its `requires` / `enables` / `touches`, and any new
+  edge from a not-yet-started story onto it. Run the R6 plan-time check
+  (`planning/dependency-graph-generation.md`) with the CR story included and add its R6 edges.
 - **Rule 4 record** — `Requirements coverage verified post-design: [R]/[R] REQ-IDs — [timestamp] (re-verified after CR-<n>)`.
 
 ### 7.5 Coverage check (blocking, fixed silently)

@@ -10,7 +10,7 @@ The Impact Analysis root-cause findings (`spec/plans/impact-analysis.md` Step 5a
 
 ## Constraints
 
-- 🔴 **Read-only**: git/`gh` read commands only, plus the tracker's own read fetch (`getJiraIssue` / `az boards work-item show` / `gh issue view` — per `common/tracker-sync.md` Section 8, dispatched on `## Tracker` → `Type`; for LOCAL, validate against `runtime-artifacts/aire-state.md`/`stories.md` instead) to validate a resolved originating item. NEVER edits code, and NEVER writes to the tracker — labeling and issue-linking are owned by the invoking workflow.
+- 🔴 **Read-only**: git and Repo Host read operations only (`common/repo-host.md`), plus the tracker's own read fetch (`getJiraIssue` / `az boards work-item show` / `gh issue view` — per `common/tracker-sync.md` Section 8, dispatched on `## Tracker` → `Type`; for LOCAL, validate against `runtime-artifacts/aire-state.md`/`stories.md` instead) to validate a resolved originating item. NEVER edits code, and NEVER writes to the tracker — labeling and issue-linking are owned by the invoking workflow.
 - 🔴 **Positive evidence only**: never guess or infer from code style. Content-based "does this read AI-written" judgment (stylometry) is explicitly OUT OF SCOPE — the framework's deterministic markers are the only authoritative signals.
 
 ## Procedure — per defective `file:line-range`
@@ -29,11 +29,8 @@ The Impact Analysis root-cause findings (`spec/plans/impact-analysis.md` Step 5a
 
 3. **Omission bugs** (the defect is a MISSING check — no defective line exists to blame): attribute to the commit that introduced the **enclosing function/block** where the check should have been — the author of that logic omitted the check. Locate the block, blame its signature/body lines, and record the verdict basis as `enclosing-block`. Direct-line attributions record basis `direct-line`.
 
-4. **Resolve the introducing commit's PR**:
-   ```
-   gh api repos/{owner}/{repo}/commits/<sha>/pulls
-   ```
-   (fallback: `gh pr list --search "<sha>" --state merged`).
+4. **Resolve the introducing commit's PR** with `common/repo-host.md` RH-9 (GitHub or Azure Repos, per
+   `## Repo Host`).
 
 5. **Resolve the ORIGINATING TRACKER ITEM** — the tracker issue whose work shipped the defective line. Every framework producer stamps the item's ID on the commit subject, the PR title, and the branch name, so read them in this precedence order and stop at the first that yields an ID:
 

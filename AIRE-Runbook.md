@@ -81,9 +81,9 @@ framework can build from.
    | Tool | 
    |---|
    | Claude Code (CLI, desktop app or IDE extension)  | 
-   | GitHub CLI `gh` | 
+   | GitHub CLI `gh` (repository on GitHub, or GitHub Issues tracker) | 
    | Atlassian MCP server |  
-   | Azure CLI + `azure-devops` extension | 
+   | Azure CLI + `azure-devops` extension (repository on Azure Repos, or Azure DevOps tracker) | 
 
 3. **Turn off Claude Code's built-in `code-review` skill.** AIRE has its own `code-review` workflow and the
    built-in one would intercept it. Add this to `~/.claude/settings.json` and restart Claude Code:
@@ -285,8 +285,9 @@ back to these identifiers.
 
 **Who:** Intent Architect · **Checkpoint:** Request Changes / Approve & Continue
 
-1. **Answer the story plan questions** in `spec/spec-generation/story-generation.md` and reply `done`.
-   The framework never asks for team size (it is fixed at two)
+1. **Answer the pod-size question** in `spec/spec-generation/team-size-question.md` (how many
+   developers will build the stories), then **the story plan questions** in
+   `spec/spec-generation/story-generation.md`, replying `done` after each.
 2. **Review the story set.** `spec/plans/stories.md` and `spec/plans/personas.md` are written in one pass.
    Every story lists its acceptance criteria and the requirements it covers, and every requirement must
    be covered by at least one story.
@@ -468,8 +469,10 @@ At this point the Epic branch should also hold:
    | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
    | Pull request | A `[STORY]` pull request into the Epic branch with the test and review results in its description, then an automatic PR review |
 
-> **Parallel development.** Two developers can each run `dev-implement` on different stories at the same
-> time by refering the dependency graph.
+> **Parallel development.** Every developer in the pod can run `dev-implement` on a different story at
+> the same time, following the dependency graph's suggested lanes. Stories that can run in parallel
+> never change the same file, so their pull requests cannot conflict; if a story's real changes would
+> overlap an in-flight story, `dev-implement` stops before the commit and says which PR to merge first.
 
 ---
 
@@ -778,7 +781,8 @@ A: No. Story, bug, enhancement, Epic and stitch pull requests are always merged 
 
 **Q: We don't use Jira, Azure DevOps or GitHub Issues. Can we still use AIRE?**
 A: Yes. Choose **LOCAL** at the tracker question. The Story Tracker in `runtime-artifacts/aire-state.md`
-becomes the record and nothing is sent to an external tracker. Pull requests still go through GitHub.
+becomes the record and nothing is sent to an external tracker. Pull requests still go through your repo host (GitHub or
+Azure Repos, whichever hosts `origin`).
 
 **Q: Do we have to produce UI mockups?**
 A: No. The UI/UX mockups stage is optional and is offered at Requirements Analysis. If you already have

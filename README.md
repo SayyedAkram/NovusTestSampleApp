@@ -277,8 +277,10 @@ extension.
 
 ### 2. GitHub CLI (`gh`)
 
-Used to push/manage github issues, raise pull requests, review them and check whether they have merged. Pull requests always go
-through GitHub, whichever issue tracker you use.
+Needed if your repository is hosted on GitHub, or if your tracker is GitHub Issues. AIRE uses it to
+manage GitHub issues, raise pull requests, review them and check whether they have merged. Which CLI
+handles pull requests depends on where your `origin` remote lives, not on your tracker: a GitHub
+remote uses `gh`, an Azure Repos remote uses the Azure CLI (see [Azure CLI](#5-azure-cli)).
 
 ```bash
 # macOS
@@ -332,9 +334,10 @@ AIRE has its own `code-review` workflow, and the built-in skill of the same name
 
 ### 5. Azure CLI
 
-Needed only if your tracker is Azure DevOps. Install it from
-<https://learn.microsoft.com/en-us/cli/azure/install-azure-cli>, then add the DevOps extension and sign
-in:
+Needed if your repository is hosted on Azure Repos, or if your tracker is Azure DevOps. For an Azure
+Repos remote, AIRE uses it to raise pull requests, label and review them, and check whether they have
+merged. Install it from <https://learn.microsoft.com/en-us/cli/azure/install-azure-cli>, then add the
+DevOps extension and sign in:
 
 ```bash
 az extension add --name azure-devops
@@ -342,6 +345,11 @@ az login
 ```
 
 `az login` opens a browser window. The session lasts until you run `az logout`.
+
+- Signing in with a personal access token instead: set `AZURE_DEVOPS_EXT_PAT` to a token with
+  **Code (Read & write)** scope (add **Work Items (Read & write)** if your tracker is Azure DevOps).
+- Check it worked: `az repos show --repository <repo> --org https://dev.azure.com/<org> --project <project>`
+  should print the repository.
 
 ### 6. Helix MCP connection (recommended)
 
@@ -588,7 +596,10 @@ It then runs the planning stages:
   Baseline is always on. It then writes `spec/plans/requirements.md`, where every requirement has a permanent identifier
   such as `REQ-F-03`. Once you approve, the planning documents are committed and pushed on the Epic
   branch. No pull request is raised at this point.
-- User stories: Stories are written all at once for a fixed team size of two. Every
+- User stories: The framework first asks how many developers are in your pod, then writes all the
+  stories at once, sized so that many can be built in parallel. Each story lists the files it will
+  touch, and stories that can run in parallel never share a file, so their pull requests cannot
+  conflict. Every
   story names the requirements it covers, and every requirement must be covered. You then review the
   whole set at the story set approval checkpoint and choose Request Changes or Approve & Continue. On
   approval, the stories are created in your tracker, set to Ready for Development and linked to the
@@ -927,7 +938,7 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. Works with every tracker, including Local. |
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
 | `ve-list-work` | The Verification Engineer's queue: list merged work, approve or reject it, or edit a test plan. It makes exactly one status change, In Development to Ready for Testing. |
-| `raise-defect` | Asks for five fields (title, description, severity, environment found, discovery activity), shows the drafted defect, and after approval creates it in the configured tracker, labelled `bug`, `defect`, `ai-generated` and `aire-v<version>` (plus `aire` on Jira and Azure DevOps). On Jira, Components is always Default and Associated Org is always All. The developer picks it up with `ticket-implement`. |
+| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `defect`, `ai-generated`, `aire` and `aire-v<version>`. The developer picks it up with `ticket-implement`. |
 | `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it runs without asking. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch; from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |

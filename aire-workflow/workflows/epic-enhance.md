@@ -194,7 +194,7 @@ No file is "affected" without a recorded reason.
 4. **Map tests to stories**: for each affected story, list its unit tests (`tests/unit/**`) that
    exercise the touched code or the altered ACs, plus its cases in `spec/test-plans/<ID>-*/`.
 5. **Concurrency scan**: every other story `In Development` without a merged PR, and every open
-   `ve/…` test-plan PR, whose diff touches a path in the change surface (`gh pr diff <n> --name-only`).
+   `ve/…` test-plan PR, whose diff touches a path in the change surface (changed files via `common/repo-host.md` RH-6).
 
 ## Step 4 — Route on the state of each affected story
 
@@ -372,8 +372,11 @@ the branch, as it does in `dev-implement`.
 3. **Dependency graph** — build path: the fragment's `## Dependency Graph Additions` only
    (`archive-epic` merges it into `spec/plans/dependency-graph.yml` at cycle close; readers combine both
    meanwhile); spec-only path: `spec/plans/dependency-graph.yml` and the shared `## Dependency Graph`
-   directly. It records the change-story node with its `requires` / `enables`, and the new edges from
-   `Ready for Development` stories onto it.
+   directly. It records the change-story node with its `requires` / `enables` / `touches`, and the new
+   edges from `Ready for Development` stories onto it. Run the R6 plan-time check
+   (`planning/dependency-graph-generation.md`) with the change story included and add its R6 edges —
+   the change story's `touches` include `spec/plans/stories.md` and `spec/plans/requirements.md` when it
+   edits them.
 4. **Test plans**: invoke the `ve-implement` skill in **WORKFLOW MODE** — once for the change story
    (its plan includes a "Re-verification of affected stories" section listing each amended AC and the
    test cases the Verification Engineer re-runs), and once per affected story, scoped to its AMENDED /

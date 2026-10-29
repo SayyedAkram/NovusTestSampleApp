@@ -171,8 +171,9 @@ Whenever a rule needs to know whether a story is merged (the Doability Gate, cha
 the Epic status sync, `ve-list-work`, the resolved Story Tracker view):
 1. Read the story's `PR` and `Merged` columns from the resolved Story Tracker
    (`common/parallel-work-state.md` Section 4).
-2. **Verify live** — `gh pr view <n> --json state,mergedAt,baseRefName` (LOCAL with no remote:
-   `git branch --merged <integration-branch>`). Never trust a stale `Merged` column.
+2. **Verify live** — read the PR with `common/repo-host.md` RH-2 (GitHub or Azure Repos, per
+   `## Repo Host`; no remote: `git branch --merged <integration-branch>`). Never trust a stale `Merged`
+   column.
 3. The story counts as merged only when its PR is `MERGED` into the integration branch. No PR, or an
    open one, means not merged — record the state actually observed.
 

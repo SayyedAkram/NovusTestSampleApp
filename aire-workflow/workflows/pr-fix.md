@@ -38,15 +38,16 @@ can merge. Any of these signals makes it a `pr-fix` candidate:
 
 | Signal | Where it lives | Typical author |
 |---|---|---|
-| A **Request changes** review | GitHub PR reviews (`state: CHANGES_REQUESTED`) | Verification Engineer, a second developer, a tech lead |
-| A **Comment** review or inline line comments asking for a change | GitHub PR reviews / review threads | the developer who ran `dev-implement` (see the identity note below), Verification Engineer, any reviewer |
-| A top-level PR conversation comment asking for a change | GitHub PR issue comments | anyone |
+| A **Request changes** review | GitHub: a `CHANGES_REQUESTED` review · Azure Repos: a reviewer vote of `-5` (waiting for author) or `-10` (rejected) — `common/repo-host.md` Section 3 | Verification Engineer, a second developer, a tech lead |
+| A **Comment** review or inline line comments asking for a change | GitHub: PR reviews / review threads · Azure Repos: comment threads with a file context | the developer who ran `dev-implement` (see the identity note below), Verification Engineer, any reviewer |
+| A top-level PR conversation comment asking for a change | GitHub: PR conversation comments · Azure Repos: comment threads with no file context | anyone |
 | A **Verification Engineer rejection on the tracker while the PR is still open** — the `Verification Engineer rejected the story` comment + `ve-rejected` label written by `ve-list-work` Option B | Tracker item (JIRA/ADO/GITHUB) or the local Story Tracker | Verification Engineer (normal on bug/enhancement cycles, where sign-off happens on the bug/enhancement branch **before** the PR merges) |
 
 🔴 **Identity note — the developer's own comments ARE human feedback.** `dev-implement`, `pr-generator`
-and the AUTO-MODE `pr-review` all act under the developer's own GitHub identity, so the developer is
-the PR author and GitHub will not let them submit a formal **Request changes** on their own PR. A
-developer therefore rejects their story PR with **Comment** reviews and inline comments. This workflow
+and the AUTO-MODE `pr-review` all act under the developer's own identity on the repo host, so the
+developer is the PR author. GitHub will not let them submit a formal **Request changes** on their own
+PR, and on Azure Repos the minimum-reviewers policy does not count the author's own vote by default. A developer therefore
+rejects their story PR with comments and inline comments. This workflow
 never skips a comment because its author is the PR author; it tells human comments apart from the
 framework's own output **by record, not by login** (Step 4.3).
 
@@ -244,13 +245,10 @@ agents, or the Agent tool is unavailable to it).
 
 1. **Log** the invocation (complete raw input).
 2. **PR given with the keyword** (`pr-fix 142`, `pr-fix #142`, or a PR URL) → use it; go to Step 2.
-3. **No PR given** → list the candidates and ask:
-   ```bash
-   gh pr list --state open --label ai-generated --limit 50 \
-     --json number,title,headRefName,baseRefName,reviewDecision,url,updatedAt
-   ```
-   Keep only titles starting `[STORY]`, `[BUG]` or `[ENH]`. For each, count unresolved review
-   threads (the Step 4.1 GraphQL query, `isResolved: false`). Present:
+3. **No PR given** → list the open AIRE PRs (`common/repo-host.md` RH-1, "Open AIRE PRs", per
+   `## Repo Host`) and ask. Keep only titles starting `[STORY]`, `[BUG]` or `[ENH]`. For each, read
+   the review decision (RH-2) and count unresolved review threads (RH-7, unresolved per its
+   normalisation). Present:
    ```
    Which PR should I fix? (number or URL)
 
@@ -260,13 +258,16 @@ agents, or the Agent tool is unavailable to it).
 
    [Answer]:
    ```
-   Sort CHANGES_REQUESTED first, then by unresolved-thread count. If there are no candidates, say so
+   On Azure Repos show PRs as `!<n>` and the review decision as the normalised "changes requested"
+   when any reviewer vote is `-5` or `-10` (RH-2, `common/repo-host.md` Section 3).
+   Sort changes-requested first, then by unresolved-thread count. If there are no candidates, say so
    and stop. **Never guess the PR** — wait for the answer, and log it verbatim.
 
 ## Step 2 — Resolve the PR, the story and the preconditions
 
-1. **Read the PR**:
-   `gh pr view <n> --json number,title,state,isDraft,headRefName,baseRefName,labels,author,reviewDecision,mergeable,mergeStateStatus,url,body,headRefOid`
+1. **Read the PR** with `common/repo-host.md` RH-2 — number, title, state, draft, source and target
+   branch, labels, author, review decision, mergeable, web URL, body and head commit (normalised per
+   Section 3).
 2. **State check**:
    - `MERGED` → stop with the Section 1.5 route (raise a defect → `ticket-implement`).
    - `CLOSED` → stop: reopen it or re-run the owning implement workflow.
@@ -325,17 +326,9 @@ agents, or the Agent tool is unavailable to it).
 
 ## Step 4 — Harvest the feedback
 
-1. **Pull everything in one GraphQL call** (paginate if `hasNextPage`):
-   ```bash
-   gh api graphql -F owner=<owner> -F name=<repo> -F number=<n> -f query='
-   query($owner:String!,$name:String!,$number:Int!){
-     repository(owner:$owner,name:$name){ pullRequest(number:$number){
-       reviewThreads(first:100){ nodes{ id isResolved isOutdated path line originalLine
-         comments(first:100){ nodes{ databaseId author{login} body createdAt url } } } }
-       reviews(first:100){ nodes{ databaseId state author{login} body submittedAt url } }
-       comments(first:100){ nodes{ databaseId author{login} body createdAt url } }
-     } } }'
-   ```
+1. **Harvest with `common/repo-host.md` RH-7** (per `## Repo Host`) — every review thread (resolved,
+   outdated, file and line, its comments), every review or reviewer vote, and every PR-level comment,
+   normalised as RH-7 describes. The rules below use only those normalised terms.
 2. **Tracker feedback**: on a non-LOCAL tracker, read the story's tracker comments created after the PR
    was opened and keep those starting `Verification Engineer rejected the story`. On LOCAL, read the
    rejection note in the Story Tracker / the audit trail.
@@ -350,7 +343,8 @@ agents, or the Agent tool is unavailable to it).
      an earlier round.
    - **Keep outdated threads** that are still unresolved — they become ALREADY-ADDRESSED if the head
      now satisfies them, otherwise normal items.
-4. **Nothing actionable** → if `reviewDecision` is `CHANGES_REQUESTED` with no actionable text, say:
+4. **Nothing actionable** → if the review decision is changes requested (`common/repo-host.md`
+   Section 3) with no actionable text, say:
    `PR #<n> has changes requested but no comments to act on — ask the reviewer to add the change they
    need as a comment, then type pr-fix <n>.` Otherwise say `Nothing to fix on PR #<n>.` Stop without a
    commit. Log it either way.
@@ -538,6 +532,11 @@ unchanged, with these additions:
    final ledger, the gate results (unit tests X/X, changed-line coverage %, new regression failures,
    review verdict and version, security findings by severity), the commit(s) and the review report
    version.
+1.5. **Conflict-free check (R6-B)** — for a `[STORY]` PR, run the R6 build-time check
+   (`planning/dependency-graph-generation.md`) on the round's changes before committing. A fix must not
+   pull in a file that an independent, unmerged story touches: an overlap with a story that has not
+   started gets the R6 edge; an overlap with a story in flight HALTs this round before the commit, with
+   that section's message. `[BUG]` / `[ENH]` PRs have no sibling stories — skip silently.
 2. **Commit** on the head branch, once the evidence set of `common/story-artifacts.md` is present for
    this round — the fix, tests, Step 7 contract edits, refreshed evidence, the ledger and summary, and
    the story's state fragment `runtime-artifacts/stories/<story-key>/` with this round recorded `pushed`
@@ -556,13 +555,13 @@ unchanged, with these additions:
 
 ## Step 15 — Update the PR
 
-1. **Tests & Review in the PR body**: read the body (`gh pr view <n> --json body`), replace the contents
+1. **Tests & Review in the PR body**: read the body (`common/repo-host.md` RH-2), replace the contents
    of its `## Tests & Review` section with this round's results (from `resolution-summary.md`), and add
    or update a `## Review Feedback Rounds` section (one row per round: round, date, commit, fixed /
    answered / declined / deferred counts, link to `resolution-summary.md`). Write it back with
-   `gh pr edit <n> --body-file <file>`, then **read it back and confirm both sections landed** — record
+   RH-4 (Azure Repos: mind the 4,000-character description cap), then **read it back and confirm both sections landed** — record
    only what the read-back shows.
-2. **Labels**: confirm `ai-generated` and `aire-v[N]` are still present; re-add any that are missing.
+2. **Labels**: confirm `ai-generated` and `aire-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
 3. **Reply to every ledger item except those still open**, each reply starting with the marker line:
    ```
    <!-- aire:pr-fix round=<R> item=FB-NN replies-to=<comment-id> -->
@@ -571,16 +570,15 @@ unchanged, with these additions:
     DEFER: why it is out of scope + the recommended /raise-defect or story | ALREADY-ADDRESSED: evidence>
    Commit: <sha> · Evidence: reports/pr-feedback/<key>/round-<R>/resolution-summary.md
    ```
-   - Inline thread → `gh api repos/<owner>/<repo>/pulls/<n>/comments/<comment-id>/replies -f body=@-`
-   - Review body or top-level comment → `gh pr comment <n> --body-file <file>`, quoting and linking the
-     original.
+   - Inline thread → a reply in that thread (`common/repo-host.md` RH-8, "Reply in a thread").
+   - Review body or top-level comment → a PR-level comment (RH-8), quoting and linking the original.
    - Tracker rejection by the Verification Engineer → a tracker comment via `common/tracker-sync.md`
      Section 10, leading with
      `pr-fix round <R>: the Verification Engineer findings were addressed in PR <url>`.
    - 🔴 **Never resolve a thread and never dismiss a review** — the reviewer decides whether the reply
      satisfies them.
 4. **Re-request review** from every human reviewer who left feedback this round and is not the PR
-   author: `gh api -X POST repos/<owner>/<repo>/pulls/<n>/requested_reviewers -f "reviewers[]=<login>"`.
+   author (`common/repo-host.md` RH-8, "Re-request a review").
 5. Log the PR updates, every reply URL and the re-requested reviewers.
 
 ## Step 16 — Automated PR review

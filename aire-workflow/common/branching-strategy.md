@@ -1,6 +1,6 @@
 # Branching Strategy (Epic Branch → Story Branches; Bug Branch)
 
-**Purpose**: Single source of truth for ALL git branching in aire. Loaded by Workspace Detection (epic branch creation), Requirements Analysis Step 10 (epic branch commit and push), `workflows/dev-implement.md` (story branches), and the bug workflows (`workflows/bug-fix.md` / `bug-fix-implement.md` — see the Bug Branch Model at the end).
+**Purpose**: Single source of truth for ALL git branching in aire. Loaded by Workspace Detection (epic branch creation), Requirements Analysis Step 10 (epic branch commit and push), `workflows/dev-implement.md` (story branches), and the bug workflows (`workflows/bug-fix.md` / `bug-fix-implement.md` — see the Bug Branch Model at the end). The model is identical on GitHub and Azure Repos; every PR operation it relies on dispatches on `## Repo Host` per `common/repo-host.md`.
 
 ## The Model
 
@@ -61,7 +61,7 @@ Runs after Story Selection resolves the story and the Doability Gate passes, BEF
    ```
 3. **Select the base for the story branch** (dependency-merge check):
    - Read the story's `requires` from `dependency-graph.yml`.
-   - For EACH prerequisite story, determine whether its story branch has been **MERGED into the epic branch** (`gh pr view <dep-branch> --json state,mergedAt`, or `git branch --merged <epic-branch>`). In the normal `dev-implement` flow the Doability Gate ran first and already checked this live (`implementation/story-selection.md` Step 4) — the gate never merges anything itself, so anything still unmerged here is exactly what the Doability Gate already stopped on. Note: `Ready for Testing` now means the dep's PR has been **MERGED** (a story is not promoted to Ready for Testing until its PR merges — see the Story Status Lifecycle in `CLAUDE.md`), so the Doability Gate and this git-level check now agree; this remains the authoritative merge check and stays as a safety net (e.g. a merge undone, or a status set out of band).
+   - For EACH prerequisite story, determine whether its story branch has been **MERGED into the epic branch** (its PR's live state via `common/repo-host.md` RH-2 — MERGED into the epic branch — or `git branch --merged <epic-branch>`). In the normal `dev-implement` flow the Doability Gate ran first and already checked this live (`implementation/story-selection.md` Step 4) — the gate never merges anything itself, so anything still unmerged here is exactly what the Doability Gate already stopped on. Note: `Ready for Testing` now means the dep's PR has been **MERGED** (a story is not promoted to Ready for Testing until its PR merges — see the Story Status Lifecycle in `CLAUDE.md`), so the Doability Gate and this git-level check now agree; this remains the authoritative merge check and stays as a safety net (e.g. a merge undone, or a status set out of band).
    - **Case A — no prerequisites, or ALL prerequisites merged into the epic branch**: cut from the epic branch:
      ```
      git checkout -b story/<N.M>-<kebab-title> <epic-branch>

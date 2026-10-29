@@ -75,9 +75,8 @@ folders were created by that cycle's own PR, which has already merged, and nothi
    because the cycle-close commit rides that PR. An archive in this freshly pulled tree is therefore
    merged, and the working tree is the post-merge ground truth.
 4. 🔴 **One run at a time.**
-   ```bash
-   gh pr list --state open --search "head:stitch-delta-local/" --json number,title,url
-   ```
+   List the open PRs whose source branch starts with `stitch-delta-local/` (`common/repo-host.md` RH-1,
+   by branch prefix).
    If any are open → STOP with nothing written. Ask the user to merge or close it, pull, and re-run.
 
 ---

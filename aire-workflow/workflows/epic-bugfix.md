@@ -154,8 +154,9 @@ branch, cycle not archived, configuration read), with `epic-bugfix` in the messa
 ## Step 2 — Capture the defect
 
 - **Ticket ID**: fetch it per `common/tracker-sync.md` Section 8 — summary, description, severity,
-  environment, labels, links (a ticket raised by `/raise-defect` carries Severity, Environment Found and
-  Discovery Activity).
+  environment, labels, links (a ticket raised by `/raise-defect` carries Steps to Reproduce, Expected
+  and Actual Result, Severity, Iteration, Evidence and the Linked Story — use the linked story as the
+  first candidate for the originating story).
 - **Description**: use it verbatim.
 
 Extract, as far as the capture allows: **observed** behaviour, **expected** behaviour (and the AC or
@@ -213,7 +214,7 @@ Log it. Never fix a defect that has not been reproduced.
 1. **Execute `agents/defect-provenance-analyst.md` inline** with Step 3's defective `file:line-range`
    list: `git blame -w -M -C -L` per range, walk past cosmetic commits with `git log -L`, attribute
    omission bugs to the enclosing block (basis `enclosing-block`), resolve each introducing commit's PR
-   (`gh api repos/<owner>/<repo>/commits/<sha>/pulls`), resolve the **originating tracker item** (PR
+   (`common/repo-host.md` RH-9), resolve the **originating tracker item** (PR
    title → commit subject → branch), and apply the verdict rule on **positive evidence only**:
    **AI-generated** if the PR carries `ai-generated`, or the commit carries a `Co-Authored-By: Claude`
    trailer, or an `AIRE-Version:` trailer; **human** for an identifiable human author with none of them;
@@ -388,8 +389,10 @@ On the refreshed epic-branch checkout, nothing committed:
      `**Requires**:`, `**Bugfix document**: spec/plans/bugfix-story-<N.M>.md`, `**Caused by**: Story X.Y`);
      annotate AMENDED ACs only when Section 4 says so;
    - `spec/plans/requirements.md` — only for a spec gap (E14);
-   - the fragment's `## Dependency Graph Additions` — the bugfix node and its edges (merged into
-     `spec/plans/dependency-graph.yml` by `archive-epic` at cycle close);
+   - the fragment's `## Dependency Graph Additions` — the bugfix node, its `touches` and its edges,
+     including the R6 edges from running the R6 plan-time check (`planning/dependency-graph-generation.md`)
+     with the bugfix story included (merged into `spec/plans/dependency-graph.yml` by `archive-epic` at
+     cycle close);
    - test plans — `ve-implement` in **WORKFLOW MODE** for the bugfix story (including a "Re-verification"
      section for the originating story's violated AC) and, scoped to the missed case, for the originating
      story;

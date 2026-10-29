@@ -29,6 +29,7 @@ Apply the **MANDATORY: Session Identity Capture** rules from the root workflow f
    - If the working tree is clean and the local base can fast-forward: `git pull --ff-only`.
    - **If the tree is dirty or the branches have diverged**: do NOT clobber. Show `git status` / the divergence and ask the user how to proceed (stash, commit, or continue against the current local state). Log the choice in runtime-artifacts/audit.md.
 4. Log the sync result (fetched, fast-forwarded to `<sha>`, or the user's chosen action) in runtime-artifacts/audit.md.
+5. **Detect the Repo Host** from the `origin` remote and record `## Repo Host` per `common/repo-host.md` Section 1 (GitHub or Azure Repos — detected, never asked; skipped when already recorded). Every later PR operation dispatches on it.
 
 > 🔴 Current-system truth is NOT carried across cycles on the base branch. Each new cycle pulls fresh existing-system truth (`spec/plans/atlas-deep-dive.md` plus the flat RE docs under `spec/plans/`) from **Atlas via the Helix MCP** (`common/helix-atlas-integration.md`) — nothing has to be replayed here, because the previous cycle's delta was already published INTO Atlas by `stitch-delta` before this one began. `aire-archives/stitch-ledger.md` is the record of that: an archived delta with no ledger row was never published, and Step 3 checks for exactly that.
 

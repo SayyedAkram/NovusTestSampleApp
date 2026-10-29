@@ -29,6 +29,7 @@ Every rule-file reference below (e.g. `common/process-overview.md`) is relative 
 - `common/content-validation.md` — content validation requirements
 - `common/question-format-guide.md` — question formatting rules
 - `common/tracker-sync.md` — single source of truth for every tracker-specific command
+- `common/repo-host.md` — every PR operation on GitHub or Azure Repos (host detected from `origin`)
 - `common/directory-structure.md` — the four roots (`src/`, `tests/`, `spec/`, `reports/`) and
   where artifacts go
 - `common/helix-atlas-integration.md` — how AIRE reaches **Atlas** via the **Helix MCP** to reuse
@@ -103,11 +104,12 @@ workflow, stage, agent and skill. Non-negotiables:
 - Workspace Detection (ALWAYS)
 - Reverse Engineering (CONDITIONAL — Brownfield only)
 - Requirements Analysis (ALWAYS — Adaptive depth)
-- User Stories (ALWAYS — no questions on team size or creation mode: `team_size` fixed at 2, all
+- User Stories (ALWAYS — asks the pod size (`team_size`) once; no creation-mode question: all
   stories generated at once; the story set requires explicit human approval — **Story Set Approval** — before push
   to the configured tracker, linked to the **Parent Epic** captured at workflow start)
 - **Dependency Graph (ALWAYS — immediately after User Stories)** — records each story's `requires`
-  dependencies; stories with no unfinished prerequisites are independently implementable in parallel
+  dependencies; stories with no unfinished prerequisites are independently implementable in parallel.
+  🔴 **HARD: independent stories never touch the same file (R6), so their PRs cannot conflict**
 - Workflow Planning (ALWAYS)
 - Application Design (CONDITIONAL)
 
@@ -211,9 +213,10 @@ specifications. Every project produces `stories.md` + `personas.md`, populates t
 1. **MANDATORY**: Log user input this phase in runtime-artifacts/audit.md
 2. Load all steps from `planning/user-stories.md`; load the RE artifacts (brownfield) and execute at
    the appropriate depth
-3. **PART 1 - Planning**: **NEVER ask team size** — record the fixed default `team_size: 2` in
-   `runtime-artifacts/aire-state.md` (reused by Dependency Graph, never asked there either) and tune
-   granularity so ≥ 2 independent stories can run in parallel. Create the story plan with its
+3. **PART 1 - Planning**: **Ask how many developers are in the pod** (user-stories.md Step 1 — once,
+   skipped on resume), record `team_size: N` in `runtime-artifacts/aire-state.md` (reused by
+   Dependency Graph, never re-asked) and tune granularity so ≥ N independent stories can run in
+   parallel. Every story declares a `**Touches**:` line (R6). Create the story plan with its
    questions, wait for answers, analyse ambiguities. **The plan is announced, NOT approved**
 4. **PART 2 - Generation**: **NEVER ask the creation mode** — `story_creation_mode` is fixed at
    `all-at-once`. Generate every story in a single pass, then populate the Story Tracker (`Requires`
@@ -241,8 +244,10 @@ committed and pushed to the Epic branch together here, once, before Workflow Pla
 **Execution**:
 1. **MANDATORY**: Log start of Dependency Graph stage in runtime-artifacts/audit.md
 2. Load and execute all steps from `planning/dependency-graph-generation.md` — it defines the steps
-   (reuse the fixed `team_size: 2` — NEVER ask it), the TRUE-PARALLELISM RULES for computing
-   `requires`, the `dependency-graph.yml` schema and the **Story Tracker table format** (canonical
+   (reuse the recorded `team_size` — never re-ask it; shape waves and per-developer lanes for it), the
+   TRUE-PARALLELISM RULES for computing `requires` — including 🔴 **R6 Conflict-Free Independence**
+   (HARD, enforced at planning, at the STOP CHECKPOINT and before every story commit/PR) — the
+   `dependency-graph.yml` schema and the **Story Tracker table format** (canonical
    columns: Requires, Tracker ID, Status, PR, Merged, Start, End, Recorded). **`requires` is INFERRED,
    never asked**
 3. **AUTOMATIC — no gate**: announce the graph + ready-stories summary and PROCEED (enforced later by
@@ -405,7 +410,8 @@ Handoff below, then block until the user invokes `dev-implement`.
    invented decision. 🔴 **Before the design commit**, assert both ALWAYS inline Mermaid diagrams
    (System Context + Component Architecture, plus an `erDiagram` when a store/schema changed) are
    present and valid per `common/content-validation.md`; missing/unparseable → fix before committing.
-   Version it and log it.
+   Version it and log it. Then run the **R6 re-check** on the real file layout (architecture-doc.md
+   Section 5).
 1.2. **WRITE EVERY STORY'S MANUAL TEST PLAN** (MANDATORY, ONE approval gate) per
    `implementation/test-plans-checkpoint.md` — the LAST design artifacts, written before any code
    exists (UI/UX mockups first, when that extension is enabled). For **every** story in the

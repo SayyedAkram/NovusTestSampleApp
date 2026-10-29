@@ -18,7 +18,7 @@ This agent closes **epic cycles**, **bug cycles** (`Workflow Type: bug` in `runt
     ```
     Record the notice in the audit trail and in `archive-manifest.md` (the cycle closed on a ve rejection, the PR URL, and the follow-up defect key if one is recorded).
   - **Ticket `In Development` with NO rejection evidence** → sign-off genuinely has not run yet. Only here: warn and ask whether to archive anyway (recommend: no — run `ve-list-work` Option B on this branch first, so the decision is captured in the archive).
-  - ALSO verify the `[BUG]` / `[ENH]` PR has been **raised and is still open** (the PR in the ticket's resolved Story Tracker row, or live via `gh pr list --head <cycle-branch>`) — it must NOT be merged yet, because this skill's cycle-close commit has to ride it to the base branch. If the PR is already merged, warn loudly: the cycle-close commit will not reach the base branch.
+  - ALSO verify the `[BUG]` / `[ENH]` PR has been **raised and is still open** (the PR in the ticket's resolved Story Tracker row, or live via `common/repo-host.md` RH-1 — source `<cycle-branch>`) — it must NOT be merged yet, because this skill's cycle-close commit has to ride it to the base branch. If the PR is already merged, warn loudly: the cycle-close commit will not reach the base branch.
 
 You are a **release manager** closing a release cycle. You will:
 1. **Generate the cycle's reverse-engineering delta** into `spec/plans/delta/<CYCLE-ID>-<slug>/` — the
@@ -87,7 +87,7 @@ Read the **resolved** Story Tracker — the shared `## Story Tracker` in `runtim
 The archive is a ONE-SHOT snapshot: anything not in the working tree right now is lost from the cycle record, and the workspace reset means nothing re-captures it later. Before archiving, verify the ve's work has actually landed on this branch. **Never skip this check, in any mode** (it is the reason bug/enhancement archives are manual).
 
 1. **Pull the branch first**: confirm the current branch is the cycle branch and is up to date with origin (`git fetch origin && git status -sb`). If it is behind, run automatic `git pull --ff-only`.
-2. **Check for the expected test docs**: for every ticket/story in scope, look for `spec/test-plans/<TICKET-ID>-<title>/`. Also check for un-merged ve branches/PRs targeting this cycle branch (`gh pr list --base <cycle-branch>` — look for `ve/...` heads).
+2. **Check for the expected test docs**: for every ticket/story in scope, look for `spec/test-plans/<TICKET-ID>-<title>/`. Also check for un-merged Verification Engineer branches/PRs targeting this cycle branch (`common/repo-host.md` RH-1 — open PRs with target `<cycle-branch>`; look for `ve/...` source branches).
 3. If any expected test folder is **missing**, or an ve PR into this branch is still **open**, warn and ask — do NOT archive silently:
    ```
     Verification Engineer artifacts look incomplete for this cycle:
@@ -483,19 +483,20 @@ either — it commits, pushes, and makes sure a PR exists, announcing each actio
      archive paths survived the rebase, and retry once. If it still fails, report the exact git error
      and STOP — never force-push a cycle branch.
 4. **Ensure the PR exists — automatic, in every cycle type**:
-   - `gh pr list --head <cycle-branch> --state open --json number,url,title`
+   - Find the open PR for the cycle branch (`common/repo-host.md` RH-1 — source `<cycle-branch>`,
+     open; GitHub or Azure Repos per `## Repo Host`).
    - **A PR is already open** (the normal case — `[EPIC]` raised by `pr-generator` just before it
      auto-triggered this skill, or the `[BUG]`/`[ENH]` raised by the implement workflow): it tracks the
-     branch, so the push above already added the commit. Verify that (`gh pr view <n> --json commits`)
-     and continue.
+     branch, so the push above already added the commit. Verify that — the PR's head commit (RH-2)
+     equals `git rev-parse HEAD` — and continue.
    - **No PR is open**: raise it now by invoking the **`pr-generator`** skill in **WORKFLOW mode**,
      passing **target branch = the Base Branch** recorded in `## Branching` — workflow mode skips its
      Phase 5 confirmation, so the push and PR happen automatically. It applies the correct
      `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-v[N]` labels itself. 🔴 Never
-     hand-roll a `gh pr create` here — pr-generator owns PR mechanics.
+     hand-roll a PR create here — pr-generator owns PR mechanics.
 5. **Update the PR description** so reviewers aren't surprised by the cycle-close diff: fetch the current
-   body (`gh pr view <PR> --json body`) and append (via `gh pr edit <PR> --body ...`, never replacing the
-   existing content):
+   body (`common/repo-host.md` RH-2) and append (via RH-4, never replacing the existing content; on
+   Azure Repos mind RH-3's 4,000-character description cap), then read it back to confirm:
    ```markdown
    ##  Cycle-Close Commit (added after PR creation)
    This PR also includes the cycle-close commit from `archive-epic`:
@@ -533,7 +534,7 @@ Type `/stitch-delta` EXACTLY as shown — the cycle is not closed until the delt
 ```
 
 **Rules for this message**:
-- Substitute every placeholder with real values (`<base-branch>` and the PR URL from `## Branching` / `gh pr list`) — never ship a placeholder to the user.
+- Substitute every placeholder with real values (`<base-branch>` and the PR web URL from `## Branching` / `common/repo-host.md` RH-1) — never ship a placeholder to the user.
 - The push is automatic, so there is no "not pushed" variant of this message. If the push genuinely **failed** (Step 6.5 item 3 exhausted its one retry), do not print this completion block at all — report the exact git error and STOP, so the failure is not dressed up as a successful close.
 - **Local RE cycles**: if the archived `## Existing-System Context` records `Source: local-generation` or
   `local-re` (option B at the Helix gate), print `/stitch-delta-local` instead of `/stitch-delta` in

@@ -14,7 +14,7 @@ on the integration branch itself.
 | Problem | Effect |
 |---|---|
 | `aire-state.md` rows are **edited in place** (a Story Tracker row changes Status, PR, Merged, Recorded) | `merge=union` keeps **both** versions of a changed line — two contradictory rows for the same story, with **no conflict marker**. Silent state corruption. |
-| GitHub's server-side PR merge **does not run `merge=` drivers** | A story PR that touched `audit.md` or `aire-state.md` still shows *"This branch has conflicts"* on GitHub; the union driver only helps when someone merges locally. |
+| A server-side PR merge (GitHub or Azure Repos) **does not run `merge=` drivers** | A story PR that touched `audit.md` or `aire-state.md` still shows a conflict in the PR; the union driver only helps when someone merges locally. |
 | `audit.md` entries from two branches | Union concatenates the two sides' hunks — entries land out of chronological order. |
 | Every story PR touching the same two files | Forces merge/rebase churn on every parallel PR, even when the code is unrelated. |
 
@@ -93,8 +93,9 @@ Current step/gate: <…> · Gates passed: <list> · Last updated: <ISO timestamp
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |
 
-## Dependency Graph Additions          (epic-enhance / epic-bugfix / epic-change-request only)
-<the change story's node: id, title, tracker_id, requires, enables>
+## Dependency Graph Additions          (epic-enhance / epic-bugfix / epic-change-request; dev-implement and pr-fix for R6)
+<the change story's node: id, title, tracker_id, requires, enables, touches;
+ R6 edges and touch additions recorded by the R6 build-time check (planning/dependency-graph-generation.md)>
 
 ## Change Request Additions            (epic-change-request only)
 <CR id; per amended requirement: REQ-ID, version transition, class (AMENDED/ADDED/SUPERSEDED);
@@ -138,7 +139,7 @@ the shared files **plus every fragment present in the working tree**.
    exists (the PR is raised from that commit), and never pushes a state-only commit afterwards — that
    would change the head of a PR already under review. So a committed fragment may say `PR: pending` or
    `Merged: no` after the fact. A reader that needs the PR or its merge state resolves it live from the
-   story's branch: `gh pr list --head <branch> --state all --json number,url,state,mergedAt,baseRefName`
+   story's branch with `common/repo-host.md` RH-1 (all states)
    (`common/tracker-sync.md` "Merge State Authority").
 
 **Visibility**: a story's fragment reaches other developers when its PR merges into the integration

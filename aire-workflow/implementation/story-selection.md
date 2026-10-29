@@ -26,6 +26,7 @@ Read `## Tracker` → `Type` in `runtime-artifacts/aire-state.md` and verify acc
 - [ ] **ADO**: confirm `az boards` is authenticated (`az account show`). If not, STOP and tell the user to run `az login` first.
 - [ ] **GITHUB**: confirm `gh` is authenticated (`gh auth status`). If not, STOP and tell the user to run `gh auth login` first.
 - [ ] **LOCAL**: nothing to verify — proceed directly, no external integration is required at all.
+- [ ] **Repo Host** (independent of the tracker — the Doability Gate reads PR state): run the access check for the recorded `## Repo Host` per `common/repo-host.md` Section 2 (GitHub or Azure Repos). If it fails, STOP with that section's instruction.
 
 ## Step 2: Present Story Selection Prompt
 
@@ -55,12 +56,9 @@ or the Story ID (e.g. 1.2) if the tracker is Local:
 - [ ] Look up the chosen story in `dependency-graph.yml` → read its `requires`. No `requires` (or empty) → doable, skip to Step 5.
 - [ ] For EACH story in `requires`, resolve doability directly:
   - If its Story Tracker `Status` already reads `Ready for Testing` → doable, no further check needed for this prerequisite.
-  - Otherwise, read its recorded `PR` column. If a PR URL is present, check its real state LIVE:
-    ```
-    gh pr view <PR-URL-or-number> --json state,mergedAt,baseRefName,isDraft,reviewDecision,mergeable,mergeStateStatus,author,reviews
-    ```
-    - `mergedAt` set (state MERGED) → doable.
-    - Anything else (OPEN — whether approved or not, CLOSED without merging, or no PR recorded yet) → **NOT doable.** 🔴 **`dev-implement` NEVER merges a prerequisite's PR itself, not even one that is already approved** — merging a PR is always a manual action the user performs (in GitHub / the tracker's PR UI), never something this workflow does on the user's behalf, with or without asking.
+  - Otherwise, read its recorded `PR` column. If a PR is present, read its real state LIVE with `common/repo-host.md` RH-2 (state, merged date, target branch, draft, review decision, mergeable, author):
+    - State MERGED (merged date set) → doable.
+    - Anything else (OPEN — whether approved or not, CLOSED without merging, or no PR recorded yet) → **NOT doable.** 🔴 **`dev-implement` NEVER merges a prerequisite's PR itself, not even one that is already approved** — merging a PR is always a manual action the user performs (in the GitHub / Azure Repos PR UI), never something this workflow does on the user's behalf, with or without asking.
 - [ ] **Doable IFF every prerequisite resolves doable above** — i.e. each has its PR **MERGED into the epic branch** (its code is present there). If ANY prerequisite is NOT doable,  **STOP THE RUN** (do not loop back to Step 2, do not let the user bypass this gate, and do not offer to merge it):
   ```
    Cannot start Story [N.M] yet.
@@ -130,8 +128,8 @@ the fragment.
 ## Critical Rules
 - 🔴 Story selection is **tracker-driven** — the user types the story's Tracker ID (JIRA key / ADO work item ID / GitHub issue number) or, for `Type: LOCAL`, the local Story ID directly. If the configured tracker's integration (Atlassian MCP / `az` / `gh`) is unavailable, STOP — except LOCAL, which never requires an integration.
 - 🔴 NEVER guess which story to implement — always ask the user to type the ID and wait.
-- 🔴 NEVER bypass the Doability Gate — all of a story's `requires` must be confirmed **MERGED** via `gh pr view` at gate time (or already `Ready for Testing` in the tracker). Any prerequisite that remains unmerged →  STOP the run with a clear message naming it (never loop back silently, never let the user bypass it).
-- 🔴 **`dev-implement` NEVER MERGES A PR, EVER — not automatically, not with confirmation, not even when it is already approved.** A prerequisite's PR approval is always a manual human action performed outside this workflow (GitHub / the tracker's PR UI); merging it is likewise always the user's own action. The Doability Gate only ever reads PR state — it has no merge step of any kind. When the blocking prerequisite is already approved, the stop message says so, so the user knows merging it (themselves) is all that's left.
+- 🔴 NEVER bypass the Doability Gate — all of a story's `requires` must be confirmed **MERGED** via `common/repo-host.md` RH-2 at gate time (or already `Ready for Testing` in the tracker). Any prerequisite that remains unmerged →  STOP the run with a clear message naming it (never loop back silently, never let the user bypass it).
+- 🔴 **`dev-implement` NEVER MERGES A PR, EVER — not automatically, not with confirmation, not even when it is already approved.** A prerequisite's PR approval is always a manual human action performed outside this workflow (the GitHub / Azure Repos PR UI); merging it is likewise always the user's own action. The Doability Gate only ever reads PR state — it has no merge step of any kind. When the blocking prerequisite is already approved, the stop message says so, so the user knows merging it (themselves) is all that's left.
 - 🔴 This gate never writes to the prerequisite's Story Tracker row at all — it only reads live PR state. `Merged`/`Recorded` reflect the user's own merge once it happens; `Status`/`End` change only when `ve-list-work` promotes it to `Ready for Testing`.
 - 🔴 The ONLY valid Story Tracker statuses are `Ready for Development`, `In Development`, and `Ready for Testing`. This stage moves the story to `In Development` only.
 - 🔴 ALWAYS take the ID the user types at development time — do not assume it. Once typed, **do NOT ask them to confirm it** (never "Implement this story? yes/no"): show the fetched issue and proceed to the Doability Gate. Re-ask only when the ID is invalid or resolves to the wrong issue.

@@ -1,7 +1,7 @@
 ---
 name: pr-generator
 description: >
-  Automates raising a GitHub Pull Request from the current branch into a target
+  Automates raising a pull request (GitHub or Azure Repos, per the `origin` remote) from the current branch into a target
   branch. The target branch is an explicit INPUT: invoking workflows pass it
   (dev-implement passes the Epic branch for story PRs; the requirements flow
   passes the Epic's base branch; bug-fix-implement passes the base branch for
@@ -68,7 +68,7 @@ You are a **release engineer** raising a pull request on behalf of the user.
 Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh → base PR (that runs the full procedure above). Do **exactly** these steps and **nothing more**: do NOT read the Story Tracker or `runtime-artifacts/audit.md` (Phase 3), do NOT infer a prefix from `## Branching`, and do NOT run the Phase 7 archive auto-trigger.
 
 1. **Target branch** — already resolved in Mode Detection (asked from the user, since the Fast Path only runs for a Case 2 ordinary PR).
-2. **Safety only** (no AIRE lookups): `git status` + `git branch --show-current`; if there are uncommitted changes, ask commit/stash/proceed. If the current branch IS the target, stop. `git fetch origin <target-branch>`. Verify `gh auth status` — if not authed, stop.
+2. **Safety only** (no AIRE lookups): `git status` + `git branch --show-current`; if there are uncommitted changes, ask commit/stash/proceed. If the current branch IS the target, stop. `git fetch origin <target-branch>`. Run the host access check for `## Repo Host` → `Type` (`aire-workflow/common/repo-host.md` Section 2; if `## Repo Host` is absent, detect the host from `origin` per its Section 1 for this run only — the Fast Path never creates or writes `runtime-artifacts/aire-state.md`) — if it fails, stop.
 3. **Diff** the current branch against `origin/<target-branch>` (Phase 2) to build the summary.
 4. **Draft** a PR title + body from the diff ONLY (no state/audit context). Prefix: skip the `## Branching` inference — if the type isn't obvious from the branch name, ask the user once "[EPIC] / [STORY] / [BUG] / [ENH]?" or omit if they don't care.
 5. **Confirm** with the user (Phase 5 gate — always required), then **push + create the PR** with BOTH canonical labels `ai-generated` and `aire-v[N]` (Phase 6). Report the PR URL.
@@ -97,8 +97,11 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 3. Run `git fetch origin <target-branch>` to ensure the diff is computed against the **latest** remote
    target branch, not a stale local copy.
 4. Confirm the current branch has a remote tracking branch. If not, note that it will need `-u` on push.
-5. Check whether `gh` (GitHub CLI) is installed and authenticated (`gh auth status`). If not, stop and
-   tell the user to authenticate first — do not attempt to work around this.
+5. Read `## Repo Host` from `runtime-artifacts/aire-state.md` (absent → detect and record it per
+   `aire-workflow/common/repo-host.md` Section 1) and run that host's access check (Section 2 — GitHub
+   CLI or Azure CLI with the `azure-devops` extension). If it fails, stop and tell the user to
+   authenticate first — do not attempt to work around this. Every PR operation below dispatches on
+   this `Type` through the RH-n operations of `repo-host.md`.
 
 ---
 
@@ -147,7 +150,7 @@ the resolved view (shared files plus every fragment). Use them to ground the PR 
 ## Phase 4: Draft the PR
 
 Synthesize Phase 2 + Phase 3 into a PR title and body. **Show the full draft to the user before
-doing anything else** — do not push or call `gh pr create` yet. (In **workflow mode** this display is
+doing anything else** — do not push or create the PR yet. (In **workflow mode** this display is
 the announcement of what is about to be pushed; in **standalone mode** it is the material for the
 Phase 5 confirmation.)
 
@@ -239,49 +242,25 @@ and re-confirm.
 
    A repo may already carry a *similar but different* label — e.g. `AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or one auto-added by another tool. **That does NOT satisfy this skill's requirement.** Do NOT reuse, rename, or substitute such a label, and do NOT let it cause you to skip creating ours. Always ensure our two exact labels exist and are the ones applied to the PR.
 
-   To decide whether to create each label, match by **EXACT name**, not by fuzzy `--search`. `gh label list --search` does substring/fuzzy matching and can wrongly report a *similar* label as "already present" — never rely on it for the existence decision. Instead resolve the exact label and only create it if the exact name is absent:
-   ```
-   # Fetch all labels once and test for EXACT name matches (not substring).
-   gh label list --limit 500 --json name --jq '.[].name'
-
-   # Create ONLY if the exact name is absent (gh label create errors on an existing name):
-   gh label create "ai-generated" --description "Pull request generated by an AI agent" --color "8A2BE2"
-   gh label create "aire-v[N]" --description "Developed with AIRE framework v[N]" --color "1D76DB"
-   ```
-   If the exact label already exists, keep it as-is (do not recreate). If only a *similar* label exists, still create OUR exact label. Both exact labels MUST be present before Step 3 applies them.
-3. Create the PR using a HEREDOC for the body (never inline the multi-line body as a flag argument):
-   ```
-   gh pr create \
-     --base <target-branch> \
-     --head <current-branch> \
-     --title "<title from Phase 4>" \
-     --label "ai-generated" \
-     --label "aire-v[N]" \
-     --body "$(cat <<'EOF'
-   <body from Phase 4>
-   EOF
-   )"
-   ```
-4. 🔴 **VERIFY THE LABELS LANDED — do not assume `--label` on `gh pr create` was honored.** Immediately
-   after creation, read the PR back: `gh pr view <n-or-url> --json labels --jq '.labels[].name'`. If
-   either exact label (`ai-generated`, `aire-v[N]`) is missing, apply it now:
-   `gh pr edit <n-or-url> --add-label "ai-generated" --add-label "aire-v[N]"`, then re-verify. **Never
+   Label setup is host-specific and lives in `aire-workflow/common/repo-host.md` RH-3: on GitHub the
+   exact labels must exist in the repo first (decided by **EXACT name** match, never a fuzzy search —
+   a *similar* label never counts as present); on Azure Repos a label is created the first time it is
+   applied. If the exact label already exists, keep it as-is (do not recreate). If only a *similar*
+   label exists, still create OUR exact label.
+3. Create the PR with RH-3 (`--base`/target = `<target-branch>`, head/source = `<current-branch>`,
+   title from Phase 4, both labels, and the Phase 4 body written to a file and passed from that file —
+   never inline the multi-line body as a flag argument). RH-3 also carries the Azure Repos
+   4,000-character description cap and the flags AIRE never passes.
+4. 🔴 **VERIFY THE LABELS LANDED — do not assume passing labels at creation was honored.** Immediately
+   after creation, read the PR's labels back (RH-2). If either exact label (`ai-generated`,
+   `aire-v[N]`) is missing, apply it now (RH-5), then re-verify. **Never
    report the PR as done, and never write "labels applied: ai-generated, aire-v[N]" into
-   `runtime-artifacts/audit.md`, on the basis of having passed `--label` flags** — record only what
+   `runtime-artifacts/audit.md`, on the basis of having passed label flags** — record only what
    reading the PR's actual labels back showed. A claim in the audit trail that does not match the PR is
    a defect in the audit trail ("VERIFY IT LANDED — do not assume").
-5. Report the PR URL returned by `gh pr create` back to the user.
-6. **If a PR for this branch ALREADY EXISTS** (found via `gh pr list --head <branch>` — see Execution Rule 7): do not create a duplicate. Push any new commits (the open PR tracks the branch and updates automatically) and, if the summary changed, update the PR body via `gh pr edit` (append — never wipe the existing description). **Standalone mode**: get the user's confirmation first. **Workflow mode**: do it automatically, announcing what was pushed/updated.
-   - **🔴 Re-sync the version label to the current framework version (`aire-v[N]`).** An already-open PR may carry a stale `aire-v*` label (e.g. `aire-v1` from when it was first raised). Ensure the exact label `aire-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels:
-     ```
-     # Current version label to apply (aire-v[N], read live from CLAUDE.md):
-     gh pr edit <pr-number-or-url> --add-label "aire-v[N]" --add-label "ai-generated"
-
-     # Remove any OTHER aire-v* labels on this PR that differ from the current one:
-     #   list the PR's labels, and for each label matching ^aire-v that is NOT aire-v[N]:
-     gh pr view <pr-number-or-url> --json labels --jq '.labels[].name'
-     gh pr edit <pr-number-or-url> --remove-label "aire-v<OLD>"
-     ```
+5. Report the PR's web URL (RH-2 / `repo-host.md` Section 3) back to the user.
+6. **If a PR for this branch ALREADY EXISTS** (found with RH-1 — see Execution Rule 7): do not create a duplicate. Push any new commits (the open PR tracks the branch and updates automatically) and, if the summary changed, update the PR body with RH-4 (append — never wipe the existing description). **Standalone mode**: get the user's confirmation first. **Workflow mode**: do it automatically, announcing what was pushed/updated.
+   - **🔴 Re-sync the version label to the current framework version (`aire-v[N]`).** An already-open PR may carry a stale `aire-v*` label (e.g. `aire-v1` from when it was first raised). Ensure the exact label `aire-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-v` that is NOT `aire-v[N]`.
      Only touch `aire-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. Announce the relabel (e.g. ` Updated version label: aire-v1 → aire-v[N]`).
    - Report the existing PR URL. **This path counts as a successful Phase 6** — it flows into Phase 7 exactly like a fresh creation.
 7. **Do NOT end the turn here.** Proceed IMMEDIATELY to Phase 7 — its evaluation is mandatory whether a new PR was just created OR an existing PR for this branch was found/updated, with no exceptions.
@@ -294,15 +273,7 @@ and re-confirm.
 
 **This phase MUST be executed after every Phase 6 run — whether a NEW PR was created or an EXISTING open PR for this branch was found/updated.** An already-open Epic → Base PR triggers the archive the same way a fresh one does (if archive-epic already ran for this cycle — e.g., the archive folder already exists — archive-epic's own idempotency/collision checks handle that; still invoke it). Skipping the *trigger* is allowed when conditions fail; skipping the *evaluation* is NEVER allowed. You must show the evaluation to the user so a miss is visible, not silent.
 
-**🔴 Step 0 — Re-sync the version label to the current framework version (`aire-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels — identical to Phase 6 Step 6's re-sync:
-```
-# Current version label to apply (aire-v[N]):
-gh pr edit <pr-number-or-url> --add-label "aire-v[N]" --add-label "ai-generated"
-
-# Remove any OTHER aire-v* labels on this PR that differ from the current one:
-gh pr view <pr-number-or-url> --json labels --jq '.labels[].name'
-gh pr edit <pr-number-or-url> --remove-label "aire-v<OLD>"
-```
+**🔴 Step 0 — Re-sync the version label to the current framework version (`aire-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels with RH-5 — identical to Phase 6 Step 6's re-sync: add `aire-v[N]` and `ai-generated`; remove every OTHER `^aire-v` label that is NOT `aire-v[N]`.
 Only touch `aire-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. If the label was already current, this is a no-op; if it changed, announce it (e.g. ` Updated version label: aire-v1 → aire-v[N]`).
 
 **Evaluate and PRINT this checklist** (fill in actual values) immediately after reporting the PR URL:
@@ -368,9 +339,10 @@ This reminder is the ONE exception to the "no next step" rule below — it exist
 5. **Do not rewrite history** (no rebase/amend) as part of this flow — only fetch, diff, push, and
    open the PR. If the branch is behind target and has conflicts, tell the user and stop; do not
    attempt to resolve conflicts automatically.
-6. **If `gh` is not authenticated or the repo has no `origin` remote**, stop and explain — do not
-   attempt workarounds like manual API calls with tokens.
-7. **One PR per run** — if a PR already exists for this branch (`gh pr list --head <branch>`),
+6. **If the Repo Host's access check fails (`repo-host.md` Section 2), the repo has no `origin`
+   remote, or the host is `UNSUPPORTED`**, stop and explain — do not attempt workarounds like manual
+   API calls with tokens.
+7. **One PR per run** — if a PR already exists for this branch (RH-1),
    never create a duplicate: update it (Phase 6 step 6). STANDALONE shows it to the user first and
    asks whether to update it; WORKFLOW MODE updates it automatically and announces it. Updating
    the existing PR (or even just confirming it's current) still counts as completing Phase 6 —
@@ -385,10 +357,10 @@ This reminder is the ONE exception to the "no next step" rule below — it exist
 10. **Always apply our exact canonical labels (`ai-generated` and `aire-v[N]`)** — a pre-existing
     similar label (`AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or any tool-added variant) is
     NOT a substitute and MUST NOT cause label creation to be skipped. Decide existence by EXACT name
-    match (never by fuzzy `gh label list --search`), create ours if the exact name is absent, and
+    match (`repo-host.md` RH-3), create ours if the exact name is absent, and
     apply both exact labels to the PR. See Phase 6 Step 2.
-11. **Passing `--label` flags to `gh pr create` is NOT proof the labels landed** — `gh pr create` can
-    silently drop a `--label` when the label didn't exist at call time, or on a transient API hiccup.
+11. **Passing labels at PR creation is NOT proof the labels landed** — creation can silently drop a
+    label when it didn't exist at call time, or on a transient API hiccup.
     Read the created PR's labels back (Phase 6 Step 4) before reporting the PR as done or writing a
     labels-applied claim into `runtime-artifacts/audit.md`. A missing label caught here is fixed with
-    `gh pr edit --add-label` in the same run — never left for a later pass to notice.
+    RH-5 in the same run — never left for a later pass to notice.

@@ -33,7 +33,7 @@ From the invoking workflow:
 - 🔴 **Status from the git snapshot (CR9).** A story's pre-run status is read from
   `git show origin/<epic-branch>:runtime-artifacts/aire-state.md` plus the committed fragments — **never**
   from the working tree, which the operator may have edited. Merge state is confirmed **live** via
-  `gh pr view`, never inferred from a tracker label.
+  `common/repo-host.md` RH-2, never inferred from a tracker label.
 
 ---
 
@@ -116,11 +116,11 @@ it is a regression guard.
 Per affected story, resolve and report:
 
 - **Pre-run status** from the git snapshot, naming the snapshot source.
-- **Live PR state** — `gh pr view <branch> --json state,mergedAt` (or `git branch --merged <epic-branch>`
-  for LOCAL). Merge state is the authority, not the tracker label (`common/tracker-sync.md` "Merge State
+- **Live PR state** — `common/repo-host.md` RH-2: state and merged date (or `git branch --merged <epic-branch>`
+  when there is no remote). Merge state is the authority, not the tracker label (`common/tracker-sync.md` "Merge State
   Authority").
 - **Concurrency** — every story `In Development` without a merged PR, and every open `ve/…` PR, whose
-  diff touches a path in the change surface (`gh pr diff <n> --name-only`).
+  diff touches a path in the change surface (changed files via `common/repo-host.md` RH-6).
 
 ### Step 7 — Impact tags (CR8)
 
