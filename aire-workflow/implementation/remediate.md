@@ -60,7 +60,7 @@ Read the chosen report end-to-end before touching code.
      Proceed? (yes / adjust scope / cancel)
     ```
     Do NOT touch code before this confirmation.
-- [ ] **Do NOT change the Story Tracker status.** Every story being remediated stays `In Development` — the ONLY valid statuses are `Ready for Development`, `In Development`, and `Ready for Testing`. You MAY refresh `Recorded` → now to note that remediation started, but leave `Status` unchanged.
+- [ ] **Do NOT change the Story Tracker status.** Every story being remediated keeps its status (`In Progress` while it is being built) — the statuses and who moves each one are defined only in `common/status-model.md`. You MAY refresh `Recorded` → now to note that remediation started, but leave `Status` unchanged.
 
 ## Step 4 — Remediate Per Issue
 
@@ -80,7 +80,7 @@ Iterate the backlog in severity order (🔴 → 🟠). For EACH issue:
 - [ ] **Never create a separate remediation log file** — all evidence lives inside the source report (one source of truth)
 
 ## Step 6 — Record Remediation Outcome (NO Status Change)
-- [ ] **Do NOT change the Story Tracker status.** Every story covered by the remediation stays `In Development` (it moves to `Ready for Testing` only when its PR is **merged** — promoted by the `ve-list-work` skill once the Verification Engineer has tested it). You MAY refresh `Recorded` → now, but leave `Status` unchanged.
+- [ ] **Do NOT change the Story Tracker status.** Every story covered by the remediation keeps its status (it moves to `Ready for Testing` only after two approvals, the merge into the development branch and the DEV deploy — by the developer, on the board, `common/status-model.md` S4). You MAY refresh `Recorded` → now, but leave `Status` unchanged.
 - [ ] Because no status changes, there is normally **no tracker transition** here. If your team's process requires a board comment/move on remediation, apply the **Tracker Sync Rule** (`common/tracker-sync.md` Section 4/Section 10, confirm-first, verify) with an evidence comment (tests X/X; coverage %) — but do NOT change the local tracker Status.
 - [ ] Log the remediation outcome — findings fixed by severity, files changed, unit-test evidence — in `runtime-artifacts/audit.md` with timestamps
 
@@ -178,6 +178,6 @@ Log this prompt and the user's complete raw choice in `runtime-artifacts/audit.m
 ## Step 7 — On Choice 2⃣: Raise the PR via pr-generator
 
 When the user picks 2⃣ (standalone invocations only — the automatic mode never shows this menu):
-1. Invoke the **`pr-generator` skill** (`.claude/skills/pr-generator`) via the Skill tool, passing the appropriate **target branch** (a story branch targets the Epic Branch from `runtime-artifacts/aire-state.md` `## Branching`; the epic branch targets the recorded Base Branch). Follow the skill EXACTLY as written — do NOT modify it or bypass its own confirmations (it handles uncommitted changes, pushes the branch, and raises the PR with confirm-first gates).
+1. Invoke the **`pr-generator` skill** (`.claude/skills/pr-generator`) via the Skill tool, passing the appropriate **target branch** (a story, bug or enhancement branch targets the recorded Base Branch from `runtime-artifacts/aire-state.md` `## Branching`). Follow the skill EXACTLY as written — do NOT modify it or bypass its own confirmations (it handles uncommitted changes, pushes the branch, and raises the PR with confirm-first gates).
 2. Log the resulting PR URL in `runtime-artifacts/audit.md` with timestamp.
 3. If the user picks 1⃣ instead, the changes stay local — a PR can be raised anytime later by invoking the pr-generator skill.

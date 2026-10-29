@@ -49,7 +49,7 @@ All paths below are relative to the resolved rule details directory.
    ** NO TEST RE-RUN (auto-run from `dev-implement`)**: the Unit Test & Coverage gate (`implementation/code-generation.md` Step 11a) already ran the suite in the same run. Do NOT re-execute the tests or re-measure coverage here — reuse the evidence dev-implement passes in (tests X/X passing + changed-line coverage %, also recorded in runtime-artifacts/audit.md) for the report's "Tests Reviewed / Coverage" fields, and verify tests only statically (they exist and cover the ACs).
 2. Load and execute all steps from `implementation/code-review.md` (Phase 0 history check → Phase 1 prep → Phase 2 checklist → Phase 3 findings → Phase 4 report/verdict).
 3. **Produce the report** at the appropriate path per the review target.
-4. **Do NOT change the Story Tracker status.** Code Review is read-only and does not introduce a status of its own — a story under review stays `In Development`. (The story only moves to `Ready for Testing` later, when its PR is **merged** — promoted by the `ve-list-work` skill once the Verification Engineer has tested it.) Record the verdict and findings, not a status change.
+4. **Do NOT change the Story Tracker status.** Code Review is read-only and does not introduce a status of its own — a story under review stays `In Progress`. (It moves to `Ready for Testing` only after two approvals, the merge into the development branch and the DEV deploy — by the developer, on the board, `common/status-model.md` S4.) Record the verdict and findings, not a status change.
 5. **If 🔴 Blocker or 🟠 High issues found**: when auto-run from a development workflow, return the verdict and let that workflow's **auto-remediate loop (SH-LOOP-4, capped at 3 rounds)** fix the findings immediately (no recommendation, no prompt). When run standalone, recommend **Remediate** as the next step.
 6. The review report's verdict (clean / findings by severity) is the output the user acts on — it does not by itself advance the story's status.
 
@@ -63,7 +63,7 @@ All paths below are relative to the resolved rule details directory.
 
 ## Tracker Sync Rule (reminder)
 
-Code Review does **NOT** change the story status — the story stays `In Development` — so there is normally no tracker transition to perform here. If a review ever does drive a status change, the **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` Section 4) applies (confirm-first, verify, never update only one side).
+Code Review does **NOT** change the story status — the story stays `In Progress` — so there is normally no tracker transition to perform here. If a review ever does drive a status change, the **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` Section 4) applies (confirm-first, verify, never update only one side).
 
 ---
 

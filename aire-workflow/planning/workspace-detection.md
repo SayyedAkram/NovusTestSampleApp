@@ -162,12 +162,13 @@ Create `runtime-artifacts/aire-state.md`:
 ## Step 4.5: Create the Epic Branch (automatic)
 
 Load `common/branching-strategy.md` and execute **Section 1 — Epic Branch Creation**:
-- Record the **base branch** (the branch the workflow started on — do not assume `main`)
-- Create `epic/<EPIC-KEY>-<kebab-case-epic-title>` automatically (confirm a name with the user only when no Epic was provided)
-- Record `## Branching` (Base Branch, Epic Branch) in `runtime-artifacts/aire-state.md`
+- Record the **Base Branch** (the branch the workflow started on — do not assume `main`) and announce it as the development branch story and bug PRs merge into (Section 1 item 1)
+- Run the non-blocking two-approval policy check on it (Section 1 item 2, `common/repo-host.md` RH-11)
+- Create `epic/<EPIC-KEY>-<kebab-case-epic-title>` automatically — the docs-only branch (announce the derived name when no Epic was provided)
+- Record `## Branching` (Base Branch, Epic Branch, Docs Worktree) in `runtime-artifacts/aire-state.md`
 - **Skip** if `## Branching` already exists (resumed project) — verify the epic branch exists and switch to it
 
-Log the branch creation (name + base branch) in runtime-artifacts/audit.md.
+Log the branch creation (name + base branch + policy check result) in runtime-artifacts/audit.md.
 
 Then run the **Atlas Artifact Sync Opt-In** (`common/atlas-artifact-sync.md` Section 2 — chat-only,
 skipped when `## Atlas Artifact Sync` is already recorded).

@@ -56,7 +56,7 @@ unit's uncommitted code).
   | **Step 2 — Resolve the target story** | 🔴 **SKIPPED.** The story is passed in. Never present the story-picker table; never ask. If the folder already exists, reuse it — do NOT ask refresh-or-stop; the caller already decided (it only invokes this skill when the content is absent). 🔴 **Never overwrite a plan that was approved at the STOP CHECKPOINT.** |
   | **Step 3 — Resolve branch + cut `ve/…`** | 🔴 **SKIPPED ENTIRELY.** Stay on the branch you were invoked on (the story/bug/enhancement branch). **Never `git checkout`, never cut a branch, never pull** — the caller's uncommitted work is in this tree. |
   | **Step 4 — Generate the artifacts** | **RUNS IN FULL**, with two carve-outs inside `test-plan.md`: its **Step 2 applicability confirmation is auto-confirmed** (announce the applicability table, do not wait), and its **Step 6 Approve/Request-Changes checkpoint is SKIPPED**. |
-  | **Step 5 — Commit, push, raise the PR** | 🔴 **SKIPPED ENTIRELY.** No commit, no push, no PR, no labels. The generated `spec/test-plans/…` files are left in the working tree and ride the **caller's own commit** — the STOP CHECKPOINT's design commit, or the story's own commit when backfilling. |
+  | **Step 5 — Commit, push, raise the PR** | 🔴 **SKIPPED ENTIRELY.** No commit, no push, no PR, no labels. The generated `spec/test-plans/…` files are left in the working tree and ride the **caller's own commit** — the STOP CHECKPOINT's design commit, or the story's own docs commit when backfilling (on an epic cycle that path is `.aire-docs/spec/test-plans/…` on the epic branch, never the story branch — `common/branching-strategy.md` Section 4). |
   | **Step 6 — Completion + checkpoint** | Present a short **announcement** of what was generated (no Approve/Request-Changes question), then hand control straight back to the caller. |
   | **Step 7 — Audit log** | **RUNS**, with `**Approve / Request Changes checkpoint**: deferred to the caller (workflow mode)` and an explicit `**Mode**: workflow (invoked by <workflow>) — no Verification Engineer branch, no Verification Engineer PR` line. |
 
@@ -75,18 +75,18 @@ Only that the story exists — in the `## Story Tracker`, in `stories.md`, or as
 **No dev code, dev branch, dev PR, or merge is required to WRITE the steps, and you must never wait
 for one.**
 
-**🔴 But be clear about WHERE and WHEN they are EXECUTED.** The system under test is always a **locally
-built and run instance of the cycle's integration branch** — never a deployed environment:
-- **Epic cycles** — after the story's `[STORY]` PR has **merged into the epic branch**.
-- **Bug/enhancement cycles** — once the fix/enhancement is **committed on the bug/enhancement branch**. There is no story PR here, and the `[BUG]`/`[ENH]` PR into base stays open until `archive-epic` runs — so never write steps that wait for it, and never point the ve at the base branch.
+**🔴 But be clear about WHERE and WHEN they are EXECUTED — written early, executed on DEV**
+(`aire-workflow/implementation/test-plan.md` is the authority). The Verification Engineer executes the
+steps once the item is **deployed to the DEV environment** — its PR approved twice and merged into the
+development branch, the team's CI/CD deployment done, and the item moved to `Ready for Testing` (a bug:
+`Resolved`) on the board (`common/status-model.md`). **The DEV environment is the system under test**,
+the same way for every cycle: a story's `[STORY]` PR, a bug's or an enhancement's `[BUG]`/`[ENH]` PR.
 
-So the steps you write must assume the ve **checks out that branch, builds it, and runs it
-locally using the project's own build documentation** (README / CONTRIBUTING / Makefile). That local
-instance is the system under test for every plan in the folder. **Do not generate build
-instructions** — they are the same for every story and belong to the project, not to a test plan.
-Each artifact just states the **System Under Test** precondition (branch, merged PR, local URL/port,
-services, test data). Never write a step that depends on a deployed environment, a shared base URL,
-or an already-running service.
+So the steps you write must assume the Verification Engineer **uses the deployed DEV environment** —
+DEV base URL, DEV data, DEV accounts. **Do NOT generate build or deployment instructions** — the team's
+pipeline owns them, and they trace to no acceptance criterion. Each artifact just states the
+**System Under Test** block from `test-plan.md`. Never write a step that depends on a locally built
+instance, a developer's machine, or a staging/production deployment.
 
 ---
 
@@ -106,14 +106,18 @@ or an already-running service.
    (STANDALONE only) to resolve which branch your `ve/…` branch cuts from. In WORKFLOW mode Step 3
    is skipped, so this is read for context only — you stay on the current branch regardless.
 
+STANDALONE on an epic cycle: when the main working tree holds no `spec/` (it is on the Base Branch or
+a story branch — the epic branch is checked out in the docs worktree), read items 1–7 through
+`.aire-docs/` (`common/branching-strategy.md` Section 4).
+
 ### Step 2: Resolve the Target Story
 
 The user invokes this agent via `/ve-implement` optionally followed by a story identifier — e.g. `/ve-implement 1.2`,
 `/ve-implement PROJ-102`, or just `/ve-implement`.
 
 **If a story identifier was given** — resolve it against the Story Tracker, or fetch it directly
-from the configured tracker (`getJiraIssue` / `az boards work-item show` / `gh issue view`, per `common/tracker-sync.md` Section 8) if it is a Tracker ID not in the local tracker. **Any status is eligible**:
-`Ready for Development`, `In Development`, or `Ready for Testing`. If
+from the configured tracker (`getJiraIssue` / `az boards work-item show` / `gh issue view`, per `common/tracker-sync.md` Section 8) if it is a Tracker ID not in the local tracker. **Any status is eligible**
+(`common/status-model.md` Section 1). If
 `spec/test-plans/<TICKET-ID>-<title>/` already exists, say so and ask whether to **refresh**
 the artifacts or **stop**.
 
@@ -140,9 +144,9 @@ Read `Workflow Type` in `runtime-artifacts/aire-state.md` `## Tracker`:
 
 | # | Story | Tracker ID | Title | Dev status | Test Plan artifacts |
 |---|-------|------------|-------|-----------|------------------------|
-| 1 | 1.1 | PROJ-101 | [title] | In Development | — not generated |
-| 2 | 1.2 | PROJ-102 | [title] | Ready for Development | — not generated |
-| 3 | 1.3 | PROJ-103 | [title] | Ready for Testing |  generated |
+| 1 | 1.1 | PROJ-101 | [title] | In Progress | — not generated |
+| 2 | 1.2 | PROJ-102 | [title] | ToDo | — not generated |
+| 3 | 1.3 | PROJ-103 | [title] | In Testing |  generated |
 
 > **Pick ONE story** (by number or Tracker ID).
 > The Verification Engineer works per story and in parallel with development — a story does **not** need to be developed
@@ -161,9 +165,9 @@ Wait for the user to select one story. **This table is shown ONLY when the track
 > straight to Step 4.
 
 1. Read `Workflow Type` and `## Branching` in `runtime-artifacts/aire-state.md` to resolve the
-   **integration branch** — the branch the dev's work for this story/ticket is happening on:
+   **integration branch** — the branch that holds this cycle's test plans:
    - **Epic or Brownfield cycle** (`Workflow Type: epic`, or the field is absent) → the recorded
-     **Epic Branch**.
+     **Epic Branch** (documents only — the story's code goes to the Base Branch through its own PR).
    - **Bug cycle** (`Workflow Type: bug`) → the recorded **Bug Branch** — NOT the base branch:
      `/ve-implement` runs before the `[BUG]` PR merges, so there is no base-branch content to cut from yet.
    - **Enhancement cycle** (`Workflow Type: enhancement`) → the recorded **Enhancement Branch**.
@@ -172,6 +176,9 @@ Wait for the user to select one story. **This table is shown ONLY when the track
    branch, confirm before switching (`git checkout <integration-branch>`) — never switch with
    uncommitted changes. Pull the latest: `git fetch origin` then `git pull --ff-only`. If the pull
    fails (diverged / dirty tree), stop and report — do not force anything.
+   🔴 **Epic cycle with a docs worktree**: when `.aire-docs/` holds the epic branch, git will not check
+   it out a second time — skip the switch, run `git fetch origin`, and cut from the remote branch in
+   item 3 (`git checkout -b ve/<TICKET-ID>-<title-kebab> origin/<epic-branch>`).
 3. Cut the ve branch from it: **`ve/<TICKET-ID>-<title-kebab>`** (or
    `ve/story-<N.M>-<title-kebab>` for a local-only story), e.g.
    `git checkout -b ve/PROJ-102-export-to-csv`.
@@ -261,29 +268,28 @@ STANDALONE: the Approve / Request Changes checkpoint and the audit entry already
 Close with the handoff below — **it is the LAST thing the run outputs; say nothing after it.**
 
 🔴 **Resolve every placeholder AND print only the ONE bracketed variant that matches the cycle type** (`Workflow Type` in `## Tracker`) — never print both, and never ship `[EPIC cycles:]` / `[BUG/ENH cycles:]` labels to the user. The distinction is real, not cosmetic:
-- **Epic cycles** — the story's code reaches the epic branch through its own `[STORY]` PR, so there IS a dev PR to wait for.
-- **Bug/enhancement cycles** — there is **no story PR at all**: `bug-fix-implement` / `enhancement-implement` commit the fix straight onto the cycle branch. The `[BUG]`/`[ENH]` PR targets **base** and deliberately stays **OPEN** until `archive-epic` runs, so it must never be presented as something the ve waits on. Saying "after the dev's PR merges" on these cycles describes a PR that does not exist and a merge that must not have happened yet.
+- **Epic cycles** — the story's code reaches the Base Branch through its own `[STORY]` PR, and the test docs reach the epic branch through the Verification Engineer PR. Testing starts when the story is `In Testing`.
+- **Bug/enhancement cycles** — the fix and the test docs live on the same cycle branch, and the code reaches the Base Branch through the `[BUG]`/`[ENH]` PR. The Verification Engineer PR must merge into the cycle branch **before** `archive-epic` runs, which is before that PR merges.
 
 ```markdown
 NEXT ACTIONS — do these in order:
    1.  Merge the Verification Engineer PR into `<integration-branch>`: <ve PR URL>
-       (test docs only — no application code; it then rides the [EPIC]/[BUG]/[ENH] PR into base)
-   2.  WAIT to EXECUTE the manual test steps — build and run the system from `<integration-branch>` locally,
-       per the project's own build docs, once the code for <TICKET-ID> is on that branch:
-       [EPIC cycles:]           after the dev's [STORY] PR for <TICKET-ID> has MERGED into `<epic-branch>`.
-       [BUG/ENH cycles:]        after the bug fix/enhancement is committed on `<cycle-branch>`. Then
-                                `git checkout <cycle-branch> && git pull --ff-only`.
-                                Do NOT wait for the [BUG]/[ENH] PR — it targets `<base-branch>` and
-                                stays OPEN on purpose until `archive-epic` runs. Testing and sign-off
-                                both happen on `<cycle-branch>` before that.
+       (test docs only — no application code; it rides the cycle-close [EPIC]/[BUG]/[ENH] PR into base)
+   2.  WAIT to EXECUTE the manual test steps — on the DEV environment, once <TICKET-ID> is deployed there:
+       [EPIC cycles:]           after the [STORY] PR for <TICKET-ID> has merged into `<base-branch>`, the
+                                pipeline has deployed it and the story is Ready for Testing. Move it to
+                                In Testing on the board when you pick it up.
+       [BUG/ENH cycles:]        after the [BUG]/[ENH] PR has merged into `<base-branch>` and been deployed
+                                (bug: Resolved; enhancement: Ready for Testing — move it to In Testing on
+                                the board when you pick it up).
        Test plan: `spec/test-plans/<TICKET-ID>-<title-kebab>/`
    3.  Meanwhile — type `/ve-implement <next story>` for the next story
        (once per story, fully in parallel with development; skip if this was the last one
         — bug/enhancement cycles have exactly one ticket, so there is no next one).
 
-ONCE the code is on `<integration-branch>` and you have executed the steps:
-   • Use the skill ve-list-work on `<integration-branch>` — pick **B** to sign off
-     (approve → Ready for Testing; reject → stays In Development).
+ONCE you have executed the steps on DEV:
+   • Use the skill ve-list-work — pick **B** to record your decision
+     (story: approve → Closed, reject → Bug fixing; bug: pass → Closed, fail → back to Active).
      Pick **A** first if you just want to see the current status, or **C** to adjust this test plan.
    • Use the skill raise-defect for anything your testing finds.
 
@@ -310,17 +316,16 @@ not reach `<integration-branch>`.` Drop line step 3 when no story remains.
    alone — never gated on the dev's branch, PR, or merge.
 3. **Black-box always.** Do NOT read application source code. Derive everything from acceptance
    criteria, requirements, design artifacts, the tracker story, and documented external interfaces.
-   Building and running the merged branch does **not** break this — the ve compiles and starts
-   the system, never inspects how it works. And you do not write build instructions at all, so
-   there is no reason to open build configuration either (`package.json`, `pom.xml`, Dockerfile…).
-4. **Locally built instance — always.** The steps are EXECUTED against the cycle's **integration
-   branch**: the epic branch once the story's `[STORY]` PR merges (epic cycles), or the
-   bug/enhancement branch once the fix is committed there (those cycles — no story PR, and the
-   `[BUG]`/`[ENH]` PR into base stays open until `archive-epic`). Write them for a system the ve
-   **builds from that branch and runs locally, per the project's own build docs**. Every plan targets
-   that local instance (local URL/port, local datastore). Never write a step that assumes dev/QA/staging.
-5. **Never generate build instructions.** Identical across stories, traced to no AC, and already
-   owned by the project's README. State the System Under Test precondition and defer the build.
+   Using the deployed DEV environment does **not** break this — the Verification Engineer exercises
+   the system, never inspects how it works. And you do not write build or deployment instructions at
+   all, so there is no reason to open build configuration either (`package.json`, `pom.xml`, Dockerfile…).
+4. **DEV environment — always.** The steps are EXECUTED on the DEV environment once the item is
+   deployed there — PR approved twice and merged into the development branch, CI/CD deployment done,
+   the item `Ready for Testing` (a bug: `Resolved`) on the board. Every plan targets DEV (DEV base URL,
+   DEV data, DEV accounts). Never write a step that depends on a locally built instance, a developer's
+   machine, or a staging/production deployment.
+5. **Never generate build or deployment instructions.** Identical across stories, traced to no AC, and
+   owned by the team's pipeline. State the System Under Test block and nothing more.
 6. **Manual test steps only.** No automated test scripts, no test frameworks, no test execution.
    **In STANDALONE mode** you cut your own `ve/…` branch (Step 3) and raise your own PR (Step 5) to
    carry the test docs — that is the only branch/PR activity this agent ever performs.
@@ -339,8 +344,8 @@ not reach `<integration-branch>`.` Drop line step 3 when no story remains.
 9. **NEVER modify application code**, and never write anything into a `tests/` directory at the
    workspace root — ve artifacts live only under `spec/test-plans/`.
 10. **Do NOT touch story status.** This agent never changes the Story Tracker and never transitions
-   the tracker. Moving a merged, tested story to `Ready for Testing` is the **`ve-list-work`**
-   skill's job (its local Option B).
+   the tracker. Closing a tested story, or sending it to `Bug fixing`, is the **`ve-list-work`**
+   skill's job (its Option B); the other moves are made on the board (`common/status-model.md`).
 11. **Do NOT write the Story Tracker's `PR`/`Merged`/`Status` columns.** The only state this produces
    is the audit entry defined in `test-plan.md` Step 7 (standalone: the `runtime-artifacts/stories/ve-<TICKET-ID>/audit.md` fragment), which records this agent's own
    ve PR URL, not the dev's).

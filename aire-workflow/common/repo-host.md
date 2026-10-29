@@ -3,7 +3,7 @@
 **Purpose**: Single source of truth for every operation AIRE performs on the git hosting service —
 finding, reading, creating and editing pull requests, PR labels, review threads, posting reviews and
 replies, and resolving a commit to the PR that merged it. Every rule file that touches a PR cites the
-operation it needs (`RH-1` … `RH-10`) and this file supplies the command for the recorded host.
+operation it needs (`RH-1` … `RH-11`) and this file supplies the command for the recorded host.
 
 - **The Repo Host is independent of the Tracker.** The Tracker (`common/tracker-sync.md`) is where
   stories live; the Repo Host is where branches and PRs live. Any combination is valid — JIRA with
@@ -203,6 +203,17 @@ web URL of what was posted (GitHub: the review or comment URL; Azure Repos: the 
 | `gh repo view <owner>/<repo> --json defaultBranchRef -q .defaultBranchRef.name` | `az repos show --repository "<Repo>" --org "<Org>" --project "<Project>" --query defaultBranch -o tsv` (strip `refs/heads/`) |
 
 Fallback on either host: `git symbolic-ref --short refs/remotes/origin/HEAD` (strip `origin/`).
+
+### RH-11 — Required approvals on a branch
+
+Read-only, used once by `common/branching-strategy.md` Section 1 to check the Base Branch has a
+2-approval policy. Never writes a policy.
+
+| GitHub | Azure Repos |
+|---|---|
+| `gh api repos/<owner>/<repo>/rules/branches/<branch> --jq '[.[] \| select(.type=="pull_request") \| .parameters.required_approving_review_count] \| max'` (rulesets, readable without admin); if that is empty, `gh api repos/<owner>/<repo>/branches/<branch>/protection/required_pull_request_reviews --jq .required_approving_review_count` (classic protection — `404` means none, `403` means not readable) | `REPO_ID=$(az repos show --repository "<Repo>" --org "<Org>" --project "<Project>" --query id -o tsv)` then `az repos policy list --org "<Org>" --project "<Project>" --repository-id "$REPO_ID" --branch "<branch>" --query "[?isEnabled && type.displayName=='Minimum number of reviewers'].settings.minimumApproverCount" -o tsv` |
+
+The result is the highest count found, `0` when no rule exists, or `not readable`.
 
 ### When an `az devops invoke` resource is not found
 

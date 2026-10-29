@@ -40,7 +40,7 @@ Setup + Intent        --> Using AIRE              --> System design stages
  intent-refinement)       (when needed)(Local)        UI/UX mockups (optional)
                           Requirements                Test plans for every story
                           Stories                     dev-implement per story, PR review + merge
-                          Dependency graph            Verification Engineer sign-off
+                          Dependency graph            Verification Engineer testing
                           Workflow planning           archive-epic
                           Application design          stitch-delta-local (Way 1) / stitch-delta (Way 2)
 ```
@@ -141,8 +141,9 @@ components are needed.
 
 **Who:** Intent Architect · **Type:** `Using AIRE, <epic reference>`
 
-1. **Open Claude Code in the repository** and check out the base branch the Epic should eventually merge into
-   (usually `main`). This becomes the recorded **base branch**.
+1. **Open Claude Code in the repository** and check out the team's development branch — the branch
+   story pull requests merge into and whose CI/CD deploys to DEV (for example `develop`). This becomes
+   the recorded **base branch**.
 2. **Type one of:** to provide the Intent
 
    ```
@@ -161,7 +162,11 @@ components are needed.
    - **Epic capture:** The Epic is recorded as the Parent Epic and copied into `spec/plans/epic-brief.md`.
    - **Project Type Detection:** New (greenfield) or existing (brownfield) codebase.
    - **Deep dive check** (for existing codebases).
-   - **Epic branch:** `epic/<EPIC-ID>-<title>` is cut from the base branch. All cycle work happens here.
+   - **Base branch:** the branch you are on is announced as the development branch that story and bug
+     pull requests merge into (its CI/CD deploys to DEV). AIRE warns, without stopping, if it does not
+     require two approvals on a pull request.
+   - **Epic branch:** `epic/<EPIC-ID>-<title>` is cut from the base branch. It holds only the cycle's
+     documents (`spec/`, `runtime-artifacts/`, `reports/`); code is built on story branches.
    - **Context question:** Answer each part with a path or `no`:
 
      ```
@@ -292,7 +297,7 @@ back to these identifiers.
    Every story lists its acceptance criteria and the requirements it covers, and every requirement must
    be covered by at least one story.
 3. **Approve the story set.** On **Approve & Continue**:
-   - Each story is created in your tracker, set to **Ready for Development**, labelled with the AIRE
+   - Each story is created in your tracker, set to **ToDo**, labelled with the AIRE
      version, linked to the Parent Epic, and its tracker ID is written back. For Local, nothing leaves the
      repository.
    - **Dependency Graph (automatic):** the framework works out which stories need which others first,
@@ -330,7 +335,7 @@ At this point the Epic branch should hold:
   `executions.md`, and `application-design.md` if that stage ran
 - `atlas-deep-dive.md` (or the local reverse-engineering documents) on existing codebases
 
-Your tracker should hold every story at **Ready for Development**, linked to the Parent Epic.
+Your tracker should hold every story at **ToDo**, linked to the Parent Epic.
 
 ---
 
@@ -444,13 +449,9 @@ At this point the Epic branch should also hold:
 
 **Who:** Developer · **Type:** `dev-implement`
 
-1. **Developer manually gets the latest Epic branch:**
-
-   ```
-   git fetch origin
-   git checkout epic/PROJ-42-checkout
-   git pull --ff-only
-   ```
+1. **Developer gets the latest from origin** (`git fetch origin`). There is no need to check out the
+   Epic branch: each run opens it beside the code as a local worktree, `.aire-docs/`, and commits the
+   story's state, audit and evidence there.
 
 2. **Type** `dev-implement` exactly as shown, then name the story — its tracker key (`PROJ-102`) or its
    number (`1.2`).
@@ -458,16 +459,16 @@ At this point the Epic branch should also hold:
 
    | Stage | What happens |
    |---|---|
-   | Doability check | Every prerequisite story must be merged or Ready for Testing. If not, the run stops and names what is outstanding — merge it, then type `dev-implement` again |
-   | Tracker | The story moves to In Development on both trackers and is assigned to you. The first story also moves the Epic |
-   | Story branch | `story/N.M-<title>` is cut from the Epic branch |
+   | Doability check | Every prerequisite story's pull request must be merged into the development branch. If not, the run stops and names what is outstanding — get it approved and merged, then type `dev-implement` again |
+   | Tracker | The story moves to In Progress on both trackers and is assigned to you. The first story also moves the Epic to In Progress |
+   | Story branch | `story/N.M-<title>` is cut from the development branch |
    | Baseline | The full unit test suite runs *before* any code, so old failures are never blamed on this story |
    | Plan | Written to `spec/spec-generation/story-N.M-code-generation.md`.|
    | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/` |
    | Tests | Unit tests with at least 90 percent coverage of the changed lines → the full unit test suite, compared with the baseline |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
    | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
-   | Pull request | A `[STORY]` pull request into the Epic branch with the test and review results in its description, then an automatic PR review |
+   | Pull request | A `[STORY]` pull request into the development branch with the test and review results in its description, then an automatic PR review. The story stays In Progress |
 
 > **Parallel development.** Every developer in the pod can run `dev-implement` on a different story at
 > the same time, following the dependency graph's suggested lanes. Stories that can run in parallel
@@ -478,34 +479,46 @@ At this point the Epic branch should also hold:
 
 ### Step 12 — Review and Merge the Story Pull Request
 
-**Who:** Developer and Verification Engineer
+**Who:** Developer and reviewers
 
 1. **Read the pull request:** the test and review results in the description, and the automatic PR
    review comment.
 2. **If changes are needed,** leave review comments, then the developer types `pr-fix <PR-NUMBER>`:
    - It reads every unresolved comment and sorts each into issue.
-   - It merges the latest Epic branch into the story branch, makes the fix,
+   - It merges the latest development branch into the story branch, makes the fix,
      re-runs every `dev-implement` check, pushes to the **same** pull request and replies to each comment.
    - It asks a question only when a comment would change an approved acceptance criterion or two
      reviewers disagree.
-3. **Merge the pull request manually.** A story that depends on this one can start only after this merge.
+3. **Merge the pull request manually** once it has its **two approvals** (the development branch's
+   policy). A story that depends on this one can start only after this merge.
+4. **After CI/CD deploys it to DEV,** the developer moves the story to **Ready for Testing** on the
+   board. AIRE never makes this move.
 
 ---
 
 ### Step 13 — The Verification Engineer Track
 
-**Who:** Verification Engineer · **Works on:** the Epic branch
+**Who:** Verification Engineer · **Works on:** the Epic branch (documents only)
 
-**After each story pull request merges — test and sign off:**
-1. Type `/ve-list-work` and choose **A** to list which story has merged and is still In Development.
-2. **Build the Epic branch locally** and execute the story's test plan.
-3. Type `/ve-list-work` and choose **B**, with one decision per story, for example `1.1 approve, PROJ-103 reject`.
-   - **Approve:** `ve-approved` label, story moves to **Ready for Testing** on the tracker.
-   - **Reject:** `ve-rejected` label, story stays **In Development**. Log the problem with
-     `/raise-defect`.
+The statuses, and who moves each one, are defined in `aire-workflow/common/status-model.md`.
+
+**After each story is deployed to DEV and moved to Ready for Testing — test it:**
+1. Type `/ve-list-work` and choose **A** to list stories and bugs by their live status.
+2. **Move the story to In Testing on the board** and execute its test plan on DEV.
+3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, PROJ-103 reject`.
+   - **Approve:** `ve-approved` label, story moves to **Closed**.
+   - **Reject:** `ve-rejected` label, story moves to **Bug fixing**, and `/raise-defect` opens with the
+     story linked. The bug is created in **New**.
 4. Use **C** to add or adjust a manual test case. It edits the files only — commit and push them yourself.
 
-When every story is approved, `ve-list-work` offers to move the Parent Epic to Ready for Testing.
+**Bugs:** the developer claims the bug (**Active**), fixes it with `epic-bugfix`, and after the merge
+and the DEV deploy moves the bug to **Resolved** and the story back to **Ready for Testing** on the
+board. Retest it, then record it with **B**: a pass moves the bug to **Closed**; a fail moves it back
+to **Active** with a comment. If the developer believes it is not a bug, they move it to
+**In-Revision** with a comment; you either confirm it is valid (they move it back to Active) or close
+it with **B**.
+
+When every story is Closed, `ve-list-work` offers to move the Parent Epic to Closed.
 
 ---
 
@@ -513,7 +526,8 @@ When every story is approved, `ve-list-work` offers to move the Parent Epic to R
 
 **Who:** Developer or Intent Architect
 
-Changes that arrive mid Epic are delivered inside the Epic, on the Epic branch, never as a separate cycle.
+Changes that arrive mid Epic are delivered inside the Epic — specs on the Epic branch, code as a
+`[STORY]` pull request into the development branch — never as a separate cycle.
 Pick the workflow by what changed:
 
 | Situation | Type | What you approve |
@@ -531,28 +545,26 @@ Pick the workflow by what changed:
 ### End of Build Checkpoint
 
 Before closing the cycle, confirm:
-- Every story pull request is **merged** into the Epic branch.
-- Every story is **Ready for Testing**, signed off by the Verification Engineer.
+- Every story pull request is **merged** into the development branch.
+- Every story, and every bug raised against the Epic, is **Closed** by the Verification Engineer.
 
 ---
 
 ### Step 15 — Raise the Epic Pull Request and Archive
 
-**Who:** Intent Architect · **Type:** `/pr-generator` (on the Epic branch)
+**Who:** Intent Architect · **Type:** `/archive-epic` (on the Epic branch)
 
-1. **Type** `/pr-generator` on the Epic branch. It targets the recorded base branch and **asks you to
-   confirm** before opening PR.
-2. It raises (or updates) the `[EPIC]` pull request into the base branch, then **`archive-epic` runs
-   automatically**:
+1. **Type** `/archive-epic` once every story is Closed. It checks that, then:
    - Writes the cycle's delta to `spec/plans/delta/<EPIC-ID>-<name>/`.
    - Copies `spec/`, `reports/` and `runtime-artifacts/` into
      `aire-archives/epics/<EPIC-ID>-<name>/` and verifies the copy.
    - Removes the live `spec/`, `reports/` and `runtime-artifacts/`.
-   - Commits and pushes, so all of this lands in the open Epic pull request.
-3. **Review and merge the Epic pull request manually.**
+   - Commits and pushes, then raises the `[EPIC]` pull request into the development branch. It
+     carries only the archive — the code already merged story by story.
+2. **Review and merge the Epic pull request manually.**
 
-**What you get:** the Epic in the base branch, and a complete, self-contained record of the cycle in
-`aire-archives/`.
+**What you get:** a complete, self-contained record of the cycle in `aire-archives/` on the development
+branch.
 
 ---
 
@@ -637,8 +649,8 @@ the **deep dive** independently.
 
 ### Step 3 — Start the Workflow
 
-**Who:** Intent Architect · **Open Claude Code in the repository** and check out the base branch the Epic
-should eventually merge into (usually `main`), as in Way 1, Step 4.
+**Who:** Intent Architect · **Open Claude Code in the repository** and check out the team's development
+branch (for example `develop`), as in Way 1, Step 4.
 
 **Type the keyword that matches your situation:**
 
@@ -718,7 +730,7 @@ the stages, questions or gates changes.
 | Design handoff checkpoint (architecture.md, UI/UX mockups when opted in, test plans) | Way 1, **Step 10** |
 | Build each story with `dev-implement` | Way 1, **Step 11** |
 | Review and merge story pull requests | Way 1, **Step 12** |
-| Verification Engineer sign-off | Way 1, **Step 13** |
+| Verification Engineer testing (Closed or Bug fixing) | Way 1, **Step 13** |
 | Changes while the Epic is open | Way 1, **Step 14** |
 | Raise the Epic pull request and archive | Way 1, **Step 15** |
 

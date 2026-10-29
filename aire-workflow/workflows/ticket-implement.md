@@ -28,8 +28,9 @@ If `runtime-artifacts/aire-state.md` exists, read it before anything else:
 - **An EPIC cycle is open here** (`## Branching` records an `Epic Branch`, `## Tracker` has no `Workflow Type: bug`/`enhancement`, and `aire-archives/epics/<EPIC-ID>-*/` does not exist): a base-branch bug/enhancement cycle would overwrite this epic's state. Ask inline, exactly these two options, and wait:
   ```
    An epic cycle is open in this workspace (<EPIC-ID>, branch <epic-branch>).
-     A) Deliver [TICKET-ID] inside the epic — a change story on the epic branch
-        (runs epic-bugfix / epic-enhance: one change document, earlier stories' tests updated, [STORY] PR)
+     A) Deliver [TICKET-ID] inside the epic — a change story of the epic
+        (runs epic-bugfix / epic-enhance: one change document, earlier stories' tests updated, [STORY] PR
+        into <base-branch>)
      B) Keep it separate — a base-branch bug/enhancement cycle. Run ticket-implement from a SEPARATE
         clone of the repo; nothing is changed here.
   [Answer]:
@@ -146,7 +147,7 @@ If the ticket description itself names such an artifact, register it now and log
 
 On the user's answer:
 
-- **A (Bug)** → announce ` Routing [TICKET-ID] to the bug workflow.`, read `workflows/bug-fix.md`, and follow it **exactly** from its Step 1, as if the user had typed `bug-fix [TICKET-ID]`. The already-fetched ticket content MAY be reused for its Ticket Capture step (no second fetch needed) — everything else runs as written — at the end of analysis it **breaks once** for the Verification Engineer handoff (that flow's Step 9: design artifacts committed + pushed, `/ve-implement` instructions shown), then continues into `bug-fix-implement` in the same session on the user's `yes` — no second keyword needed. If the user answers `no`, or the session is interrupted after analysis, `ticket-implement [TICKET-ID]` resumes straight into `bug-fix-implement` via the router's Step 1 resume.
+- **A (Bug)** → announce ` Routing [TICKET-ID] to the bug workflow.`, read `workflows/bug-fix.md`, and follow it **exactly** from its Step 1, as if the user had typed `bug-fix [TICKET-ID]` — its Step 1 makes the automatic claim (`New` or `In-Revision` → `Active`, `common/status-model.md` B2/B4). The already-fetched ticket content MAY be reused for its Ticket Capture step (no second fetch needed) — everything else runs as written — at the end of analysis it **breaks once** for the Verification Engineer handoff (that flow's Step 9: design artifacts committed + pushed, `/ve-implement` instructions shown), then continues into `bug-fix-implement` in the same session on the user's `yes` — no second keyword needed. If the user answers `no`, or the session is interrupted after analysis, `ticket-implement [TICKET-ID]` resumes straight into `bug-fix-implement` via the router's Step 1 resume.
 - **B (Enhancement)** → announce ` Routing [TICKET-ID] to the enhancement workflow.`, read `workflows/enhancement-implement.md`, and follow it **exactly** from its Step 1, as if the user had typed `enhancement-implement [TICKET-ID]`. The already-fetched ticket content MAY be reused for its Ticket Capture step. Its own issue-type warning still applies (a Bug-type ticket routed to enhancement → warn and confirm, per that workflow).
 
 Log the routing decision in runtime-artifacts/audit.md. From this point on the target workflow OWNS the session — branch naming, state (`Workflow Type:`), gates, PR type, and archive location all come from it.

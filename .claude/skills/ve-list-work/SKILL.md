@@ -1,457 +1,356 @@
 ---
 name: ve-list-work
 description: >
-  Moves a tracker ticket through the ONE transition this skill performs: `In Development` →
-  `Ready for Testing` — Verification Engineer sign-off of merged work. Works with whichever tracker is configured
-  (Jira, Azure DevOps, GitHub, or Local). Pulls the cycle's integration branch — the
-  epic branch for epic cycles, the bug/enhancement branch for those cycles, NEVER the base branch —
-  then asks the Verification Engineer to pick one of
-  three local actions: A) List — merged vs. still-in-development stories, status read LIVE from
-  the tracker; B) Approve/Reject — the sign-off decision (one prompt, one decision per item,
-  e.g. `1.1 approve`, `PROJ-103 reject`); approved items get a "Verification Engineer approved the story"
-  comment + ve-approved label/tag + move to Ready for Testing in the Story Tracker AND the tracker,
-  rejected items get a "Verification Engineer rejected the story" comment + ve-rejected label/tag and deliberately
-  stay In Development (Verification Engineer is told to manually log the defect with `/raise-defect`); C) Request
-  changes to a story's `/ve-implement`-generated test plan — add/adjust a manual test case, traced to an
-  acceptance criterion, without touching code, branches, or status. Every run closes with a
-  confirm-first Approve/Request-Changes gate before the completion message. Confirm-first
-  throughout; every tracker change is verified after (LOCAL updates the local Story Tracker only). Only Option B writes to the Story Tracker and
-  `runtime-artifacts/audit.md`; only Option C writes to a story's `/ve-implement` test-plan files; Option A writes nothing.
+  The Verification Engineer's (QA's) own moves in the status lifecycle
+  (aire-workflow/common/status-model.md), on whichever tracker is configured (Jira, Azure DevOps,
+  GitHub, or Local): a story In Testing is approved → Closed or rejected → Bug fixing (then handed
+  straight to /raise-defect with the story linked); a Resolved bug passes its retest → Closed or fails
+  → back to Active; an In-Revision bug is confirmed not a bug → Closed, or confirmed valid (a comment —
+  the developer moves it back to Active). Works on the cycle's docs branch — the epic branch, through
+  .aire-docs/ when that worktree exists — never on the Base Branch. Asks the Verification Engineer to
+  pick one of three actions: A) List — stories and bugs by LIVE status, with what needs attention;
+  B) Decide — one prompt, one decision per item (e.g. `1.1 approve`, `PROJ-140 fail`), confirmed before
+  anything moves, every move verified; C) Request changes to a story's `/ve-implement` test plan,
+  without touching code, branches or status. Every move is tracker + local Story Tracker together
+  (LOCAL: the Story Tracker only). The moves made on the board — Ready for Testing, In Testing,
+  Resolved — are never made here. Options B and C close with a confirm-first Approve/Request-Changes
+  gate; Option A writes nothing.
 when_to_use: >
   Trigger when the user says: "ve-list-work", "Verification Engineer list work",
-  "ve-signoff", "Verification Engineer sign off", "Verification Engineer signoff", "which stories are merged",
-  "which stories can I test", "what has dev merged into the epic branch",
-  "what has dev merged into the bug branch", "show me merged stories to test",
-  "move tested stories to ready for testing", "story is tested move it to ready for testing",
-  "Verification Engineer done testing story 1.2", "mark story ready for testing",
-  "sign off this bug", "sign off this enhancement", "ticket is tested",
-  "Verification Engineer approved", "Verification Engineer rejected", "approve the story", "reject the story",
-  "found a bug in a merged story", "disapprove this story",
+  "ve-signoff", "Verification Engineer sign off", "Verification Engineer signoff",
+  "which stories can I test", "what is ready for testing", "what is in testing",
+  "show me the stories to test", "close the story", "story 1.2 passed", "story is tested",
+  "Verification Engineer done testing story 1.2", "the bug is fixed, retest passed", "retest failed",
+  "the bug is still there", "not a bug", "the bug is valid", "sign off this bug",
+  "sign off this enhancement", "ticket is tested", "Verification Engineer approved",
+  "Verification Engineer rejected", "approve the story", "reject the story",
+  "found a bug in a story", "disapprove this story",
   "change the test plan for this story", "add a test case to the Verification Engineer test plan",
   "update the test plan for story 1.2".
 allowed-tools: Read Grep Glob Edit Write Bash
 ---
 
-# 🧪 ve List Work — ve Sign-off of Merged Work
+# 🧪 ve List Work — the Verification Engineer's Moves
 
-**This skill performs exactly ONE tracker transition**: `In Development` → `Ready for Testing`.
-There is no other transition to pick — never ask the user which transition they want, and never
-offer "Ready for Testing → In Testing", "In Testing → Ready to Deploy", or
-"In Testing → Ready for Development". Those do not exist in this skill. Dispatches per `## Tracker` → `Type` (JIRA/ADO/GITHUB/LOCAL), per `common/tracker-sync.md` Section 4.
+**This skill makes only the moves the Verification Engineer owns** in `aire-workflow/common/status-model.md`:
 
-**Who runs this**: the **ve**, on the **integration branch** — after developers have merged
-their PRs into it.
+| Item, live status | Decision | Move | Status-model row |
+|---|---|---|---|
+| Story `In Testing` | `approve` | → `Closed` (refused while a linked bug is not `Closed`) | S6 |
+| Story `In Testing` | `reject` | → `Bug fixing`, then straight to `/raise-defect` with the story linked | S7 |
+| Bug `Resolved` | `pass` | → `Closed` | B8 |
+| Bug `Resolved` | `fail` | → `Active`, with a mandatory comment saying what still fails | B9 |
+| Bug `In-Revision` | `invalid` | → `Closed` (agreed: not a bug) | B5 |
+| Bug `In-Revision` | `valid` | no move — a comment confirming the bug; the developer's re-run moves it to `Active` | B4 |
+| Parent Epic | (asked) | → `Closed`, once every story is `Closed` | Section 4 |
 
-**🔴 The integration branch is ALWAYS the cycle's own working branch — NEVER the base branch:**
+🔴 **Never offered, never made here**: `Ready for Testing` (the developer, on the board, after the DEV
+deploy), `In Testing` (the Verification Engineer, on the board, when picking a story up), `Resolved`
+(the developer, on the board) and every developer claim. When a decision needs one of those first, say
+which board move is missing. Every move goes through `common/tracker-sync.md` Section 4 and the
+`### Status Map` — never a hardcoded state name.
 
-| Cycle | `Workflow Type` | Integration branch | What merges into it | What gets signed off |
-|-------|-----------------|--------------------|---------------------|----------------------|
-| **Epic** | `epic`, or field absent | the **Epic Branch** (e.g. `epic/PROJ-50-checkout`) | each story's `[STORY]` PR + the Verification Engineer's `ve/…` test-plan PRs | the epic's stories, one or many |
-| **Bug** | `bug` | the **Bug Branch** (e.g. `bug/PROJ-123-login-timeout`) | the fix commits + the Verification Engineer's `ve/PROJ-123-…` test-plan PR | the single bug ticket |
-| **Enhancement** | `enhancement` | the **Enhancement Branch** (e.g. `enhancement/PROJ-456-csv-export`) | the enhancement commits + the Verification Engineer's `ve/PROJ-456-…` test-plan PR | the single enhancement ticket |
+**Who runs this**: the Verification Engineer, after testing on the **DEV environment** — the
+deployment the team's CI/CD makes from the Base Branch, where every story and bug fix lands after its
+PR's two approvals and merge (`common/branching-strategy.md`).
 
-🔴 **This skill NEVER runs on the base branch, for ANY cycle type.** All three options (A, B, C) run
-on the cycle branch, and they run **BEFORE** `archive-epic` and **BEFORE** the cycle's PR merges into
-base — identical for epic cycles. Once the cycle's PR merges the cycle is
-complete; `ve-list-work` has no role on the base branch.
+**🔴 Where it runs — the docs branch, never the Base Branch:**
 
-Why the cycle branch: after the cycle PR merges, `archive-epic`'s workspace reset has already removed
-`runtime-artifacts/aire-state.md` (no Story Tracker for Option B to promote) and taken its one-shot
-archive (Option C edits would never be captured). On the cycle branch the tracker still exists, and
-every Verification Engineer change lands in time for the archive and for the cycle PR that carries it to base.
+| Cycle | `Workflow Type` | Where this skill runs | What it decides |
+|-------|-----------------|-----------------------|-----------------|
+| **Epic** | `epic`, or field absent | the **Epic Branch** — inside `.aire-docs/` when that worktree holds it in this clone, otherwise checked out | the epic's stories and the bugs raised against them |
+| **Bug / Enhancement, cycle still open** | `bug` / `enhancement` | the **Bug / Enhancement Branch** | nothing yet — the `[BUG]`/`[ENH]` PR has not merged, so the fix is not on DEV. Options A and C only |
+| **Bug / Enhancement, cycle archived** | (read from the archive) | **no checkout and no commit** — the archive is read from `origin/<base-branch>` with `git show` | the ticket, tracker-side only (Step 1.4) |
 
-**Note on the `[BUG]`/`[ENH]` PR**: on bug/enhancement cycles that PR is **raised but NOT yet merged**
-when this skill runs — do NOT require it to be merged. What must be merged/present on the cycle branch
-is the **development work itself** (the fix/enhancement commits) and the ve's **test-plan PR**. This
-mirrors epic cycles, where sign-off happens on the epic branch while the Epic PR is still open.
+A bug/enhancement cycle archives itself on its PR before that PR merges (`archive-epic`), so by the
+time its ticket is on DEV for testing, its Story Tracker and audit trail are in the archive — which is
+never edited. Its decisions are therefore recorded on the tracker (comment, label, move) and shown in
+the session; nothing is committed.
 
-Everything below says **integration branch** where the behaviour is identical for all cycles; wherever
-epic and bug/enhancement differ, the difference is called out explicitly. "Story" below means *story*
-on epic cycles and *ticket* on bug/enhancement cycles — the tracker row and the logic are the same.
-
-**🔴 Once on the integration branch, the ve picks ONE of three local actions (Step 2) — this is
-the only menu in this skill:**
+**🔴 The Verification Engineer picks ONE of three actions (Step 2) — the only menu in this skill:**
 
 ```markdown
-A) List merged stories with status in-development 
-B) Approve / Reject a story after testing (Verification Engineer sign-off)
+A) List stories and bugs by live status  (read-only)
+B) Record decisions after testing — approve / reject a story, pass / fail / valid / invalid a bug
 C) Request changes to a story's test plan (generated by /ve-implement)
 ```
 
-**What this skill does**, in order:
-1. Resolves the integration branch (the epic / bug / enhancement branch — never the base branch) and pulls the latest (Step 1).
-2. Asks the ve to choose one of the three actions above (Step 2).
-3. **Option A**: prints ONE table — the stories whose dev PR has MERGED and that are still
-   In Development (live tracker status), i.e. the ones waiting on the ve. Read-only: no second
-   table, no approve/reject prompt, no closing gate.
-4. **Option B**: prints the same table, then **asks one question**: for each merged item, whether
-   the ve **approves** or **rejects** it (bug found) — reported per-item, e.g. `1.1 approve`,
-   `1.2 reject`.
-   - **Approved** → tracker comment `Verification Engineer approved the story` + **`ve-approved`** label/tag + move
-     `In Development` → `Ready for Testing` in the Story Tracker **and** the tracker (LOCAL: Story Tracker only). Announce it
-     simply as **passed**, and log it in `runtime-artifacts/audit.md`.
-   - **Rejected** → tracker comment `Verification Engineer rejected the story` (with the ve's finding) + **`ve-rejected`**
-     label/tag. **Status deliberately unchanged** — it stays `In Development` for the dev team to
-     fix. Tell the ve to manually log the defect with the **`/raise-defect`** skill.
-   - **Epic cycles only**: if that leaves **every** story `Ready for Testing`, offers
-     (confirm-first) to move the **Parent Epic** too, then points at `pr-generator` for the Epic
-     PR. Bug/enhancement cycles have no Parent Epic and no Epic PR — their `[BUG]`/`[ENH]` PR already
-     exists, so they go on to **`archive-epic` on this same cycle branch** (while that PR is still open),
-     then the PR merge completes the cycle.
-5. **Option C**: asks for a story's Tracker ID, shows its current `/ve-implement` test plan, asks what to
-   add/change and in which plan file, then edits it — never touching code, branches, status, or
-   the tracker.
-6. **Closes with an Approve / Request Changes gate (Step 9)** before presenting the final
-   completion message — never closes silently.
-7. Logs the run — list, sign-off decisions, or test-plan edit — in `runtime-artifacts/audit.md`.
-
-**What this skill deliberately does NOT do**: run any build, run any tests, generate new test
-artifacts outside an explicit Option C edit, raise/merge/close any PR, promote anything the ve
-did not approve, or change the status of anything the ve rejected.
-
-> **Relationship to `/ve-implement`**: `/ve-implement` produces the manual test steps the ve executes
-> (`spec/test-plans/<TICKET-ID>-<title>/`) and never changes status. This skill changes
-> status — and only on the ve's explicit approval, after the ve has actually tested the work.
-> Option C is the one place this skill edits those `/ve-implement` artifacts directly, on the ve's request.
-
 **🔴 File-writing boundary:**
 - **Option A**: writes NOTHING.
-- **Option B**: updates the `## Story Tracker` in `runtime-artifacts/aire-state.md` and appends one
-  entry to `runtime-artifacts/audit.md` recording every approval and rejection. On JIRA/ADO/GITHUB it also adds a
-  comment and an `ve-approved` / `ve-rejected` label/tag per item; LOCAL updates only the Story Tracker.
-- **Option C**: edits a story's `/ve-implement` test-plan artifacts under `spec/test-plans/` — the only
-  other file location this skill ever writes to.
-- **None of the three options ever touch application code, branches, or PRs.**
+- **Option B**: on an epic cycle, rewrites the decided rows of the shared `## Story Tracker` in
+  `runtime-artifacts/aire-state.md` and appends one entry to `runtime-artifacts/audit.md`, then commits
+  and pushes them (a docs-branch writer — `common/parallel-work-state.md` Section 6). On
+  JIRA/ADO/GITHUB it also comments, labels and moves each item. An archived bug/enhancement ticket gets
+  the tracker side only.
+- **Option C**: edits a story's `/ve-implement` test-plan artifacts under `spec/test-plans/`.
+- **None of the three options ever touch application code, PRs, or any branch but the docs branch.**
+
+> **Relationship to `/ve-implement`**: `/ve-implement` produces the manual test steps the Verification
+> Engineer executes (`spec/test-plans/<TICKET-ID>-<title>/`) and never changes status. This skill
+> changes status — only on the Verification Engineer's explicit decision, after testing. Option C is
+> the one place this skill edits those artifacts directly.
 
 ---
 
 ## Step 0: Preconditions
 
-1. Read `## Tracker` → `Type` from `runtime-artifacts/aire-state.md`. Confirm the matching integration is available: **JIRA** — Atlassian MCP connected; **ADO** — `az account show` succeeds; **GITHUB** — `gh auth status` succeeds; **LOCAL** — nothing to check. If a required integration isn't connected, stop and tell the user to connect it first — do not attempt workarounds.
-   *(Exception: if the integration is unavailable, Option A/B may still reconcile the local Story Tracker
-   — it must then clearly report which tracker reads/transitions were skipped.)*
-2. `runtime-artifacts/aire-state.md` must exist with a `## Story Tracker` and a `## Branching` section.
-   If it doesn't, stop and say there is no project state to read.
+1. Read `## Tracker` → `Type` (and its `### Status Map`) from `runtime-artifacts/aire-state.md` — for an
+   archived ticket, from the archived copy (Step 1.4). Confirm the matching integration is available:
+   **JIRA** — Atlassian MCP connected; **ADO** — `az account show` succeeds; **GITHUB** —
+   `gh auth status` succeeds; **LOCAL** — nothing to check. If a required integration isn't connected,
+   stop and tell the user to connect it first — do not attempt workarounds. (Option C never needs it.)
+2. On an epic cycle `runtime-artifacts/aire-state.md` must exist with a `## Story Tracker` and a
+   `## Branching` section. If it doesn't, stop and say there is no project state to read.
 3. The repo host's CLI must be available and authenticated — run the access check for `## Repo Host` →
-   `Type` (`common/repo-host.md` Section 2: `gh` for GitHub, `az repos` for Azure Repos). Merge state is
-   read from the repo host — never guessed. If the check fails, stop and say so (Option C, which
-   never needs merge state, may still proceed).
+   `Type` (`common/repo-host.md` Section 2). PR state is read from the repo host — never guessed. If the
+   check fails, stop and say so (Option C may still proceed).
 
 ---
 
-## Step 1: Get on the Right Branch and Pull Latest
+## Step 1: Get onto the Docs Branch and Pull Latest
 
-1. Read `## Branching` and `Workflow Type` in `runtime-artifacts/aire-state.md` to resolve the **integration
-   branch** — this is the ONE decision that differs between cycle types, so make it first:
-   - **Epic cycle** (`Workflow Type: epic`, or the field is absent) → the **Epic Branch** recorded
-     in `## Branching` (e.g. `epic/PROJ-50-checkout`). Story PRs merge here.
-   - **Bug cycle** (`Workflow Type: bug`) → the **Bug Branch** recorded in `## Branching`
-     (e.g. `bug/PROJ-123-login-timeout`). 🔴 **NOT the base branch** — sign-off happens on the bug
-     branch, before `archive-epic` and before the `[BUG]` PR merges.
-   - **Enhancement cycle** (`Workflow Type: enhancement`) → the **Enhancement Branch** recorded in
-     `## Branching`. 🔴 **NOT the base branch** — same reasoning as bug.
-   - 🔴 The base branch is NEVER the integration branch for any cycle type. If the ve is standing on
-     the base branch, tell them to switch to the cycle branch — a cycle has no base-branch action for
-     this skill; the cycle completes when its PR merges.
-   - Announce which one you resolved and why, e.g.
-     ` Epic cycle → integration branch is the epic branch \`epic/PROJ-50-checkout\`.` or
-     ` Bug cycle → integration branch is the bug branch \`bug/PROJ-123-login-timeout\`.`
-2. Check the current branch: `git branch --show-current`.
-   - If it is **not** the resolved integration branch, say which branch this skill expects for
-     THIS cycle type (epic branch / bug branch / enhancement branch) and ask to switch
-     (`git checkout <integration-branch>`) — confirm before switching, and never switch while
-     there are uncommitted changes.
-3. **Pull the latest**: `git fetch origin` then `git pull --ff-only`. Report what came in
-   (e.g. `Pulled 4 commits into epic/PROJ-50-checkout`, or `Pulled 2 commits into bug/PROJ-123-login-timeout`). If
-   the pull fails (diverged / dirty tree), stop and report — do not force anything.
-4. **Exception — Option C (Step 8) does not need this branch context.** If the user's request
-   already makes it obvious they only want to edit a `/ve-implement` test plan (option C), you may still run
-   Step 1 for consistency (it's harmless), but do not block C on a failed pull or branch mismatch —
-   a test plan edit touches documentation only, never code.
+1. **Resolve the cycle** from `## Branching` and `Workflow Type`, and announce it:
+   - **Epic cycle** → the **Epic Branch**. If `.aire-docs/` exists in this clone and holds it
+     (`git -C .aire-docs branch --show-current`), work **inside `.aire-docs/`** for the whole run —
+     every path below is relative to it. Otherwise check the epic branch out (confirm first, never with
+     uncommitted changes). ` Epic cycle → working on epic/PROJ-50-checkout (in .aire-docs/).`
+   - **Bug / enhancement cycle with live state** (the cycle branch still holds `runtime-artifacts/`) →
+     the recorded Bug / Enhancement Branch. Option B has nothing to decide yet — say so if it was
+     asked for: the fix reaches DEV only after the `[BUG]`/`[ENH]` PR merges.
+   - **No live state, ticket named** (the user gave a bug/enhancement Tracker ID) → Step 1.4.
+   - 🔴 Never check out, pull into, edit or commit on the Base Branch.
+2. **Pull the latest**: `git fetch origin`, then `git pull --rebase` (story runs push their fragments
+   to the epic branch at any time — `common/parallel-work-state.md` Section 6). Report what came in. If
+   the pull fails (dirty tree, conflict), stop and report — do not force anything.
+3. **Option C** does not need the pull to succeed — a test-plan edit touches documentation only.
+4. **Archived bug/enhancement ticket**: find its archive on the remote Base Branch —
+   `git ls-tree -d --name-only origin/<base-branch> aire-archives/bugs/ aire-archives/enhancements/`,
+   the folder starting `<TICKET-ID>-` — and read its state without checking anything out:
+   `git show origin/<base-branch>:aire-archives/<type>/<ID>-<slug>/runtime-artifacts/aire-state.md`.
+   Take `## Tracker` (Type, Status Map) and the ticket's row from it, read-only. 🔴 **Never edit an
+   archive.** No archive found → say the ticket belongs to no AIRE cycle this skill can see, and stop.
+   A **LOCAL** tracker has no board outside the archive: report that the decision can only be recorded
+   in this session's output, and continue on that basis.
 
 ---
 
 ## Step 2: Choose What To Do
 
-Ask which of the three local actions the ve wants (skip if their request already makes it clear):
+Ask which action the Verification Engineer wants (skip if their request already makes it clear):
 
 ```markdown
- What do you want to do on `<integration-branch>`?
+ What do you want to do on `<docs-branch>`?
 
-   A) List the stories whose dev PR has MERGED and are still In Development  (read-only)
-   B) Approve / Reject a story after testing (Verification Engineer sign-off)
+   A) List stories and bugs by live status  (read-only)
+   B) Record decisions after testing — approve / reject a story, pass / fail / valid / invalid a bug
    C) Request changes to a story's test plan (generated by `/ve-implement`)
 
 [Answer]:
 ```
 
-Accept `A`/`B`/`C`, `1`/`2`/`3`, or unambiguous wording — "which stories are merged" / "what's
-still in development" → **A**; "story 1.1 approve", "I tested it, it passed", "reject PROJ-103" →
-**B**; "add a test case to...", "change the test plan for..." → **C**.
+Accept `A`/`B`/`C`, `1`/`2`/`3`, or unambiguous wording — "what can I test" / "what's in testing" →
+**A**; "story 1.1 approve", "the retest passed", "PROJ-140 is still broken", "not a bug" → **B**;
+"add a test case to...", "change the test plan for..." → **C**.
 
-- **A** → go to **Step 3**, print the one table, then go straight to **Step 10**. **Skip Step 9 entirely** — Option A changes nothing, so there is nothing to approve.
-- **B** → go to **Step 3**, then **Step 4 → Step 5/Step 6 → Step 7**.
-- **C** → skip Step 3–Step 7 entirely, go straight to **Step 8**.
+- **A** → **Step 3**, print the tables, then **Step 10**. **Skip Step 9** — nothing changed.
+- **B** → **Step 3**, then **Step 4 → Step 5 → Step 6 → Step 7 → Step 9 → Step 10 → Step 11**.
+- **C** → skip Steps 3–7, go straight to **Step 8**.
 
 ---
 
-## Step 3: Read the Story Tracker and Classify Every Story — status read LIVE from the tracker
+## Step 3: Read Every Story and Bug — status read LIVE
 
-Read the **resolved** `## Story Tracker` — the shared table in `runtime-artifacts/aire-state.md` plus every
-story fragment `runtime-artifacts/stories/*/state.md` on the pulled integration branch, later
-`Recorded` winning per row (`aire-workflow/common/parallel-work-state.md` Section 4; development
-workflows write their story rows into their own fragments, which reach this branch when their PRs merge;
-a `PR: pending` is resolved live from the story branch). It carries the columns the development
-workflows write:
+**Stories** — the **resolved** `## Story Tracker` (the shared table plus every
+`runtime-artifacts/stories/*/state.md` fragment, `common/parallel-work-state.md` Section 4) — every row
+whose status belongs to the story set:
 
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
 
-- **PR** — the PR URL, written by `dev-implement` for a story `[STORY]` PR into the
-  **epic branch**, and by `bug-fix-implement` / `enhancement-implement` for a `[BUG]`/`[ENH]` PR
-  into the **base branch**. `—` until a PR exists.
-- **Merged** — `no` once the PR is raised, `yes` once confirmed merged, `—` before a PR exists.
-  🔴 On bug/enhancement cycles this column stays `no` throughout this skill's run — the `[BUG]`/`[ENH]`
-  PR merges only after `archive-epic`. That is expected and must NOT block sign-off (see the MERGED
-  classification below).
+**Bugs** — every row whose status belongs to the bug set (`epic-bugfix` bugs, LOCAL `BUG-LOCAL-N`
+records), **plus**, on JIRA/ADO/GITHUB, every bug linked to one of the cycle's stories on the tracker —
+the links `/raise-defect` creates (its Phase 4):
+- **JIRA**: `getJiraIssue <story>` → `fields.issuelinks`, keeping linked issues of type Bug.
+- **ADO**: `az boards work-item show --id <story> --expand relations` → `System.LinkTypes.Related`
+  targets whose `System.WorkItemType` is `Bug`.
+- **GITHUB**: `gh issue list --repo ORG/REPO --label bug --state all --search "\"Related story: #<n>\" in:body"`.
 
-On a **bug or enhancement** cycle the tracker holds a single row (the ticket); on an **epic** cycle
-it holds one row per story. The classification below is identical either way.
+A bug's **linked story** is the story it was found through (or the one its Story Tracker entry names;
+otherwise `—`). An archived ticket (Step 1.4) is the single row of its cycle.
 
-**🔴 Status comes from the tracker LIVE, not from this file (JIRA/ADO/GITHUB).** For every row that carries a
-non-LOCAL Tracker ID, fetch its current status (`getJiraIssue` / `az boards work-item show` / `gh issue view`, per `common/tracker-sync.md` Section 2) and use THAT as the row's status for this
-run — the local `Status` column can go stale (e.g. someone transitioned it outside this skill).
-If the live tracker status differs from the tracker's `Status` column, use the live value for this run
-and report the drift. **Option A only reports it — Option A writes nothing.** Option B carries the live
-value into any row it writes, always as the full resolved row (Step 5). Only Step 4's approve/reject is a
-ve decision about status. LOCAL rows have no external board
-to read from — use the tracker's `Status` column for those.
+**🔴 Status comes from the tracker LIVE** for every non-LOCAL item — read it and map it back through
+the Status Map (`common/tracker-sync.md` Section 4; `common/status-model.md` Section 6). Moves made on
+the board are in no file, so the local `Status` column is routinely behind. Option A only reports a
+difference; Option B carries the live value into every row it writes (Step 5). LOCAL rows use the
+`Status` column — the Story Tracker is the board.
 
 🔴 **The status column is labelled by where its value came from — never guess the label:**
-- **`Type` is JIRA / ADO / GITHUB** → the header is **`Live status`**, and every value in it MUST come from
-  this run's live fetch. Never fall back silently to the local `Status` column. If the fetch fails for a
-  row, show `<local value> (live fetch failed)` for that row and name the failure under the table. If the
-  integration is unavailable (Step 0 exception), every row shows `(live fetch failed)` and the skipped
-  reads are reported.
-- **`Type` is LOCAL** → the header is **`Status (local tracker)`**. There is no external board.
-- 🔴 Never print `Status (local)` for a non-LOCAL tracker. That label means the live read did not happen.
+- **`Type` is JIRA / ADO / GITHUB** → the header is **`Live status`**, every value from this run's live
+  read. A failed read shows `<local value> (live read failed)` and the failure is named under the table.
+- **`Type` is LOCAL** → the header is **`Status (local tracker)`**.
 
-Classify every row using the live status plus merge state:
+**PR state** — for every story `In Progress` (and every bug `Active`) with a PR, read it live
+(`common/repo-host.md` RH-2) and show `#<n> OPEN`, `#<n> MERGED <date>` or `CLOSED` (`!<n>` on Azure
+Repos). A merge the Story Tracker still has as `Merged = no` is used as `yes` for this run (Option B
+writes it into the full resolved row; Option A only reports it — `common/tracker-sync.md` Section 4.1).
 
-**🟩 MERGED — testable now**:
-
-- **Epic cycles** — `Merged = yes`, **or** `PR` is populated and reading it live
-  (`common/repo-host.md` RH-2) shows state **MERGED**, AND
-  the live tracker status (or local Status) is still short of `Ready for Testing`. Sanity-check
-  the PR's target branch against the resolved integration branch — a story PR should have merged into the
-  **epic branch**. If it merged somewhere else, note it but still treat it as merged.
-- 🔴 **Bug / enhancement cycles — do NOT require the `[BUG]`/`[ENH]` PR to be merged.** That PR targets
-  the base branch and is still **open** at this point by design (it merges only after `archive-epic`).
-  Testability here means the work is present on the cycle branch:
-  1. the fix/enhancement commits are on the branch and the `[BUG]`/`[ENH]` PR has been raised (the PR
-     URL in the ticket's resolved row, or live via `common/repo-host.md` RH-1 — source `<cycle-branch>`,
-     any state), **and**
-  2. `spec/test-plans/<TICKET-ID>-…/` exists in the working tree — written at the ticket flow's own
-     checkpoint before any code; if the Verification Engineer reworked it with `/ve-implement`, that
-     `ve/…` PR must have merged into the cycle branch too (RH-1 — source `ve/<TICKET-ID>-…`, target
-     `<cycle-branch>`).
-  Treat the row as MERGED (testable) when both hold and the live tracker status is short of `Ready for
-  Testing`. If the `[BUG]`/`[ENH]` PR happens to be merged already, that is fine too — but never wait for it.
-  If (2) is missing, classify the row as NOT testable and say which test-plan folder is absent.
-When the repo host confirms a merge that the tracker still has as `Merged = no`, use `yes` for this run. Option A
-only reports it; Option B writes it as part of the full resolved row it writes in Step 5 (never a
-partial row with a fresh `Recorded` — that would beat a newer fragment row, `common/parallel-work-state.md`
-Section 4). The **Status** column changes only through the ve's answer in Step 4.
-
-**Everything else** — not merged, or already at `Ready for Testing` or beyond — is **simply not
-listed**. It is not a sign-off candidate, so it does not belong in the output. Do NOT print a
-"still in development", "not started", "already actioned" or "needs attention" table.
-
-**Merged on** is the date part of the PR's merged date (`common/repo-host.md` Section 3) from the same
-RH-2 read used for the MERGED check — never a `Recorded`, `End` or commit date. On a bug/enhancement
-cycle whose PR is still open, show `open`. Show PRs as `#<n>` on GitHub and `!<n>` on Azure Repos.
-
-**Print exactly ONE table — the sign-off candidates** (merged PR + still short of Ready for
-Testing). This is the whole of Option A's output, and the same table Option B works from:
+**Print exactly these tables — the whole of Option A's output, and the view Option B works from:**
 
 ```markdown
-# Verification Engineer Sign-off — `<integration-branch>` (<epic branch | bug branch | enhancement branch>, up to date)
+# Verification Engineer Work — `<docs-branch>` (up to date)
 
-## Dev PRs MERGED into `<integration-branch>`
+## Stories
+| # | Story | Tracker ID | Title | Live status | PR | Manual test steps |
+|---|-------|------------|-------|-------------|----|-------------------|
+| 1 | 1.1 | PROJ-101 | [title] | In Testing | #12 MERGED 2026-10-20 | `spec/test-plans/PROJ-101-<title>/` |
+| 2 | 1.2 | PROJ-102 | [title] | Ready for Testing | #15 MERGED 2026-10-22 | `spec/test-plans/PROJ-102-<title>/` |
+| 3 | 1.3 | PROJ-103 | [title] | Bug fixing | #18 MERGED 2026-10-18 | `spec/test-plans/PROJ-103-<title>/` |
+| 4 | 2.1 | PROJ-104 | [title] | In Progress | #21 OPEN | `spec/test-plans/PROJ-104-<title>/` |
 
-| # | Story | Tracker ID | Title | PR | Merged on | Manual test steps | Live status |
-|---|-------|------------|-------|----|-----------|-------------------|-------------|
-| 1 | 1.1 | PROJ-101 | [title] | #12 | [merged date] | `spec/test-plans/PROJ-101-<title>/` | In Development |
-| 2 | 1.2 | PROJ-102 | [title] | #15 | [merged date] | `spec/test-plans/PROJ-102-<title>/` | In Development |
+## Bugs
+| # | Bug | Title | Linked story | Live status | PR |
+|---|-----|-------|--------------|-------------|----|
+| 5 | PROJ-140 | [title] | 1.3 (PROJ-103) | Resolved | #24 MERGED 2026-10-27 |
+| 6 | PROJ-141 | [title] | 1.3 (PROJ-103) | In-Revision | — |
 
-(On a LOCAL tracker the last column is headed `Status (local tracker)` instead of `Live status`.)
-
-> Merged into `<integration-branch>` — execute the manual test steps in each folder above
-> (generate them with `/ve-implement <story>` where missing). You can run them in a separate terminal.
-
+## Needs your attention
+- Story 1.1 is In Testing — decide it with **B** (`approve` / `reject`).
+- Story 1.2 is Ready for Testing — move it to **In Testing** on the board when you pick it up.
+- Bug PROJ-140 is Resolved — retest it on DEV, then **B** (`pass` / `fail`).
+- Bug PROJ-141 is In-Revision — the developer believes it is not a bug; decide with **B** (`valid` / `invalid`).
+- Story 1.3 is in Bug fixing and all its bugs are Resolved or Closed — the developer can move it to
+  Ready for Testing on the board.
 ```
 
-**Nothing else goes in this output.** No second table, no approve/reject wording (that is Option B,
-Step 4), no commentary. On a **bug/enhancement** cycle there is normally exactly one row — same
-single table, one ticket. If **nothing** has a merged PR, say exactly that in one line and stop.
+Rows are ordered by lifecycle (`common/status-model.md` Section 1), `Closed` last. On a LOCAL tracker
+the status columns are headed `Status (local tracker)`. A `Needs your attention` line is printed only
+for an item that has one; when there is none, print `Nothing is waiting on you.` On a bug/enhancement
+cycle there is a single row. **Nothing else goes in this output** — no commentary, no summary block.
 
 ---
 
-## Step 4: Ask What the ve APPROVES and what the ve REJECTS  *(Option B only)*
+## Step 4: Ask for the Decisions  *(Option B only)*
 
-Once you have tested a merged item and reached a decision, report it below. An approval is an ve
-sign-off, a rejection is an ve defect call. Both are recorded on the tracker ticket (JIRA/ADO/GITHUB) or the local Story Tracker (LOCAL) and in
-`runtime-artifacts/audit.md`; only an approval changes status.
-
-**One question, covering every merged item:**
+**One question, covering every item you have finished with:**
 
 ```markdown
-> **For each merged item, give your decision: approve or reject.**
-> Format: `<story or Tracker ID> approve` or `<story or Tracker ID> reject` — one per line, or
-> comma-separated — e.g.:
+> **Give one decision per item you have tested:**
+>   story In Testing   →  approve  |  reject
+>   bug Resolved       →  pass     |  fail
+>   bug In-Revision    →  invalid  |  valid
+> One per line or comma-separated, by Story ID or Tracker ID — e.g.:
 > 1.1 approve
-> 1.2 reject
-> PROJ-103 reject
-> (Bug/enhancement cycle: there is one ticket — answer with its key and approve/reject.)
-> If you found a bug on a rejected item, note it — for logging that as a tracked defect,
-> use the skill `/raise-defect` after this.
+> PROJ-140 fail
+> PROJ-141 invalid
 ```
 
 Rules for interpreting the answer:
-- Only stories listed under **🟩 MERGED** are eligible for a decision. If the ve names a story
-  that is still in development, not started, or already Ready for Testing, say why it can't be
-  actioned and process the rest.
-- Every merged item must get exactly one decision — `approve` or `reject`. An item left out is
-  simply not actioned this run (stays as-is); do not guess a decision for it.
-- **A story cannot be both approved and rejected.** If the ve names the same story with both
-  decisions, stop and ask which one they meant — never guess, and never apply both.
-- **Never approve or reject a story the ve did not name.** No defaults, no "while we're here".
-- If no items were given a decision, skip Step 5 and Step 6 and go to Step 9.
+- 🔴 **The decision must fit the item's live status** (the first table in this skill). Otherwise
+  refuse that item, say what has to happen first, and process the rest:
+  - a story `Ready for Testing` → `move it to In Testing on the board first`;
+  - a story `In Progress` → `not on DEV yet — the developer moves it to Ready for Testing after the merge and DEV deploy`;
+  - a story `Bug fixing` → `its bugs are being fixed — it comes back as Ready for Testing`;
+  - a bug `New` / `Active` → `not fixed yet — it comes back as Resolved`;
+  - anything `Closed` → `already closed`;
+  - a story given `pass`/`fail`, or a bug given `approve`/`reject` → name the right words.
+- **Every decision names its item explicitly.** An item left out is not actioned this run; never guess a
+  decision, never act on an item that was not named, never offer "while we're here".
+- **One decision per item.** The same item named twice with different decisions → stop and ask which
+  one was meant.
+- **`approve` is refused while any bug linked to that story is not `Closed`** — name the open bugs
+  (`PROJ-140 — Resolved`) and leave the story `In Testing`.
+- If nothing actionable remains, skip to Step 9.
+
+**Collect the comments before confirming:**
+- each `reject` — `What did you find wrong with Story [N.M] ([TICKET-ID])? (steps / expected vs actual — or skip)`;
+- each `fail` — `What still fails on [BUG-ID]?` — 🔴 **mandatory**, `skip` is not accepted (B9);
+- each `valid` / `invalid` — `Your reasoning for [BUG-ID]? (or skip)`.
+
+**Confirm-first — show every planned move and wait:**
+
+```markdown
+These changes will be made (tracker + local Story Tracker):
+  • Story 1.1 (PROJ-101)   In Testing  → Closed        comment + ve-approved
+  • Bug PROJ-140           Resolved    → Active        comment ("<what still fails>") + ve-rejected
+  • Bug PROJ-141           In-Revision → Closed        comment
+Apply them? (yes / change)
+```
+
+On **change**, take the corrections and show the list again. Nothing moves before **yes**.
 
 ---
 
-## Step 5: APPROVED stories — comment, label/tag, transition  *(Option B only)*
+## Step 5: Apply Each Decision  *(Option B only)*
 
-For **each** story the ve APPROVED in Step 4:
+For every confirmed item, in this order: **comment → label → move → verify → Story Tracker**. The
+move dispatches through `common/tracker-sync.md` Section 4 with the Status Map name; **verify** by
+re-reading the item. A rejected move → list the states it can move to, report it honestly, and stop for
+that item — never pick another state, never claim a move that did not land. LOCAL: no comment, label or
+move — the Story Tracker row is the whole change.
 
-1. **Story Tracker** (`runtime-artifacts/aire-state.md` → `## Story Tracker` — the **shared** table; this
-   skill runs on the integration branch, so it is an integration-branch writer). Write the story's
-   **full resolved row** (every column, taken from the resolved view — including the PR URL a fragment
-   holds) with the changes below, so its newer `Recorded` wins over the fragment's older row. Never edit a
-   fragment (`aire-workflow/common/parallel-work-state.md` Section 6):
-   - **Status** → `Ready for Testing`
-   - **Merged** → `yes`
-   - **End** → today's date (`YYYY-MM-DD`) if not already set
-   - **Recorded** → current timestamp (`YYYY-MM-DD HH:MM`), from a real clock
-2. **Tracker** — only if the story's `Tracker ID` column holds a non-LOCAL value (not `—`). Dispatch per `## Tracker` → `Type`, per `common/tracker-sync.md` Section 4/Section 9/Section 10, doing all three (comment, label/tag, transition), in this order:
-   - **a) Comment (MANDATORY)** — leading with the exact phrase
-     **`Verification Engineer approved the story`**: JIRA `addCommentToJiraIssue`, ADO `az boards work-item update --discussion`, GITHUB `gh issue comment`:
-     ```
-     Verification Engineer approved the story.
+**Labels** (JIRA via `editJiraIssue`, ADO via `System.Tags`, GITHUB via `gh issue edit --add-label`):
+🔴 **APPEND, never replace** — re-read the current labels/tags, add the new one, write the full set back;
+`ai-generated`, `aire-v[N]` and every other label survive. Remove the opposite label (`ve-approved` ↔
+`ve-rejected`) in the same update.
 
-     Tested by: [session email]
-     Merged PR: <PR URL>
-     Test steps: spec/test-plans/<TICKET-ID>-<title>/
-     Moving to Ready for Testing.
-     ```
-   - **b) Label/tag (MANDATORY)** — add **`ve-approved`**: JIRA via `editJiraIssue`, ADO via `System.Tags`, GITHUB via `gh issue edit --add-label`.
-     🔴 **APPEND to the existing labels/tags — never replace them.** Re-fetch the issue, take its current
-     labels/tags, add `ve-approved` if absent, and write the full set back. Existing labels
-     such as `ai-generated` and `aire-v[N]` MUST survive. If the issue already carries
-     `ve-rejected` from an earlier round, remove it in the same update — an approved story must
-     not stay labelled rejected.
-   - **c) Transition** — JIRA: `getTransitionsForJiraIssue` → match the board state that mirrors
-     **Ready for Testing** (case-insensitive; accept close variants such as "Ready for QA" /
-     "In Review"), then `transitionJiraIssue`; ADO: `az boards work-item update --state "Resolved"` (or the project's verified equivalent); GITHUB: swap the status label to `status:ready-for-testing`. **Verify** by re-fetching the issue.
-   - If the transition is rejected, list the available transitions/states and retry with the exact name.
-     If it still fails, **report honestly** — never claim a transition that didn't land. The comment
-     and label stay on the ticket; say so.
-   - LOCAL stories (`Tracker ID = —`/`LOCAL`): update the tracker only — no external comment/label/transition to apply.
-3. Announce each one, simply and plainly — the ve doesn't need the mechanics restated every time:
-   ` Story 1.1 (PROJ-101) — Passed. → Ready for Testing (comment + \`ve-approved\` label added, tracker synced).`
-   Log the full detail (comment text, label, transition verification) in `runtime-artifacts/audit.md` regardless —
-   the short form is only what's shown to the ve in chat.
+**Comments** (`common/tracker-sync.md` Section 10) lead with the exact phrase shown, followed by
+`Tested by: [session email]`, `Environment: DEV`, `Test steps: spec/test-plans/<TICKET-ID>-<title>/`
+(stories) and the comment text from Step 4:
 
-**Never update only one side.** The local Story Tracker and the external tracker (when one is configured) stay in sync.
+| Decision | Comment opens with | Label | Move |
+|---|---|---|---|
+| story `approve` | `Verification Engineer approved the story.` | `ve-approved` | → `Closed` |
+| story `reject` | `Verification Engineer rejected the story.` + the finding | `ve-rejected` | → `Bug fixing` |
+| bug `pass` | `Verification Engineer retested the bug — passed.` | `ve-approved` | → `Closed` |
+| bug `fail` | `Verification Engineer retested the bug — still failing.` + what still fails | `ve-rejected` | → `Active` |
+| bug `invalid` | `Verification Engineer agrees this is not a bug.` + reasoning | — | → `Closed` |
+| bug `valid` | `Verification Engineer confirms this is a valid bug — please move it back to Active by re-running the fix.` + reasoning | — | none (stays `In-Revision`) |
+
+**Story Tracker** (epic cycle — a docs-branch writer, `common/parallel-work-state.md` Section 6): for
+every decided item that has a row, write its **full resolved row** into the shared table — every column
+from the resolved view, the live status from Step 3, then the change: **Status** → the new status;
+**Merged** → `yes` when the PR read live as MERGED; **End** → today (`YYYY-MM-DD`) when the item reached
+`Closed`; **Recorded** → now (real clock). Never edit a fragment. A bug found only on the tracker (no
+row) has no local side — the tracker move is the whole record. An archived ticket (Step 1.4) gets the
+tracker side only.
+
+Announce each item in one plain line, e.g.
+` Story 1.1 (PROJ-101) — approved → Closed (comment + ve-approved, verified).`
+` Bug PROJ-140 — retest failed → back to Active (comment + ve-rejected, verified).`
 
 ---
 
-## Step 6: REJECTED stories — comment, label/tag, NO status change  *(Option B only)*
+## Step 6: Rejected Stories → `/raise-defect`  *(Option B only)*
 
-For **each** story the ve REJECTED in Step 4. These stories **stay `In Development`** — the
-ve found a bug, so the work goes back to the dev team. **Do NOT transition them, and do NOT
-change their Status in the Story Tracker.**
-
-1. **Ask for the reason once per rejected story** (the dev picking it back up needs it):
-   ```
-   > What did you find wrong with Story [N.M] ([TICKET-ID])?
-   > (steps to reproduce / expected vs actual / environment — or `skip` for no detail)
-   ```
-2. **Tracker** — only if the story's `Tracker ID` column holds a non-LOCAL value (not `—`), dispatched per `## Tracker` → `Type`:
-   - **a) Comment (MANDATORY)** — leading with the exact phrase
-     **`Verification Engineer rejected the story`**: JIRA `addCommentToJiraIssue`, ADO `az boards work-item update --discussion`, GITHUB `gh issue comment`:
-     ```
-     Verification Engineer rejected the story.
-
-     Tested by: [session email]
-     Merged PR: <PR URL>
-     Test steps: spec/test-plans/<TICKET-ID>-<title>/
-     Finding: [Verification Engineer's reason from step 1, or "no detail provided"]
-     Status unchanged — remains In Development for the dev team to fix.
-     ```
-   - **b) Label/tag (MANDATORY)** — add **`ve-rejected`**, using the same
-     **append-never-replace** rule as Step 5b. If the issue already carries `ve-approved` from an
-     earlier round, remove it in the same update.
-   - **c) NO transition.** Never transition a rejected story on any tracker.
-   - LOCAL stories (`Tracker ID = —`/`LOCAL`): record the rejection in `runtime-artifacts/audit.md` only — no external comment or
-     label to apply.
-3. **Story Tracker**: leave the row untouched — Status, End and Recorded alike. (A partial shared-row
-   write with a fresh `Recorded` would override a newer fragment row.) The rejection lives in the audit
-   trail and the tracker label.
-4. Announce each one:
-   ` Story 1.3 (PROJ-103) — Verification Engineer rejected (comment + \`ve-rejected\` label added). Status unchanged: In Development.`
-   `Please manually log the defect using the skill /raise-defect.`
-5. After all rejections, point the ve at the next step — a label is not a bug ticket:
-   ```
-    Please manually log these as tracked defects using the skill: /raise-defect
-    For a bug or enhancement ticket whose PR is still open, the dev can instead fix it on that
-    same PR from your review comments with pr-fix <PR>.
-   ```
+Every story rejected in Step 5 is now `Bug fixing`. A label is not a bug ticket, so hand each one
+straight to the **`/raise-defect`** skill, one story at a time: pass the story as its **Linked story**
+and the Step 4 finding as the starting **Description**. raise-defect asks its own questions and stays
+confirm-first; the story is already `Bug fixing`, so it plans no further move. If the Verification
+Engineer declines (`skip`), say once that the developer has nothing to fix against until a defect is
+raised, and record the skip.
 
 ---
 
-## Step 7: Parent Epic → Ready for Testing (EPIC CYCLES ONLY, confirm-first)  *(Option B only)*
+## Step 7: Parent Epic → Closed (EPIC CYCLES ONLY, confirm-first)  *(Option B only)*
 
-**🔴 This step applies to EPIC cycles only** — the ones whose integration branch is the **epic
-branch**. Bug and enhancement cycles run on their own cycle branch, have no Parent Epic and no Epic PR:
-**skip this step entirely** for them and go to Step 9.
+Run only when this run's approvals made **every** story of the cycle `Closed` (re-read live, after
+Step 5). Skip silently on bug/enhancement cycles, when `Parent Epic: none`, or when `Type: LOCAL`.
 
-Re-read `## Story Tracker` after Step 5–Step 6. Run this step **only** if **EVERY** story is now
-`Ready for Testing`. If even one story is `Ready for Development` or `In Development`,
-**skip this step entirely** — the Epic stays where it is.
+```
+ All [N] stories are Closed.
+Move Parent Epic [EPIC-ID] to "Closed"? (yes / skip)
+```
 
-Resolve the **Parent Epic** from `## Tracker` in `runtime-artifacts/aire-state.md`:
-- `Parent Epic: none`, no `## Tracker`, `Type: LOCAL`, or `Workflow Type: bug` / `Workflow Type: enhancement`
-  → **skip silently**.
-- Otherwise ask, and wait:
-  ```
-   All [N] stories are Ready for Testing — the Verification Engineer has signed off the whole epic.
-  Move Parent Epic [EPIC-ID] to "Ready for Testing"? (yes / skip)
-  ```
-  On **yes**: transition per `common/tracker-sync.md` Section 4 (JIRA: `getTransitionsForJiraIssue` → `transitionJiraIssue`; ADO: `az boards work-item update --state`; GITHUB: swap the status label) → **verify** by
-  re-fetching the issue → add a comment summarising the ve sign-off. If the transition is rejected,
-  list the available transitions/states and retry with the exact name; if it still fails, report honestly.
-  On **skip**: note the skip and continue.
-
-This is the only thing in this skill that touches the Parent Epic.
+On **yes**: move it per `common/tracker-sync.md` Section 4, **verify**, and add a comment summarising
+the Verification Engineer's closure. A rejected move → report it honestly. On **skip**: note it. This is
+the only thing in this skill that touches the Parent Epic.
 
 ---
 
 ## Step 8: Request Changes to a Story's Test Plan  *(Option C only)*
 
-**Only run this when the user picked C in Step 2.** This is the one place `ve-list-work`
-edits the `/ve-implement` skill's output (`spec/test-plans/<TICKET-ID>-<title>/`) — it never touches
-code, branches, PRs, story status, or tracker status.
+**Only when the user picked C in Step 2.** This edits the `/ve-implement` output
+(`spec/test-plans/<TICKET-ID>-<title>/`) — never code, branches, PRs or status.
 
 1. **Ask which story's test plan to change** (skip if already given):
    ```
@@ -460,12 +359,11 @@ code, branches, PRs, story status, or tracker status.
    ```
 2. **Resolve the test folder**: `spec/test-plans/<TICKET-ID>-<title-kebab>/` (or
    `spec/test-plans/story-<N.M>-<title-kebab>/` for a local-only story — see
-   `aire-workflow/implementation/test-plan.md` Output Location for the exact naming
-   convention). If it doesn't exist, tell the user no test plan has been generated yet and point
-   them at `/ve-implement <story>` — do NOT create one here.
-3. **Show the current plan** — read `test-plan-summary.md` from that folder and present its
-   **Applicable Test Plans** and **Acceptance Criteria → Test Case Coverage** tables, so the ve
-   can see what already exists before asking for a change.
+   `aire-workflow/implementation/test-plan.md` Output Location). If it doesn't exist, tell the user no
+   test plan has been generated yet and point them at `/ve-implement <story>` — do NOT create one here.
+   An archived ticket's plan is in its archive and is never edited.
+3. **Show the current plan** — read `test-plan-summary.md` and present its **Applicable Test Plans** and
+   **Acceptance Criteria → Test Case Coverage** tables.
 4. **Ask what to add or change, and where**:
    ```
     What do you want to add or change, and in which test plan?
@@ -473,34 +371,28 @@ code, branches, PRs, story status, or tracker status.
        "add a boundary case to integration-test-steps.md")
    [Answer]:
    ```
-5. **Apply the change** using the exact rules and format from
-   `aire-workflow/implementation/test-plan.md`:
+5. **Apply the change** using the exact rules and format from `aire-workflow/implementation/test-plan.md`:
    - Every new/changed test case MUST use the `TC-[PLAN]-[nn]` format from that file's Step 3
      (Traces to / Type / Priority / Preconditions / Test data / Steps / Expected result /
      Pass-Fail criteria / Cleanup).
-   - Every case MUST trace to an AC (`AC-[n]`) — ask the ve which AC it covers if unclear; never
-     invent one.
-   - Update `test-plan-summary.md`'s test-plan case count and its
-     **Acceptance Criteria → Test Case Coverage** table to include the new/changed case(s).
+   - Every case MUST trace to an AC (`AC-[n]`) — ask which AC it covers if unclear; never invent one.
+   - Update `test-plan-summary.md`'s case count and its **Acceptance Criteria → Test Case Coverage**
+     table.
 6. **Show the exact new/changed section** and wait for confirmation before writing anything.
 7. On confirmation, write the file(s) and announce:
    ` Updated spec/test-plans/<TICKET-ID>-<title>/<file> — added TC-[PLAN]-[nn], traced to AC-[n].`
 
-**Never changes story or tracker status here.** That remains Option B's job alone.
+**Never changes story or tracker status here.**
 
 ---
 
 ## Step 9: Approve or Request Changes (confirm-first gate — **Options B and C only**)
 
-**🔴 Option A never reaches this step** — it is read-only, so there is nothing to approve and no
-changes to request. Option A goes from Step 3 straight to Step 10.
-
-For Options B and C, present what happened and require an explicit decision before closing —
-never close silently.
+**🔴 Option A never reaches this step.**
 
 ```markdown
 [Summary of what this run did:
- - Option B: the sign-off decisions from Step 4–Step 7
+ - Option B: every move and comment from Step 5–Step 7, and the defects raised in Step 6
  - Option C: the test-plan change from Step 8]
 
  **Do you approve this, or do you want to request changes?**
@@ -511,76 +403,59 @@ never close silently.
 [Answer]:
 ```
 
-- On **Approve** → proceed to **Step 10** (Close the Run).
-- On **Request Changes** → ask what to adjust, loop back to the relevant step (**Step 4** to
-  change a decision, or **Step 8** to revise the test-plan edit), then
-  re-present this gate once the adjustment is made. Never skip straight to closing — always land
-  back on this gate.
+- On **Approve** → **Step 10**.
+- On **Request Changes** → ask what to adjust, go back to **Step 4** (a decision — a move already made
+  is reversed the same confirm-first way, through Step 5) or **Step 8** (the test-plan edit), then
+  present this gate again. Never close without landing back here.
 
 ---
 
 ## Step 10: Close the Run
 
-**Option A (list only)** — the Step 3 table IS the output. Nothing changed, so add only this
-one-line footer beneath it and stop:
+**Option A** — the Step 3 tables ARE the output. Add only this footer and stop:
 ```markdown
 Run this skill again and pick **B** once you have tested, or **C** to adjust a test plan.
 ```
-Do not repeat the table, do not restate the branch, do not add a summary block.
 
-**Option B (sign-off)**:
+**Option B** — first, on an epic cycle, **commit and push** the Story Tracker and audit changes on the
+docs branch (`git pull --rebase` → commit with the `AIRE-Version: [N]` trailer → `git push`; inside
+`.aire-docs/` when that is where the run works). A rejected push → pull again and redo the edit on the
+fresh file, never a hand merge (`common/parallel-work-state.md` Section 6). Then:
+
 ```markdown
-# Verification Engineer sign-off recorded
+# Verification Engineer decisions recorded
 
-** Verification Engineer approved → Ready for Testing**: [Story 1.1 (PROJ-101), … — or "none this run"]
-   (comment + `ve-approved` label added on each)
-** Verification Engineer rejected — stay In Development**: [Story 1.3 (PROJ-103), … — or "none this run"]
-   (comment + `ve-rejected` label added on each; no status change — please manually log the
-   defect using the skill `/raise-defect`)
-**Still In Development (not actioned)**: [merged-but-not-yet-tested, plus open-PR stories]
-**Parent Epic**: [EPIC-KEY → Ready for Testing (verified) / skipped / not applicable]
-**Branch**: `<integration-branch>` — <epic branch | bug branch | enhancement branch> (pulled to latest)
+**Stories closed**: [Story 1.1 (PROJ-101), … — or "none this run"]
+**Stories sent to Bug fixing**: [Story 1.3 (PROJ-103) → defect PROJ-142 raised, … — or "none"]
+**Bugs closed**: [PROJ-141 (not a bug), PROJ-139 (retest passed), … — or "none"]
+**Bugs back to Active**: [PROJ-140, … — or "none"]
+**Bugs confirmed valid (developer to move back to Active)**: [… — or "none"]
+**Refused**: [item — the board move it needs first, … — or "none"]
+**Parent Epic**: [EPIC-KEY → Closed (verified) / skipped / not applicable]
+**Branch**: `<docs-branch>` — pushed [commit sha]   (archived ticket: "tracker only — nothing committed")
 
 **Next, whenever you are ready:**
-   • `/ve-implement <story>` — generate the Test Plan manual steps for a story that has none
-   • this skill again (**A**) — check what else is merged and ready to test
-   • this skill again (**B**) — after you have tested more merged stories
-   • `/raise-defect` — manually log a tracked bug for anything you rejected
+   • this skill again (**A**) — see what is waiting on you
+   • `/ve-implement <story>` — generate the manual test steps for a story that has none
+   • `/raise-defect` — log anything else your testing finds
 ```
 
-**If this run signed off the last outstanding item**, replace the "Next" list above with the
-matching completion handoff — pick by cycle type:
-
-**Epic cycle (integration branch = epic branch), every story now `Ready for Testing`:**
+**If every story of an epic cycle is now `Closed`**, replace the "Next" list with:
 ```markdown
 **NEXT ACTION — one keyword:**
-   1.  Confirm you are on the epic branch `<epic-branch>`.
-   2.  Type this keyword: /pr-generator
-       It raises/updates the Epic PR `<epic-branch>` → `<base-branch>` and AUTO-triggers
-       archive-epic. Merging that Epic PR completes the cycle.
+   1.  Type this keyword: archive-epic
+       It runs on the epic branch `<epic-branch>`, archives the cycle's documents and raises the
+       [EPIC] PR into `<base-branch>` — it carries only the archive; every story's code is already
+       there. Merging it, then `/stitch-delta` on `<base-branch>`, completes the cycle.
 
-Type the keyword `pr-generator` EXACTLY as shown — do not describe what you want in your own
-   words. Any other phrasing is not a framework trigger and the workflow will not advance.
-```
-
-**Bug / enhancement cycle (integration branch = the bug/enhancement branch), ticket now `Ready for Testing`:**
-```markdown
-**NEXT ACTIONS — do these in order:**
-   1.  Commit + push any test-plan edits you made (Option C) so they are on `<cycle-branch>`
-       — the archive in step 2 can only capture what is on the branch.
-   2.  Use the skill archive-epic — run it HERE, on `<cycle-branch>`, while the [BUG]/[ENH] PR is
-       still OPEN. It archives the complete spec/, reports/ and runtime-artifacts/, and its commit
-       resides in the open PR. It writes the cycle's RE delta, archives it, then removes the live spec/ — the archive is the only copy. It never stitches — `/stitch-delta` does that on the base branch after the PR merges.
-   3.  Merge the [BUG]/[ENH] PR into `<base-branch>`: <pr-url> — this completes the cycle. The next
-       cycle pulls fresh current-system truth from Atlas via the Helix MCP.
-
-archive-epic MUST run BEFORE the PR merges (step 2 before step 3), so its cycle-close archive commit rides
-   the open PR.
-Use the skill names EXACTLY as shown — do not describe what you want in your own words.
+Type the keyword `archive-epic` EXACTLY as shown — do not describe what you want in your own words.
    Any other phrasing is not a framework trigger and the workflow will not advance.
 ```
 
-**Option C (test-plan edit)** — confirm the artifact change:
+**Archived bug/enhancement ticket, now `Closed`**: add one line — `This ticket's cycle was archived
+when its PR merged. If /stitch-delta has not run for it yet, run it on <base-branch>.`
+
+**Option C**:
 ```markdown
 # Test plan updated
 
@@ -590,11 +465,10 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 **State**: edited on your working tree only — this skill does not commit, push, or open a PR
 
 NEXT ACTIONS:
-   1.  Commit and push the edited test plan yourself so the change reaches the branch
-       (fold it into this story's existing `ve/<TICKET-ID>-<title>` PR if that PR is still open).
-   2.  Execute the manual test steps in `spec/test-plans/<TICKET-ID>-<title>/`
-       against a system built from `<integration-branch>` after the dev's PR has merged.
-   3.  Then use this skill again and pick **B** to sign the story off, or **C** to adjust more.
+   1.  Commit and push the edited test plan yourself so the change reaches `<docs-branch>`
+       (fold it into this story's `ve/<TICKET-ID>-<title>` PR if that PR is still open).
+   2.  Execute the manual test steps on DEV once the story is In Testing.
+   3.  Then use this skill again and pick **B** to record your decision, or **C** to adjust more.
    • Use the skill raise-defect for anything your testing finds.
 
 Nothing about story or tracker status changed here — only Option B does that.
@@ -604,107 +478,67 @@ Say nothing after the applicable block above.
 
 ---
 
-## Step 11: Log the Run in runtime-artifacts/audit.md
+## Step 11: Log the Run
 
-Append (never rewrite) one entry to `runtime-artifacts/audit.md`:
+Append (never rewrite) one entry to `runtime-artifacts/audit.md` on the docs branch — for Option B
+before the Step 10 commit, so it rides it. **Archived ticket**: the archive is never edited, so print
+this entry in the session output instead and say so; the tracker comments are the durable record.
+Option A logs nothing to a file.
 
 ```markdown
-## Verification Engineer Sign-off (ve-list-work)
+## Verification Engineer Decisions (ve-list-work)
 **Timestamp**: [ISO 8601 — real clock]
 **User Email**: [current session email — read live from the session context]
 **User Input**: "[complete raw user input]"
-**Mode**: "[A — list only | B — sign-off | C — test-plan edit]"
-**Cycle / Branch**: "[epic | bug | enhancement] — integration branch <integration-branch> (<epic | bug | enhancement> branch), pulled to latest"
-**TRACKER ITEM**: "[each story involved — [PROJ-XXX](<site>/browse/PROJ-XXX) or local Story ID]"
-**Merged stories reported**: "[Story N.M (PROJ-XXX), … or none]"
-**Still in development**: "[Story N.M (PROJ-XXX), … or none]"
-**Verification Engineer APPROVED (→ Ready for Testing)**: "[Story N.M ([PROJ-XXX](<site>/browse/PROJ-XXX)) — comment 'Verification Engineer approved the story' added, label `ve-approved` applied, transition verified; … or none / n/a for this mode]"
-**Verification Engineer REJECTED (stayed In Development)**: "[Story N.M ([PROJ-XXX](<site>/browse/PROJ-XXX)) — comment 'Verification Engineer rejected the story' added, label `ve-rejected` applied, no transition; finding: [Verification Engineer's reason]; told to log via /raise-defect; … or none / n/a for this mode]"
-**Tracker labels/tags applied**: "[ve-approved → PROJ-101, PROJ-102 | ve-rejected → PROJ-103 | none / n/a for LOCAL]"
-**Test-plan edit**: "[Story N.M (PROJ-XXX) — <file> — TC-[PLAN]-[nn] added/changed, traced to AC-[n] | n/a for this mode]"
-**Anomalies (closed-not-merged / PR not found)**: "[… or none]"
-**Epic transition**: "[EPIC-KEY → Ready for Testing (verified) / skipped by user / n/a — epic not complete / n/a — bug or enhancement cycle / n/a for this mode]"
-**Approve / Request Changes gate**: "[Approved / Request Changes → re-did [step] / n/a — Option A]"
+**Mode**: "[B — decisions | C — test-plan edit]"
+**Cycle / Branch**: "[epic | bug | enhancement] — <docs-branch> | archived ticket (read from origin/<base-branch>)"
+**TRACKER ITEM**: "[each item involved — [PROJ-XXX](<site>/browse/PROJ-XXX) or local ID]"
+**Decisions**: "[Story 1.1 (PROJ-101) approve → Closed, verified; PROJ-140 fail → Active, verified, comment: '<text>'; … or n/a]"
+**Refused**: "[item — reason / board move needed, … or none]"
+**Defects raised (Step 6)**: "[PROJ-142 for Story 1.3 | skipped | none]"
+**Tracker labels/tags applied**: "[ve-approved → PROJ-101 | ve-rejected → PROJ-140 | none / n/a for LOCAL]"
+**Test-plan edit**: "[Story N.M (PROJ-XXX) — <file> — TC-[PLAN]-[nn] added/changed, traced to AC-[n] | n/a]"
+**Epic transition**: "[EPIC-KEY → Closed (verified) / skipped by user / n/a]"
+**Approve / Request Changes gate**: "[Approved / Request Changes → re-did [step]]"
 **AI Response**: "[what was changed, with verification results]"
-**Context**: ve-list-work skill (Verification Engineer sign-off)
+**AIRE VERSION**: "[N — read live from CLAUDE.md]"
+**Context**: ve-list-work skill (Verification Engineer decisions)
 
 ---
 ```
 
-Write tracker-linked stories as clickable Markdown links (`[PROJ-XXX](<site-base-url>/browse/PROJ-XXX)` for JIRA, the direct URL for ADO/GITHUB),
-never bare text. Use the local Story ID for LOCAL stories.
-
-**🔴 This audit entry, the Story Tracker update (Option B), and the test-plan file (Option C) are
-the ONLY files this skill writes.** Option A writes nothing at all.
+Write tracker-linked items as clickable Markdown links (`[PROJ-XXX](<site-base-url>/browse/PROJ-XXX)`
+for JIRA, the direct URL for ADO/GITHUB), never bare text. Use the local ID for LOCAL items.
 
 ---
 
 ## Critical Rules
 
-- 🔴 **This skill performs exactly ONE tracker transition** — `In Development` → `Ready for Testing`.
-  Never offer or perform any other transition (no "Ready for Testing → In Testing", no
-  "In Testing → Ready to Deploy", no "In Testing → Ready for Development").
-- 🔴 **The A/B/C menu (Step 2) picks a LOCAL ACTION, not a transition.** Only Option B ever
-  transitions a tracker ticket; A and C never do.
-- 🔴 **Confirm-first, then verify** on every tracker change (non-LOCAL): show what will change, wait for explicit
-  approval, apply it, then re-fetch to confirm it landed. Never claim an unverified
-  success.
-- 🔴 **Serves ALL cycle types — always the cycle's own branch, NEVER the base branch.** Resolve the
-  integration branch from `Workflow Type` FIRST (Step 1): **epic cycle → the Epic Branch; bug cycle →
-  the Bug Branch; enhancement cycle → the Enhancement Branch.** Never assume the epic branch, never
-  run against the base branch (a cycle completes when its PR merges), and never run against an
-  individual *story* branch.
-- 🔴 **Status is read LIVE from the tracker (Step 3) for JIRA/ADO/GITHUB, never trusted from `runtime-artifacts/aire-state.md`
-  alone.** The local Story Tracker `Status` column can go stale; the tracker's own fetch is the source of
-  truth for any row with a non-LOCAL Tracker ID. Reconcile drift as a factual correction, not an ve decision. LOCAL rows have no external source — the local `Status` column is authoritative.
-- 🔴 **The ve decides.** Anything moves to `Ready for Testing` ONLY when the ve approves it
-  in Step 4. A merged PR alone is NOT sufficient — merging makes it *testable*, ve approval makes
-  it *Ready for Testing*. This holds identically for epic stories and bug/enhancement tickets.
-- 🔴 **ALWAYS collect a per-item decision in Step 4** (`approve` or `reject`, Option B only) — the
-  ve must get the chance to flag a bug on any item. Never infer a decision from silence, and
-  never skip an item present in the 🟩 MERGED table without an explicit decision.
-- 🔴 **Every approval gets BOTH a comment starting `Verification Engineer approved the story` AND the
-  `ve-approved` label/tag** (Step 5, JIRA/ADO/GITHUB only). Every rejection gets BOTH a comment starting `Verification Engineer
-  rejected the story` AND the `ve-rejected` label/tag (Step 6). Comment and label/tag are mandatory and always
-  paired — never one without the other. LOCAL has no external comment/label — the Story Tracker update alone is the record.
-- 🔴 **Labels/tags are APPENDED, never replaced.** Re-fetch the issue's labels/tags, add the new one, write
-  the full set back — `ai-generated`, `aire-v[N]` and every other existing label MUST survive.
-  Clear the opposite ve label in the same update so an item is never both approved and rejected.
-- 🔴 **A REJECTED item NEVER changes status.** No transition, no Story Tracker `Status`
-  or `End` change — it stays `In Development` for the dev team. The label and comment are the
-  entire tracker-side effect (non-LOCAL). Tell the ve to manually log the defect with the `/raise-defect` skill.
-- 🔴 **The same story can never be both approved and rejected in one run.** If the ve gives it
-  both decisions in Step 4, stop and ask which they meant.
-- 🔴 **runtime-artifacts/audit.md records the mode (A/B/C) plus BOTH lists** — approvals and rejections, each with
-  the tracker link (or local ID), the comment that was posted, the label applied, and (for rejections) the ve's
-  stated finding.
-- 🔴 **NEVER guess merge state** — read it live from the repo host (`common/repo-host.md` RH-2). If the
-  host CLI is unavailable, stop and report.
-- 🔴 **Always pull the integration branch first** (Step 1) — the epic / bug / enhancement branch — so the
-  merged list is current.
-- 🔴 **Read merge state from the same tracker columns the dev workflows write** (`PR`, `Merged`) —
-  `dev-implement` (story PR → epic branch), `bug-fix-implement` and `enhancement-implement`
-  (`[BUG]`/`[ENH]` PR → base branch). 🔴 On bug/enhancement cycles that PR is deliberately still OPEN
-  when this skill runs — never require `Merged = yes` there; require the ve's `ve/…` test-plan PR
-  to have merged into the cycle branch instead.
-- 🔴 **Runs NO build and NO tests.** The ve tests the merged work manually, using the steps `/ve-implement`
-  generated in `spec/test-plans/<TICKET-ID>-<title>/`.
-- 🔴 **Option C only edits `/ve-implement` test-plan artifacts** (Step 8) — new/changed test cases MUST
-  follow the `TC-[PLAN]-[nn]` format and AC traceability rules in
-  `aire-workflow/implementation/test-plan.md`. It never changes story or tracker status.
-- 🔴 **Parent Epic transition is EPIC-CYCLE ONLY** (confirm-first, and only when every story is
-  `Ready for Testing`); skip it silently on bug/enhancement cycles, on LOCAL, and when `## Tracker` records
-  `Parent Epic: none`. Never raise/merge/close PRs, and never touch feature branches.
-- 🔴 **Never update only one side** — the local Story Tracker and the external tracker (when one is configured) must both reflect the sign-off.
-- 🔴 **Options B and C close through the Step 9 Approve / Request Changes gate** before the Step 10
-  completion message. **Option A does NOT** — it is read-only, so it goes Step 3 → Step 10 and never
-  asks for an approval.
-- 🔴 **Option A prints ONE table and nothing else** — the merged, still-In-Development sign-off
-  candidates, with live tracker status. No second table (no "still in development", "not started",
-  "already actioned", "needs attention"), no approve/reject wording, no summary block, no
-  commentary. If nothing is merged, say so in one line and stop.
-- 🔴 **Close with the handoff that matches the cycle**: epic → `pr-generator` for the Epic PR;
-  bug/enhancement → **`archive-epic` here on the cycle branch** (while the `[BUG]`/`[ENH]` PR is still
-  open) → merge that PR, which completes the cycle. Never offer `pr-generator` on a
-  bug/enhancement cycle, and never send the ve to the base branch.
-- 🔴 **Append to `runtime-artifacts/audit.md` — never rewrite it.** Timestamps come from a real clock in ISO 8601.
+- 🔴 **Only the Verification Engineer's moves** (S6, S7, B5, B8, B9 and the Epic `Closed`, plus the B4
+  comment) — `common/status-model.md`. Never make `Ready for Testing`, `In Testing` or `Resolved`;
+  when a decision needs one of them first, refuse that item and name the board move.
+- 🔴 **A decision must fit the item's live status** — `approve`/`reject` for a story `In Testing`,
+  `pass`/`fail` for a bug `Resolved`, `valid`/`invalid` for a bug `In-Revision`.
+- 🔴 **Confirm-first, then verify**: show every planned move (Step 4), wait for yes, apply, re-read
+  each item. Never claim an unverified move.
+- 🔴 **`approve` is refused while a linked bug is not `Closed`**; a failed retest needs a comment saying
+  what still fails; a rejected story goes straight to `/raise-defect` with the story linked.
+- 🔴 **Status is read LIVE** for every non-LOCAL item and mapped through the Status Map; the local
+  column is a lagging copy. LOCAL: the Story Tracker is the board.
+- 🔴 **Docs branch only** — the epic branch (inside `.aire-docs/` when that worktree holds it) or a
+  still-open bug/enhancement branch. Never check out, edit or commit on the Base Branch, and never edit
+  an archive; an archived ticket is decided tracker-side only.
+- 🔴 **Labels/tags are APPENDED, never replaced**, and the opposite `ve-approved` / `ve-rejected` label is
+  cleared in the same update.
+- 🔴 **Never update only one side** — every move lands on the tracker and in the Story Tracker row
+  (when the item has one) together, written as the full resolved row.
+- 🔴 **NEVER guess merge state** — read PRs live (`common/repo-host.md` RH-2).
+- 🔴 **Runs NO build and NO tests.** The Verification Engineer tests on DEV, using the steps in
+  `spec/test-plans/<TICKET-ID>-<title>/`.
+- 🔴 **Option A prints the Step 3 tables and nothing else**, and writes nothing.
+- 🔴 **Option C only edits `/ve-implement` test-plan artifacts**, in the `TC-[PLAN]-[nn]` format with AC
+  traceability (`aire-workflow/implementation/test-plan.md`).
+- 🔴 **Options B and C close through the Step 9 gate**; Option A never does.
+- 🔴 **Close with the handoff that matches the state**: every epic story `Closed` → `archive-epic`.
+- 🔴 **Append to `runtime-artifacts/audit.md` — never rewrite it.** Timestamps come from a real clock
+  in ISO 8601.

@@ -80,7 +80,10 @@ actually planned**, not just the raw diff.
 
 0. Story PRs keep their audit trail and Story Tracker row in `runtime-artifacts/stories/<story-key>/`
    (`aire-workflow/common/parallel-work-state.md`) — read that fragment first, then the shared files
-   below as the resolved view.
+   below as the resolved view. On an epic cycle these files are on the epic branch, not in a `[STORY]`
+   PR's diff (`aire-workflow/common/branching-strategy.md` Section 4): when `.aire-docs/` exists, read
+   them there (after `git -C .aire-docs pull --ff-only`); otherwise read them from
+   `origin/<epic-branch>` with `git show`.
 1. Read `runtime-artifacts/aire-state.md` — find the **Story Tracker** rows in this PR's scope
    (match by Story IDs in the branch name, PR title, commit messages, or changed
    file paths). Note each story's status, `Requires`, and Epic link.

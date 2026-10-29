@@ -2,7 +2,7 @@
 
 ## Overview
 Code Generation is **per-story** and is triggered ONLY by the **`dev-implement`** keyword (orchestrated by `workflows/dev-implement.md`). It runs after the system-level design stages and the  STOP CHECKPOINT. It has two parts, preceded by Story Selection:
-- **Step 0 - Story Selection (MANDATORY)**: identify WHICH story to implement (by Tracker ID or Story ID), run the Doability Gate, move it from `Ready for Development` to `In Development`
+- **Step 0 - Story Selection (MANDATORY)**: identify WHICH story to implement (by Tracker ID or Story ID), run the Doability Gate, move it from `ToDo` to `In Progress`
 - **Part 1 - Planning**: Create detailed code generation plan — implementation steps per layer, ending with the mandatory **Unit Test & Coverage** step
 - **Part 2 - Generation**: Execute the announced plan to generate code and artifacts, then — all in the same run, before Code Review — generate + RUN unit tests until changed-line coverage is ≥90% (Step 11a), verify test placement (Step 11b), run the FULL repo regression suite and diff it against the pre-change baseline (Step 11c), and confirm the story's manual test plan exists (Step 11d).
 
@@ -17,15 +17,16 @@ Code Generation is **per-story** and is triggered ONLY by the **`dev-implement`*
 ## Prerequisites
 - System-level design stages complete (functional/NFR/infrastructure as applicable)
 - Dependency Graph exists (`spec/plans/dependency-graph.yml`) and the `## Story Tracker` exists in `runtime-artifacts/aire-state.md`
-- The story selected via `dev-implement` has passed the Doability Gate (every `requires` story's PR is merged)
-- The story branch is active, cut from the epic branch AFTER the dependency-merge check passed (`common/branching-strategy.md` Section 3). If any prerequisite story's branch is NOT yet merged into the epic branch, code generation MUST NOT start — the workflow has already warned and stopped (Case B): the user must merge the prerequisite's PR into the epic branch first and re-run `dev-implement`
+- The story selected via `dev-implement` has passed the Doability Gate (every `requires` story's PR is merged into the Base Branch)
+- The story branch is active, cut from the Base Branch AFTER the dependency-merge check passed (`common/branching-strategy.md` Section 3). If any prerequisite story's PR is NOT yet merged into the Base Branch, code generation MUST NOT start — the workflow has already warned and stopped (Case B): the prerequisite's PR must be approved and merged into the Base Branch first, then `dev-implement` re-run
+- Under `dev-implement`, every `spec/`, `runtime-artifacts/` and `reports/` path in this file resolves into the docs worktree `.aire-docs/` (`common/branching-strategy.md` Section 4); code and unit tests stay in the main working tree on the story branch
 
 ---
 
 # PART 1: PLANNING
 
 ## Step 0: Story Selection (MANDATORY)
-- [ ] Load and execute all steps from `implementation/story-selection.md` — it asks which story, runs the Doability Gate, and moves the story from `Ready for Development` to `In Development` automatically (tracker + local Story Tracker updated without asking, transition verified for non-LOCAL). Do NOT restate that logic here.
+- [ ] Load and execute all steps from `implementation/story-selection.md` — it asks which story, runs the Doability Gate, and moves the story from `ToDo` to `In Progress` automatically (tracker + local Story Tracker updated without asking, transition verified for non-LOCAL). Do NOT restate that logic here.
 - [ ] Carry the resolved story (ID, title, acceptance criteria, Tracker ID/link) into the planning steps below.
 
 ## Step 1: Analyze Story & Design Context
@@ -317,7 +318,7 @@ The story ships with its own manual test plan, so the Verification Engineer exec
 
 ## Step 12: Update Progress
 - [ ] Mark the completed step as [x] in the code generation plan
-- [ ] **Story Tracker**: ensure the story being implemented is `In Development` with a `Start` date; update `Recorded` to the current timestamp in `runtime-artifacts/aire-state.md`
+- [ ] **Story Tracker**: ensure the story being implemented is `In Progress` with a `Start` date; update `Recorded` to the current timestamp in `runtime-artifacts/aire-state.md`
 - [ ] Update `runtime-artifacts/aire-state.md` current status
 - [ ] **Brownfield only**: Verify no duplicate files created (e.g., no `ClassName_modified.java` alongside `ClassName.java`)
 - [ ] Save all generated artifacts
@@ -366,11 +367,11 @@ The story ships with its own manual test plan, so the Verification Engineer exec
 - **When invoked standalone** (code generation only, not under `dev-implement`): present the completion announcement and wait for the user to either request changes or confirm; do not auto-run downstream workflows.
 
 ## Step 16: Record Approval & Story Status
-> **When invoked via `dev-implement`** (the normal path): do NOT change the status here. The story stays `In Development` through code generation, the automated Code Review, any Remediate loop, the PR raise (Section D — which only STORES the PR URL and sets `Merged=no`), and the auto PR review
+> **When invoked via `dev-implement`** (the normal path): do NOT change the status here. The story stays `In Progress` through code generation, the automated Code Review, any Remediate loop, the PR raise (Section D — which only STORES the PR URL and sets `Merged=no`), and the auto PR review
 - Log approval in the audit trail with timestamp
 - Record the user's approval response with timestamp
-- **Post-implementation status — standalone code-generation too**: the story remains `In Development`. Code generation never promotes a story; `Ready for Testing` is set only by `ve-list-work` Option B after the story's PR has merged and the Verification Engineer has tested it.
-- **The ONLY valid Story Tracker statuses are `Ready for Development`, `In Development`, and `Ready for Testing`.**
+- **Post-implementation status — standalone code-generation too**: the story remains `In Progress`. Code generation never moves a story further; `Ready for Testing` is the developer's manual board move after two approvals, the merge into the Base Branch and the DEV deploy (`common/status-model.md` S4).
+- **The valid statuses and who moves each one are defined only in `common/status-model.md`.**
 
 ---
 

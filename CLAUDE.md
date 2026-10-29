@@ -30,6 +30,7 @@ Every rule-file reference below (e.g. `common/process-overview.md`) is relative 
 - `common/question-format-guide.md` — question formatting rules
 - `common/tracker-sync.md` — single source of truth for every tracker-specific command
 - `common/repo-host.md` — every PR operation on GitHub or Azure Repos (host detected from `origin`)
+- `common/status-model.md` — story and bug statuses, and who moves each one
 - `common/directory-structure.md` — the four roots (`src/`, `tests/`, `spec/`, `reports/`) and
   where artifacts go
 - `common/helix-atlas-integration.md` — how AIRE reaches **Atlas** via the **Helix MCP** to reuse
@@ -150,8 +151,9 @@ Type, Parent Epic, Epic URL, Project Key/Repo/Org). Rules:
       runtime (never hardcode tool names) and record the binding. **If none resolves, emit the connect
       gate verbatim and HALT** — the user connects Helix, supplies exported Atlas docs, or approves local
       generation. Log the prompt and raw response. Greenfield, no existing system: skip silently.
-   e. **Epic branch (automatic)** per `common/branching-strategy.md` — record the base branch, create
-      `epic/<EPIC-ID>-<title>`, record `## Branching`. All work happens here; story branches cut from it
+   e. **Epic branch (automatic)** per `common/branching-strategy.md` — record the base (development)
+      branch, create `epic/<EPIC-ID>-<title>` for the cycle's docs, record `## Branching`. Story
+      branches cut from the base branch and their PRs merge into it
    f. Context folder + **Context Opt-In** (chat-only)
 3. Determine next phase: Reverse Engineering (if brownfield and no artifacts) OR Requirements Analysis
 4. **MANDATORY**: Log findings in runtime-artifacts/audit.md, then present the completion message
@@ -200,7 +202,7 @@ is a finding to surface: follow Atlas, amend the AIRE-side artifact, say so plai
 3. **Wait for Explicit Approval** (format in requirements-analysis.md) — DO NOT PROCEED until the user
    confirms. **MANDATORY**: log their raw response
 4. Commit the planning artifacts on the Epic branch and push (automatic — no PR here; the Epic PR is
-   raised manually at cycle end via `pr-generator`)
+   raised by `archive-epic` at cycle end)
 
 ## User Stories (ALWAYS EXECUTE)
 
@@ -264,22 +266,22 @@ committed and pushed to the Epic branch together here, once, before Workflow Pla
 
 ## MANDATORY: Tracker Sync Rule (applies everywhere a story status changes)
 
-Mechanics: `common/tracker-sync.md` Section 4. Whenever a story's status changes in the Story Tracker
-(`runtime-artifacts/aire-state.md`), dispatch on its **Tracker ID** column:
+Statuses and who moves each: `common/status-model.md`. Mechanics: `common/tracker-sync.md` Section 4.
+Stories: ToDo → In Progress → Ready for Testing → In Testing → Bug fixing → Closed. Bugs: New →
+Active → In-Revision → Resolved → Closed. Whenever a status changes, dispatch on the **Tracker ID**:
 
 - **`—`/`LOCAL`** → local tracker only. No external action, ever.
-- **A real JIRA/ADO/GITHUB id** → also transition the tracker issue, **confirm-first**
-  (`Story 1.2 has Tracker ID PROJ-102. Transition to "[target status]"? (yes/skip)`). Yes: transition,
-  verify, log. Skip: local only, note it.
-- **EXCEPTION — `In Development` is automatic**: picking a story via `dev-implement` IS the claim.
-  Update both sides without asking, verify, announce. Stays In Development through code generation,
-  Code Review, Remediate, the PR raise and the auto PR review.
+- **A real JIRA/ADO/GITHUB id** → also move the tracker item, **confirm-first**
+  (`Story 1.2 has Tracker ID PROJ-102. Move to "[target status]"? (yes/skip)`). Yes: move, verify,
+  log. Skip: local only, note it.
+- **EXCEPTION — the claim is automatic**: picking a story (`dev-implement`) moves it to In Progress, and
+  starting a bug moves it to Active — both sides, without asking, verified, announced.
+- 🔴 **Manual on the board — AIRE never makes these moves**: Ready for Testing (after the PR's two
+  approvals, merge into the development branch and the DEV deploy), In Testing (the Verification
+  Engineer picks it up) and a bug's Resolved. AIRE reads them live.
 
-**🔷 Epic Status Sync** (skip silently when `Parent Epic: none` or `Type: LOCAL`):
-- **First story starts** → also transition the Parent Epic to "In Development" — automatic, verified, announced, logged.
-- **All stories done** (every PR merged, last story at `Ready for Testing`) → **confirm-first** to
-  move the Epic to "Ready for Testing". If any PR is still open, do NOT move it — report the open PRs
-  and keep everything In Development.
+**🔷 Epic Status Sync** (skip silently when `Parent Epic: none` or `Type: LOCAL`): first story claimed →
+Epic In Progress (automatic, verified, logged); every story Closed → Epic Closed (**confirm-first**).
 
 **Story↔Parent-Epic links** (User Stories Part 3) are **automatic, not confirm-first** — Story Set Approval
 already gave explicit approval — but still verified.
@@ -348,18 +350,18 @@ requirements/natural-language description). Log the transition.
 4. **MANDATORY STOP** — the workflow HALTS and waits. Code Generation NEVER starts on its own.
 5. **Development Handoff** — announce the ready stories; the user drives each one with **`dev-implement`**.
 6. **Code Generation** (per-**story**, via the **`dev-implement`** keyword only) — fully defined in
-   `workflows/dev-implement.md`: Doability Gate (never merges a PR), story branch cut from the Epic
+   `workflows/dev-implement.md`: Doability Gate (never merges a PR), story branch cut from the base
    branch, baseline regression, plan, code into `src/` and unit tests into `tests/unit/`, the Unit Test
    & Coverage gate (≥ 90% on changed lines, `implementation/code-generation.md` Step 11a), test
    placement, full regression, then the automated Code Review with the Security Baseline review, every
    self-healing loop capped at 3, then commit, PR and auto PR review. Naming the story is the only user
-   input; it stays `In Development` until merged and signed off by the Verification Engineer.
+   input; the story stays `In Progress` until the developer moves it on the board after the DEV deploy.
 7. **Code Review & Remediate** — `workflows/code-review.md` and `workflows/remediate.md`: ACs,
    requirements and the diff-scoped Security Baseline review. Automatic inside every implement
    workflow; also invokable standalone, confirm-first.
 
 **Test plans are AUTHORED here** (Step 1.2, every story, before code) and **EXECUTED** by the
-Verification Engineer per story once its PR merges, signed off with `ve-list-work`.
+Verification Engineer per story once it is In Testing, closed or sent to Bug fixing with `ve-list-work`.
 
 ---
 
@@ -454,7 +456,7 @@ then **HALT**.
 | `code-review` | Review one story or all stories — REVIEWER, read-only | `code-review.md` |
 | `remediate` | Fix what a review report found — DEV, code-editing | `remediate.md` |
 
-- The three **mid-epic** workflows each deliver the change as one `[STORY]` PR into the epic branch,
+- The three **mid-epic** workflows each deliver the change as one `[STORY]` PR into the base branch,
   updating affected earlier stories' test plans and unit tests.
 - **`code-review` / `remediate`** also run automatically inside every implement workflow. 🔴 **NEVER
   auto-run them standalone** — after a story's PR is raised, *suggest* both. Log every response.

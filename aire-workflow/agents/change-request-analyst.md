@@ -33,7 +33,9 @@ From the invoking workflow:
 - 🔴 **Status from the git snapshot (CR9).** A story's pre-run status is read from
   `git show origin/<epic-branch>:runtime-artifacts/aire-state.md` plus the committed fragments — **never**
   from the working tree, which the operator may have edited. Merge state is confirmed **live** via
-  `common/repo-host.md` RH-2, never inferred from a tracker label.
+  `common/repo-host.md` RH-2, never inferred from a tracker status.
+- The epic branch carries the cycle's documents only; the stories' code is merged into the base branch
+  story by story (`common/branching-strategy.md`). Code history is therefore read from `origin/<base>`.
 
 ---
 
@@ -89,9 +91,10 @@ does not, every AC of the story is a candidate: state which ones were judged in 
 For each affected story, resolve the paths it owns from **two independent sources**, recording whether
 they agree (a path confirmed by both is high-confidence; a path from one source is reported as such):
 
-1. **Epic-branch history** — story commits carry `[Story N.M / TRACKER-ID]` subjects:
+1. **Base-branch history since the epic started** — story commits carry `[Story N.M / TRACKER-ID]`
+   subjects:
    ```
-   git log --format='%H %s' origin/<base>..<epic-branch> -- <path>
+   git log --format='%H %s' $(git merge-base origin/<epic-branch> origin/<base>)..origin/<base> -- <path>
    ```
 2. **Line attribution** —
    ```
@@ -116,10 +119,10 @@ it is a regression guard.
 Per affected story, resolve and report:
 
 - **Pre-run status** from the git snapshot, naming the snapshot source.
-- **Live PR state** — `common/repo-host.md` RH-2: state and merged date (or `git branch --merged <epic-branch>`
-  when there is no remote). Merge state is the authority, not the tracker label (`common/tracker-sync.md` "Merge State
+- **Live PR state** — `common/repo-host.md` RH-2: state and merged date (or `git branch --merged <base>`
+  when there is no remote). Merge state is the authority, not the tracker status (`common/tracker-sync.md` "Merge State
   Authority").
-- **Concurrency** — every story `In Development` without a merged PR, and every open `ve/…` PR, whose
+- **Concurrency** — every story `In Progress` without a merged PR, and every open `ve/…` PR, whose
   diff touches a path in the change surface (changed files via `common/repo-host.md` RH-6).
 
 ### Step 7 — Impact tags (CR8)

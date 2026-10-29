@@ -6,7 +6,9 @@ completely, with no content left over from before this cycle — and to record t
 
 **When this runs**: on the **base branch**, **AFTER** the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`)
 has merged into it. That timing is what makes the refresh possible: the merged code is right there in
-the working tree to ground every factual section against.
+the working tree to ground every factual section against. (On an epic cycle the code reached base
+earlier, story by story through its `[STORY]` PRs; the `[EPIC]` PR carries only the archive and is
+raised once every story is `Closed`, so its merge still means the whole cycle is on base.)
 
 🔴 **THE DELIVERABLE IS A WHOLLY CURRENT DOCUMENT, NOT A SET OF EDITS.** A deep dive is a full system
 analysis — directory structure, statistics, entry points, component catalog, flows, dependency graph,

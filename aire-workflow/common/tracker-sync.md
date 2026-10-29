@@ -63,6 +63,10 @@ Log the question and the complete raw answer in `runtime-artifacts/audit.md`. **
 - **GITHUB**: ` GitHub repo? (org/repo)` → record `Project Key / Repo / Org: <org>/<repo>`. Verify auth: `gh auth status`; if it fails, tell the user to run `gh auth login` first and wait.
 - **LOCAL**: no question. `Project Key / Repo / Org: —` permanently. No CLI/MCP auth is ever checked or required for a LOCAL project.
 
+**Status Map (all types, right after the follow-up — no question unless a state is missing)**: write the
+default `### Status Map` under `## Tracker` and verify it against the tracker per
+`common/status-model.md` Section 5. Ask only about a state the tracker does not have.
+
 ---
 
 ## 2. Parent Epic Capture
@@ -102,7 +106,7 @@ Runs once per approved story, immediately after the Story Set Approval. **LOCAL 
   labels: [aire, aire-v[N]]
   Component: default | Organization: All Orgs | Severity: Low
 ```
-Then: transition to "Ready for Development" (`getTransitionsForJiraIssue` → `transitionJiraIssue`), verify; link to Parent Epic (`editJiraIssue` parent/Epic Link, or `createIssueLink`), verify.
+Then: transition to the mapped `ToDo` status (`getTransitionsForJiraIssue` → `transitionJiraIssue`, Section 4), verify; link to Parent Epic (`editJiraIssue` parent/Epic Link, or `createIssueLink`), verify.
 
 ### ADO
 ```bash
@@ -118,7 +122,7 @@ STORY_WI_ID=$(az boards work-item create \
 az boards work-item relation add --id "$STORY_WI_ID" \
   --relation-type "System.LinkTypes.Hierarchy-Reverse" --target-id "$EPIC_WI_ID"
 
-az boards work-item update --id "$STORY_WI_ID" --state "New" --project "{PROJECT}"
+az boards work-item update --id "$STORY_WI_ID" --state "<mapped ToDo>" --project "{PROJECT}"
 ```
 Verify creation (`az boards work-item show --id "$STORY_WI_ID"`) and the parent link before continuing. `$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.
 
@@ -133,10 +137,10 @@ gh issue create --repo "ORG/REPO" \
 [story narrative + acceptance criteria + persona]
 EOF
 )" \
-  --label "story" --label "ai-generated" --label "aire-v[N]" --label "status:ready-for-dev" \
+  --label "story" --label "ai-generated" --label "aire-v[N]" --label "status:todo" \
   --milestone "Epic N: <Epic Name>"
 ```
-Verify: exit code 0 AND captured output matches `^https://github\.com/[^/]+/[^/]+/issues/\d+$` → extract `ISSUE_NUMBER`. Content-parity check: `gh issue view ISSUE_NUMBER --repo "ORG/REPO" --json body --jq '.body | contains(...)'`. The Milestone (created once per Epic via `gh api repos/ORG/REPO/milestones --method POST`) IS the Parent Epic link — no separate linking step. **Status starts as the `status:ready-for-dev` label** (see Section 4 — GitHub issues have no native custom-state field, so status is always represented as a label, and the issue itself stays `open` for the story's whole lifecycle).
+Verify: exit code 0 AND captured output matches `^https://github\.com/[^/]+/[^/]+/issues/\d+$` → extract `ISSUE_NUMBER`. Content-parity check: `gh issue view ISSUE_NUMBER --repo "ORG/REPO" --json body --jq '.body | contains(...)'`. The Milestone (created once per Epic via `gh api repos/ORG/REPO/milestones --method POST`) IS the Parent Epic link — no separate linking step. **Status starts as the `status:todo` label** (see Section 4 — GitHub issues have no native custom-state field, so status is always represented as a label, and the issue itself stays `open` for the story's whole lifecycle).
 
 ### Write-back (ALL non-LOCAL types)
 Update the story file / `stories.md` header and the Story Tracker `Tracker ID` column with the returned key/number/ID. For LOCAL, the column is simply `LOCAL`.
@@ -145,36 +149,53 @@ Update the story file / `stories.md` header and the Story Tracker `Tracker ID` c
 
 ## 4. Status Transitions (the "Tracker Sync Rule")
 
-The Story Tracker's three valid statuses (`Ready for Development` → `In Development` → `Ready for Testing`) map onto each tracker as follows. **Applies at every point a story/ticket's status changes** — story pick, PR raise, PR merge + ve sign-off, Parent Epic sync, and the bug/enhancement single-ticket flows.
+**Which** moves exist, who makes them and which are automatic, confirm-first or manual on the board is
+defined ONLY in `common/status-model.md`. This section is **how** a move is applied. The target name
+is always the `### Status Map` value for the canonical status — never a hardcoded string.
 
-| Tracker Status | JIRA | ADO (`System.State`) | GITHUB (label swap, issue stays `open`) | LOCAL |
-|---|---|---|---|---|
-| Ready for Development | Transition to "Ready for Development" (`getTransitionsForJiraIssue` → `transitionJiraIssue`) | `az boards work-item update --id X --state "New"` (or the project's nearest equivalent — verify via `az boards work-item show` / process metadata, announce any substitution) | `gh issue edit N --repo ORG/REPO --remove-label "status:in-development" --remove-label "status:ready-for-testing" --add-label "status:ready-for-dev"` | Update the Story Tracker only |
-| In Development | `transitionJiraIssue -> "In Development"` | `az boards work-item update --id X --state "Active"` | swap label to `status:in-development` | Update the Story Tracker only |
-| Ready for Testing | `transitionJiraIssue -> "Ready for Testing"` | `az boards work-item update --id X --state "Resolved"` (or nearest equivalent) | swap label to `status:ready-for-testing` | Update the Story Tracker only |
+| Type | Apply a move to `<mapped name>` | Verify |
+|---|---|---|
+| JIRA | `getTransitionsForJiraIssue` → pick the transition whose `to.name` is `<mapped name>` → `transitionJiraIssue` | `getJiraIssue` → `fields.status.name` |
+| ADO | `az boards work-item update --id X --state "<mapped name>" --project "{PROJECT}"` | `az boards work-item show --id X --query "fields.\"System.State\""` |
+| GITHUB | Label swap, `gh issue edit N --repo ORG/REPO --remove-label "<every other status:* label>" --add-label "status:<slug>"`. Moving to `Closed` also runs `gh issue close N`; moving out of `Closed` runs `gh issue reopen N` | `gh issue view N --json labels,state` |
+| LOCAL | Update the Story Tracker `Status` cell only | — |
+
+**GitHub status slugs**: story `todo`, `in-progress`, `ready-for-testing`, `in-testing`, `bug-fixing`,
+`closed`; bug `new`, `active`, `in-revision`, `resolved`, `closed`.
+
+**Reading a status live** (`common/status-model.md` Section 6): JIRA `getJiraIssue` →
+`fields.status.name`; ADO `az boards work-item show` → `System.State`; GITHUB the `status:*` label (an
+issue closed with no status label reads as `Closed`); then map the name back to the canonical status
+through the Status Map. An unmapped name is reported, never guessed.
 
 **Sync rule** (replaces "Jira Sync Rule" everywhere it was named):
 - If **Tracker ID = `—`/`LOCAL`**: update ONLY the local Story Tracker. No external call of any kind.
-- If **Tracker ID is a real JIRA/ADO/GITHUB identifier**: ALSO transition the tracker issue via the row above, per the type in `## Tracker`. **VERIFY** the transition landed (re-fetch/re-view the issue) before considering the change complete.
-- **Exception — the claim is automatic** (no confirmation): the `Ready for Development → In Development` transition at story pick applies to the tracker AND the local tracker WITHOUT asking — verified + announced. The `In Development → Ready for Testing` move is made ONLY by `ve-list-work` Option B, after the PR has merged and the ve has tested it; no implement workflow ever makes it. Any OTHER transition (e.g., the Parent Epic moving) remains confirm-first.
-- **Epic status sync**: same triggers as before (first story → In Development is automatic; last story → Ready for Testing is confirm-first) — apply via the same per-type row, targeting the Parent Epic's ID instead of the story's.
-- **NEVER silently update only one side** when a non-LOCAL Tracker ID exists — local tracker and the external tracker must always agree.
+- If **Tracker ID is a real JIRA/ADO/GITHUB identifier**: ALSO transition the tracker item via the row
+  above. **VERIFY** the transition landed (re-fetch/re-view the item) before considering the change
+  complete. A rejected move → list the states the item can move to, report, and stop — never pick a
+  different state on your own.
+- **Automatic, confirm-first, manual**: exactly as `common/status-model.md` Section 7 lists them. The
+  Parent Epic uses the same rows, targeting the Epic's ID.
+- **NEVER silently update only one side** when a non-LOCAL Tracker ID exists — local tracker and the
+  external tracker must always agree. A move made on the board is brought into the local Story
+  Tracker by the live read, never the other way round.
 
 ### 4.1 Merge State Authority
 
-🔴 **Whether a story's code is merged is decided by its PR merge state, never by its tracker status
-label.** The two facts lag each other: a story's PR merges during `dev-implement`, but its status only
-becomes `Ready for Testing` later, when the Verification Engineer signs it off with `ve-list-work`. A
-story `In Development` with a merged PR is **merged**.
+🔴 **Whether a story's code is merged is decided by its PR merge state, never by its tracker status.**
+The two facts lag each other: a story's PR merges into the development branch while the story is
+`In Progress`, and its status only becomes `Ready for Testing` later, when the developer moves it on
+the board after the DEV deploy. A story `In Progress` with a merged PR is **merged**.
 
 Whenever a rule needs to know whether a story is merged (the Doability Gate, change-request routing,
 the Epic status sync, `ve-list-work`, the resolved Story Tracker view):
 1. Read the story's `PR` and `Merged` columns from the resolved Story Tracker
    (`common/parallel-work-state.md` Section 4).
 2. **Verify live** — read the PR with `common/repo-host.md` RH-2 (GitHub or Azure Repos, per
-   `## Repo Host`; no remote: `git branch --merged <integration-branch>`). Never trust a stale `Merged`
+   `## Repo Host`; no remote: `git branch --merged <base-branch>`). Never trust a stale `Merged`
    column.
-3. The story counts as merged only when its PR is `MERGED` into the integration branch. No PR, or an
+3. The story counts as merged only when its PR is `MERGED` into the development branch (the recorded
+   Base Branch — `common/branching-strategy.md`). No PR, or an
    open one, means not merged — record the state actually observed.
 
 ---

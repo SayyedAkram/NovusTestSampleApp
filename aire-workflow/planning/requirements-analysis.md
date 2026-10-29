@@ -254,7 +254,7 @@ Update `runtime-artifacts/aire-state.md`:
 
 1. Confirm the active branch is the **Epic Branch** recorded in `runtime-artifacts/aire-state.md` `## Branching` (`git branch --show-current`); switch to it if not.
 2. Commit the Planning artifacts generated so far (`spec/` requirements, plans, state, audit) on the epic branch so the work is persisted.
-3. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base PR at this point.** The Epic PR is raised manually by the user at the end of the cycle (after all stories are developed, ve has approved them, and the epic branch is complete) via `pr-generator`. No PR is opened here.
+3. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base PR at this point.** The Epic PR is raised by `archive-epic` at the end of the cycle, once every story is `Closed`, and carries only the archive (`common/branching-strategy.md` Section 2). No PR is opened here.
 4. Log in `runtime-artifacts/audit.md`: commit hash and push confirmation, with timestamps.
-5. Update `## Branching` in `runtime-artifacts/aire-state.md`: `Epic PR: (not raised — raised manually at cycle end via pr-generator)`.
+5. Update `## Branching` in `runtime-artifacts/aire-state.md`: `Epic PR: (not raised — raised by archive-epic at cycle end)`.
 6. Then proceed to the **User Stories** stage (remaining on the epic branch).

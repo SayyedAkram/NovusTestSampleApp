@@ -7,7 +7,9 @@ merged into base. Your job is to make the **local RE doc set** describe the appl
 The next cycle then starts from current truth instead of re-running reverse engineering.
 
 **When this runs**: on the **base branch**, **after** the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`) has
-merged, typed by the user as `/stitch-delta-local`. It is the local counterpart of `/stitch-delta`. A
+merged, typed by the user as `/stitch-delta-local`. (On an epic cycle the code reached base earlier,
+story by story through its `[STORY]` PRs; the `[EPIC]` PR carries only the archive and is raised once
+every story is `Closed`, so its merge still means the whole cycle is on base.) It is the local counterpart of `/stitch-delta`. A
 team uses one or the other: `/stitch-delta` when Atlas holds the deep dive, `/stitch-delta-local` when
 the cycle generated its RE docs locally (option B). It is never auto-invoked, and it does not inspect
 how a cycle sourced its docs. Typing it is the choice.

@@ -300,7 +300,7 @@ loop. The complete set then goes through the **Story Set Approval** (Step 21).
 ## Step 17: Update Progress
 - [ ] Mark the completed step as [x] in the story generation plan
 - [ ] Update `runtime-artifacts/aire-state.md` current status
-- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, **Requires = `TBD`** (assigned next stage), `Tracker ID` = `—`, `Status` = `Ready for Development` (the initial status for every new story), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
+- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, **Requires = `TBD`** (assigned next stage), `Tracker ID` = `—`, `Status` = `ToDo` (the initial status for every new story — `common/status-model.md` S1), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
 - [ ] Save all generated artifacts
 
 ## Step 18: Continue or Complete Generation
@@ -435,17 +435,17 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - [ ] For each story, create an issue using the mechanism for the configured type, per `common/tracker-sync.md` Section 3:
   - **JIRA**: `createJiraIssue` (Atlassian MCP) — issueType Story, summary = story title, description = story narrative + acceptance criteria + persona (Markdown with REAL line breaks, never literal `\n` escapes; Rovo converts Markdown → ADF), ending with a footer line `---` then `Built with AIRE v[N]` ([N] read live from CLAUDE.md). Labels: `[aire, aire-v[N]]`. **Mandatory fixed fields** — always set, never asked, never varied per story: Component = `default`, Organization = `All Orgs`, Severity = `Low`. These may be custom fields — if `createJiraIssue` rejects them by name, call `getJiraIssueTypeMetaWithFields` to resolve their field IDs and retry. Never skip them.
   - **ADO**: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field and `System.Tags` including `ai-generated;aire;aire-v[N]`, per `common/tracker-sync.md` Section 3.
-  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-v[N]`, `status:ready-for-dev`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
+  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-v[N]`, `status:todo`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
   - **LOCAL**: not reached — Part 3 already stopped at Step 24.
 - [ ] **VERIFY** each creation succeeded; capture the returned issue key/number/ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
 
-## Step 26a: Transition Each Story to "Ready for Development" (MANDATORY)
-- [ ] New issues start in the tracker's default initial state (e.g., Backlog / To Do / New) — stories MUST NOT be left there. Immediately after each story is created, transition it to "Ready for Development" (or the type's nearest equivalent state/label) using `common/tracker-sync.md` Section 4:
-  - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to "Ready for Development" (accept close variants like "Ready for Dev").
-  - **ADO**: `az boards work-item update --state "New"` (or the project's verified equivalent).
-  - **GITHUB**: ensure the `status:ready-for-dev` label is present (already applied at creation in Step 26; verify it landed).
-- [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the target state genuinely doesn't exist in the project's workflow, STOP and report to the user — do not leave stories silently in the default state.
+## Step 26a: Move Each Story to `ToDo` (MANDATORY)
+- [ ] New issues start in the tracker's default initial state (e.g., Backlog / New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5), using `common/tracker-sync.md` Section 4:
+  - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to the transition whose `to.name` is the mapped `ToDo` (skip when the issue is already in it).
+  - **ADO**: `az boards work-item update --state "<mapped ToDo>"`.
+  - **GITHUB**: ensure the `status:todo` label is present (already applied at creation in Step 26; verify it landed).
+- [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
 - [ ] Log each transition (issue key, from → to status) in `runtime-artifacts/audit.md` with timestamp.
 
 ## Step 26b: Link Each Story to the Parent Epic (AUTOMATIC — skip only when `Parent Epic: none`)
@@ -498,5 +498,5 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - All steps in story generation plan marked [x]
 - All story artifacts generated according to plan (stories.md, personas.md)
 - Every story passes the Step 1.5 hard sizing ceilings (Step 18.6 granularity check passed — 0 outstanding violations)
-- Stories pushed to the configured tracker only after the Story Set Approval (issues created, transitioned to Ready for Development, linked to the Parent Epic, keys written back) — verified, with no separate push/project-key/issue-type questions asked (the Story Set Approval already covered that decision); for LOCAL, stories stay local by design (no push)
+- Stories pushed to the configured tracker only after the Story Set Approval (issues created, moved to `ToDo`, linked to the Parent Epic, keys written back) — verified, with no separate push/project-key/issue-type questions asked (the Story Set Approval already covered that decision); for LOCAL, stories stay local by design (no push)
 - Stories verified and ready for next stage

@@ -27,20 +27,20 @@ flowchart TD
 
     SPECS --> HANDOFF["<div style='text-align:left'><b>Stop Checkpoint before code generation</b></div>"]
 
-    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Developer runs <b>dev-implement</b> and selects a story<br/>- Framework <b>reads</b> the already-approved test plan in <b>spec/test-plans/</b><br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full unit tests suite<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/></div>"]
+    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Developer runs <b>dev-implement</b> and selects a story; it moves to <b>In Progress</b><br/>- The story branch is cut from the <b>development branch</b>; the Epic branch holds only the documents<br/>- Framework <b>reads</b> the already-approved test plan in <b>spec/test-plans/</b><br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full unit tests suite<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/></div>"]
 
-    DELIVERY --> STORY_PR["<div style='text-align:left'><b>Story PR</b><br/>- Automatic pull request raised with the code, the test results and the review results<br/>- Automatic PR review</div>"]
+    DELIVERY --> STORY_PR["<div style='text-align:left'><b>Story PR</b><br/>- Automatic pull request into the <b>development branch</b>, with the code, the test results and the review results<br/>- Automatic PR review</div>"]
 
-    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The pull request is reviewed by the <b>Dev</b> and the <b>Verification Engineer</b><br/>- <b>PR is merged manually</b></div>"]
+    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The pull request needs <b>two approvals</b><br/>- <b>PR is merged manually</b> into the development branch and <b>CI/CD deploys it to DEV</b><br/>- The developer moves the story to <b>Ready for Testing</b> on the board</div>"]
 
     PR_REVIEW --> MORE{"All stories implemented?"}
     MORE -->|No| HANDOFF
 
-    PR_REVIEW -.->|"After each merge, in parallel while the developer picks the next story"| SIGNOFF
+    PR_REVIEW -.->|"After each DEV deploy, in parallel while the developer picks the next story"| SIGNOFF
 
-    MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Sign-off (ve-list-work)</b><br/>- Verification Engineer runs this skill for <b>each story as soon as its PR merges</b>, in parallel with the developer building the next story<br/>- The <b>Verification Engineer</b> runs each story's test plan against the merged code<br/>- If the <b>Verification Engineer</b> finds a bug, the story is rejected by the <b>Verification Engineer</b> and they log the bug via <b>/raise-defect</b></div>"]
+    MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Testing (ve-list-work)</b><br/>- The <b>Verification Engineer</b> moves each story to <b>In Testing</b> on the board and runs its test plan on <b>DEV</b>, in parallel with the developer building the next story<br/>- Approved: the story moves to <b>Closed</b><br/>- A bug found: the story moves to <b>Bug fixing</b> and the bug is logged via <b>/raise-defect</b> (New); the developer fixes it (Active), moves it to Resolved after the DEV deploy, and the Verification Engineer retests it (Closed, or back to Active)</div>"]
 
-    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (After all the stories are implemented and got approved by the Verification Engineer) </b><br/>- Intent architect runs <b>/pr-generator</b><br/>- AIRE raises the final Epic pull request<br/>- AIRE creates a <b>release archive</b></div>"]
+    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic</b><br/>- AIRE creates a <b>release archive</b><br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
     EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually</div>"]
 

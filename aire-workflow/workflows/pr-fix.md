@@ -1,16 +1,16 @@
 # WORKFLOW: `pr-fix [PR-NUMBER]` (Rejected PR — Review-Feedback Fix for a Story, Bug or Enhancement)
 
 > **READ FIRST.** The non-negotiables at the top of `workflows/dev-implement.md` bind this workflow
-> too: every gate runs (no scope calls), the claim (In Development + assignee) is made on the external
+> too: every gate runs (no scope calls), the claim (In Progress + assignee; a bug: Active) is made on the external
 > tracker and recorded in the fragment's `## Claim` block — a `pr-fix` run whose story has no such block
 > makes the claim now —, a disclosed gap is never shipped, and the run ends with the Step 18 handoff
 > block verbatim — nothing else in that final message.
 
 ## WHAT THIS WORKFLOW IS
 
-A **story PR that a human rejected** — a `[STORY]` PR into the epic branch, a `[BUG]` PR or an `[ENH]`
-PR into the base branch (a bug or enhancement cycle's ticket is its single story) — comes back to the
-framework through this ONE keyword. The workflow:
+A **story PR that a human rejected** — a `[STORY]`, `[BUG]` or `[ENH]` PR into the base (development)
+branch (a bug or enhancement cycle's ticket is its single story) — comes back to the framework through
+this ONE keyword. The workflow:
 
 1. asks **which PR** to fix (skipped when the PR number is typed with the keyword),
 2. harvests every unresolved human review comment on that PR (developer, Verification Engineer, or any
@@ -61,7 +61,7 @@ framework's own output **by record, not by login** (Step 4.3).
 | DR4 | Tests are weak, missing or misplaced | "This test mocks the unit under test, it asserts nothing." | FIX-TEST |
 | DR5 | Performance problem | "N+1 query in `listOrders` — load items in one query." | FIX-CODE |
 | DR6 | Security concern on the changed surface | "The token is logged at INFO level." | FIX-CODE |
-| DR7 | The PR no longer merges cleanly / integrates badly after a sibling story merged into the epic branch | "Conflicts with Story 1.3's migration." | handled by Step 3 (merge) + FIX-CODE |
+| DR7 | The PR no longer merges cleanly / integrates badly after a sibling story merged into the base branch | "Conflicts with Story 1.3's migration." | handled by Step 3 (merge) + FIX-CODE |
 | DR8 | Scope creep — unrelated files changed | "Why is `billing/` touched? Revert that." | FIX-CODE (revert) |
 | DR9 | A question, no change requested | "Why a queue here instead of a direct call?" | ANSWER |
 
@@ -92,7 +92,7 @@ framework's own output **by record, not by login** (Step 4.3).
 
 | Situation | Route |
 |---|---|
-| The PR is **MERGED** (e.g. the Verification Engineer rejected an epic story via `ve-list-work` after its `[STORY]` PR merged) | A merged PR cannot be updated. The Verification Engineer logs the finding with `/raise-defect`; it is fixed through `ticket-implement <BUG-ID>`. |
+| The PR is **MERGED** (e.g. the Verification Engineer rejected an epic story via `ve-list-work` after its `[STORY]` PR merged — the story is now `Bug fixing`) | A merged PR cannot be updated. The finding is a bug raised with `/raise-defect` (linked to the story) and fixed under that bug (`common/status-model.md` Section 3). |
 | The PR is **CLOSED without merging** | Reopen it first, then `pr-fix`; or re-run the owning implement workflow. |
 | The PR is an `[EPIC]` PR, a `[TEST]` PR (Verification Engineer test plans), a `[STITCH]` PR or a distribution PR | Out of scope. Test-plan PRs are amended with `ve-list-work` Option C or `/ve-implement`. |
 | The review comment is on a PR not raised by AIRE (no `ai-generated` label) | Out of scope — there is no story, spec or evidence to re-run against. |
@@ -208,8 +208,14 @@ to the END of the file.
 
 ## 🔴 PARALLEL-SAFE STATE — THIS PR WRITES ONLY ITS STORY'S FRAGMENT (`common/parallel-work-state.md`)
 
-A `pr-fix` round commits on a PR head while other PRs merge into the same integration branch. So it
+A `pr-fix` round commits on a PR head while other PRs merge into the same base branch. So it
 **never writes the shared `runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
+
+- **`[STORY]` PRs (epic cycle)**: the head branch carries code and unit tests only. Open the docs
+  worktree first (`common/branching-strategy.md` Section 4 item 1); every `spec/`, `runtime-artifacts/`
+  and `reports/` path below means `.aire-docs/…`, and those files are committed and pushed to the epic
+  branch through the worktree (Section 4 item 3) — never to the head branch. `[BUG]` / `[ENH]` PRs keep
+  their documents on their own branch, as before.
 
 - Every audit entry goes to **`runtime-artifacts/stories/<story-key>/audit.md`** — the story's existing
   fragment (`story-<N.M>`, `bug-<ID>`, `enhancement-<ID>`), plus `**Story**:`. Step 1 entries are held
@@ -276,7 +282,7 @@ agents, or the Agent tool is unavailable to it).
 
    | Title prefix | Head branch | Target branch | Story | Story key | Owning workflow |
    |---|---|---|---|---|---|
-   | `[STORY]` | `story/<…N.M>-…` | the Epic Branch in `## Branching` | Story N.M (Story Tracker row whose `PR` column is this PR) | `story-N.M` | `workflows/dev-implement.md` |
+   | `[STORY]` | `story/<…N.M>-…` | the Base Branch in `## Branching` | Story N.M (Story Tracker row whose `PR` column is this PR) | `story-N.M` | `workflows/dev-implement.md` |
    | `[BUG]` | `bug/<ID>-…` | the Base Branch | the bug ticket (the PR in its state fragment, or live from the bug branch) | `bug-<ID>` | `workflows/bug-fix-implement.md` |
    | `[ENH]` | `enhancement/<ID>-…` | the Base Branch | the enhancement ticket | `enhancement-<ID>` | `workflows/enhancement-implement.md` |
 
@@ -541,7 +547,10 @@ unchanged, with these additions:
    this round — the fix, tests, Step 7 contract edits, refreshed evidence, the ledger and summary, and
    the story's state fragment `runtime-artifacts/stories/<story-key>/` with this round recorded `pushed`
    in `## PR Feedback Rounds` — nothing unrelated, and 🔴 never the shared `runtime-artifacts/audit.md` /
-   `aire-state.md` (run the State Isolation Check, `common/parallel-work-state.md` Section 5.5, first):
+   `aire-state.md` (run the State Isolation Check, `common/parallel-work-state.md` Section 5.5, first).
+   For a `[STORY]` PR the head-branch commit holds the code and tests only (Docs Isolation Check,
+   `common/branching-strategy.md` Section 4 item 4); the evidence, ledger, summary, contract edits and
+   fragment are committed and pushed in `.aire-docs/` (Section 4 item 3):
    ```
    git commit -m "[<Story N.M | BUG | ENH> / <TRACKER-ID>] pr-fix round <R> — address review feedback on PR #<n>" \
               -m "Resolves: FB-01, FB-02, FB-04" -m "AIRE-Version: [N]"
@@ -589,14 +598,16 @@ framework output, so later rounds exclude it at Step 4.3.
 
 ## Step 17 — Tracker and state
 
-1. **Status does not change.** The story stays `In Development`; only `ve-list-work` Option B promotes
-   to `Ready for Testing`. Do not remove a `ve-rejected` label — `ve-list-work` removes it on approval.
+1. **Status does not change.** The story stays `In Progress` (a bug stays `Active`); the next moves are
+   the board moves after the merge and DEV deploy (`common/status-model.md` S4, B7). Do not remove a
+   `ve-rejected` label — `ve-list-work` removes it on approval.
 2. **Tracker comment** (non-LOCAL, automatic): `AIRE pr-fix round <R>: PR <url> updated — <x> fixed,
    <y> answered, <z> declined, <w> deferred.` Verify it landed. LOCAL: note it in the Story Tracker.
 3. **Story Tracker row** (in the fragment): `PR` unchanged, `Merged` = `no`, `Recorded` = now.
 4. **`## PR Feedback Rounds`** in the story's fragment `runtime-artifacts/stories/<story-key>/state.md`
-   (never the shared file) — mark this round complete. This post-push update is **not pushed on its
-   own**; it rides the next commit on the PR (`common/parallel-work-state.md` Section 4.6):
+   (never the shared file) — mark this round complete. For a `[STORY]` PR, commit and push it in
+   `.aire-docs/` now (it never touches the PR head). For a `[BUG]` / `[ENH]` PR this post-push update is
+   **not pushed on its own**; it rides the next commit on the PR (`common/parallel-work-state.md` Section 4.6):
 
    | PR | Story | Round | Started | Finished | Head SHA | Fixed | Answered | Declined | Deferred | Outcome |
    |----|-------|-------|---------|----------|----------|-------|----------|----------|----------|---------|
@@ -611,7 +622,7 @@ Emit this block verbatim, placeholders substituted, choosing the one NEXT line t
 type. Say nothing after it.
 
 ```
- PR UPDATED — review feedback round <R> addressed. <Story N.M | BUG-ID | ENH-ID> stays In Development.
+ PR UPDATED — review feedback round <R> addressed. <Story N.M | ENH-ID stays In Progress | BUG-ID stays Active>.
    PR: <PR URL>  →  target `<target-branch>`   Commit: <sha>
    Feedback: <x> fixed · <y> answered · <z> declined (reasons in the replies) · <w> deferred
    Gates re-run on the whole story: all PASS / N/A — Tests & Review refreshed in the PR body.
@@ -622,9 +633,11 @@ NEXT ACTIONS:
    1.  Reviewers (<@logins>): re-review the PR — every comment has an AIRE reply. Resolve the threads
        you are satisfied with; leave a new comment on anything still wrong.
    2.  Still not right? Type: pr-fix <n>
-   3.  Happy with it? Approve and MERGE it yourself — the framework never merges.
-       [Story]        then type: dev-implement   (or ve-list-work if this was the last story)
-       [Bug/Enh]      then continue the original handoff: ve-list-work on `<head-branch>` → archive-epic → merge → /stitch-delta
+   3.  Happy with it? It needs two approvals; approve and MERGE it yourselves — the framework never merges.
+       Once CI/CD has deployed it to DEV, move it on the board: story/enhancement → Ready for Testing,
+       bug → Resolved.
+       [Story]        then type: dev-implement   for the next story
+       [Bug/Enh]      then continue the owning workflow's handoff
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.
 ```
@@ -652,7 +665,8 @@ Log which variant was shown.
 - 🔴 **FRAMEWORK OUTPUT IS EXCLUDED BY RECORD, NOT BY LOGIN.** The developer's own comments are human
   feedback even though they share the PR author's identity.
 - 🔴 **NEVER MERGE, APPROVE, RESOLVE OR DISMISS.** Those are the reviewers' actions.
-- 🔴 **STATUS STAYS `In Development`.** Only `ve-list-work` Option B promotes.
+- 🔴 **STATUS STAYS `In Progress` (a bug: `Active`).** The later moves belong to people on the board and
+  to `ve-list-work` (`common/status-model.md`).
 - 🔴 **EVERY AUDIT ENTRY** carries `User Email`, `TRACKER ITEM`, `Epic Link`, `AIRE VERSION`, `PR` and
   `PR-FIX ROUND`; **every commit** carries the `AIRE-Version: [N]` trailer, read live from `CLAUDE.md`.
 - 🔴 **BOUNDED.** Every loop is capped at 3 attempts per round (SH-1 … SH-7); exhaustion halts with the

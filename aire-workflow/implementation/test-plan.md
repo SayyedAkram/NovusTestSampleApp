@@ -9,7 +9,8 @@
 
 **Two invocation paths, same content:**
 - **STANDALONE** — ve types `/ve-implement <story>` on their own schedule. This is the only path that
-  produces a ve **sign-off**; only `ve-list-work` can approve a plan or move a ticket to Ready for Testing.
+  produces a ve **sign-off**; only `ve-list-work` can approve a plan, close a tested item or send it to
+  Bug fixing (`common/status-model.md`).
 - **WORKFLOW MODE, at the STOP CHECKPOINT** — the framework invokes the skill **once per story of
   the cycle**, before any code is generated (`CLAUDE.md` Step 1.2, `bug-fix.md` /
   `enhancement-implement.md` Step 8.5; mechanics in
@@ -18,17 +19,14 @@
   epic branch before its code exists. 🔴 That approval is **scope approval, not ve sign-off** — and an
   approved plan is never regenerated or overwritten later to match the code.
 
-**🔴 WRITTEN EARLY, EXECUTED AFTER MERGE — AND NOTHING IS EVER DEPLOYED.** These steps are
-*authored* as soon as the design stages finish (no code needed). They are *executed* by the ve
-once the story's code is **merged into the epic branch** (epic cycles), or once the fix code is
-generated and **on the bug/enhancement branch** (bug/enhancement cycles, before that PR merges). At
-that point the code has **not** been deployed to any environment, so every plan below must assume the
-ve **checks out that branch, builds it, and runs it
-locally, using the project's own build documentation** (its README / CONTRIBUTING / Makefile). That
-local instance is the system under test. **Do NOT generate build instructions** — the project
-already owns them, they are identical for every story, and they trace to no acceptance criterion.
-Just state the dependency in the System Under Test block below. Never write a step that depends on
-a dev/QA/staging deployment, a shared base URL, or a pre-running service.
+**🔴 WRITTEN EARLY, EXECUTED ON DEV.** These steps are *authored* as soon as the design stages finish
+(no code needed). They are *executed* by the Verification Engineer once the item is **deployed to the
+DEV environment** — its PR approved twice and merged into the development branch, the team's CI/CD
+deployment done, and the item moved to `Ready for Testing` (a bug: `Resolved`) on the board
+(`common/status-model.md`). The DEV environment is the system under test. **Do NOT generate build or
+deployment instructions** — the team's pipeline owns them, and they trace to no acceptance criterion.
+Just state the dependency in the System Under Test block below. Never write a step that depends on a
+locally built instance, a developer's machine, or a staging/production deployment.
 
 **🔴 BLACK-BOX — NEVER READ APPLICATION SOURCE CODE.** ve runs **in parallel with development**:
 when this file executes, the story's code may not exist yet, may be half-written, or may sit on
@@ -169,7 +167,7 @@ executes by hand** — no code, no test framework, no scripts.
 | **Traces to** | AC-[n] [/ REQ-ID] |
 | **Type** | Integration / E2E / API / Contract / Security / Performance / Accessibility |
 | **Priority** | P1 (critical path) / P2 / P3 |
-| **Preconditions** | [the locally built + running instance described in **System Under Test**, plus data, accounts, feature flags, local services that must be up — NEVER a deployed environment] |
+| **Preconditions** | [the DEV environment described in **System Under Test**, plus the data, accounts, feature flags and services that must exist there — NEVER a local build] |
 | **Test data** | [exact inputs / payloads / user accounts to use] |
 
 **Steps**
@@ -203,9 +201,8 @@ Rules for writing the steps:
 For each  plan from Step 2, create its artifact file in the story folder. Each file opens with a
 short purpose + scope block, then lists test cases in the Step 3 format.
 
-**🔴 Every plan below targets the LOCAL instance** described in the **System Under Test** block —
-local base URL/port, local datastore, local test data. Do not reference a dev/QA/staging URL, and do
-not assume anything is already deployed or running.
+**🔴 Every plan below targets the DEV environment** described in the **System Under Test** block —
+DEV base URL, DEV data, DEV accounts. Do not reference a local instance or a staging/production URL.
 
 **Every generated artifact opens with the same short System Under Test block** (a precondition, not
 a build manual):
@@ -214,16 +211,15 @@ a build manual):
 ## System Under Test
 | Item | Value |
 |------|-------|
-| Branch | [epic branch, e.g. `epic/PROJ-50-checkout` — the bug/enhancement branch for bug/enhancement cycles] |
-| This story's PR | [PR URL / number — merged for epic stories; open for bug/enhancement tickets] |
-| Confirm the story is in the build | `git log --oneline \| grep [TICKET-ID]` |
-| How to build & run it | **Follow the project's own build docs** (README / CONTRIBUTING / Makefile). This plan does not restate them. |
-| Local base URL / port | [from the design artifacts, or  TO CONFIRM] |
-| Local services that must be up | [datastore, queue, stub — or none] |
+| Environment | DEV — [DEV base URL, from the design artifacts, or  TO CONFIRM] |
+| Development branch | [the recorded Base Branch, e.g. `develop`] |
+| This item's PR | [PR URL / number — merged into the development branch] |
+| Confirm it is deployed | The item is `Ready for Testing` (a bug: `Resolved`) on the board, and the build deployed to DEV contains its merge commit — [how the team's pipeline shows the deployed version, or  TO CONFIRM] |
+| Services the test needs | [datastore, queue, third-party sandbox — as provisioned in DEV, or none] |
 | Test data / accounts to seed | [list, or none] |
 
-> If the build or local run fails, that is a **blocker on the dev team** — report it and do not log
-> functional failures against a system that never started.
+> If the DEV deployment is missing, failed, or does not contain the merge, that is a **blocker on the
+> dev team** — report it and do not log functional failures against a build without the change.
 ```
 
 - **`integration-test-steps.md`** — cases that exercise a **boundary between two components** from
@@ -341,9 +337,10 @@ present completion — add the missing cases first.
 branch, in parallel with the developers' branches, so it appends to its own fragment
 **`runtime-artifacts/stories/ve-<TICKET-ID>/audit.md`** (with `**Story**: "ve-<TICKET-ID>"`) and never
 the shared `runtime-artifacts/audit.md` — its `[TEST]` PR then cannot conflict with any story PR or with
-ve sign-offs on the integration branch. **Workflow mode** writes wherever the invoking workflow writes:
-the shared file at the STOP checkpoint (an integration-branch writer), the invoking story's fragment
-when `dev-implement` / `epic-enhance` / `epic-bugfix` / `pr-fix` backfill a plan. Before the standalone
+Verification Engineer decisions on the docs branch. **Workflow mode** writes wherever the invoking
+workflow writes: the shared file at the STOP checkpoint (a docs-branch writer), the invoking story's
+fragment (in `.aire-docs/` on an epic cycle) when `dev-implement` / `epic-enhance` / `epic-bugfix` /
+`pr-fix` backfill a plan. Before the standalone
 commit, run the State Isolation Check (Section 5.5) for story key `ve-<TICKET-ID>`.
 
 Append (never rewrite) one entry to that file:
@@ -392,16 +389,14 @@ Tracker, story status, or tracker status — those remain `ve-list-work`'s job.
   summary is a blocking checkpoint.
 - 🔴 **Runs in parallel with development.** Never wait for the DEV's code, branch, PR, or merge to
   *author* these steps.
-- 🔴 **No deployed environment — ever.** The ve *executes* these steps after the story merges into
-  the epic branch (epic cycles), or once the fix code is on the bug/enhancement branch
-  (bug/enhancement cycles), by **building that branch
-  from source and running it locally**. Every precondition, URL, port and command must reflect that
-  locally built, locally running instance. Never write a step that assumes a dev/QA/staging
-  deployment, a shared base URL, or an already-running service.
-- 🔴 **Never generate build instructions.** They are identical for every story, trace to no
-  acceptance criterion, and already exist in the project's README/CONTRIBUTING. Each artifact only
-  states the **System Under Test** precondition (branch, merged PR, local URL/port, services, test
-  data) and defers the build itself to the project's own docs.
+- 🔴 **The system under test is the DEV environment.** The Verification Engineer *executes* these
+  steps once the item is merged into the development branch, deployed to DEV by the team's CI/CD and
+  moved to `Ready for Testing` (a bug: `Resolved`) on the board. Every precondition, URL and account
+  must reflect DEV. Never write a step that assumes a local build, a developer's machine, or a
+  staging/production deployment.
+- 🔴 **Never generate build or deployment instructions.** They are identical for every story, trace
+  to no acceptance criterion, and belong to the team's pipeline. Each artifact only states the
+  **System Under Test** precondition (DEV URL, merged PR, deployed-build check, services, test data).
 - 🔴 **Unknowns are marked ` TO CONFIRM`**, never invented and never resolved by reading code.
 - 🔴 **Never touch the Story Tracker, story status, or tracker status here.** Status changes are the
   `ve-list-work` skill's job (its local Option B).

@@ -33,7 +33,7 @@ rule's meaning inline.
 | 🟡 REQUIRED | **CR6** | **Evidence per claim.** Every impact-ledger row cites what proved it: a `file:line` range, a commit SHA, a `git blame` result, or the `Covers` line that established the requirement→story link. A row with no citation is a defect in the analysis, not a finding. |
 | 🟡 REQUIRED | **CR7** | **Repo-only analysis.** The analysis reads the repository and the configured tracker (via `common/tracker-sync.md`) and nothing else. No external service, no network call outside the tracker's own sanctioned mechanism. |
 | 🟡 REQUIRED | **CR8** | **Emit impact tags; never classify.** Per change, emit `affects_requirements`, `affects_stories`, `affects_shipped`, `code_touched`, `doc_only` as computed counts/booleans. The workflow does NOT decide whether a change is big, risky or urgent — it reports what it touches and routes on state. |
-| 🔴 CRITICAL | **CR9** | **State-conditional routing.** Route every affected story on its **pre-run status** (read from the git snapshot, never the working tree) and its **live PR merge state**: `Ready for Development` → spec-only amendment; `In Development` with no PR or an open PR → **HALT, blocked**; `In Development` with a merged PR, or `Ready for Testing` → **CR-born story supersedes it** (status never demoted); no covering story → new story. Re-assert the snapshot status immediately before writing (TOCTOU). |
+| 🔴 CRITICAL | **CR9** | **State-conditional routing.** Route every affected story on its **pre-run status** (read from the git snapshot, never the working tree) and its **live PR merge state**: `ToDo` → spec-only amendment; `In Progress` with no PR or an open PR → **HALT, blocked**; a merged PR, whatever the later status (`In Progress`, `Ready for Testing`, `In Testing`, `Bug fixing`, `Closed`) → **CR-born story supersedes it** (status never moved); no covering story → new story. Re-assert the snapshot status immediately before writing (TOCTOU). |
 | 🟡 REQUIRED | **CR10** | **Authorised test changes only.** A CR-born or amended story may modify or delete an earlier story's test ONLY if that test is on the approved **Test Change Authorization** list and traces to an AC this CR classified AMENDED or SUPERSEDED. Every other test is a regression guard: if it goes red, the **code** is fixed, never the test. New tests may always be added. |
 | 🟡 REQUIRED | **CR11** | **Collision: append, never duplicate.** If an affected story already belongs to an open CR (one whose story has no merged PR yet), APPEND to that CR's affected-stories set rather than drafting a parallel CR over the same ground. Report the collision and continue — it is a stated fact, not a question. |
 | 🔴 CRITICAL | **CR12** | **Dependency cycle in scope → ABORT.** Walk the `requires` graph across every affected and proposed story. A strongly-connected component of size > 1 intersecting the CR's scope means there is no safe ordering: abort, print the cycle members, write nothing. Cycles elsewhere in the graph are reported and do not block. |
@@ -60,7 +60,7 @@ CR13 requires the run to end with these printed as **measured values**. `not-com
 | **CR5** | Regex `/[A-Z]+-[A-Z]+-\d+(@v\d+)?/` over every affected story's `Covers`; for each amended REQ-ID, assert no covering story still names an older version. Print `matched: N / stale: M`. Any stale → fail. |
 | **CR6** | Every impact-ledger row has a non-empty evidence cell. Print `rows: N / uncited: M`. Any uncited → fail. |
 | **CR8** | The five impact tags are present and computed (not blank). Print each value. |
-| **CR9** | Per affected story print `(story-id → pre-run-status [source: git snapshot] → live-PR-state → route)`. Any story routed `spec-only` whose snapshot status is not `Ready for Development`, or any story routed CR-born whose PR is not merged → fail. |
+| **CR9** | Per affected story print `(story-id → pre-run-status [source: git snapshot] → live-PR-state → route)`. Any story routed `spec-only` whose snapshot status is not `ToDo`, or any story routed CR-born whose PR is not merged → fail. |
 | **CR10** | `git diff --name-status <merge-base> -- tests/ spec/test-plans/`; every modified/deleted entry maps to a Test Change Authorization row or is one of this CR's own new files. Print `authorised: N / unauthorised: M`. Any unauthorised → fail. |
 | **CR11** | Glob `spec/plans/change-requests/CR-*/change-request.md`; grep each affected story-id. Print `(story-id, colliding-cr)` pairs or `none`. A collision with no append patch → fail. |
 | **CR12** | Tarjan SCC over the `requires` graph. Print SCCs of size > 1 or `none`. Any SCC intersecting CR scope → abort. |
@@ -114,8 +114,9 @@ present in the output and in the audit trail.
 ## Section 4 — CR16 write allow-list
 
 Every path written after the gate must fall in exactly one bucket. Anything else fails CR16. The run is
-an **integration-branch writer** (`common/parallel-work-state.md` Section 6): it commits on the epic
-branch, pulling immediately before and pushing immediately after.
+a **docs-branch writer** (`common/parallel-work-state.md` Section 6): it commits on the epic branch
+(through `.aire-docs/` when that worktree exists), pulling immediately before and pushing immediately
+after.
 
 | # | Bucket | Notes |
 |---|---|---|
@@ -137,7 +138,7 @@ branch, pulling immediately before and pushing immediately after.
 | Action | Rule |
 |---|---|
 | Writing any file before the operator answers the single gate | CR1 / CR16 |
-| Editing the body of a story whose pre-run status is `In Development` / `Ready for Testing` | CR9 |
+| Editing the body of a story whose pre-run status is past `ToDo` | CR9 |
 | Proceeding when an affected story is being built right now, or has an open PR | CR9 |
 | Reading a story's status from the working tree instead of the git snapshot | CR9 |
 | Deleting a superseded requirement or AC instead of marking it | CR4 |

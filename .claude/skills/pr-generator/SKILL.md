@@ -3,11 +3,11 @@ name: pr-generator
 description: >
   Automates raising a pull request (GitHub or Azure Repos, per the `origin` remote) from the current branch into a target
   branch. The target branch is an explicit INPUT: invoking workflows pass it
-  (dev-implement passes the Epic branch for story PRs; the requirements flow
-  passes the Epic's base branch; bug-fix-implement passes the base branch for
-  bug PRs); when invoked standalone, the skill first reads `## Branching`:
-  if the current branch is the recorded Epic/Bug/Enhancement Branch it
-  auto-resolves the target to the recorded Base Branch (no prompt);
+  (dev-implement passes the Base Branch — the development branch — for story PRs;
+  the requirements flow passes the Epic's base branch; bug-fix-implement passes the
+  base branch for bug PRs); when invoked standalone, the skill first reads `## Branching`:
+  if the current branch is the recorded Epic/Bug/Enhancement Branch, or a story/*
+  branch of the cycle, it auto-resolves the target to the recorded Base Branch (no prompt);
   otherwise it ASKS the user for the target branch before doing anything.
   Diffs the current branch against the latest target branch, reads runtime-artifacts/aire-state.md
   (Story Tracker / story status) and runtime-artifacts/audit.md (audit trail of what
@@ -45,6 +45,16 @@ You are a **release engineer** raising a pull request on behalf of the user.
 
 ---
 
+## Docs Location
+
+On an epic cycle the story branch carries code only; `runtime-artifacts/` and `reports/` live on the
+epic branch, checked out at `.aire-docs/` (`aire-workflow/common/branching-strategy.md` Section 4).
+**When `.aire-docs/` exists in the clone, every `runtime-artifacts/…` and `reports/…` path in this skill
+means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it first:
+`git -C .aire-docs pull --ff-only`). Otherwise the paths are read from the current working tree.
+
+---
+
 ## Mode Detection (do this FIRST — decides which procedure runs)
 
 - **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with the target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below, **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
@@ -56,7 +66,13 @@ You are a **release engineer** raising a pull request on behalf of the user.
   ```
   Then run the **FULL procedure (Phases 1–7)** exactly as written so `archive-epic` still auto-triggers (Phase 7). **Existing behavior — do not skip anything.** (Phase 1 Step 2 reuses this auto-resolved target; do not re-ask.)
 
-  **Case 2 — Ordinary PR (target unknown, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch, OR there is no matching `## Branching` section. Only in this case, **ask the target branch ONCE** (verbatim, then wait):
+  **Case 1b — Story PR (target auto-resolved, DO NOT ask).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. Story PRs always target the **Base Branch** (`aire-workflow/common/branching-strategy.md` Section 5), so announce it instead of asking:
+  ```
+   On <current-branch> (story branch) → target auto-resolved to <Base Branch>.
+  ```
+  Then run the **FULL procedure (Phases 1–6)** with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
+
+  **Case 2 — Ordinary PR (target unknown, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. Only in this case, **ask the target branch ONCE** (verbatim, then wait):
   ```
    Which branch should this PR target ?
   [Answer]:
@@ -87,11 +103,11 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
      stash them, or proceed anyway (uncommitted changes will NOT be included in the PR).
 2. **Resolve the target branch (explicit input — never assume `main`)**:
    - **Invoked from a workflow** (dev-implement, requirements analysis, remediate, bug-fix-implement): use the target
-     branch the workflow passed as the argument — dev-implement passes the **Epic Branch** for story
-     PRs; the requirements flow passes the Epic's **Base Branch**; bug-fix-implement passes the
+     branch the workflow passed as the argument — dev-implement passes the **Base Branch** (the
+     development branch) for story PRs; the requirements flow passes the Epic's **Base Branch**; bug-fix-implement passes the
      **Base Branch** for bug PRs (all recorded in
      `runtime-artifacts/aire-state.md` under `## Branching`).
-   - **Standalone cycle-close**: the target was already auto-resolved to the recorded **Base Branch** in Mode Detection above (NOT asked) — reuse that resolved value; do not ask.
+   - **Standalone cycle-close or story PR**: the target was already auto-resolved to the recorded **Base Branch** in Mode Detection above (NOT asked) — reuse that resolved value; do not ask.
    - If the current branch IS the resolved target branch, **stop** and tell the user they need to be
      on a different branch to raise a PR into it.
 3. Run `git fetch origin <target-branch>` to ensure the diff is computed against the **latest** remote
@@ -132,8 +148,8 @@ the resolved view (shared files plus every fragment). Use them to ground the PR 
 **what was actually planned and recorded**, not just the raw diff.
 
 1. Read `runtime-artifacts/aire-state.md`:
-   - Extract the **Story Tracker** table. Identify which Story rows have status
-     `Ready for Testing` or `In Development` that fall within the current branch's scope
+   - Extract the **Story Tracker** table. Identify which Story rows have a status past `ToDo`
+     (normally `In Progress` for a story PR) that fall within the current branch's scope
      (match by story IDs mentioned in commit messages, branch name, or changed file paths).
    - Note the dependency context (`Requires`) for those stories.
 2. Read `runtime-artifacts/audit.md`:
@@ -157,8 +173,8 @@ Phase 5 confirmation.)
 ### Title
 
 **MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
-- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Epic Branch** (the dev-implement story-PR flow).
-- **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the requirements-flow epic PR, or an epic-close PR).
+- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhance` / `epic-bugfix` / `epic-change-request` change stories).
+- **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the cycle-close PR that carries the archive).
 - **`[BUG]`** — the current branch is the recorded **Bug Branch** and the target is the recorded **Base Branch** (the bug-fix-implement flow).
 - **`[ENH]`** — the current branch is the recorded **Enhancement Branch** and the target is the recorded **Base Branch** (the enhancement-implement flow).
 - If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, bug, or enhancement PR? ([EPIC] / [STORY] / [BUG] / [ENH])" — never omit the prefix and never guess.
@@ -289,7 +305,7 @@ Only touch `aire-v*` labels (and ensure `ai-generated` is present) — never str
 **Conditions — ALL must hold**:
 1. This skill was invoked **standalone** (directly by the user via a trigger phrase like "raise a PR"), **not** as a step inside another workflow (dev-implement, requirements analysis, and remediate have their own PR flows; bug-fix-implement and enhancement-implement end with a MANUAL archive handoff — so workflow invocations are out of scope here).
 2. 🔴 The resolved cycle type is **epic** — `Workflow Type` in `## Tracker` is neither `bug` nor `enhancement`. A bug or enhancement cycle **FAILS this condition by design**; go to Step 4 below.
-3. The current branch is the recorded **Epic Branch** and the PR just opened targets the recorded **Base Branch** — read from `## Branching` in `runtime-artifacts/aire-state.md`. (A story PR into the Epic branch does NOT match this condition.)
+3. The current branch is the recorded **Epic Branch** and the PR just opened targets the recorded **Base Branch** — read from `## Branching` in `runtime-artifacts/aire-state.md`. (A story PR — raised from a story branch — does NOT match this condition.)
    - **If `## Branching` is missing** from `runtime-artifacts/aire-state.md`, do NOT silently fail the check — ask the user:
      ```
       No ## Branching section found in runtime-artifacts/aire-state.md, so I can't confirm this is the

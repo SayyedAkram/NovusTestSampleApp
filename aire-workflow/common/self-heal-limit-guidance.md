@@ -26,7 +26,7 @@ disclosed.
 When SH-4 fires, before emitting the message:
 
 - **Nothing is committed, pushed or raised**, no tracker status changes, the story stays
-  `In Development` on its branch.
+  `In Progress` (a bug: `Active`) on its branch.
 - **The 3 attempted fixes stay in the working tree** — the developer inspects them with `git diff`.
 - **Record the halt** in the story's state (`runtime-artifacts/stories/<story-key>/state.md`
   `## Progress`, per `common/parallel-work-state.md`):
@@ -110,7 +110,7 @@ Section 2) — never invent a command.
 | **SH-LOOP-3** Full regression | the full unit-test suite command | `reports/unit-test-evidence/<story-key>/full-regression.log` vs `baseline-regression.log` — the tests that were green before and are red now | a real regression → fix the code; a test whose expectation this change legitimately changed → update the assertion (and say why); a test for code this change removed → delete it | delete or skip a failing test just to go green | Unit tests |
 | **SH-LOOP-4** Review findings | re-read the latest review report | `reports/reviews/<story-key>-code-review-v<X>.md` — each 🔴/🟠 finding with `file:line`, plus `reports/code-security-reviews/` | complete the unmet / partially met acceptance criterion, or fix the Critical/High security issue named | delete a finding from the report, narrow the review scope | Unit tests |
 | **SH-LOOP-5** pr-fix feedback resolution | re-read each unresolved comment | `reports/pr-feedback/<story-key>/round-<R>/feedback-ledger.md` | the change the reviewer actually asked for, at the line they commented on | mark an item resolved without the change | Unit tests |
-| **SH-LOOP-6** Test impact reconciliation | `git diff --name-status $(git merge-base origin/<epic-branch> HEAD) -- tests/ spec/` | `reports/unit-test-evidence/<story-key>/test-impact-reconciliation.md` | restore a test changed without authorisation and fix the code instead; complete an authorised update left undone | change a test that is not on the Test Change Authorization list | Unit tests |
+| **SH-LOOP-6** Test impact reconciliation | `git diff --name-status $(git merge-base origin/<base> HEAD) -- tests/` on the story branch, plus the run's `spec/` changes in `.aire-docs/` on an epic cycle | `reports/unit-test-evidence/<story-key>/test-impact-reconciliation.md` | restore a test changed without authorisation and fix the code instead; complete an authorised update left undone | change a test that is not on the Test Change Authorization list | Unit tests |
 | **SH-LOOP-7** Figma fidelity | re-read each listed frame's design context and screenshot through the Figma provider | the fidelity table in the Frontend Components Summary — each remaining difference by frame and element | change the component so the element matches the frame value exactly; for a missing value, add the theme token the frame's variable names | restyle, round or re-word the design; record a visual deviation; build from an export or from memory | Fidelity check (`implementation/code-generation.md` Step 1.7) |
 
 ---
@@ -128,8 +128,8 @@ starting fresh.
      Checking what you changed since then…
    ```
    Skip selection, branch creation and the baseline — the baseline from the original run still holds.
-   (If `origin/<integration-branch>` has moved on and the branch is behind, merge it in first — no
-   rebase — and recapture the baseline, saying so.)
+   (If `origin/<base>` — the branch the PR targets — has moved on and the branch is behind, merge it in
+   first — no rebase — and recapture the baseline, saying so. On an epic cycle, also pull `.aire-docs/`.)
 2. **See what changed** since the halt: `git status --porcelain` plus `git diff <head-at-halt>` (and
    any commits the developer made on the branch).
    - **Nothing changed** → say `Nothing has changed since the stop — the gate would fail the same way.`,

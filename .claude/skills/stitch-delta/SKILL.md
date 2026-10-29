@@ -3,7 +3,8 @@ name: stitch-delta
 description: >
   Refreshes the Atlas deep dive document so it describes the application as it is NOW, after a
   cycle has merged. Runs on the BASE branch AFTER the cycle's [EPIC]/[BUG]/[ENH] PR has merged —
-  which is what makes the merged code available as ground truth. Reads each pending delta from its
+  which is what makes the merged code available as ground truth (an epic's code merges story by
+  story earlier; its [EPIC] PR carries the archive and closes the cycle). Reads each pending delta from its
   cycle archive (aire-archives/<type>/<ID>-<slug>/spec/plans/delta/…), then performs a FULL-DOCUMENT
   refresh: every section of the deep dive is decided against the merged tree — refreshed, kept only
   on positive re-verification, or resolved/removed — and the complete body is written back to the

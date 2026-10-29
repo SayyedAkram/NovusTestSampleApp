@@ -15,10 +15,11 @@ Every one of those is forbidden:
 2. **Every gate passes before the commit** — unit tests + coverage, test placement, full regression and
    a clean code review (security review included). Anything else means no commit and no PR: HALT with
    the Self-Heal Limit message.
-3. **The claim happens on the external tracker too, before any code.** For a non-LOCAL Tracker ID:
-   transition to In Development AND assign the operator (`common/tracker-sync.md` Sections 4 and 5),
-   verify both by re-fetching, and write the results into the fragment's `## Claim` block. Updating only
-   the local fragment is a defect.
+3. **The claim holds on the external tracker too, before any code.** For a non-LOCAL Tracker ID the
+   ticket is `Active` and assigned to the operator (`common/status-model.md` B2; `common/tracker-sync.md`
+   Sections 4 and 5) — made at `bug-fix` Step 1 item 5, re-checked live at Step 2 — verified by
+   re-fetching, with the results in the fragment's `## Claim` block. Updating only the local fragment is
+   a defect.
 4. **Disclosing a gap does not make it acceptable.** The moment you notice a gate unrun, a transition
    unmade or a file missing is the moment to do the work — or to HALT with the Self-Heal Limit message.
    Never raise a PR with "disclosed gaps", and never ask the user whether to skip.
@@ -59,7 +60,7 @@ The version is read **at runtime** from the canonical "AIRE Framework Version" l
 
 ## 🔴 PARALLEL-SAFE STATE — THIS WORKFLOW WRITES ONLY ITS OWN FRAGMENT (`common/parallel-work-state.md`)
 
-The Verification Engineer works in parallel on `ve/…` branches whose PRs merge into this same integration branch, and
+The Verification Engineer works in parallel on `ve/…` branches whose PRs merge into this same bug branch, and
 `pr-fix` may later add commits to this PR. So that none of them conflict on the framework's bookkeeping,
 **this workflow never writes the shared `runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
 
@@ -134,7 +135,7 @@ fails, the loop is **exhausted**. Immediately:
 1. Stop the loop. Do **not** begin a 4th attempt.
 2. Stop the workflow at this gate. Do **not** advance to the next gate, do **not** commit, do **not**
    push, do **not** raise or update a PR, and do **not** change the local Story Tracker or the
-   external tracker. The ticket stays `In Development` on its bug branch. The attempted fixes stay in the working tree for inspection.
+   external tracker. The ticket stays `Active` on its bug branch. The attempted fixes stay in the working tree for inspection.
 3. Record the halt in the story's `## Progress` (`HALTED — …`, `common/self-heal-limit-guidance.md`
    Section 1) and emit the **Self-Heal Limit message** (the Retry-Limit Report —
    `common/self-heal-limit-guidance.md` Section 2, with the "HOW TO FIX IT YOURSELF" steps taken from the
@@ -192,11 +193,11 @@ held.
 4. Read `spec/plans/impact-analysis.md` and `spec/plans/bug-brief.md` — they drive the plan.
 5. **▶ Resume after a halt**: if `runtime-artifacts/stories/bug-<TICKET-ID>/state.md` `## Progress` holds a `HALTED —` record (a self-healing limit or a tool-installation halt from an earlier run), this invocation is the developer **handing the work back** — follow `common/self-heal-limit-guidance.md` Section 4 (check the manual change, reject forbidden shortcuts, keep the developer's code, fresh budget for the halted loop only), skip Steps 2–4 (the ticket is already claimed, the baseline and the fix plan already exist), and re-run from the first code gate (Step 6) through Step 12.
 
-## Step 2 — Ticket → In Development (automatic)
+## Step 2 — Ticket Claim Check (automatic)
 
-Running `bug-fix-implement` IS the claim. Without asking, dispatch on `## Tracker` → `Type` per `common/tracker-sync.md` Section 4/Section 5/Section 9:
-1. Story Tracker (single row): Status → `In Development`, Start + Recorded timestamps set.
-2. Transition the ticket to the tracker's "In Development" state/label (non-LOCAL): **JIRA** — resolve the actual transition via `getTransitionsForJiraIssue` → `transitionJiraIssue` (Bug and Story issue types can have different workflows; never hardcode the state name); **ADO** — `az boards work-item update --state "Active"`; **GITHUB** — swap the status label to `status:in-development`. **Verify it landed**, announce it, log in runtime-artifacts/audit.md. **LOCAL**: no external call — this step is a no-op beyond the Story Tracker update above.
+The ticket was claimed when the analysis started (`bug-fix` Step 1 item 5). Without asking, confirm it still holds, dispatching on `## Tracker` → `Type` per `common/tracker-sync.md` Section 4/Section 5/Section 9:
+1. Story Tracker (single row, in the fragment): Status → `Active` (`In Progress` for a Story/Task-type ticket), Start + Recorded timestamps set.
+2. Read the ticket's status live (non-LOCAL). `Active` → nothing to move. `New` or `In-Revision` (a standalone resume, or a ticket confirmed valid after In-Revision) → move it to `Active` (`common/status-model.md` B2 / B4) through the Status Map — **JIRA** resolves the transition via `getTransitionsForJiraIssue` (Bug and Story issue types can have different workflows; never hardcode the state name) — **verify it landed**, announce it, log in runtime-artifacts/audit.md. `Resolved` or `Closed` → STOP: the ticket is not open for a fix. **LOCAL**: no external call — this step is a no-op beyond the Story Tracker update above.
 2.2. **Assign the ticket to the operator (automatic — same claim)** — then write the fragment's `## Claim` block (`common/parallel-work-state.md` Section 3.2) from the verified transition and assignment results: the developer who typed `bug-fix-implement` claims the fix, so set them as the assignee without asking, per `common/tracker-sync.md` Section 5 — read the session **email** LIVE from the session context (the same one stamped as `**User Email**:` in runtime-artifacts/audit.md), then **JIRA**: resolve via `lookupJiraAccountId` + `editJiraIssue`; **ADO**: `az boards work-item update --assigned-to "<session-email>"` directly; **GITHUB**: a cached GitHub username (ask once per session if not yet recorded) + `gh issue edit --add-assignee`; **LOCAL**: no assignee concept, skip. **Verify** (non-LOCAL) by fetching the issue back. If the identity resolves to no (or ambiguous) account, leave the assignee unchanged, warn the user, and continue — assignment failure is NON-blocking. Announce and log in runtime-artifacts/audit.md.
 2.5. **Add the AIRE version label to the ticket** (mirrors dev-implement's version stamping — the defect ticket was raised by the Verification Engineer, not by the framework, so it doesn't carry the label yet), dispatching on `## Tracker` → `Type` per `common/tracker-sync.md` Section 9: **JIRA** — label `aire-v[N]` via the Atlassian MCP; **ADO** — add `aire-v[N]` to `System.Tags`; **GITHUB** — `gh issue edit --add-label aire-v[N]`; **LOCAL** — note the version directly on the local bug entry, no external call. `[N]` is the FULL framework version (including the minor, e.g. `1.0` → `aire-v1.0` — never the major only, never `aire-v1`), read **at runtime** from the "AIRE Framework Version" line in `CLAUDE.md` (never hardcoded). If the label is already present, skip. Verify (non-LOCAL), announce, log in runtime-artifacts/audit.md.
 3. 🔴 Skip all Parent-Epic sync steps — `## Tracker` records `Parent Epic: none` in the bug flow.
@@ -303,13 +304,13 @@ The review's own verdict decides what happens next. **Do NOT present an A/B choi
    - **Findings remain AND attempts spent = 3** → **exhausted** → step 7.
    - **Stall (SH-5)** — a round produced **no code change at all** AND the next review returned an **identical** finding set → the loop cannot progress. Treat as exhausted immediately, regardless of attempts remaining → step 7, noting the early end.
 7. ** Exhaustion (SH-4) — HALT, do not raise the `[BUG]` PR.** When the budget is exhausted (3 rounds, or an SH-5 stall):
-   - Do **not** run a 4th round, do **not** commit, do **not** push, do **not** raise a PR, and do **not** change the local Story Tracker or the external tracker. The ticket stays `In Development` and the remediation work stays in the working tree.
+   - Do **not** run a 4th round, do **not** commit, do **not** push, do **not** raise a PR, and do **not** change the local Story Tracker or the external tracker. The ticket stays `Active` and the remediation work stays in the working tree.
    - Emit the **Retry-Limit Report** (Self-Healing Retry Policy, above) with `[loop name]` = `Auto-Remediate (code review + security findings)` and `[SH-LOOP-ID]` = `SH-LOOP-4`, listing every unresolved finding with its ID, severity, file:line, and the reason automatic remediation failed on it.
    - Append the same content to runtime-artifacts/audit.md under `## Self-Healing Retry Limit Reached — SH-LOOP-4 (Bug [TICKET-ID])`.
    - **HALT and wait for the developer to fix it manually and hand it back.** 🔴 Never silence a finding by deleting it from the report, never weaken the review scope to manufacture a clean verdict, and never let an exhausted loop pass unreported.
 
 ### 8d. Status
-The ticket stays `In Development` throughout review and remediation.
+The ticket stays `Active` throughout review and remediation.
 
 ## Step 9 — Commit, Push & Raise the `[BUG]` PR —  FULLY AUTOMATIC
 
@@ -327,10 +328,10 @@ no prompts**. Announce each action; never ask whether to do it.
 2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing **target branch = the Base Branch** from `## Branching`. The PR title carries the **`[BUG]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; invoking it is the authorization.** It announces the draft and raises the PR without asking. Never re-ask about pushing or opening the `[BUG]` PR.
 3. Record the PR URL in the ticket's state fragment (`runtime-artifacts/stories/bug-<TICKET-ID>/state.md`, `## Story Tracker Row` → PR — never the shared `## Branching`; readers resolve it from there or live from the bug branch) and the full outcome in the audit trail — including the labels applied (`ai-generated` + `aire-v[N]`).
 
-## Step 10 — Tracker Update (NO Ready-for-Testing transition)
+## Step 10 — Tracker Update (NO status move)
 
-1. Story Tracker: keep Status = `In Development`; set **End** = today and **Recorded** = now; note the PR URL.
-2. 🔴 **Do NOT transition the ticket to "Ready for Testing"** (or any further state) — the ticket stays In Development after the PR. Add a **comment** on the ticket (automatic) linking the PR with evidence (tests passing, coverage %, regression clean vs baseline), dispatching on `## Tracker` → `Type` per `common/tracker-sync.md` Section 10: JIRA `addCommentToJiraIssue`, ADO `az boards work-item update --discussion`, GITHUB `gh issue comment`, LOCAL a note appended to the local bug entry (no external call).
+1. Story Tracker: keep Status = `Active`; set **End** = today and **Recorded** = now; note the PR URL.
+2. 🔴 **Do NOT move the ticket to `Resolved`** (or any further state) — the ticket stays `Active` after the PR; the developer moves it to `Resolved` on the board after the merge and the DEV deploy (`common/status-model.md` B7). Add a **comment** on the ticket (automatic) linking the PR with evidence (tests passing, coverage %, regression clean vs baseline), dispatching on `## Tracker` → `Type` per `common/tracker-sync.md` Section 10: JIRA `addCommentToJiraIssue`, ADO `az boards work-item update --discussion`, GITHUB `gh issue comment`, LOCAL a note appended to the local bug entry (no external call).
 3. Log in runtime-artifacts/audit.md (with the TRACKER ITEM field).
 
 ## Step 11 — AUTO PR Review
@@ -347,23 +348,24 @@ Invoke the **`pr-review`** skill (as-is) in **AUTO MODE** against the just-raise
 |---|--------|-------------------------|
 | 1 | `ve/...` PR(s), if the Verification Engineer raised any, merge into `<bug-branch>` | BEFORE |
 | 2 | `ve-list-work` Option C amendments pushed to `<bug-branch>` | BEFORE |
-| 3 | `ve-list-work` Option B sign-off → ticket `Ready for Testing` | BEFORE |
-| 4 | **`archive-epic`** (bug mode) | ⬅ **THE ARCHIVE** |
-| 5 | **`[BUG]` PR merges into `<base-branch>`** | AFTER — completes the cycle |
+| 3 | **`archive-epic`** (bug mode) | ⬅ **THE ARCHIVE** |
+| 4 | **`[BUG]` PR** gets its two approvals and **merges into `<base-branch>`**; CI/CD deploys it to DEV | AFTER — completes the cycle |
+| 5 | Developer moves the ticket to `Resolved` on the board (`common/status-model.md` B7) | AFTER |
+| 6 | Verification Engineer retests on DEV — `ve-list-work` Option B: `Closed`, or back to `Active` (B8 / B9) | AFTER |
 
-🔴 **`archive-epic` runs at row 4 — BEFORE the `[BUG]` PR merges (row 5).** Its cycle-close archive commit must reside in the still-OPEN `[BUG]` PR so the archive rides that PR onto `<base-branch>`. Merging the `[BUG]` PR completes the cycle; the next cycle pulls fresh current-system truth from Atlas via the Helix MCP.
+🔴 **`archive-epic` runs at row 3 — BEFORE the `[BUG]` PR merges (row 4).** Its cycle-close archive commit must reside in the still-OPEN `[BUG]` PR so the archive rides that PR onto `<base-branch>`. Merging the `[BUG]` PR completes the cycle; the next cycle pulls fresh current-system truth from Atlas via the Helix MCP. The retest (row 6) happens on DEV, after the merge, against the tracker — a failed retest puts the same ticket back to `Active`, and the developer fixes it in a new bug cycle with `ticket-implement [TICKET-ID]`.
 
 **TWO DIFFERENT PRs appear here — never write "the PR" unqualified:**
 - the **`ve/...` PR** → merges into `<bug-branch>`. The archive **waits for this one**.
 - the **`[BUG]` PR** → merges into `<base-branch>`. The archive **must precede this one**.
 
-"Wait until all Verification Engineer work has landed" means rows 1–3 **only** — never row 5.
+"Wait until all Verification Engineer test-plan work has landed" means rows 1–2 **only** — never row 4.
 
 **🔴 BANNED OUTPUT — each inverts the invariant. Never emit them, in any wording:**
 - "archive runs post-merge" / "it runs post-merge only"
 - "when the `[BUG]` PR merges, run `archive-epic`"
 - "DO NOT invoke `archive-epic` manually now"
-- any instruction for the developer to transition the tracker ticket in this step
+- any statement that the framework moves the ticket to `Resolved` or `Closed`
 
 Do NOT invoke `archive-epic`, do NOT ask whether to invoke it, and do NOT add an options menu or any competing next-steps block. The block below is the entire output of this step.
 
@@ -374,11 +376,11 @@ The ONLY permitted modification is substituting `<url>`, `<bug-branch>`, `<base-
 ```
 Bug fix for [TICKET-ID] is ready for review.
    Pull request   <url>   ([BUG] → <base-branch>)
-   Status         In Development — it moves forward only after sign-off, the cycle archive and the merge.
+   Status         Active — you move it to Resolved on the board once the fix is merged and deployed to DEV.
    Note           The cycle archive was deliberately NOT run — it is yours to run, at step 4 below.
 
-REVIEW THE PULL REQUEST TOGETHER — FIRST
-   The [BUG] PR is reviewed by the Developer and the Verification Engineer together.
+REVIEW THE PULL REQUEST — FIRST
+   The [BUG] PR needs two approvals under <base-branch>'s policy.
    Approval and merge are manual steps — the framework never approves or merges a pull request.
    Changes needed? Leave review comments on the PR, then type:  pr-fix <url>
 
@@ -387,23 +389,24 @@ NEXT ACTIONS (in this order):
        (the Verification Engineer PR into the bug branch — NOT the [BUG] PR into `<base-branch>`)
    2.  On `<bug-branch>`: `git checkout <bug-branch> && git pull --ff-only`
        (pulls the merged `spec/test-plans/<TICKET-ID>-.../` docs in so the archive captures them)
-   3.  Verification Engineer: use the skill ve-list-work — on `<bug-branch>`, NOT on `<base-branch>`
-       • Option C to amend a test plan (commit + push to `<bug-branch>` so the archive captures it)
-       • Option B to sign off — promotes ticket [TICKET-ID] In Development → Ready for Testing
-       (Sign-off happens HERE, before the archive.)
-       Rejected? If the Verification Engineer rejects in Option B, or anyone leaves review comments / requests
-          changes on the [BUG] PR, type: pr-fix <url> — it fixes the bug on `<bug-branch>`,
-          re-runs every gate, updates the same [BUG] PR, then come back to step 3.
+   3.  Verification Engineer, if a test plan needs a change: use the skill ve-list-work on `<bug-branch>`,
+       Option C (commit + push to `<bug-branch>` so the archive captures it)
    4.  Use the skill archive-epic  on bug branch (bug mode → `aire-archives/bugs/<TICKET-ID>-<slug>/`)
        MUST happen while the [BUG] PR is still OPEN — its cycle-close archive commit rides that
           open PR onto `<base-branch>`. It writes this cycle's RE delta to
           `spec/plans/delta/<TICKET-ID>-<slug>/`, archives it, and then REMOVES the live spec/,
           reports/ and runtime-artifacts/ trees — it never stitches.
-   5.  ONLY NOW merge the [BUG] PR into `<base-branch>`: <url>
-   6.  On `<base-branch>`, after that merge, type: /stitch-delta
+   5.  ONLY NOW, with two approvals, merge the [BUG] PR into `<base-branch>`: <url>
+       Its CI/CD deploys the fix to DEV.
+   6.  Developer: once the DEV deploy is done, move [TICKET-ID] to Resolved on the board.
+   7.  On `<base-branch>`, after that merge, type: /stitch-delta
        It reads the delta from the cycle archive and publishes it to the deep dive on Atlas via the
        Helix MCP; its own PR is a single ledger row. The cycle is NOT closed until this lands —
        skipping it leaves Atlas a cycle stale.
+   8.  Verification Engineer: retest [TICKET-ID] on DEV, then use the skill ve-list-work, Option B
+       • pass → the ticket moves to Closed
+       • fail → the ticket goes back to Active with a comment; the developer fixes it under the
+         same ticket with: ticket-implement [TICKET-ID]
 
 ORDER IS LOAD-BEARING: archive-epic (step 4) runs BEFORE the [BUG] PR merges (step 5).
    Merging first strands the cycle archive off the PR and forces a manual recovery.
@@ -414,7 +417,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 
 ## Critical Rules
 - EVERY audit entry carries the `**TRACKER ITEM**:` field AND the `**AIRE VERSION**:` field (version read at runtime from the "AIRE Framework Version" line in `CLAUDE.md` — never hardcoded).
-- 🔴 **A REJECTED `[BUG]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments or a Verification Engineer rejection (`ve-list-work` Option B) while the `[BUG]` PR is open are fixed by `pr-fix <PR>` on the same bug branch — it re-runs this workflow's complete gate chain (Steps 3–11) and updates the same PR. Never re-run `bug-fix-implement` to raise a second PR.
+- 🔴 **A REJECTED `[BUG]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments while the `[BUG]` PR is open are fixed by `pr-fix <PR>` on the same bug branch — it re-runs this workflow's complete gate chain (Steps 3–11) and updates the same PR. Never re-run `bug-fix-implement` to raise a second PR.
 - 🔴 **NO GATES AT ALL** — the fix plan is announced and executed, and the review verdict routes the run automatically. Never present a plan-approval or Approve-&-continue/Remediate prompt, and never write "GATE" into an audit heading from this workflow.
 - 🔴 **THE FRAMEWORK FIXES ITS OWN FINDINGS, WITHIN A BOUNDED BUDGET** — any 🔴/🟠 finding triggers the auto-remediate loop (8c, **SH-LOOP-4**): remediate → regression → re-review, looping until the verdict is clean **or the 3-attempt budget is exhausted**. On exhaustion (3 rounds, or an SH-5 stall — no code change + identical findings) the run **HALTS at the gate**: no commit, no push, no `[BUG]` PR, no tracker change; the Retry-Limit Report is emitted to the user and to runtime-artifacts/audit.md, and the run waits for the developer to fix it manually and hand it back.
 - 🔴 Mid-coding plan deviations are applied only after the plan document is revised and the change announced + logged — never silently, and never via an approval prompt.
@@ -425,7 +428,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - Unit tests must include at least one test reproducing the defect; coverage on new/changed lines ≥90% (`implementation/code-generation.md` Step 11a).
 - 🔴 **The ticket's manual test plan is verified at Step 7.5** — authored and approved at `bug-fix.md` Step 8.5, so the normal case is a presence check; `ve-implement` is invoked in WORKFLOW MODE only to backfill a genuinely absent plan, announced.
 - NEVER commit/push/raise the PR while the review verdict is unclean. An exhausted SH-LOOP-4 (8c.7) HALTS the run — it does NOT proceed to the PR. PR via `pr-generator` only, target = Base Branch, `[BUG]` prefix, `ai-generated` label. **The whole chain is automatic and prompt-free** — pr-generator runs in workflow mode with Phase 5 skipped; asking whether to push or open the PR is a defect.
-- The ticket stays `In Development` after the PR — NEVER transition it to Ready for Testing yourself; that is the Verification Engineer's, via `ve-list-work` Option B run **on the bug branch, before `archive-epic` and before the `[BUG]` PR merges** (not post-merge on the base branch — after the archive's workspace reset there is no Story Tracker left to promote). No Parent-Epic sync exists in this flow.
-- **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or move the ticket to Ready for Testing. A Step 7.5 backfill is scope derivation, never a sign-off.
+- The ticket stays `Active` after the PR — NEVER move it to `Resolved` yourself; the developer does that on the board after the merge and the DEV deploy, and the Verification Engineer then closes it (or sends it back to `Active`) with `ve-list-work` Option B, after retesting on DEV (`common/status-model.md` B7–B9). No Parent-Epic sync exists in this flow.
+- **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or close the ticket. A Step 7.5 backfill is scope derivation, never a sign-off.
 - At Step 2, ALWAYS assign the ticket to the operator who invoked `bug-fix-implement` per `common/tracker-sync.md` Section 5 (automatic, verified where applicable, logged). Unresolvable identity → leave unassigned, warn, continue — assignment failure never blocks the fix. LOCAL has no assignee concept.
-- 🔴 After the PR: AUTO `pr-review` (comment-only), then **STOP — the archive is MANUAL**. NEVER invoke `archive-epic` from this workflow. **Re-read Step 12 before emitting its handoff, and emit that block VERBATIM with placeholders substituted** — do not paraphrase it. The operator runs `archive-epic` once the Verification Engineer `ve/...` PR(s) (and any `ve-list-work` Option C amendments) have merged **into the bug branch**, and **BEFORE the `[BUG]` PR merges into the base branch**, so the cycle archive rides the open PR. archive-epic writes the cycle's RE delta, archives it and then removes the live `spec/`, `reports/` and `runtime-artifacts/` (the archive is the only copy), but never stitches. After the `[BUG]` PR merges, the operator runs **`/stitch-delta`** on the base branch; it reads the delta from the archive and publishes it to Atlas (it touches no `spec/`) — the cycle is not closed until that lands. Never tell the user the archive runs post-merge (that inverts the invariant), and never tell them the stitch runs pre-merge (that inverts the other one).
+- 🔴 After the PR: AUTO `pr-review` (comment-only), then **STOP — the archive is MANUAL**. NEVER invoke `archive-epic` from this workflow. **Re-read Step 12 before emitting its handoff, and emit that block VERBATIM with placeholders substituted** — do not paraphrase it. The operator runs `archive-epic` once the Verification Engineer `ve/...` PR(s) (and any `ve-list-work` Option C amendments) have merged **into the bug branch**, and **BEFORE the `[BUG]` PR merges into the base branch**, so the cycle archive rides the open PR. The retest and the ticket's close happen after the merge and the DEV deploy. archive-epic writes the cycle's RE delta, archives it and then removes the live `spec/`, `reports/` and `runtime-artifacts/` (the archive is the only copy), but never stitches. After the `[BUG]` PR merges, the operator runs **`/stitch-delta`** on the base branch; it reads the delta from the archive and publishes it to Atlas (it touches no `spec/`) — the cycle is not closed until that lands. Never tell the user the archive runs post-merge (that inverts the invariant), and never tell them the stitch runs pre-merge (that inverts the other one).

@@ -7,8 +7,10 @@ description: >
   videos, files) and the Linked story when known. Creates the bug via the tracker-appropriate mechanism,
   uploads the attachments where the tracker allows it, sets the iteration and links the story,
   tagged with "bug", "defect", "ai-generated", "aire" and "aire-v[N]" labels/tags (the framework version
-  read live from CLAUDE.md), or records it in the local Story Tracker for Local. Confirm-first: nothing is
-  written to the tracker until the Verification Engineer reviews and approves the drafted ticket.
+  read live from CLAUDE.md), or records it in the local Story Tracker for Local. The bug is created in
+  the New status; when the linked story is In Testing (or Ready for Testing) it offers to move that story
+  to Bug fixing. Confirm-first: nothing is written to the tracker until the Verification Engineer
+  reviews and approves the drafted ticket.
 when_to_use: >
   Trigger when the user (Verification Engineer) says: "raise a defect", "raise a bug", "log a defect",
   "file a bug", "report a defect", "create a bug ticket", "found a bug", "new defect",
@@ -27,8 +29,11 @@ fields.**
 
 ## Phase 0: Preconditions
 
-1. Read `## Tracker` → `Type` from `runtime-artifacts/aire-state.md`. If it doesn't exist yet, ask the
-   Tracker Selection question (`aire-workflow/common/tracker-sync.md` Section 1) first.
+1. Read `## Tracker` → `Type` and its `### Status Map` from `runtime-artifacts/aire-state.md` — on an
+   epic cycle after the STOP CHECKPOINT, the copy in the docs worktree `.aire-docs/` when it exists
+   (`aire-workflow/common/branching-strategy.md` Section 4), after `git -C .aire-docs pull --ff-only`.
+   If `## Tracker` doesn't exist yet, ask the Tracker Selection question
+   (`aire-workflow/common/tracker-sync.md` Section 1) first.
 2. Confirm the tracker's integration is available: **JIRA** — Atlassian MCP connected; **ADO** —
    `az account show` succeeds; **GITHUB** — `gh auth status` succeeds; **LOCAL** — nothing to check. If a
    required integration isn't connected, stop and tell the tester to connect it first — do not attempt
@@ -73,7 +78,8 @@ tester may answer `none`.
 10. **Linked story** (optional, if known) — the story the defect was found in: its Tracker ID
     (`PROJ-102`, an ADO work item ID, a GitHub issue number) or its local Story ID (`1.2`, resolved to the
     Tracker ID through the Story Tracker in `runtime-artifacts/aire-state.md`). Verify it exists in the
-    same project before drafting.
+    same project before drafting, and **read its status live** (`aire-workflow/common/tracker-sync.md`
+    Section 4, "Reading a status live"; LOCAL: the Story Tracker `Status`).
 
 ---
 
@@ -131,6 +137,8 @@ Then plan the creation per `## Tracker` → `Type`:
   `project = <KEY> AND sprint = "<iteration>"` (`searchJiraIssuesUsingJql`) and read the ID from any
   result's Sprint field — and set it. If it cannot be resolved, keep it in the description only and say
   so in the draft.
+- **Status**: the mapped `New` (`aire-workflow/common/status-model.md` B1). If the created bug lands in
+  a different initial status, move it per `aire-workflow/common/tracker-sync.md` Section 4.
 
 **ADO**:
 - `az boards work-item create --org "<org>" --project "<project>" --type "Bug" --title "<Title>"
@@ -140,24 +148,33 @@ Then plan the creation per `## Tracker` → `Type`:
 - **Iteration path**: resolve the answer against `az boards iteration project list --org "<org>"
   --project "<project>" --depth 5 -o json` (match the node name or its trailing number). More than one
   match, or none → show the candidates and let the tester pick.
+- **Status**: the mapped `New` — the Bug type's initial state; if the created item reads otherwise,
+  move it per `aire-workflow/common/tracker-sync.md` Section 4.
 
 **GITHUB**:
 - `gh issue create --repo <org>/<repo> --title "<Title>" --body-file <body file> --label "bug" --label
   "defect" --label "ai-generated" --label "aire" --label "aire-v[N]" --label
-  "severity:<low|medium|high|critical>" --label "iteration:<iteration>"` (create any missing label first,
-  matching by exact name per `aire-workflow/common/tracker-sync.md` Section 9).
+  "severity:<low|medium|high|critical>" --label "iteration:<iteration>" --label "status:new"` (create any
+  missing label first, matching by exact name per `aire-workflow/common/tracker-sync.md` Sections 4 and 9).
 - A linked story is referenced in the body as `Related story: #<n>` — GitHub cross-links it.
 
 **LOCAL**:
 - No external issue. Mint a local ID `BUG-LOCAL-N` (next unused N found by scanning
   `runtime-artifacts/aire-state.md`) and record the full description body as a new entry in the local
-  Story Tracker (or a local defects doc if the project keeps one) — the local file IS the ticket.
-  Attachments are recorded by path or link; nothing is copied.
+  Story Tracker with `Status: New` (or a local defects doc if the project keeps one) — the local file IS
+  the ticket. Attachments are recorded by path or link; nothing is copied. The record is written on the
+  docs branch as a docs-branch writer (`aire-workflow/common/parallel-work-state.md` Section 6) —
+  through `.aire-docs/` when it exists.
+
+**Linked story → Bug fixing** (only when a Linked story was given): when its live status is
+`In Testing` or `Ready for Testing`, plan the move to `Bug fixing` (`aire-workflow/common/status-model.md`
+S7). Already `Bug fixing` → nothing to do. Any other status (`ToDo`, `In Progress`, `Closed`) → leave it
+and say so in the draft; the bug is still raised and linked.
 
 **Show the full drafted ticket to the tester**: project, type, title, the description body, labels/tags,
-severity and iteration as they will be set, the attachments and how each will be added (uploaded, or
-listed for the tester to attach by hand — see Phase 4 step 3), and the story link. Do not create
-anything yet.
+severity and iteration as they will be set, the status (`New`), the attachments and how each will be
+added (uploaded, or listed for the tester to attach by hand — see Phase 4 step 3), the story link and
+any planned move of the linked story. Do not create anything yet.
 
 ---
 
@@ -166,6 +183,10 @@ anything yet.
 Ask explicitly: **"Create this defect in [Jira project / ADO project / GitHub repo] <KEY> with the
 details above — yes/no?"** (for LOCAL: **"Record this defect locally as <BUG-LOCAL-N> — yes/no?"**)
 Do not proceed without an explicit yes. If the tester wants edits, revise and re-confirm.
+
+When a move of the linked story is planned, ask it as its own confirm-first question in the same
+message: **"Story <Tracker ID> is <In Testing / Ready for Testing>. Move it to \"Bug fixing\"? (yes/skip)"**.
+A skip leaves the story's status unchanged and is noted in the report and the audit.
 
 ---
 
@@ -183,6 +204,10 @@ Do not proceed without an explicit yes. If the tester wants edits, revise and re
    - **GITHUB**: already in the body (`Related story: #<n>`).
    - **LOCAL**: already in the entry.
    Read the bug back and confirm the link is present.
+2a. **Move the linked story to Bug fixing** (only when the Phase 3 answer was yes): apply the move per
+   `aire-workflow/common/tracker-sync.md` Section 4 (LOCAL: the Story Tracker `Status` cell), verify it
+   landed, and update the story's Story Tracker row with a new `Recorded` (both sides, never one).
+   Add a comment on the story naming the bug (`Moved to Bug fixing — defect <bug link> raised.`).
 3. **Attach the files** (each local file; links are already in the Evidence section):
    - **JIRA** — the Atlassian MCP has no attachment upload. When `JIRA_EMAIL` and `JIRA_API_TOKEN` are
      set: `curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "X-Atlassian-Token: no-check" -F "file=@<path>"
@@ -214,13 +239,19 @@ Do not proceed without an explicit yes. If the tester wants edits, revise and re
    **Severity**: [Low/Medium/High/Critical]
    **Iteration**: [iteration — set on the issue / description only]
    **Attachments**: [uploaded: … · attach by hand: … · links: …]  (or none)
-   **Linked story**: [Tracker ID]  (or none)
+   **Status**: New — verified
+   **Linked story**: [Tracker ID] — [moved to Bug fixing, verified / left <status> / move skipped]  (or none)
    **Raised by**: [Verification Engineer user]
 
    ---
    ```
-6. **Report back** the created **defect ID as a clickable link** (or the local ID for LOCAL), the
-   iteration and story link as set, and any `attach by hand` files.
+6. **LOCAL / docs-branch commit**: when this run wrote `aire-state.md` (LOCAL record, or a Story Tracker
+   row change), commit the change and the audit entry on the docs branch and push — `git pull --rebase`
+   immediately before editing, push immediately after (`aire-workflow/common/parallel-work-state.md`
+   Section 6), with the `AIRE-Version: [N]` trailer.
+7. **Report back** the created **defect ID as a clickable link** (or the local ID for LOCAL), its status
+   (`New`), the iteration and story link as set, the linked story's status, and any `attach by hand`
+   files.
 
 ---
 
@@ -239,10 +270,13 @@ Do not proceed without an explicit yes. If the tester wants edits, revise and re
    placeholder. A pre-existing similar label (`AI Generated`, `ai_generated`, `bot`, etc.) is NOT a
    substitute for the exact `ai-generated` label. LOCAL records the version in the local entry's header
    instead.
-5. **Always verify** creation, the story link and every upload (non-LOCAL); capture the real issue
-   key/ID; never report a guessed key or an upload that did not land.
+5. **Always verify** creation, the `New` status, the story link, any move of the linked story and every
+   upload (non-LOCAL); capture the real issue key/ID; never report a guessed key or an upload that did
+   not land.
 6. **A failed attachment never blocks the defect** — report it as `attach by hand`.
 7. **Always log the raised defect in `runtime-artifacts/audit.md`** with the full tracker hyperlink (or
    local ID).
 8. **Resolve `[MODEL NAME]`** to the actual session model and **`[N]`** to the framework version read
    live from `CLAUDE.md` — never leave either placeholder unresolved.
+9. **The only status moves this skill makes** are the new bug's `New` and the confirm-first move of
+   the linked story to `Bug fixing` (`aire-workflow/common/status-model.md` B1, S7).

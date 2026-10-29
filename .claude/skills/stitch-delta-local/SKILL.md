@@ -2,7 +2,8 @@
 name: stitch-delta-local
 description: >
   For cycles that chose option B at the Helix connect gate (reverse-engineering docs generated
-  locally, no Atlas). Runs on the BASE branch AFTER the cycle's [EPIC]/[BUG]/[ENH] PR has merged,
+  locally, no Atlas). Runs on the BASE branch AFTER the cycle's [EPIC]/[BUG]/[ENH] PR has merged
+  (an epic's code merges story by story earlier; its [EPIC] PR carries the archive and closes the cycle),
   reads each pending delta from its cycle archive, and performs a full refresh of the local RE doc
   set against the merged code. The doc set lives in one base-only home,
   aire-archives/local-re/spec/plans/, so the next cycle copies it into spec/plans/ and skips reverse

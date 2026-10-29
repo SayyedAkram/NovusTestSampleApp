@@ -1,12 +1,12 @@
 # Dependency Graph Generation (Planning — immediately after User Stories)
 
-**Purpose**: Analyse story dependencies. Each story gets a `requires` list; stories whose prerequisites are all merged have no dependencies on each other and can be implemented in parallel by different developers. `Requires` is stamped onto every story in the Story Tracker and in `stories.md`. The graph is shaped for the pod's `team_size` — the number of developers the user gave in User Stories Step 1 — and 🔴 **independent stories never touch the same file (R6 — a HARD constraint), so their PRs can never conflict**.
+**Purpose**: Analyse story dependencies. Each story gets a `requires` list; stories whose prerequisites are all merged into the Base Branch (the development branch — `common/tracker-sync.md` Section 4.1) have no dependencies on each other and can be implemented in parallel by different developers. `Requires` is stamped onto every story in the Story Tracker and in `stories.md`. The graph is shaped for the pod's `team_size` — the number of developers the user gave in User Stories Step 1 — and 🔴 **independent stories never touch the same file (R6 — a HARD constraint), so their PRs can never conflict**.
 
 **Always executes** right after User Stories. Produces `spec/plans/dependency-graph.yml` and records each story's `Requires` in the Story Tracker.
 
 🔴 **This stage is also the single commit point for all Planning-phase story artifacts** — `stories.md`,
 `personas.md` (both written by User Stories but left uncommitted until now) and `dependency-graph.yml`
-(written here) are committed and pushed to the Epic branch together, once, at Step 9 below. User
+(written here) are committed and pushed to the Epic branch (the docs branch) together, once, at Step 9 below. User
 Stories itself performs no commit/push of its own.
 
 ## Execution Steps
@@ -52,8 +52,8 @@ create a new branch here. This is the single commit point for `stories.md`, `per
    `spec/plans/dependency-graph.yml`, `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md`.
    Commit message trailer carries `AIRE-Version: [N]` ([N] read live from CLAUDE.md).
 3. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base
-   PR at this point.** The Epic PR is raised manually by the user at the end of the cycle via
-   `pr-generator`. No PR is opened here.
+   PR at this point.** The Epic PR is raised by `archive-epic` at the end of the cycle
+   (`common/branching-strategy.md` Section 2). No PR is opened here.
 4. Log in `runtime-artifacts/audit.md`: commit hash and push confirmation, with an ISO 8601 timestamp.
 5. If the push fails, tell the user to push manually — do not silently continue with unpushed commits.
 6. Then proceed to the **Workflow Planning** stage (remaining on the epic branch).
@@ -113,25 +113,25 @@ Announce the edges added (`R6 re-check: 2 new edges — 2.3 requires 2.1 (src/ap
 **Build-time check (R6-B — `dev-implement` Section D Step 2.5; also before every `pr-fix` commit and
 right after every story PR is raised).** The predicted sets can miss a file, so the real diff is
 checked before any PR can exist:
-1. `git fetch origin`, then the changed set `C = git diff --name-only <merge-base with the epic
-   branch>..HEAD` plus uncommitted changes, minus the story-owned paths above.
+1. `git fetch origin`, then the changed set `C = git diff --name-only <merge-base with
+   origin/<base-branch>>..HEAD` plus uncommitted changes, minus the story-owned paths above.
 2. Collect every story **independent** of this one that is **not yet MERGED** (`common/repo-host.md`
    RH-2) from the resolved graph (`dependency-graph.yml` + every fragment's `## Dependency Graph
    Additions`). Its footprint is its `touches` plus, when it has an open PR, that PR's changed files
    (RH-1, RH-6).
 3. **No overlap** → record `R6 build check: clean` with `C`, and add any path of `C` missing from this
    story's `touches` to the fragment's `## Dependency Graph Additions` (touch additions). Continue.
-4. **Overlap with a story that has not started** (`Ready for Development`, no branch on origin, no PR)
+4. **Overlap with a story that has not started** (`ToDo`, no branch on origin, no PR)
    → add the edge `<that story> requires <this story>` to this story's `## Dependency Graph Additions`,
    announce it, and continue — that story now waits for this PR to merge.
-5. **Overlap with a story already in flight** (`In Development`, a branch on origin, or an open PR) →
+5. **Overlap with a story already in flight** (`In Progress`, a branch on origin, or an open PR) →
    **do NOT commit, push or raise the PR.** Add the edge `<this story> requires <that story>` to the
    fragment, record `HALTED — R6 conflict with Story X.Y on <paths>` in `## Progress`, and stop with:
    ```
     Story N.M cannot raise its PR yet — it changes files that Story X.Y (in flight, PR <ref>) also changes:
       <paths>
-    Independent stories must never conflict. Merge Story X.Y's PR into the epic branch first, then
-    type dev-implement to resume — the pull-before-push merge brings Story X.Y in before this PR opens.
+    Independent stories must never conflict. Get Story X.Y's PR approved and merged into <base> first,
+    then type dev-implement to resume — the pull-before-push merge brings Story X.Y in before this PR opens.
    ```
    On resume (`dev-implement` Step 1.8) the run restarts at Section D Step 2.5 once Story X.Y is MERGED.
 6. **Right after the PR is raised**, re-run steps 1–2 against open PRs only. If an independent story's
@@ -183,12 +183,13 @@ Create/update in `runtime-artifacts/aire-state.md` under `## Story Tracker` afte
 
 | Story | Title   | Requires | Tracker ID | Status         | PR         | Merged | Start      | End        | Recorded           |
 |-------|---------|----------|------------|----------------|------------|--------|------------|------------|--------------------|
-| 1.1   | [Title] | none     | —          | Ready for Development | —          | —      |            |            | [YYYY-MM-DD HH:MM] |
+| 1.1   | [Title] | none     | —          | ToDo           | —          | —      |            |            | [YYYY-MM-DD HH:MM] |
 
+- **Status**: one of the canonical statuses in `common/status-model.md` Section 1 — stories `ToDo`, `In Progress`, `Ready for Testing`, `In Testing`, `Bug fixing`, `Closed`; a bug row uses the bug set. Moves made on the board are brought in by the live read (`common/status-model.md` Section 6).
 - **Requires**: Assigned by this Dependency Graph stage.
 - **Tracker ID**: Populated from Part 3 of User Stories (the tracker push; each pushed story is linked to the Parent Epic in `## Tracker`). The value is a Jira key, an ADO work item ID, a GitHub issue number, or `LOCAL` when `## Tracker` records `Type: LOCAL` (no external push).
 - **PR**: The story's Pull Request URL, recorded by `dev-implement` when the PR is raised (Section D). `—` until a PR exists.
-- **Merged**: `no` once the PR is raised, `yes` once the PR is confirmed merged into the epic branch, `—` before a PR exists. A story moves to Ready for Testing ONLY when this becomes `yes` (checked live via `common/repo-host.md` RH-2 by the `ve-list-work` skill, which promotes it once the Verification Engineer has tested it).
-- **Start**: Timestamp when story moves to In Development.
-- **End**: Timestamp when story moves to Ready for Testing (set by `ve-list-work` Option B, after its PR has merged and the ve has tested it).
+- **Merged**: `no` once the PR is raised, `yes` once the PR is confirmed merged into the Base Branch (checked live via `common/repo-host.md` RH-2 — `common/tracker-sync.md` Section 4.1), `—` before a PR exists. Merge state is never inferred from `Status`.
+- **Start**: Timestamp when the story is claimed (`ToDo → In Progress`).
+- **End**: Timestamp when the story moves to `Closed` (set by `ve-list-work` Option B when the Verification Engineer approves it).
 - **Recorded**: Timestamp of the last tracker update for this row.

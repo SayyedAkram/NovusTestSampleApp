@@ -139,10 +139,11 @@ what the audit records, never a shorter paraphrase.
 
 ---
 
-## 🔴 PARALLEL-SAFE STATE — THIS RUN IS AN INTEGRATION-BRANCH WRITER (`common/parallel-work-state.md`)
+## 🔴 PARALLEL-SAFE STATE — THIS RUN IS A DOCS-BRANCH WRITER (`common/parallel-work-state.md`)
 
-This workflow commits **on the epic branch itself** and creates no story branch, so it is an
-**integration-branch writer** in every case:
+This workflow commits **on the epic branch itself** (the docs branch — through `.aire-docs/` when that
+worktree exists, `common/branching-strategy.md` Section 4) and creates no story branch, so it is a
+**docs-branch writer** in every case:
 
 - It writes the **shared** `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md` directly,
   **pulling immediately before and pushing immediately after** the commit
@@ -209,7 +210,12 @@ time, and only a halt when something blocks. The findings surface once, at Phase
    → stop, listing exactly which files, and say that Mode C analyses a requirements edit alone. Nothing
    modified at all → stop: `No uncommitted change to spec/plans/requirements.md — edit it first, or use
    epic-change-request "<description>".` 🔴 Never stash or discard for the operator.
-5. `git fetch origin && git checkout <epic-branch> && git pull --ff-only`.
+   **After the STOP CHECKPOINT the epic branch lives in the docs worktree** `.aire-docs/`
+   (`common/branching-strategy.md` Section 4 item 5): when it exists in this clone, items 4–5 and every
+   later git step of this run operate there (`git -C .aire-docs …`), and Mode C's edit is
+   `.aire-docs/spec/plans/requirements.md`.
+5. `git fetch origin && git checkout <epic-branch> && git pull --ff-only` (with the docs worktree:
+   `git -C .aire-docs pull --ff-only`).
    **Mode C** carries the operator's uncommitted edit through this step — it is the input, and git
    preserves it. 🔴 **But the pull FAILS (and the branch stays stale) when the incoming commits also
    touched `spec/plans/requirements.md`** — git aborts with *"Your local changes would be overwritten"*
@@ -339,12 +345,13 @@ The analyst performs five walks. 🔴 **No artifact is "affected" without a reco
    SUPERSEDED. Where `stories.md` has an AC-level `AC-n → REQ-ID` breakdown, use it; where it does not,
    every AC is a candidate and the ledger states which were judged in scope **and why**.
 3. **Story → code (confirmation walk)** — two independent sources, recording whether they agree:
-   epic-branch history (`git log --format='%H %s' origin/<base>..<epic-branch> -- <path>`, subjects carry
+   base-branch history since the epic started (`git log --format='%H %s'
+   $(git merge-base origin/<epic-branch> origin/<base>)..origin/<base> -- <path>`, subjects carry
    `[Story N.M / TRACKER-ID]`) and `git blame -w -M -C -L <range> -- <file>`. Agreement is reported as
    `n/2`. 🔴 Read the code — never infer relevance from a file's name.
 4. **Story → tests** — the unit tests under `tests/unit/**` that assert an affected AC, plus the cases
    in `spec/test-plans/<ID>-*/`. This list is the input to the Test Change Authorization list (CR10).
-5. **Concurrency scan** — every story `In Development` without a merged PR, and every open `ve/…` PR,
+5. **Concurrency scan** — every story `In Progress` without a merged PR, and every open `ve/…` PR,
    whose diff touches the change surface (changed files via `common/repo-host.md` RH-6).
 
 Emit the impact tags (CR8): `affects_requirements`, `affects_stories`, `affects_shipped`,
@@ -364,17 +371,17 @@ Route every affected story on its **pre-run status** and its **live PR merge sta
 plus the committed `runtime-artifacts/stories/*/state.md` fragments, resolved per
 `common/parallel-work-state.md` Section 4 — **never from the working tree**, which the operator may have
 edited. 🔴 **Merge state is confirmed live** (`common/repo-host.md` RH-2; with no remote,
-`git branch --merged <epic-branch>`) and is the authority over any tracker label
+`git branch --merged <base>`) and is the authority over any tracker status
 (`common/tracker-sync.md` "Merge State Authority"). Both are re-asserted immediately before the Phase 10
 writes (TOCTOU).
 
 | Story state (git snapshot) | PR state (live) | What the user is told | Route (internal) | Why |
 |---|---|---|---|---|
-| `Ready for Development` | — | **NOT STARTED YET** → its spec is amended in place; no new story | `spec-only` | No code exists, so the contract can be corrected directly |
-| `In Development` | no PR yet | **BEING BUILT RIGHT NOW** → blocked | 🔴 **HALT** | Never change a spec under an in-flight build |
-| `In Development` | PR open, unmerged | **HAS AN OPEN PR** → blocked | 🔴 **HALT** | Its code is not on the epic branch yet → comment on that PR and run `pr-fix <PR>`, or merge it and re-run |
-| `In Development` | PR **merged** | **ALREADY BUILT** → a new story replaces the part that changed | `CR-born` | Code is merged; it is never edited in place |
-| `Ready for Testing` | merged | **ALREADY BUILT, SIGNED OFF** → a new story replaces the part that changed; status **not** demoted | `CR-born` | The Verification Engineer already signed off; re-verification rides the CR story's test plan |
+| `ToDo` | — | **NOT STARTED YET** → its spec is amended in place; no new story | `spec-only` | No code exists, so the contract can be corrected directly |
+| `In Progress` | no PR yet | **BEING BUILT RIGHT NOW** → blocked | 🔴 **HALT** | Never change a spec under an in-flight build |
+| `In Progress` | PR open, unmerged | **HAS AN OPEN PR** → blocked | 🔴 **HALT** | Its code is not on the base branch yet → comment on that PR and run `pr-fix <PR>`, or get it merged and re-run |
+| any status after `ToDo` except `Closed` (`In Progress`, `Ready for Testing`, `In Testing`, `Bug fixing`) | PR **merged** | **ALREADY BUILT** → a new story replaces the part that changed | `CR-born` | Code is merged; it is never edited in place |
+| `Closed` | merged | **ALREADY BUILT, CLOSED** → a new story replaces the part that changed; status **not** moved | `CR-born` | The Verification Engineer already closed it; re-verification rides the CR story's test plan |
 | no story `Covers` the REQ | — | **NOTHING COVERS IT** → a new story is created | `new` | A requirement new to the epic needs its own story |
 
 🔴 **Say the outcome, then the internal term** (V3). The report leads with what happened and why —
@@ -382,7 +389,7 @@ writes (TOCTOU).
 who has never opened `common/change-request-rules.md` understands it, while the bracketed term keeps
 every row traceable to the CR9 rule that produced it.
 
-- **Every affected story is `Ready for Development`** → the **spec-only path**: no CR story is created;
+- **Every affected story is `ToDo`** → the **spec-only path**: no CR story is created;
   the amended contracts are committed and the stories are built as usual.
 - **Any block** → 🔴 **HALT before writing anything.** Emit it in the same plain language as the report,
   so the user knows what to do without reading a rule file:
@@ -618,15 +625,15 @@ Runs before the spec writes, so the CR story's `**Tracker ID**:` is known when `
 
 1. **Tracker item** (`common/tracker-sync.md`; LOCAL: local only, `Tracker ID` = `LOCAL`): create the CR
    story linked to the Parent Epic (Section 6 labels/fields, `Built with AIRE v[N]` footer), left in the
-   tracker's **Ready for Development** state. Verify. 🔴 Do **not** transition it to In Development and do
-   **not** assign it — `dev-implement` claims it. (Spec-only path: no tracker item is created.)
+   mapped **ToDo** status (`common/status-model.md` S1). Verify. 🔴 Do **not** move it to In Progress and
+   do **not** assign it — `dev-implement` claims it. (Spec-only path: no tracker item is created.)
 2. **Story Tracker row** in the shared `runtime-artifacts/aire-state.md`: Story `<N.M>`,
-   `Ready for Development`, `Requires` from the bundle, `Recorded` set.
+   `ToDo`, `Requires` from the bundle, `Recorded` set.
 3. **Comment on every affected story's tracker item**:
    `Requirement amended by CR-<n>: <REQ-IDs@vN>. Delivered by Story <N.M>.` (spec-only: `Acceptance
    criteria amended by CR-<n>: <AC list>.`, with the AC text updated on the item).
-4. **Epic sync**: Parent Epic already `Ready for Testing` → move it back to In Development (authorised by
-   the gate), verify, log.
+4. **Epic sync**: Parent Epic already `Closed` → move it back to `In Progress` (authorised by the gate),
+   verify, log.
 
 ### 10.3 Write the bundle and the approved spec edits
 
@@ -656,7 +663,7 @@ In this order, each re-asserting the snapshot status immediately before it:
 3. **Push.** If the push fails, say so and stop — `dev-implement` cannot start until the specs are on
    origin.
 
-🔴 The CR story is left `Ready for Development` and **unclaimed** — `dev-implement`'s own Story Selection
+🔴 The CR story is left `ToDo` and **unclaimed** — `dev-implement`'s own Story Selection
 makes the claim, as it does for every other story.
 
 ### 10.5 What `dev-implement` inherits
@@ -667,7 +674,7 @@ The CR leaves behind everything the build needs, and nothing it must re-derive:
 |---|---|---|
 | `requirements.md` | amended, `REQ-F-nn@vN` versioned, prior text retained | `dev-implement` planning (REQ-ID thread, Rule 5) |
 | `stories.md` | CR story appended; earlier stories' AMENDED/SUPERSEDED ACs annotated in place | planning + Code Review scope |
-| `spec/test-plans/**` | **written/amended by the CR** via `ve-implement` WORKFLOW MODE | `dev-implement`'s test-plan check; the Verification Engineer after the PR merges |
+| `spec/test-plans/**` | **written/amended by the CR** via `ve-implement` WORKFLOW MODE | `dev-implement`'s test-plan check; the Verification Engineer once the story is deployed to DEV and `In Testing` |
 | `change-request.md` Section 6 | the implementation plan | `dev-implement` grounds its own plan on it |
 | **Test Change Authorization list** (Section 5b) | the earlier stories' **unit tests** that may change, each traced to an AMENDED or SUPERSEDED AC | 🔴 **`dev-implement`** — it updates them during generation and proves the result with Test Impact Reconciliation (SH-LOOP-6) |
 
@@ -678,7 +685,7 @@ The CR leaves behind everything the build needs, and nothing it must re-derive:
 - **`dev-implement` owns the code layer** — unit tests assert *implementation*, so they change when the
   code changes, in the same commit, under the same gates.
 
-Updating an obsolete unit test **before** the code that makes it correct would leave the epic branch red
+Updating an obsolete unit test **before** the code that makes it correct would leave the base branch red
 with no way to tell a legitimate amendment from a break. So the CR **names** those tests and does not
 touch them.
 
@@ -699,7 +706,7 @@ Authorization list is handed to `dev-implement`, which enforces it at its own Te
   CR-<n> APPLIED -- specs amended. No code was written.
 
   Requirements : <REQ-F-nn -> @v2, REQ-F-mm added, REQ-F-kk withdrawn>
-  Story <N.M>  : <title>          Ready for Development (unclaimed)
+  Story <N.M>  : <title>          ToDo (unclaimed)
   Amended      : <Story X.Y AC-n, ...> -- their acceptance criteria and
                  manual test plans were updated in this commit.
   Bundle       : spec/plans/change-requests/CR-<n>/
@@ -795,7 +802,7 @@ The plan `dev-implement` builds from — checkboxes marked `[x]` as steps comple
 
 ## 7. Tracker, state and dependency actions on approval
 Tracker story created · linked to Parent Epic · comments on affected stories · Epic reopened (only if
-already Ready for Testing) · dependency edges added · Story Tracker row.
+already Closed) · dependency edges added · Story Tracker row.
 
 ## 8. Warnings
 Concurrent in-flight stories on the change surface · open `ve/…` PRs on affected test-plan folders ·
@@ -876,12 +883,12 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 
 | # | Situation | Handling (default recorded in `change-request.md` Section 9 where it is a decision) |
 |---|---|---|
-| E1 | Affected story not started (`Ready for Development`) | Spec-only amendment of its ACs and test cases; `requires` edge onto the CR story if its code builds on the change |
-| E2 | Affected story being built right now (`In Development`, no PR) | **HALT — blocked**: never change a spec under an in-flight build; finish it, then `pr-fix` (open PR) or re-run (merged) |
-| E3 | Affected story has an OPEN, unmerged PR | **HALT — blocked**: comment the change on that PR and run `pr-fix <PR>`, or merge it and re-run |
-| E4 | Affected story merged, awaiting the Verification Engineer | CR-born story; its test plan is amended in the same commit |
-| E5 | Affected story already `Ready for Testing` | Not demoted; tracker comment; re-verification cases live in the CR story's plan |
-| E6 | Parent Epic already Ready for Testing | Moved back to In Development — stated in Section 7, authorised by the gate, verified |
+| E1 | Affected story not started (`ToDo`) | Spec-only amendment of its ACs and test cases; `requires` edge onto the CR story if its code builds on the change |
+| E2 | Affected story being built right now (`In Progress`, no PR) | **HALT — blocked**: never change a spec under an in-flight build; finish it, then `pr-fix` (open PR) or re-run (merged) |
+| E3 | Affected story has an OPEN, unmerged PR | **HALT — blocked**: comment the change on that PR and run `pr-fix <PR>`, or get it merged and re-run |
+| E4 | Affected story merged, not yet `Closed` | CR-born story; its test plan is amended in the same commit |
+| E5 | Affected story already `Closed` | Not reopened; tracker comment; re-verification cases live in the CR story's plan |
+| E6 | Parent Epic already `Closed` | Moved back to `In Progress` — stated in Section 7, authorised by the gate, verified |
 | E7 | Epic already archived | Stop — the change belongs to a base-branch cycle (`ticket-implement`) after the Epic PR merges, or the operator reverts the archive commit |
 | E8 | A changed requirement has NO covering story | **New story** (CR9). This is the case only a requirement-first walk finds; it is reported, never silently dropped |
 | E9 | The amendment would violate the Security Baseline | **Default**: the CR story is shaped to comply (adds the missing authorisation / validation); Section 9 records what was reshaped and why |
@@ -893,7 +900,7 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 | E15 | Dependency cycle among affected/proposed stories | **ABORT** (CR12), print the SCC, write nothing |
 | E16 | LOCAL tracker | Everything stays in `stories.md` and the Story Tracker; no external calls |
 | E17 | During the build, a test outside the authorization list goes red | Regression — `dev-implement` fixes the code; a test joins the list only if it asserts an AMENDED/SUPERSEDED AC |
-| E18 | Another story merges into the epic branch during the run | Phase 10.1 re-asserts routing on the refreshed branch; Phase 10.4 pulls immediately before the commit |
+| E18 | Another story merges into the base branch during the run | Phase 10.1 re-asserts routing with live merge state; Phase 10.4 pulls the epic branch immediately before the commit |
 | E19 | The capture is ambiguous (a limit, a rule, a message text) | **Default**: the reading most consistent with approved ACs, requirements, architecture and existing code; Section 9 records the assumption and the alternative |
 | E20 | CR story PR rejected | `pr-fix <PR>` — it detects the bundle through the story's `**Change Request**:` field and re-runs Test Impact Reconciliation with the stale-trace check |
 | E21 | It is not a requirement change at all — behaviour or a defect | Out of this flow: new/changed behaviour with no requirement change is `epic-enhance`; a defect is `epic-bugfix`. The run stops with that pointer **before writing anything** |
@@ -918,10 +925,10 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 - 🔴 **SPECS ONLY — NEVER CODE.** The CR amends requirements, acceptance criteria and manual test plans,
   and **names** the earlier stories' unit tests the amendment invalidates (CR10) without touching them.
   `dev-implement` changes exactly those, alongside the code, under every gate.
-- 🔴 **NO STATUS DEMOTION, NO MERGING.** Statuses move only as `dev-implement` and `ve-list-work` define;
-  the framework never merges a PR.
+- 🔴 **NO STATUS DEMOTION, NO MERGING.** Statuses move only as `common/status-model.md` defines; the
+  framework never merges a PR.
 - 🔴 **INTO THE EPIC, AS A STORY.** The CR story joins the epic's Story Tracker and dependency graph as
-  `Ready for Development`, and is built by `dev-implement` like any other — never a base-branch cycle,
+  `ToDo`, and is built by `dev-implement` like any other — never a separate cycle,
   never a new `Workflow Type`, never a change to `## Tracker`'s Parent Epic.
 - 🔴 **SELF-CONTAINED.** This workflow never reads, cites or delegates to `epic-enhance.md` or
   `epic-bugfix.md`.
