@@ -338,10 +338,10 @@ in:
 
 ```bash
 az extension add --name azure-devops
-az login
+az devops login --organization https://annexus.visualstudio.com/
 ```
 
-`az login` opens a browser window. The session lasts until you run `az logout`.
+When prompted, paste your Azure DevOps Personal Access Token (PAT). Using this token-based approach bypasses browser subscription checks and binds your CLI environment directly to the organization.
 
 ### 6. Helix MCP connection (recommended)
 
