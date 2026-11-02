@@ -29,6 +29,7 @@ Apply the **MANDATORY: Session Identity Capture** rules from the root workflow f
    - If the working tree is clean and the local base can fast-forward: `git pull --ff-only`.
    - **If the tree is dirty or the branches have diverged**: do NOT clobber. Show `git status` / the divergence and ask the user how to proceed (stash, commit, or continue against the current local state). Log the choice in runtime-artifacts/audit.md.
 4. Log the sync result (fetched, fast-forwarded to `<sha>`, or the user's chosen action) in runtime-artifacts/audit.md.
+5. **Detect the Repo Host** from the `origin` remote and record `## Repo Host` per `common/repo-host.md` Section 1 (GitHub or Azure Repos — detected, never asked; skipped when already recorded). Every later PR operation dispatches on it.
 
 > 🔴 Current-system truth is NOT carried across cycles on the base branch. Each new cycle pulls fresh existing-system truth (`spec/plans/atlas-deep-dive.md` plus the flat RE docs under `spec/plans/`) from **Atlas via the Helix MCP** (`common/helix-atlas-integration.md`) — nothing has to be replayed here, because the previous cycle's delta was already published INTO Atlas by `stitch-delta` before this one began. `aire-archives/stitch-ledger.md` is the record of that: an archived delta with no ledger row was never published, and Step 3 checks for exactly that.
 
@@ -161,12 +162,13 @@ Create `runtime-artifacts/aire-state.md`:
 ## Step 4.5: Create the Epic Branch (automatic)
 
 Load `common/branching-strategy.md` and execute **Section 1 — Epic Branch Creation**:
-- Record the **base branch** (the branch the workflow started on — do not assume `main`)
-- Create `epic/<EPIC-KEY>-<kebab-case-epic-title>` automatically (confirm a name with the user only when no Epic was provided)
-- Record `## Branching` (Base Branch, Epic Branch) in `runtime-artifacts/aire-state.md`
+- Record the **Base Branch** (the branch the workflow started on — do not assume `main`) and announce it as the development branch story and bug PRs merge into (Section 1 item 1)
+- Run the non-blocking two-approval policy check on it (Section 1 item 2, `common/repo-host.md` RH-11)
+- Create `epic/<EPIC-KEY>-<kebab-case-epic-title>` automatically — the docs-only branch (announce the derived name when no Epic was provided)
+- Record `## Branching` (Base Branch, Epic Branch, Docs Worktree) in `runtime-artifacts/aire-state.md`
 - **Skip** if `## Branching` already exists (resumed project) — verify the epic branch exists and switch to it
 
-Log the branch creation (name + base branch) in runtime-artifacts/audit.md.
+Log the branch creation (name + base branch + policy check result) in runtime-artifacts/audit.md.
 
 Then run the **Atlas Artifact Sync Opt-In** (`common/atlas-artifact-sync.md` Section 2 — chat-only,
 skipped when `## Atlas Artifact Sync` is already recorded).

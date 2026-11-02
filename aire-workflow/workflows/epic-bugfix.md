@@ -1,7 +1,7 @@
-# WORKFLOW: `epic-bugfix <TICKET-ID | description>` (Mid-Epic Bug Fix — into the Epic Branch)
+# WORKFLOW: `epic-bugfix <TICKET-ID | description>` (Mid-Epic Bug Fix — a Story of the Open Epic)
 
 > **READ FIRST.** The non-negotiables at the top of `workflows/dev-implement.md` bind this workflow
-> too: every gate runs (no scope calls), the claim (In Development + assignee) is made on the external
+> too: every gate runs (no scope calls), the claim (Active + assignee) is made on the external
 > tracker and recorded in the fragment's `## Claim` block, a disclosed gap is never shipped, and the run
 > ends with this workflow's own handoff block verbatim — nothing else in that final message.
 
@@ -9,8 +9,9 @@
 
 A defect in work **the open epic already built** — typically found by the Verification Engineer while
 testing a merged story (`ve-list-work` Option B reject → `/raise-defect`), or by a developer — is fixed
-**inside that epic** as ONE new bugfix story on the epic branch, instead of as a separate base-branch
-bug cycle.
+**inside that epic** as ONE new bugfix story, instead of as a separate bug cycle. The bug follows the
+bug lifecycle (`common/status-model.md` Section 3): claimed `Active` when the work starts, never moved
+to `Resolved` by this workflow.
 
 On the way it **automatically determines whether the defective code was AI-generated** — line by line,
 on git evidence, with no question asked — labels the bug `ai-generated-defect` when it was, and links
@@ -20,8 +21,8 @@ New or changed behaviour (not a defect) has its own flow: `epic-enhance` (`workf
 
 | | `ticket-implement` → bug cycle | **`epic-bugfix` (this workflow)** |
 |---|---|---|
-| Branch | `bug/…` from **base** | `story/…` from the **epic branch** |
-| PR | `[BUG]` → base | **`[STORY]` → epic branch** |
+| Branch | `bug/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/` |
+| PR | `[BUG]` → base | **`[STORY]` → base** |
 | Cycle | Its own: requirements, design stages, STOP checkpoint, Verification Engineer handoff break, archive | **None** — the epic's state and specs are reused |
 | Documents | bug brief, requirements, impact analysis, design docs, plan | **ONE** — `spec/plans/bugfix-story-<N.M>.md` |
 | Reproduction | Inside the fix | **Proven twice** — in a scratch worktree before the plan (so the plan rests on a real failure), and on the branch baseline before the fix |
@@ -60,6 +61,10 @@ to go green.
 - After approval the run is **fully automatic** through to the PR and the handoff.
 - The sanctioned **halts** stay (they are not questions): the defect cannot be reproduced (Step 4),
   a blocked affected story (Step 6), and SH-4 retry-limit exhaustion.
+- **The one other prompt is status, not planning**: when a bug ticket exists and the defect cannot be
+  reproduced (Step 4, E2) or its expected result contradicts an approved AC/REQ (Step 3 item 4), the
+  halt carries the confirm-first **In-Revision** offer the status model requires
+  (`common/status-model.md` B3).
 
 ---
 
@@ -119,7 +124,7 @@ from one real clock command.
 ## 🔴 PARALLEL-SAFE STATE — THIS STORY WRITES ONLY ITS OWN FRAGMENT (`common/parallel-work-state.md`)
 
 Other developers build other stories of the same epic at the same time, and the Verification Engineer
-signs stories off on the epic branch. So that none of their PRs conflict on the framework's bookkeeping,
+records decisions on the epic branch. So that none of them conflict on the framework's bookkeeping,
 **this workflow never writes the shared `runtime-artifacts/audit.md` or
 `runtime-artifacts/aire-state.md`**:
 
@@ -133,8 +138,12 @@ signs stories off on the epic branch. So that none of their PRs conflict on the 
   edited); the `## Defect Provenance Log` rows go to the fragment's section of the same name.
 - This overrides every mention of those two shared paths below. Reads use the **resolved view**
   (`common/parallel-work-state.md` Section 4).
-- 🔴 **State Isolation Check before every commit** (Section 5.5). No push only to record a PR URL
-  (Section 4.6).
+- 🔴 **Documents never ride the story branch.** The fragment, the bugfix document, spec edits and
+  evidence are written and committed through the docs worktree `.aire-docs/` on the epic branch
+  (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
+  `runtime-artifacts/` and `reports/` path below); the story branch carries code and unit tests only.
+  **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
+  code commit** (branching-strategy Section 4 item 4).
 - The automatic tracker actions of Step 5 (label, causation link, comments) are external calls — they
   need no git write and happen immediately, as defined.
 
@@ -154,9 +163,14 @@ branch, cycle not archived, configuration read), with `epic-bugfix` in the messa
 ## Step 2 — Capture the defect
 
 - **Ticket ID**: fetch it per `common/tracker-sync.md` Section 8 — summary, description, severity,
-  environment, labels, links (a ticket raised by `/raise-defect` carries Severity, Environment Found and
-  Discovery Activity).
-- **Description**: use it verbatim.
+  environment, labels, links (a ticket raised by `/raise-defect` carries Steps to Reproduce, Expected
+  and Actual Result, Severity, Iteration, Evidence and the Linked Story — use the linked story as the
+  first candidate for the originating story). Then **claim it (automatic)**: read its status live;
+  `New` or `In-Revision` → `Active` (`common/status-model.md` B2 / B4) and assign the operator
+  (`common/tracker-sync.md` Sections 4 and 5), verified and announced; already `Active` → nothing to
+  move; `Resolved` or `Closed` → stop with one line (`<BUG-ID> is <status> — it is not open for a fix.`),
+  nothing written. The results are held for the fragment's `## Claim` block (Step 10).
+- **Description**: use it verbatim. The bug item is created at Step 10, and claimed there.
 
 Extract, as far as the capture allows: **observed** behaviour, **expected** behaviour (and the AC or
 requirement that states it), **trigger** (steps, data, role, environment), **severity**. A gap is never
@@ -174,7 +188,10 @@ invocation and the capture verbatim.
    2–5 do (`[Story N.M / …]` history and blame; every story's ACs; every affected story's unit tests and
    test cases; concurrency scan).
 4. **Expected-behaviour anchor**: name the AC (story + `AC-n`) or REQ-ID the defect violates. If no AC or
-   requirement states the expected behaviour, the defect is a **spec gap** (E14).
+   requirement states the expected behaviour, the defect is a **spec gap** (E14). If the reported
+   expected behaviour **contradicts** an approved AC or REQ (the code does what the approved spec says),
+   it is not a defect of the build: HALT before Step 4 with the same not-a-bug handling as Step 4's
+   "Not reproduced" (In-Revision offer for a ticket), citing the AC/REQ text.
 
 ## Step 4 — Reproduce it (scratch worktree, BEFORE the plan)
 
@@ -182,7 +199,7 @@ A plan to fix a defect nobody has reproduced is a guess. Reproduce first, in a t
 the scratchpad — a directory in this session, not a new session:
 
 ```bash
-git worktree add "<scratchpad>/aire-bugfix-repro-<key>" origin/<epic-branch>
+git worktree add "<scratchpad>/aire-bugfix-repro-<key>" origin/<base>
 ```
 
 1. Install the dependencies of the affected project with its own install command.
@@ -206,6 +223,19 @@ Add exact reproduction steps (data, role, environment, expected vs actual) to th
    description, then type: epic-bugfix <TICKET-ID | "…">
 ```
 
+**With a bug ticket**, the halt also offers the confirm-first In-Revision move
+(`common/status-model.md` B3), in the same message:
+
+```
+Move <BUG-ID> to In-Revision and ask the Verification Engineer to double-check? (yes / no)
+```
+
+**yes** → post a comment on the bug (`common/tracker-sync.md` Section 10) with what was tried and the
+question *"Please confirm whether this is a valid defect, with exact reproduction steps. If it is, say
+so here and the fix will continue; if not, close it."*, move it to `In-Revision`, verify both, log.
+**no** → the bug stays `Active`. Either way the run ends. When the Verification Engineer confirms it,
+the developer types `epic-bugfix <BUG-ID>` again — Step 2 re-claims it (`In-Revision` → `Active`).
+
 Log it. Never fix a defect that has not been reproduced.
 
 ## Step 5 — AI-origin detection (AUTOMATIC — no question)
@@ -213,16 +243,18 @@ Log it. Never fix a defect that has not been reproduced.
 1. **Execute `agents/defect-provenance-analyst.md` inline** with Step 3's defective `file:line-range`
    list: `git blame -w -M -C -L` per range, walk past cosmetic commits with `git log -L`, attribute
    omission bugs to the enclosing block (basis `enclosing-block`), resolve each introducing commit's PR
-   (`gh api repos/<owner>/<repo>/commits/<sha>/pulls`), resolve the **originating tracker item** (PR
+   (`common/repo-host.md` RH-9), resolve the **originating tracker item** (PR
    title → commit subject → branch), and apply the verdict rule on **positive evidence only**:
    **AI-generated** if the PR carries `ai-generated`, or the commit carries a `Co-Authored-By: Claude`
    trailer, or an `AIRE-Version:` trailer; **human** for an identifiable human author with none of them;
    **undetermined** when history is unreachable. The PR-label check is always attempted before
    concluding human or undetermined (squash merges strip trailers).
-2. **Origin scope per row** (the epic branch is not on base yet):
-   - `this epic` — the introducing commit is reachable from `origin/<epic-branch>` but not from
-     `origin/<base>` (`git merge-base --is-ancestor <sha> origin/<base>` fails) → name the story;
-   - `base` — already on the base branch (predates this epic) → E12;
+2. **Origin scope per row** (the epic's stories merge into the base branch one by one, so reachability
+   does not separate them):
+   - `this epic` — the originating item resolved for the row is a story in this epic's resolved Story
+     Tracker → name the story;
+   - `base` — any other resolvable origin: earlier cycles, or other work merged into the base branch →
+     E12;
    - `pre-framework` — no framework markers and no resolvable ticket.
 3. **Overall verdict**: `AI-generated` if every row is AI-generated; `mixed` if AI and human rows
    coexist; `human` if every row is human; `undetermined` if no row could be attributed. Mixed rows are
@@ -254,13 +286,13 @@ Log it. Never fix a defect that has not been reproduced.
 Apply `workflows/epic-enhance.md` **Step 4**'s table to every affected story (the originating story
 first):
 
-- originating story **merged** (awaiting the Verification Engineer, ve-rejected, or already
-  `Ready for Testing`) → proceed;
+- originating story **merged** into the base branch (`common/tracker-sync.md` Section 4.1 — whatever its
+  status: `In Progress` awaiting the deploy, `Ready for Testing`, `In Testing`, `Bug fixing` or
+  `Closed`) → proceed;
 - originating story with an **open, unmerged PR** → **HALT — blocked**: the fix belongs on that PR —
   put the defect on it as a review comment and run `pr-fix <PR>` (the labels and link from Step 5 stay);
-- originating story **being built** (`In Development`, no PR) → **HALT — blocked** until it is finished;
-- a `Ready for Development` story whose ACs describe the defective behaviour → amended spec-only in the
-  same document.
+- originating story **being built** (`In Progress`, no PR) → **HALT — blocked** until it is finished;
+- a `ToDo` story whose ACs describe the defective behaviour → amended spec-only in the same document.
 
 A block halts before anything beyond Step 5's automatic tracker actions is written. Log it.
 
@@ -294,7 +326,7 @@ Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · AIRE v<N>
 Observed · Expected (violates <Story X.Y AC-n | REQ-ID>) · Trigger · Environment
 
 ## 2. Reproduction (Step 4)
-Test: <path::name> — failed on origin/<epic-branch>@<sha> with: <assertion output excerpt>
+Test: <path::name> — failed on origin/<base>@<sha> with: <assertion output excerpt>
 
 ## 3. Root cause and blast radius
 | File:Lines | What is wrong | Basis (direct-line / enclosing-block) |
@@ -325,7 +357,7 @@ Actions taken: <ai-generated-defect label: applied / not applicable / pending bu
 Trace check: every bugfix-story AC appears in ≥1 step.
 
 ## 9. Tracker and state actions on approval
-Bug linked to the Parent Epic · claimed In Development · Epic reopen (only if already Ready for Testing)
+Bug linked to the Parent Epic · claimed Active · Epic reopen (only if already Closed)
 
 ## 10. Decisions & assumptions (made by the framework — overrule any with Request Changes)
 | # | Decision / assumption | Why | Alternative not taken |
@@ -348,7 +380,7 @@ and every Section 10 decision in one line — then:
    (Section 10 lists every decision I made for you — change any of them with Request Changes.)
 
 A) Request Changes — tell me what to change
-B) Approve & Fix — build the fix, run every gate and raise the [STORY] PR into <epic-branch>
+B) Approve & Fix — build the fix, run every gate and raise the [STORY] PR into <base-branch>
    automatically
 
 [Answer]:
@@ -358,38 +390,42 @@ B) Approve & Fix — build the fix, run every gate and raise the [STORY] PR into
 
 ## Step 10 — Tracker actions and the claim
 
-On the refreshed epic-branch checkout, nothing committed:
+On the refreshed docs worktree (`.aire-docs/`, epic branch), nothing committed:
 
 1. **Bug item**: ticket given → link it to the Parent Epic if not linked yet. No ticket → create a Bug
    per `common/tracker-sync.md` Section 3 (labels `bug`, `defect`, `ai-generated`, `aire`,
-   `aire-v[N]`) linked to the Parent Epic (Section 6), then apply the Step 5 actions that were pending on
-   its creation (the `ai-generated-defect` label, the `is caused by` links). Verify each. LOCAL: local
-   entry only.
+   `aire-v[N]`) linked to the Parent Epic (Section 6), in `New` and claimed straight to `Active`
+   (`common/status-model.md` B1, B2), then apply the Step 5 actions that were pending on its creation
+   (the `ai-generated-defect` label, the `is caused by` links). Verify each. LOCAL: local entry only.
 2. **Re-check the story number** against `origin/<epic-branch>`; renumber if taken.
 3. **Story Tracker row + claim** — in the fragment `runtime-artifacts/stories/story-<N.M>/state.md`,
-   never the shared table: add Story <N.M> (Tracker ID = the bug) and claim it — `In Development`,
-   `Start`/`Recorded`, tracker transitioned to In Development, assignee = the operator, `aire-v[N]` label —
-   exactly as `dev-implement` Story Selection does.
-4. **Epic sync**: Parent Epic already Ready for Testing → back to In Development, verified, logged.
-5. The originating story's status is **not changed** (a Verification Engineer rejection stays as it
-   is; `ve-list-work` re-tests it after the fix merges).
+   never the shared table: add Story <N.M> (Tracker ID = the bug, so the row follows the bug lifecycle)
+   with Status `Active`, `Start`/`Recorded`, and the `## Claim` block from the verified Step 2 (or item 1)
+   claim — assignee = the operator, `aire-v[N]` label — exactly as `dev-implement` Story Selection does.
+4. **Epic sync**: Parent Epic already `Closed` → back to `In Progress`, verified, logged (authorised by
+   the plan approval).
+5. The originating story's status is **not changed** by this workflow (normally `Bug fixing`, moved
+   there by `raise-defect` or a `ve-list-work` rejection). Once its bugs are `Resolved`, the developer
+   moves it to `Ready for Testing` on the board (`common/status-model.md` S8).
 
 ## Step 11 — Branch, baseline, reproduction proof, spec edits
 
 1. **Branch + baseline**: `workflows/dev-implement.md` **Step 1.5** for Story <N.M> — branch
-   `story/<BUG-ID>-<N.M>-<kebab-title>` from the refreshed epic branch, then the baseline full
-   regression, **before any edit**.
+   `story/<BUG-ID>-<N.M>-<kebab-title>` from the refreshed base branch
+   (`common/branching-strategy.md` Section 3), then the baseline full regression, **before any edit**.
 2. **Reproduction proof on the branch**: re-create the Step 4 reproduction test and run it on the
    baseline code. It must fail for the same documented reason; save the output to
    `reports/unit-test-evidence/story-<N.M>/reproduction-baseline.log`. If it now passes (someone fixed it
-   meanwhile), HALT and report — nothing to fix, nothing committed.
-3. **Spec edits** (on the story branch):
+   meanwhile), HALT and report — nothing to fix, nothing committed (E2).
+3. **Spec edits** (in the docs worktree `.aire-docs/`, never on the story branch):
    - `spec/plans/stories.md` — append the bugfix story (`**Tracker ID**:`, `**Covers**:`,
      `**Requires**:`, `**Bugfix document**: spec/plans/bugfix-story-<N.M>.md`, `**Caused by**: Story X.Y`);
      annotate AMENDED ACs only when Section 4 says so;
    - `spec/plans/requirements.md` — only for a spec gap (E14);
-   - the fragment's `## Dependency Graph Additions` — the bugfix node and its edges (merged into
-     `spec/plans/dependency-graph.yml` by `archive-epic` at cycle close);
+   - the fragment's `## Dependency Graph Additions` — the bugfix node, its `touches` and its edges,
+     including the R6 edges from running the R6 plan-time check (`planning/dependency-graph-generation.md`)
+     with the bugfix story included (merged into `spec/plans/dependency-graph.yml` by `archive-epic` at
+     cycle close);
    - test plans — `ve-implement` in **WORKFLOW MODE** for the bugfix story (including a "Re-verification"
      section for the originating story's violated AC) and, scoped to the missed case, for the originating
      story;
@@ -425,28 +461,33 @@ recorded in that folder's `evidence-manifest.md`.
    ACs plus the violated AC of the originating story; the report adds a **Defect Verification** row:
    reproduction test red on baseline → green now, with evidence paths.
 2. **Sections D and E** unchanged, with:
-   - the State Isolation Check, then commit `[Story <N.M> / <BUG-ID>] Bugfix: <summary>` +
-     `AIRE-Version: [N]`, including the fragment `runtime-artifacts/stories/story-<N.M>/`, the spec edits,
-     the bugfix document and the evidence;
-   - `pr-generator` in WORKFLOW MODE, target = the epic branch, `[STORY]` prefix; the PR body also carries
+   - the Docs Isolation Check, then commit the fix and its unit tests (the reproduction test included)
+     on the story branch as `[Story <N.M> / <BUG-ID>] Bugfix: <summary>` + `AIRE-Version: [N]`; the State
+     Isolation Check, then commit the fragment `runtime-artifacts/stories/story-<N.M>/`, the spec edits,
+     the bugfix document and the evidence in `.aire-docs/` and push them to the epic branch
+     (`common/branching-strategy.md` Section 4 item 3);
+   - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix; the PR body also carries
      a `## Defect Provenance` section (overall verdict, the verdict table, label/link actions,
      reproduction evidence) — **read it back and verify** it landed.
 
 ## Step 16 — Handoff (verbatim, the last output)
 
 ```
- BUGFIX STORY <N.M> PR RAISED — NOT MERGED. <BUG-ID> stays In Development until it merges.
-   PR: <PR URL>  →  target `<epic-branch>`   Document: spec/plans/bugfix-story-<N.M>.md
+ BUGFIX STORY <N.M> PR RAISED — NOT MERGED. <BUG-ID> stays Active until it is merged and deployed to DEV.
+   PR: <PR URL>  →  target `<base-branch>`   Document: spec/plans/bugfix-story-<N.M>.md (epic branch)
    Root cause: <file:line> — introduced by Story <X.Y> (<commit>, PR #<n>)
    AI-origin: <AI-generated | mixed | human | undetermined> — <label ai-generated-defect applied | no label>
    Reproduction: red on the baseline → green now. Gates: all PASS / N/A — summary in the PR body.
 
 NEXT ACTIONS:
-   1.  Review, approve and MERGE the PR into `<epic-branch>` yourself — the framework never merges.
+   1.  Get two approvals and MERGE the PR into `<base-branch>` yourselves — the framework never
+       approves or merges. Its CI/CD deploys the fix to DEV.
        Rejected instead? Leave comments on the PR, then type: pr-fix <PR URL>
-   2.  After it merges, Verification Engineer: ve-list-work on `<epic-branch>` — re-test Story <X.Y> and
-       sign off Story <N.M> (its test plan carries the re-verification cases).
-   3.  More stories to build? type: dev-implement
+   2.  Developer, once the DEV deploy is done: move <BUG-ID> to Resolved on the board — and Story <X.Y>
+       to Ready for Testing once all of its bugs are Resolved.
+   3.  Verification Engineer: retest on DEV with ve-list-work — close <BUG-ID> (or send it back to
+       Active) and test Story <X.Y> again (Story <N.M>'s test plan carries the re-verification cases).
+   4.  More stories to build? type: dev-implement
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.
 ```
@@ -460,17 +501,17 @@ Log it.
 | # | Situation | Handling (default recorded in document Section 10 where it is a decision) |
 |---|---|---|
 | E1 | Defect not reproducible | **HALT** (Step 4) with what was tried; nothing written |
-| E2 | Reproduction passes on the branch baseline (fixed meanwhile) | **HALT** (Step 11.2); nothing committed; the claim is undone — the Story Tracker row removed, the bug transitioned back to its previous status (verified), the story branch deleted locally |
+| E2 | Reproduction passes on the branch baseline (fixed meanwhile) | **HALT** (Step 11.2); nothing committed; the Story Tracker row is removed and the story branch deleted locally; the bug gets the Step 4 In-Revision offer (it no longer reproduces) |
 | E3 | Originating story has an open, unmerged PR | **HALT — blocked**: fix it on that PR with `pr-fix` (Step 6) |
 | E4 | Originating story being built right now | **HALT — blocked** until it is finished |
-| E5 | Originating story rejected by the Verification Engineer (`ve-rejected` label) | Normal case: its status stays; the bugfix story fixes it; the Verification Engineer re-tests both after merge |
-| E6 | Originating story already `Ready for Testing` | Not demoted; tracker comment; re-verification in the bugfix story's plan |
+| E5 | Originating story in `Bug fixing` (rejected by the Verification Engineer) | Normal case: its status stays; the bugfix story fixes it; after the DEV deploy the developer moves it back to `Ready for Testing` on the board and the Verification Engineer re-tests both |
+| E6 | Originating story `Ready for Testing`, `In Testing` or `Closed` | Not moved by this workflow (a `Closed` story is not reopened); tracker comment; re-verification in the bugfix story's plan |
 | E7 | Mixed provenance (AI and human lines) | Kept per row; the label applies because at least one defective line is AI-generated |
 | E8 | Squash-merged PR stripped the trailers | The PR-label check via the commits→pulls API decides; only if no PR resolves is the row `undetermined` |
 | E9 | Omission bug (a missing check) | Attributed to the enclosing block's introducing commit, basis `enclosing-block` |
 | E10 | Provenance history unreachable (shallow clone) | `git fetch --unshallow` first; still unreachable → `undetermined`, never labeled |
 | E11 | Defective lines introduced by an earlier change or bugfix story | Attributed to that story like any other (`[Story N.M / …]` subject) |
-| E12 | Defect predates the epic (origin scope `base`) | **Default**: fix it in the epic (it ships with the epic); Section 11 warns that the base branch is affected now and a separate hotfix (`ticket-implement` from another clone) may be needed |
+| E12 | Defect predates the epic or came from other work (origin scope `base`) | **Default**: fix it in the epic — its `[STORY]` PR merges into the base branch, so the fix reaches it directly; Section 11 notes that the defect did not come from this epic |
 | E13 | The fix must touch lines beyond the defective ranges | Provenance re-check on only the new ranges (Step 12); label if newly AI |
 | E14 | No AC states the expected behaviour, or the AC itself is wrong (spec gap) | **Default**: the AC is AMENDED (or a REQ added) in the document and moves with its test case; Section 10 records it |
 | E15 | An existing test asserts the buggy behaviour | Listed in the Test Change Authorization list with the AC it contradicts; any other red test is a regression |
@@ -486,7 +527,10 @@ Log it.
 ## Critical Rules
 
 - 🔴 **THE ONLY QUESTION IS THE PLAN APPROVAL.** Missing input stops with a usage line; decisions are
-  recorded in Section 10 and overruled only via Request Changes; halts are not questions.
+  recorded in Section 10 and overruled only via Request Changes; halts are not questions — the one
+  status prompt is the confirm-first In-Revision offer on a not-a-bug halt (`common/status-model.md` B3).
+- 🔴 **BUG STATUS** — claimed `Active` automatically (Step 2 / Step 10); `In-Revision` only through the
+  confirm-first offer; NEVER moved to `Resolved` or `Closed` by this workflow.
 - 🔴 **AI-ORIGIN IS AUTOMATIC AND EVIDENCE-ONLY.** Every defective line range is traced to its
   introducing commit; the verdict uses only the framework's markers (`ai-generated` PR label, Claude
   co-author trailer, `AIRE-Version:` trailer); `undetermined` is never labeled; the label and the
@@ -494,8 +538,8 @@ Log it.
 - 🔴 **REPRODUCE BEFORE PLANNING, AND AGAIN BEFORE FIXING.** No reproduction, no fix. The reproduction
   test stays in the suite.
 - 🔴 **ONE NEW DOCUMENT**, `spec/plans/bugfix-story-<N.M>.md`.
-- 🔴 **INTO THE EPIC, AS A STORY** — branch from the epic branch, `[STORY]` PR into it; never a
-  base-branch cycle, never a new `Workflow Type`.
+- 🔴 **INTO THE EPIC, AS A STORY** — story branch from the base branch, `[STORY]` PR into it, documents
+  on the epic branch through `.aire-docs/`; never a separate bug cycle, never a new `Workflow Type`.
 - 🔴 **NEVER FEWER GATES; ONLY AUTHORISED TESTS CHANGE** — every `dev-implement` gate plus Test Impact
   Reconciliation; a bug fix adds tests and changes only those that encoded the defect.
 - 🔴 **NEVER CHANGE WORK IN FLIGHT; NO STATUS DEMOTION; NO MERGING.**

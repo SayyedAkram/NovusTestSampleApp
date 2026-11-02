@@ -32,7 +32,7 @@ Options:
 
 **Then, based on the answer, resolve the review target:**
 - **Story**: identify the story number (e.g., N.M) and confirm it exists in the Story Tracker.
-- **All stories**: every story in the resolved Story Tracker (the shared `## Story Tracker` plus the `runtime-artifacts/stories/*/state.md` fragments, `common/parallel-work-state.md`) whose implementation has begun — Status `In Development` or `Ready for Testing` — is in scope. **EXCLUDED**: `Ready for Development` stories (no code yet). Note that a `In Development` story may still be mid-build (actively claimed by a developer, or awaiting its PR) — call this out so the user knows the review reflects its current, possibly-incomplete state. List the in-scope story IDs AND the excluded IDs (with reason) back to the user before starting.
+- **All stories**: every story in the resolved Story Tracker (the shared `## Story Tracker` plus the `runtime-artifacts/stories/*/state.md` fragments, `common/parallel-work-state.md`) whose implementation has begun — any Status past `ToDo` (`In Progress` through `Closed`) — is in scope. **EXCLUDED**: `ToDo` stories (no code yet). Note that an `In Progress` story may still be mid-build (actively claimed by a developer, or awaiting its PR) — call this out so the user knows the review reflects its current, possibly-incomplete state. List the in-scope story IDs AND the excluded IDs (with reason) back to the user before starting.
 
 ---
 
@@ -68,7 +68,7 @@ Before reviewing, ALWAYS check for a previous report matching the review target,
    - [ ] Note what is IN and OUT of scope
 
    **If reviewing all stories:**
-   - [ ] Read the resolved Story Tracker (shared `## Story Tracker` + story fragments) — enumerate every in-scope story (Status `In Development` or `Ready for Testing`; exclude `Ready for Development`)
+   - [ ] Read the resolved Story Tracker (shared `## Story Tracker` + story fragments) — enumerate every in-scope story (any Status past `ToDo`; exclude `ToDo`)
    - [ ] For every in-scope story, read its acceptance criteria from `spec/plans/stories.md`
    - [ ] Read `spec/plans/application-design.md` (if Application Design ran) and `spec/plans/epic-brief.md` (if captured) for structural context — used only to locate code
    - [ ] Identify all implementation files (from `reports/ticket-summary/` summaries and workspace code)
@@ -121,7 +121,7 @@ The AIRE **Security Baseline is always mandatory and blocking** for every projec
 - [ ] 🔴 The **findings list** and the report's issue status are derived from AC/requirement verdicts **and Phase 2.5 security findings ONLY** — 🟡/🔵 security advisories never enter it
 
 ## Phase 4: Record the Verdict (NO Status Change)
-- [ ] **Code Review is read-only and does NOT change the Story Tracker status.** A story under review stays `In Development` — the ONLY valid statuses are `Ready for Development`, `In Development`, and `Ready for Testing`, and the move to `Ready for Testing` is made only by `ve-list-work` Option B, after the PR has merged. Do NOT set or demote any status here.
+- [ ] **Code Review is read-only and does NOT change the Story Tracker status.** A story under review keeps its status — the statuses and who moves each one are defined only in `common/status-model.md`, and no review ever makes one of those moves. Do NOT set or demote any status here.
 - [ ] Update only the review report and the audit trail — never the tracker Status column. (You MAY refresh the story row's `Recorded` timestamp to note that a review ran, but leave `Status` unchanged.)
 - [ ] Because no status changes, there is normally **no tracker transition** in this phase. If your team's process nonetheless requires a board move on review completion, apply the **Tracker Sync Rule** (`common/tracker-sync.md` Section 4, confirm-first, verify) — but do NOT change the local tracker Status.
 - [ ] Log the review verdict ( APPROVED /  APPROVED WITH COMMENTS /  CHANGES REQUESTED) and the full findings list by severity in `runtime-artifacts/audit.md` with timestamps

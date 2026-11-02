@@ -180,3 +180,12 @@ review finding go away — and say so plainly in the audit entry, with the reaso
 
 Log the same in `runtime-artifacts/audit.md`. The file is committed with the design artifacts at the
 STOP CHECKPOINT.
+
+## 5. R6 re-check against the component layout (MANDATORY — right after the announcement)
+
+With the component layout now concrete, run the **STOP CHECKPOINT re-check** in
+`planning/dependency-graph-generation.md` (R6 — Conflict-Free Independence): refine every story's
+`touches` to real paths, re-run the plan-time check, add any new R6 edges, and update
+`dependency-graph.yml`, the `Requires` column and `stories.md`. Announce the result
+(`R6 re-check: clean` or the edges added). It is automatic, asks nothing, and its changes ride the
+design commit.

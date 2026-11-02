@@ -3,11 +3,11 @@
 **Purpose**: Take an existing defect ticket — in whichever tracker is configured (`## Tracker` → `Type`: a Jira key, an ADO work item ID, a GitHub issue ref, or — for `Type: LOCAL` — no ID at all, described inline instead) — through a trimmed Planning + design pass, **break once at the Verification Engineer handoff** (Step 9 — design artifacts committed + pushed so the Verification Engineer can start `/ve-implement` in parallel), then continue into `bug-fix-implement` on the user's `yes` — no second keyword needed. The ticket may be of issue type **Bug OR Story/Task** — raised by anyone (not necessarily via the `raise-defect` skill).
 
 **How the bug flow differs from the epic flow**:
-- ONE branch: `bug/<TICKET-ID>-<kebab-title>` cut from the **base branch**. No epic branch, no story branches.
+- ONE branch: `bug/<TICKET-ID>-<kebab-title>` cut from the **base branch** (the development branch). No epic branch, no story branches.
 - ONE story, derived from the ticket itself — no team-size question, no story generation loop, no push to the tracker (the ticket already exists, or for LOCAL never existed externally), **no Dependency Graph stage**.
 - NO PR after Requirements approval — the single **`[BUG]`** PR is raised at the END by `bug-fix-implement`, after code review approval.
 - A NEW **Impact Analysis + AI-Origin Detection** step replaces multi-story planning.
-- The ticket is transitioned to "In Development" when `bug-fix-implement` starts and is **NEVER moved to "Ready for Testing" by these workflows**
+- The ticket is claimed automatically at Step 1 — `New` → `Active`, or `In-Revision` → `Active` on a re-run (`common/status-model.md` B2, B4). The only other move these workflows ever offer is the confirm-first `Active` → `In-Revision` when the defect looks invalid (Step 5a.1, B3). They **NEVER move the ticket to `Resolved`** — the developer does that on the board after the PR's two approvals, the merge into the development branch and the DEV deploy (B7)
 - All Parent-Epic sync steps are **skipped** — there is no epic in this flow.
 
 ## MANDATORY: Rule Details Loading
@@ -75,17 +75,27 @@ workflow or by `bug-fix-implement`.**
    ```
    `Workflow Type: bug` is the marker every resumed session reads FIRST — it routes execution to this workflow's rules, not the epic flow's.
 4. **MANDATORY**: Log the invocation (complete raw input) and the ticket fetch/capture in runtime-artifacts/audit.md.
+5. **Claim the ticket (AUTOMATIC — starting the analysis IS starting work on the bug)**: read its status
+   live (`common/tracker-sync.md` Section 4). `New` or `In-Revision` → move it to `Active`
+   (`common/status-model.md` B2 / B4) and assign the operator (`common/tracker-sync.md` Section 5), both
+   without asking; verify both by re-fetching, announce, log. Already `Active` (a resumed or re-run
+   cycle, e.g. after a failed retest) → no move. `Resolved` or `Closed` → STOP: the ticket is not open
+   for a fix; tell the user to have the Verification Engineer reopen it (`Resolved` → `Active`) first.
+   A ticket of a **Story/Task type** follows the story lifecycle instead (`ToDo` → `In Progress`,
+   status-model S2) and is never offered In-Revision. LOCAL: the status is recorded at Step 6. A
+   resumed cycle runs this item again before continuing from its recorded stage — it moves nothing when
+   the ticket is already `Active`.
 
 ## Step 2 — Workspace Detection + Bug Branch
 
 1. Execute `planning/workspace-detection.md` Steps 1–4 as written (workspace scan, brownfield/greenfield, RE-artifact search anywhere in the repo, state file creation). A bug fix is expected to be **brownfield**; if the workspace is empty, STOP and tell the user there is no code to fix.
 2. **Step 4.5 replacement — create the BUG branch (automatic)** instead of an epic branch. Execute `common/branching-strategy.md` **Bug Branch Model**:
    - Record the **base branch** (`git branch --show-current` — never assume `main`).
-   - Create `bug/<TICKET-ID>-<kebab-case-ticket-title>` (whole name ≤ 60 chars; working tree must be clean, else show `git status` and ask).
+   - Create `bug/<TICKET-ID>-<kebab-case-ticket-title>` (whole name ≤ 60 chars; working tree must be clean, else show `git status` and ask). A re-fix of the same ticket after a failed retest finds the earlier cycle's branch already on origin — append `-r2`, `-r3`, … automatically and announce it.
    - Record in `runtime-artifacts/aire-state.md`:
      ```markdown
      ## Branching
-     - Base Branch: main
+     - Base Branch: develop
      - Bug Branch: bug/PROJ-123-login-timeout
      - Bug PR: (pending — raised by bug-fix-implement after code review approval)
      ```
@@ -122,6 +132,31 @@ Exactly per the epic flow: if RE artifacts exist anywhere in the repo (or restor
    [Callers/consumers/tests that could be impacted by the fix]
    ```
 3. This document is the primary planning input for `bug-fix-implement`'s fix plan.
+
+### 5a.1 Not a bug? — In-Revision (CONFIRM-FIRST, offered only on evidence)
+
+Offer this ONLY for a bug-type ticket, and ONLY when 5a shows one of:
+- **Not reproducible** — following the ticket's steps to reproduce against the current code does not
+  produce the reported actual result, and 5a found no `file:line` that could produce it; or
+- **Expected result contradicts the requirements** — the reported expected result conflicts with an
+  approved requirement or acceptance criterion (cite the REQ-ID / AC and quote it).
+
+Otherwise skip straight to 5b. When it applies, show the evidence and ask:
+```
+[TICKET-ID] may not be a bug: <not reproducible | expected result contradicts REQ-x / AC-y>.
+  Evidence: <what was run or read, with file:line or the requirement text>
+Move [TICKET-ID] to In-Revision and ask the Verification Engineer to double-check? (yes / no)
+```
+- **yes** → post the comment to the Verification Engineer (`common/tracker-sync.md` Section 10): why it
+  is believed not to be a bug, the evidence, and the question — *"Please confirm whether this is a valid
+  defect. If it is, say so here and I will continue the fix; if not, close it."* Then move the ticket to
+  `In-Revision` (`common/status-model.md` B3; Section 4 of tracker-sync), verify both, log the prompt,
+  raw answer and results. Record the stage in `runtime-artifacts/aire-state.md` as
+  `Halted at Step 5a.1 — In-Revision, awaiting the Verification Engineer`, commit and push the analysis
+  artifacts written so far on the bug branch (`AIRE-Version: [N]` trailer), and **HALT** — no fix, no PR. The Verification Engineer either closes it
+  (`ve-list-work`, B5) or confirms it valid; the developer then re-runs `ticket-implement [TICKET-ID]`,
+  which resumes here, re-claims it (`In-Revision` → `Active`, Step 1 item 5) and continues to 5b.
+- **no** → continue to 5b; log the answer.
 
 ### 5b. AI-Origin Detection (line-level, via the Defect Provenance Analyst agent)
 1. Load `agents/defect-provenance-analyst.md` and execute its procedure with 5a's root-cause `file:line-range` findings as input. It traces each **defective line** (not the file's last change) to the commit that **introduced** the defective logic (`git blame -w -M -C -L`, walking past cosmetic commits via `git log -L`; omission bugs attribute to the enclosing block's introducing commit), resolves that commit's PR, resolves the **originating tracker item** that shipped the line, and returns a **Provenance Verdict table** — verdict AI-generated / human / **undetermined**, each row with concrete evidence (SHA, PR number, which marker) plus the originating item and which source it came from.
@@ -216,8 +251,8 @@ Log in runtime-artifacts/audit.md that the impact analysis was completed and aut
 2. Populate the Story Tracker in `runtime-artifacts/aire-state.md` with the single row:
    | Story | Title | Requires | Tracker ID | Status | Start | End | Recorded |
    |-------|-------|----------|------------|--------|-------|-----|----------|
-   | 1.1 | [Fix title] | none | PROJ-123 (or BUG-LOCAL-N for LOCAL) | Ready for Development | | | [timestamp] |
-   The Tracker ID column is the **existing defect ticket** — the Tracker Sync Rule applies to it at every status change.
+   | 1.1 | [Fix title] | none | PROJ-123 (or BUG-LOCAL-N for LOCAL) | Active | | | [timestamp] |
+   The Tracker ID column is the **existing defect ticket** — the Tracker Sync Rule applies to it at every status change. `Status` is the one claimed at Step 1 item 5 (`In Progress` for a Story/Task-type ticket).
 3. **Wait for explicit approval** of the story; log the response verbatim.
 
 ## Step 7 — Workflow Planning (as-is)
@@ -257,7 +292,7 @@ immediately below, once the last design stage completes (or all were skipped).
      the complete raw response in runtime-artifacts/audit.md.
    🔴 This is scope derivation, NOT the Verification Engineer's sign-off — the Verification Engineer
    still runs `/ve-implement` and `ve-list-work` independently, and only `ve-list-work` can approve a
-   test plan or move the ticket to Ready for Testing.
+   test plan or close the ticket.
 
 ## Step 9 — Verification Engineer HANDOFF BREAK → then continue into `bug-fix-implement`
 
@@ -281,16 +316,16 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 > **<u>Verification Engineer — the manual test plan is already on the bug branch.</u>**
 > `spec/test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the fix
-> code is generated and on the bug branch, verify it by executing this test plan, then use
-> `ve-list-work` to approve or reject the ticket.
+> is merged, deployed to DEV and the ticket is `Resolved`, retest it by executing this test plan, then
+> use `ve-list-work` to close the ticket or send it back to `Active`.
 
 > ** <u>**DEV — continue to the fix implementation**</u>**
 > **Continue to bug fix implementation now? (yes / no)**
 > **yes** → everything below runs automatically, with no further questions: baseline regression →
 > fix plan (announced) → fix + unit tests (≥90% coverage) → test placement → FULL regression → auto code
 > review, with any findings auto-remediated and re-reviewed until clean → `[BUG]` PR to [base branch]
-> → auto PR review → then STOP (the cycle archive is MANUAL — you run `archive-epic`
-> after the Verification Engineer has signed the fix off on the bug branch).
+> → auto PR review → then STOP (the cycle archive is MANUAL — you run `archive-epic` while the
+> `[BUG]` PR is still open, then the PR is approved and merged).
 > **no**→ I halt here; the state is saved. Resume any time with `ticket-implement [TICKET-ID]`
 > (or `bug-fix-implement`) and it picks up at the fix.
 
@@ -300,7 +335,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
 
 3. **Block until the user answers.** Log the raw answer in audit.md.
    - On **no** — halt here. The break is the end of the run; say nothing further.
-   - On **yes** — read `workflows/bug-fix-implement.md` and follow it exactly from its Step 1, in the same session, as if the user had typed `bug-fix-implement`. That workflow is **fully automatic** — it asks nothing: the fix plan is announced and executed, and any code-review finding is auto-remediated and re-reviewed until the verdict is clean, after which the `[BUG]` PR is raised on its own.
+   - On **yes** — read `workflows/bug-fix-implement.md` and follow it exactly from its Step 1, in the same session, as if the user had typed `bug-fix-implement`. That workflow is **fully automatic** — it asks only which branch the `[BUG]` PR goes into: the fix plan is announced and executed, and any code-review finding is auto-remediated and re-reviewed until the verdict is clean, after which the `[BUG]` PR is raised on its own.
 
 Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. 🔴 Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
 
@@ -317,5 +352,5 @@ Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) w
 - 🔴 AI-origin labeling is evidence-based, **line-level** (introducing commit of the defective line(s), per `agents/defect-provenance-analyst.md`) and **AUTOMATIC — never confirm-first**: on positive evidence ("ai-generated" PR label OR Claude co-author trailer OR `AIRE-Version:` trailer) apply `ai-generated-defect`, verify, announce, log the full evidence chain. "Undetermined" is never labeled — which is exactly why no confirmation is needed.
 - 🔴 Impact Analysis (Step 5d) is **announced, never gated** — it is re-validated at `bug-fix-implement` Step 4.2 and re-surfaced inside the announced fix plan.
 - 🔴 The **"is caused by" link** to the originating ticket (Step 5c) is created **automatically — no confirmation** — for every originating key the analyst resolves on positive evidence, whether the defective line was AI-generated or human-written. The originating ticket may be a **story, a bug, or an enhancement** (all three producers stamp their Jira key on the commit subject, PR title, and branch). Never link on a guessed key, never self-link, and never guess the Jira link type — resolve it via `getIssueLinkTypes` at runtime. If the instance has no causal ("is caused by") type, fall back automatically to a generic `Relates` link **plus** a comment recording the direction — both, never the bare link alone.
-- 🔴 The defect ticket is NEVER transitioned to "Ready for Testing" by this flow 
+- 🔴 The defect ticket is claimed automatically (Step 1 item 5) and moves to `In-Revision` only through the confirm-first Step 5a.1; this flow NEVER moves it to `Resolved` or `Closed` (`common/status-model.md` Section 7). 
 - 🔴 Security Baseline extension always applies; other extensions per their recorded opt-ins.

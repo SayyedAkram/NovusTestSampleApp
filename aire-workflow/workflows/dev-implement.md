@@ -9,8 +9,8 @@
 2. **The evidence is complete before the commit** (`common/story-artifacts.md` Section 4). A gate that is
    not `PASS` or a legitimate `N/A` means no commit and no PR: HALT with the Self-Heal Limit message.
 3. **The claim happens on the external tracker too, before any branch or code.** For a non-LOCAL
-   Tracker ID: transition to In Development AND assign the operator (`common/tracker-sync.md` Sections 4
-   and 5), verify both by re-fetching, and write the results into the fragment's `## Claim` block.
+   Tracker ID: move it to the mapped In Progress AND assign the operator (`common/tracker-sync.md`
+   Sections 4 and 5), verify both by re-fetching, and write the results into the fragment's `## Claim` block.
    Updating only the local fragment is a defect.
 4. **Disclosing a gap does not make it acceptable.** The moment you notice a gate unrun, a transition
    unmade or a file missing is the moment to do the work — or to HALT with the Self-Heal Limit message.
@@ -22,9 +22,10 @@
 
 ---
 
-## THIS WORKFLOW IS FULLY AUTOMATIC — IT ASKS NOTHING AFTER THE STORY KEY
+## THIS WORKFLOW IS FULLY AUTOMATIC — AFTER THE STORY KEY IT ASKS ONLY WHERE THE PR GOES
 
-**Typing `dev-implement` and naming the story is the ONLY user decision in the entire run.**
+**Typing `dev-implement` and naming the story is the ONLY user decision before the PR; the one
+question after it is which branch the PR goes into (Section D Step 5).**
 Everything after it — the implementation plan, code generation, the unit-test/coverage gate, the test
 placement check, the regression gate, the automated Code Review with its security review, **the
 remediation of any findings it reports**, the commit, the push, the PR and the PR review — happens
@@ -88,7 +89,7 @@ fails, the loop is **exhausted**. Immediately:
 1. Stop the loop. Do **not** begin a 4th attempt.
 2. Stop the workflow at this gate. Do **not** advance to the next gate, do **not** commit, do **not**
    push, do **not** raise or update a PR, and do **not** change the local Story Tracker or the
-   external tracker. The story stays `In Development` on its story branch. The attempted fixes stay in
+   external tracker. The story stays `In Progress` on its story branch. The attempted fixes stay in
    the working tree for inspection.
 3. Record the halt in the story's `## Progress` (`HALTED — …`, `common/self-heal-limit-guidance.md`
    Section 1) and emit the **Self-Heal Limit message** (`common/self-heal-limit-guidance.md` Section 2,
@@ -133,7 +134,9 @@ session). Before doing anything else, resolve the rule details directory (`aire-
 - The REQ-ID thread rules from `common/requirements-traceability.md` (plan-level trace + fallback coverage verification)
 - `common/story-artifacts.md` — the complete evidence set this run must leave behind and the check before the commit
 - `common/self-heal-limit-guidance.md` — the Self-Heal Limit message, the per-gate manual-fix playbook and the hand-back (resume) protocol
-- The branching model from `common/branching-strategy.md` (epic branch → story branches)
+- The branching model from `common/branching-strategy.md` (story branches cut from the Base Branch; the
+  cycle's documents on the epic branch, reached through the docs worktree — Section 4)
+- The status lifecycle from `common/status-model.md` (this workflow makes only the S2 claim)
 - Story selection steps from `implementation/story-selection.md`
 - The detailed code generation steps from `implementation/code-generation.md`. 🔴 **Follow the Guardrail defined there (Generation Phase Rules)** for any generated code.
 - The reviewer steps from `workflows/code-review.md` (auto-run after code generation) and the fixer steps from `workflows/remediate.md` (on the remediation path)
@@ -149,18 +152,35 @@ re-implemented inline**: **`ve-implement`** (Step 6.3, in **WORKFLOW MODE**, onl
 plan), **`pr-generator`** (Section D, workflow mode), and **`pr-review`** (Section E, AUTO MODE). **NEVER
 edit those skills — invoke them as-is.**
 
-`pr-generator` pushes the branch and raises the PR — always pass it the **target branch** explicitly
-(story PRs target the **Epic Branch** from `runtime-artifacts/aire-state.md` `## Branching`). Passing a
+`pr-generator` pushes the branch and raises the PR — always pass it the **proposed target branch** explicitly
+(story PRs target the **Base Branch** — the development branch — from `runtime-artifacts/aire-state.md`
+`## Branching`). Passing a
 target means it runs in **workflow mode**, where its Phase 5 confirmation is **skipped** and the push + PR
-happen **automatically** (the user's `dev-implement` invocation is the authorization). After the PR is
+happen **automatically** (the user's `dev-implement` invocation is the authorization). Its one question
+is which branch the PR goes into, with the Base Branch proposed. After the PR is
 raised, `pr-review` runs against it in **AUTO MODE** — a plain COMMENT review (summary + inline comments),
-no user prompt, no formal GitHub approve/request-changes.
+no user prompt, no formal approve/request-changes verdict or vote (`common/repo-host.md` RH-8).
 
-This workflow does **NOT** itself flip any story's tracker status to `Ready for Testing` — that promotion
-is performed ONLY by the **`ve-list-work`** skill, which the Verification Engineer runs separately on the
-epic branch after testing the merged stories.
+This workflow does **NOT** move any story past `In Progress`. After two approvals and a human merge into
+the Base Branch, the team's CI/CD deploys the story to DEV and the **developer moves it to
+`Ready for Testing` on the board** (`common/status-model.md` S4); the Verification Engineer takes it from
+there with `ve-list-work`.
 
 All paths below are relative to the resolved rule details directory.
+
+## 🔴 DOCS WORKTREE — CODE ON THE STORY BRANCH, DOCUMENTS ON THE EPIC BRANCH
+
+The story branch merges into the development branch, so it carries **only code and unit tests**. The
+cycle's documents stay on the epic branch, checked out at `.aire-docs/`
+(`common/branching-strategy.md` Section 4). For the whole run:
+
+- **Every `spec/…`, `runtime-artifacts/…` and `reports/…` path in this file, and in every rule file,
+  agent and skill this run loads, means `.aire-docs/spec/…`, `.aire-docs/runtime-artifacts/…`,
+  `.aire-docs/reports/…`.** Code (`src/` or `## Code Root`) and `tests/unit/` stay in the main working
+  tree.
+- Documents are committed and pushed in the worktree (Section 4 item 3) — after the claim (Story
+  Selection Step 6), at Section D Step 3 and Step 7. They never change the PR's head.
+- Every story-branch commit first passes the **Docs Isolation Check** (Section 4 item 4).
 
 ---
 
@@ -190,31 +210,37 @@ the `**User Email**:`, `**TRACKER ITEM**:`, `**Epic Link**:` and `**AIRE VERSION
 
 ## 🔴 PARALLEL-SAFE STATE — THIS STORY WRITES ONLY ITS OWN FRAGMENT (`common/parallel-work-state.md`)
 
-Several developers run `dev-implement` on different stories at once, each on its own story branch. So
-that their PRs never conflict on the framework's bookkeeping, **this workflow never writes the shared
-`runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
+Several developers run `dev-implement` on different stories at once, each on its own story branch, all
+pushing documents to the same epic branch. So that they never conflict on the framework's bookkeeping,
+**this workflow never writes the shared `runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
 
 - **Every audit entry this file tells you to log goes to `runtime-artifacts/stories/story-<N.M>/audit.md`**
   (same entry format, plus `**Story**: "story-<N.M>"`). Entries logged before the story is chosen (the
   selection prompt) are held and written there, with their original timestamps, as soon as the story is
   known.
 - **Every write to this story's `## Story Tracker` row, its progress or its SH counters goes to
-  `runtime-artifacts/stories/story-<N.M>/state.md`** — the claim (`Ready for Development → In Development`,
-  Start, assignee), the PR URL, `Merged = no`, `Recorded`.
+  `runtime-artifacts/stories/story-<N.M>/state.md`** — the claim (`ToDo → In Progress`, Start,
+  assignee), the PR URL, `Merged = no`, `Recorded`.
 - Reads (Doability Gate, the Epic "first story" check, resume) use the **resolved view** — shared files
-  plus every fragment on the branch (`common/parallel-work-state.md` Section 4).
-- 🔴 **State Isolation Check before every commit** (Section D Step 3): every changed path under
-  `runtime-artifacts/` must be inside `runtime-artifacts/stories/story-<N.M>/`; anything else is moved into
-  the fragment and the shared file restored to the merge-base (`common/parallel-work-state.md` Section 5.5).
+  plus every fragment on the epic branch, pulled into `.aire-docs/` (`common/parallel-work-state.md`
+  Section 4).
+- 🔴 **State Isolation Check before every docs commit**, run inside `.aire-docs/`: every changed path
+  under `runtime-artifacts/` must be inside `runtime-artifacts/stories/story-<N.M>/`; anything else is
+  moved into the fragment and the shared file restored to the merge-base
+  (`common/parallel-work-state.md` Section 5.5).
 
 ---
 
 ## Step 1 — Keyword Behavior (on invocation)
 
-1. **Read `## Branching`** from `runtime-artifacts/aire-state.md` (Base Branch + Epic Branch). If missing, run `common/branching-strategy.md` Section 1 now (create the epic branch) before proceeding.
-1.5. **No bulk status reconciliation**: dev-implement never moves any story to `Ready for Testing` and never merges a PR. Dependency readiness is verified **live, per prerequisite**, inside the **Doability Gate** (Step 2 → `implementation/story-selection.md` Step 4) when a story with `requires` is picked:
-   - Each prerequisite's PR is checked directly (`gh pr view <PR> --json state,mergedAt,baseRefName,isDraft,reviewDecision,mergeable,mergeStateStatus,author,reviews`) unless its Story Tracker `Status` already reads `Ready for Testing`.
-   - **Merged (or already `Ready for Testing`)** → that prerequisite is doable; proceed.
+0. **Open the docs worktree FIRST — before anything else reads a document**: execute
+   `common/branching-strategy.md` Section 4 item 1 (create `.aire-docs/` on the epic branch, or pull it
+   when it already exists). From here on every document path resolves into `.aire-docs/` (see "Docs
+   Worktree" above).
+1. **Read `## Branching`** from `.aire-docs/runtime-artifacts/aire-state.md` (Base Branch + Epic Branch). If missing, run `common/branching-strategy.md` Section 1 now (create the epic branch) before proceeding.
+1.5. **No bulk status reconciliation**: dev-implement never moves any story past `In Progress` and never merges a PR. Dependency readiness is verified **live, per prerequisite**, inside the **Doability Gate** (Step 2 → `implementation/story-selection.md` Step 4) when a story with `requires` is picked:
+   - Each prerequisite's PR is checked directly (`common/repo-host.md` RH-2 — state, merged date, target branch, draft, review decision, mergeable, author) unless its status, read live, is already `Ready for Testing` or beyond.
+   - **Merged into the Base Branch (or already `Ready for Testing` or beyond)** → that prerequisite is doable; proceed.
    - **Anything else — OPEN (approved or not), draft, conflicted, blocked by checks, CLOSED (not merged), or no PR yet** → the Doability Gate BLOCKS with a clear message naming the unmerged prerequisite and its PR, and the run STOPS. When the PR is already approved, the stop message says so, so the user knows merging it is all that's left.
 1.7. **🔴 SINGLE-SESSION EXECUTION (MANDATORY — on EVERY invocation, before Story Selection)**: `dev-implement` runs **from start to finish in the session where the user typed it**.
    - **Never delegate** the workflow or any step of it to an Agent-tool fork, a subagent, the Workflow tool, a background or remote agent, a second Claude Code session, or a `claude -p` subprocess. Every step is performed **by this session's own tool calls**.
@@ -231,11 +257,11 @@ that their PRs never conflict on the framework's bookkeeping, **this workflow ne
      Record the halt in the audit trail.
 1.75. **Sequential-development banner (MANDATORY — show on EVERY invocation, before Story Selection)**: display this note to the user verbatim, then continue:
    ```
-    Note: stories are NOT to be developed in parallel in this session — dev-implement builds ONE story at a time, sequentially (each story branch is cut from the epic branch).
+    Note: stories are NOT to be developed in parallel in this session — dev-implement builds ONE story at a time, sequentially (each story branch is cut from the base branch).
    To develop stories in parallel, open a NEW folder/clone of this same repo, check the Dependency Graph, and run dev-implement there on an INDEPENDENT story.
    ```
-1.8. **▶ RESUME AFTER A HALT (MANDATORY — before Story Selection)**: if a story in this clone has a `HALTED —` record in its `## Progress` (`runtime-artifacts/stories/story-<N.M>/state.md`) and its story branch is checked out (or it is the only halted story), this invocation is the developer **handing the work back**: follow the resume protocol in `common/self-heal-limit-guidance.md` Section 4 — skip Story Selection, branch creation and the baseline, and re-run from the first code gate (Step 6) through every later gate to Section F. More than one halted story and none checked out → list them and ask which one to resume. No halted story → continue to Step 2.
-2. **Story Selection + Doability Gate**: execute `implementation/story-selection.md` in full — it asks which story (Story ID / number, title, or Tracker ID), reads it from the local Story Tracker / `stories.md` (or resolves the Tracker ID), runs the Doability Gate, and moves the story from `Ready for Development` to `In Development` **automatically** (picking the story is the claim — the tracker and the Story Tracker are both updated without asking, the transition verified for non-LOCAL, and the issue **assigned to the operator who invoked `dev-implement`** per `common/tracker-sync.md` Section 5, verified, non-blocking on failure). If the story is already `In Development`, warn that it may be claimed by another developer. Do NOT re-implement the prompt or the gate here.
+1.8. **▶ RESUME AFTER A HALT (MANDATORY — before Story Selection)**: if a story in this clone has a `HALTED —` record in its `## Progress` (`.aire-docs/runtime-artifacts/stories/story-<N.M>/state.md`) and its story branch is checked out (or it is the only halted story), this invocation is the developer **handing the work back**: follow the resume protocol in `common/self-heal-limit-guidance.md` Section 4 — skip Story Selection, branch creation and the baseline, and re-run from the first code gate (Step 6) through every later gate to Section F. More than one halted story and none checked out → list them and ask which one to resume. **An R6 halt** (`HALTED — R6 conflict with Story X.Y`) resumes differently: confirm Story X.Y is now MERGED (`common/repo-host.md` RH-2) — if not, repeat the stop message and end — then restart at Section D Step 2.5. No halted story → continue to Step 2.
+2. **Story Selection + Doability Gate**: execute `implementation/story-selection.md` in full — it asks which story (Story ID / number, title, or Tracker ID), reads it from the local Story Tracker / `stories.md` (or resolves the Tracker ID), runs the Doability Gate, and moves the story from `ToDo` to `In Progress` **automatically** (picking the story is the claim — the tracker and the Story Tracker are both updated without asking, the transition verified for non-LOCAL, and the issue **assigned to the operator who invoked `dev-implement`** per `common/tracker-sync.md` Section 5, verified, non-blocking on failure), then commits and pushes the claim through `.aire-docs/`. If the story is already past `ToDo`, it is reported and the ID re-asked — it may be claimed by another developer. Do NOT re-implement the prompt or the gate here.
 3. **Story Branch checkpoint (MANDATORY — immediately after story selection)**: create the story branch per **Step 1.5** below. Do NOT begin Code Generation until the story branch is created and active.
 4. Only once the Doability Gate passes **and** the story branch is active **and** the baseline regression has been captured (Step 1.5 Item 4.5), proceed with **Code Generation**.
 
@@ -243,22 +269,22 @@ that their PRs never conflict on the framework's bookkeeping, **this workflow ne
 
 ## Step 1.5 — Story Branch checkpoint (MANDATORY)
 
-Runs **after** Story Selection resolves the story (Doability Gate passed, story marked `In Development` on BOTH the external tracker and the fragment, assignee set, and the fragment's `## Claim` block written from the verified calls — `implementation/story-selection.md` Steps 5–6; 🔴 no `## Claim` block, no branch) and **before** Code Generation Part 1. Execute **`common/branching-strategy.md` Section 3 — Story Branch Creation** in full. Summary (the strategy file is authoritative):
+Runs **after** Story Selection resolves the story (Doability Gate passed, story marked `In Progress` on BOTH the external tracker and the fragment, assignee set, and the fragment's `## Claim` block written from the verified calls — `implementation/story-selection.md` Steps 5–6; 🔴 no `## Claim` block, no branch) and **before** Code Generation Part 1. Execute **`common/branching-strategy.md` Section 3 — Story Branch Creation** in full. Summary (the strategy file is authoritative):
 
 1. **Log the step** in the audit trail (ISO 8601 timestamp).
-2. Derive the branch name automatically — `story/<N.M>-<kebab-case-story-title>` (Tracker ID prefixed when present and non-LOCAL) — and **create it without asking**. Announce it (` Story branch: <name> (cut from <epic-branch>)`). On a name collision, append a short disambiguating suffix automatically and announce that too.
-3. **Refresh the epic branch** (`git fetch origin && git checkout <epic-branch> && git pull --ff-only`), then run the **dependency-merge check** on the story's `requires`:
-   - All prerequisites merged into the epic branch (or none) → cut the story branch **from the epic branch** (NEVER from main/the base branch).
-   - Any prerequisite NOT merged → **WARN AND STOP** with the Case B message from branching-strategy.md Section 3: tell the user to merge the prerequisite's PR into the epic branch first, do NOT create a story branch, revert the story to `Ready for Development` (external tracker, verified), delete the uncommitted fragment `runtime-artifacts/stories/story-<N.M>/`, print the held audit entries in the stop message (`common/parallel-work-state.md` Section 5.1), and END this run — the user re-invokes it after merging.
+2. Derive the branch name automatically — `story/<N.M>-<kebab-case-story-title>` (Tracker ID prefixed when present and non-LOCAL) — and **create it without asking**. Announce it (` Story branch: <name> (cut from <base>)`). On a name collision, append a short disambiguating suffix automatically and announce that too.
+3. **Refresh** (`git fetch origin`), then run the **dependency-merge check** on the story's `requires`:
+   - All prerequisites merged into the Base Branch (or none) → cut the story branch **from `origin/<base>`** (never from the epic branch, never from a dependency's branch).
+   - Any prerequisite NOT merged → **WARN AND STOP** with the Case B message from branching-strategy.md Section 3: tell the user to get the prerequisite's PR approved and merged into the Base Branch first, do NOT create a story branch, revert the story to `ToDo` (external tracker, verified), record the revert in the fragment and push it through `.aire-docs/` (the claim was already pushed), and END this run — the user re-invokes it after the merge.
 4. **Record in the audit trail**: the story branch name and the base it was cut from.
 4.5. **🧪 BASELINE Regression Run (MANDATORY, AUTOMATIC — BEFORE any code is generated)**: on the freshly cut story branch, run the **ENTIRE unit test suite** (not just this story's area), save the raw runner output to `reports/unit-test-evidence/story-[N.M]/baseline-regression.log`, and record the baseline SHA, the pass/fail counts and the full list of failing tests in the audit trail. This is the reference point Step 6.2 diffs against. **No user prompt — capture it and continue.**
-   - Any failures here were already present on the epic branch. **Logging them is all that is required — do not fix them, and do not block on them.**
+   - Any failures here were already present on the Base Branch. **Logging them is all that is required — do not fix them, and do not block on them.**
    - If the repo has no test suite yet, record that explicitly — Step 6.2 then covers only this story's new tests.
 5. Carry the story branch forward — it is the target branch for the commit/push/PR step after review. **Do NOT proceed to Code Generation until the branch is confirmed active** (`git branch --show-current` matches).
 
-> **Multiple developers**: each developer independently runs `dev-implement` and selects a different ready story. The Dependency Graph (`requires` on each story) plus the Doability Gate ensure no two developers pick stories with unresolved dependencies.
+> **Multiple developers**: each developer independently runs `dev-implement` and selects a different ready story (the Dependency Graph's suggested lanes split them across the pod). The Dependency Graph (`requires` on each story) plus the Doability Gate ensure no two developers pick stories with unresolved dependencies, and R6 guarantees that stories built at the same time never change the same file — so their PRs cannot conflict.
 
-> **Design context**: the system-level design artifacts (functional/NFR/infrastructure, `architecture.md`) live under `spec/plans/` and apply to every story. Code for the story is written into the application structure defined in Application Design (or code-generation.md's structure rules).
+> **Design context**: the system-level design artifacts (functional/NFR/infrastructure, `architecture.md`) live under `.aire-docs/spec/plans/` and apply to every story. Code for the story is written into the application structure defined in Application Design (or code-generation.md's structure rules).
 
 ---
 
@@ -276,6 +302,7 @@ Coverage step) and **Part 2 — Generation** (execute the plan, then the test ga
    - **Ground the plan in the previously generated docs**: every plan step MUST trace back to the story's acceptance criteria, `epic-brief.md`, `requirements.md`, and the design artifacts under `spec/plans/` + Application Design — never invent scope, files, or behaviour not backed by those documents.
    - **Design reference grounding** (`common/design-reference-grounding.md` Rule DR-5 — automatic, no question): execute `code-generation.md` **Step 1.5** silently — read the `### Reconciliations` table first (**DR-8**: settled points are followed, never reintroduced), then re-open every registered design reference in `## Design References` that covers a component this story builds and ground only the **unreconciled** points, stating per component either `Design reference: <path> — grounded (...)` or `Design reference: none covers this component`. Then execute `code-generation.md` **Step 1.6** when UI/UX Mockups is enabled and the story has frontend work. On an unreconciled prototype/AC mismatch, apply **DR-6**: follow the design, say plainly in the plan what differed, amend the AC to stay truthful, record the reconciliation, and continue — never halt or ask.
    - **Change Request story**: when the story's `stories.md` entry carries a `**Change Request**:` field, its bundle's `change-request.md` Section 6 **is** the plan (write it to the plan file as-is), and Section 5b is the Test Change Authorization list for Step 6.4 (`workflows/epic-change-request.md` "CR bundle format").
+   - **Stay inside the story's touch set** (`planning/dependency-graph-generation.md` R6): every file the plan creates or changes is in the story's `**Touches**:` line, or is touched by no independent story that is still unmerged. A planned file that an independent unmerged story also touches is resolved now with the R6 build-time rules (edge when that story has not started; HALT when it is in flight) — before any code is written.
    - **REQ-ID thread** (`common/requirements-traceability.md` Rule 5): resolve the story's `Covers` REQ-IDs and read their text in `requirements.md`, tag every plan step with the REQ-ID(s)/AC(s) it implements, and pass the trace completeness self-check (every covered REQ-ID and every AC in ≥1 step — blocking, fixed silently) BEFORE announcing the plan.
 4.1. **WRITE THE PLAN TO DISK (MANDATORY — `code-generation.md` Step 4)**: save the complete plan as **`spec/spec-generation/story-N.M-code-generation.md`** — numbered steps, checkboxes, story context/dependencies, and the REQ/AC trace summary. 🔴 A plan that exists only as chat output or an audit entry does NOT satisfy this step. **Re-`Read` the file to verify it exists before proceeding.**
 4.2. **Announce the plan and execute it immediately — there is no approval step.** Log it under a plain heading (e.g. `## Code Generation Part 1 — Plan Finalized (auto-approved)`) with the plan file path, the step count and the REQ/AC trace summary, per `code-generation.md` Steps 4 and 6. Never ask "Approve this plan?".
@@ -285,8 +312,8 @@ Coverage step) and **Part 2 — Generation** (execute the plan, then the test ga
 6.2. **🧪 FULL REGRESSION GATE — SH-LOOP-3 (MANDATORY, AUTOMATIC)**: execute `code-generation.md` **Step 11c** — re-run the ENTIRE unit suite, save it to `full-regression.log`, and diff it against `baseline-regression.log`. **NEW failures (green at baseline, red now) were broken by this story, so this story fixes them** in the same run, according to what broke: an obsolete expectation → update the assertion; a genuinely dead test → delete it and confirm the replacement path is covered; a real regression → fix the implementation, never the test. Failures already red at baseline are ignored. Capped at 3 attempts; on exhaustion apply SH-4. Proceed only once the diff is clean; record the counts and each new failure in `evidence-manifest.md`.
 6.3. **TEST PLAN CHECK (MANDATORY)**: execute `code-generation.md` **Step 11d**. This story's manual test plan at `spec/test-plans/<TICKET-ID>-<title>/` was **already written and approved at the STOP CHECKPOINT** (`implementation/test-plans-checkpoint.md`) — confirm the folder exists and covers this story's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** (a legacy project, or a story added after the checkpoint), invoke the **`ve-implement`** skill with this story and `mode: workflow` (no story-picker, no `ve/…` branch, no approval checkpoint, no push/PR — `agents/ve-implement-agent.md` Mode Detection), announce the backfill, and let the generated files ride THIS story's commit. 🔴 Never regenerate or overwrite an approved test plan to match the code.
 6.4. **TEST IMPACT RECONCILIATION — SH-LOOP-6 (Change Request stories only)**: when the story carries a `**Change Request**:` field, run `workflows/epic-enhance.md` Step 12 against the bundle's Section 5b list before Code Review. Any other story: not applicable, skip silently.
-7. **The story stays `In Development`** through Code Review (Section A), remediation (Section C), the commit/push/PR (Section D) and the PR review (Section E). Raising the PR does NOT promote it; the story moves to `Ready for Testing` only after its PR is merged and the Verification Engineer signs it off with `ve-list-work`. Record the developed ticket in the audit trail as a full tracker hyperlink (per the Audit Entry Format above).
-8. **Update Dependency Graph**: after a story's PR merges, stories whose `requires` are all merged (or already `Ready for Testing`) become selectable.
+7. **The story stays `In Progress`** through Code Review (Section A), remediation (Section C), the commit/push/PR (Section D) and the PR review (Section E). Raising the PR does NOT move it; after two approvals, a human merge into the Base Branch and the DEV deploy, the developer moves it to `Ready for Testing` on the board (`common/status-model.md` S4). Record the developed ticket in the audit trail as a full tracker hyperlink (per the Audit Entry Format above).
+8. **Update Dependency Graph**: after a story's PR merges into the Base Branch, stories whose `requires` are all merged become selectable.
 9. **MANDATORY**: Present the code-generation completion announcement defined in `code-generation.md` Step 14. It announces completion only — it asks nothing.
 10. **Auto-trigger Code Review**: proceed straight into the **Post-Code-Generation Automation** section below. The user is NOT asked whether to run it.
 11. **MANDATORY**: Log every user response in this stage in the audit trail with complete raw input.
@@ -366,15 +393,22 @@ never ask whether to do it.
 2. **Evidence check**: run `common/story-artifacts.md` Section 4 for `story-[N.M]`. A missing or
    malformed file is fixed from its real output, or its gate is re-run (that gate's loop, counter
    continuing). Nothing is committed until the check is clean.
-3. **Commit the story's changes to the target branch**:
+2.5. **🔴 CONFLICT-FREE CHECK — R6-B (MANDATORY, AUTOMATIC)**: run the build-time check in
+   `planning/dependency-graph-generation.md` (R6 — Conflict-Free Independence) on this story's diff.
+   Clean → continue. An overlap with a story that has not started → add the R6 edge to this story's
+   fragment and continue. An overlap with a story already in flight → **HALT before the commit** with
+   that section's message; nothing is committed, pushed or raised. Independent stories never conflict
+   in their PRs — this is a hard constraint, never skipped or weakened.
+3. **Commit — code to the story branch, documents to the epic branch**:
    - Verify the active branch is the story branch from Step 1.5 (`git branch --show-current`); if not, switch to it automatically and announce the switch.
-   - Stage the generated/remediated application code, the unit tests, the evidence under `reports/`, any backfilled test plan (Step 6.3), and this story's state fragment (`runtime-artifacts/stories/story-[N.M]/`) — do NOT commit unrelated changes, and 🔴 **never the shared `runtime-artifacts/audit.md` / `aire-state.md`**: run the **State Isolation Check** (`common/parallel-work-state.md` Section 5.5) on the staged set first and commit only when it is clean.
-   - The commit message carries an `AIRE-Version:` trailer on its own line at the end, `[N]` read at runtime from the "AIRE Framework Version" line in `CLAUDE.md`:
+   - **Code commit (story branch)**: stage the generated/remediated application code and the unit tests only — do NOT commit unrelated changes. Run the **Docs Isolation Check** (`common/branching-strategy.md` Section 4 item 4) on the staged set and commit only when it prints nothing.
+   - **Docs commit (`.aire-docs/`, epic branch)**: stage the evidence under `reports/`, any backfilled test plan (Step 6.3) and this story's state fragment (`runtime-artifacts/stories/story-[N.M]/`) — 🔴 **never the shared `runtime-artifacts/audit.md` / `aire-state.md`**: run the **State Isolation Check** (`common/parallel-work-state.md` Section 5.5) first. Commit and push per branching-strategy.md Section 4 item 3.
+   - Both commit messages carry an `AIRE-Version:` trailer on its own line at the end, `[N]` read at runtime from the "AIRE Framework Version" line in `CLAUDE.md`:
      ```
-     git add <story files>
+     git add <code and unit-test files>
      git commit -m "[Story N.M / TRACKER-ID] <concise summary of the implemented story>" -m "AIRE-Version: [N]"
      ```
-   - Record the commit hash in the audit trail.
+   - Record both commit hashes in the audit trail.
 4. **🔴 PULL BEFORE PUSH (AUTOMATIC)** — the one procedure every implement flow runs before it pushes
    (`bug-fix-implement`, `enhancement-implement`, `epic-enhance`, `epic-bugfix` and `pr-fix` run this step
    too). Other developers may have pushed to this branch, or merged into the PR's target branch, since
@@ -383,8 +417,9 @@ never ask whether to do it.
       (`git merge-base --is-ancestor <ref> HEAD`), in this order:
       - `origin/<this branch>`, when it exists on origin (someone else pushed to it — e.g. a Verification
         Engineer test-plan PR merged into a bug or enhancement branch);
-      - `origin/<target branch>` — the branch the PR merges into: the epic branch for a story, the base
-        branch for a bug or enhancement.
+      - `origin/<target branch>` — the branch the PR merges into: the Base Branch, for a story, a bug or
+        an enhancement alike. When the developer picks another target at the PR, `pr-generator` re-runs
+        this step against it.
    2. Merge with `git merge --no-ff <ref>`. Never rebase, never force-push.
    3. **On a conflict, keep both functionalities.** The other change's code and tests and this story's
       changes must all survive. Never take one side wholesale, and never delete or weaken the other
@@ -395,33 +430,23 @@ never ask whether to do it.
    5. Commit the merge (and any fix) with the `AIRE-Version: [N]` trailer. Log the merged commits and how
       each conflict was combined in this story's audit fragment.
 5. **Push & raise the PR via the `pr-generator` skill (used as-is)**:
-   - Invoke **`pr-generator`** **in WORKFLOW mode**, passing **target branch = the Epic Branch** from `## Branching` — story PRs merge into the epic branch, NEVER into main/the base branch. The skill drafts the title (with the **`[STORY]`** prefix) and body, pushes the branch, ensures the `ai-generated` and `aire-v[N]` labels, and opens the PR. Its Phase 5 confirmation is skipped in workflow mode — never ask whether to push or open the PR.
+   - Invoke **`pr-generator`** **in WORKFLOW mode**, passing the **Base Branch** from `## Branching` as the proposed target. It asks the developer which branch the PR goes into (its Phase 1 Step 2) and raises it there — never into the epic branch, which holds documents only. A target other than the Base Branch is shown in the Section F handoff; dependents still unblock only once the code reaches the Base Branch (Step 8). The skill drafts the title (with the **`[STORY]`** prefix) and body, pushes the branch, ensures the `ai-generated` and `aire-v[N]` labels, and opens the PR. Its Phase 5 confirmation is skipped in workflow mode — never ask whether to push or open the PR.
    - The PR body carries the **Tests & Review** block pr-generator builds from this story's evidence: unit tests X/X passing, changed-line coverage %, full regression (new failures: 0), the code review verdict and version, and security review findings by severity, with the evidence paths.
-   - 🔴 **Verify it landed**: read the PR body back (`gh pr view <n> --json body`) and confirm the Tests & Review block is present and its figures match the evidence. If not, edit the PR and re-verify. Record only what reading the body actually showed.
-6. **MANDATORY**: Record the PR outcome returned by pr-generator (branch pushed, PR URL, labels applied — `ai-generated` + `aire-v[N]`), with the `**TRACKER ITEM**:` and `**Epic Link**:` fields.
-7. **Store the PR and keep the story `In Development`**:
-   - In this story's fragment `runtime-artifacts/stories/story-[N.M]/state.md` `## Story Tracker Row`, set **PR** → the PR URL, **Merged** → `no`, **Recorded** → current timestamp. Do not push a commit just for this — the fragment was committed with `PR: pending` in Step 3; this update rides the story's next commit (a `pr-fix` round), and until then every reader resolves `pending` live from the head branch (`common/parallel-work-state.md` Section 4.6). **Do NOT change Status.**
-   - **Do NOT transition the tracker** and do NOT set `End` — the move to `Ready for Testing` is made only by `ve-list-work` after the PR merges.
-   - Record in the audit trail the developed ticket as a full tracker hyperlink, the PR URL, and that the story stays `In Development` pending merge (Merged=no).
-8. **Ready set unchanged**: this story's PR is not merged yet, so it does not unblock dependents. Dependents become selectable as soon as it merges (the Doability Gate checks the merge live).
-9. **🔷 Epic → Ready for Testing (only when ALL PRs are MERGED)**: the epic moves to Ready for Testing only when EVERY story is `Ready for Testing`. That fires from `ve-list-work`, never here. **If this is the last story and one or more PRs are still open**, report:
-   ```
-    Story [N.M] PR raised (kept In Development until merged).
-    As checked, these story PRs are still OPEN — hence keeping their status as In Development,
-      and the Parent Epic stays In Development until every PR is merged:
-        • Story [X.Y] — [TRACKER-ID] — <PR URL>
-        • ...
-   Merge those PRs, then the Verification Engineer (on the epic branch) uses the skill `ve-list-work` — it
-      lists the merged stories and promotes the ones the Verification Engineer has tested to Ready for
-      Testing; when ALL are signed off, the Epic is offered a move to Ready for Testing.
-   ```
-   Skip the epic transition silently if `## Tracker` records `Parent Epic: none` or `Type: LOCAL`.
+   - 🔴 **Verify it landed**: read the PR body back (`common/repo-host.md` RH-2) and confirm the Tests & Review block is present and its figures match the evidence. If not, edit the PR and re-verify. Record only what reading the body actually showed.
+5.5. **R6 re-check after the PR opens**: run step 6 of the R6 build-time check (`planning/dependency-graph-generation.md`) against the open `[STORY]` PRs into the Base Branch — an independent story's overlapping PR opened in the meantime gets the edge, the PR comment and a line in the handoff.
+6. **MANDATORY**: Record the PR outcome returned by pr-generator (branch pushed, target branch chosen, PR URL, labels applied — `ai-generated` + `aire-v[N]`), with the `**TRACKER ITEM**:` and `**Epic Link**:` fields.
+7. **Store the PR and keep the story `In Progress`**:
+   - In this story's fragment `.aire-docs/runtime-artifacts/stories/story-[N.M]/state.md` `## Story Tracker Row`, set **PR** → the PR URL, **Merged** → `no`, **Recorded** → current timestamp, then commit and push it through the docs worktree (branching-strategy.md Section 4 item 3) — the fragment is on the epic branch, so this never changes the PR's head. The merge happens later, outside this run; readers resolve `Merged: no` live (`common/parallel-work-state.md` Section 4.6). **Do NOT change Status.**
+   - **Do NOT transition the tracker** and do NOT set `End` — the move to `Ready for Testing` is the developer's, on the board, after the merge and the DEV deploy (`common/status-model.md` S4).
+   - Record in the audit trail the developed ticket as a full tracker hyperlink, the PR URL, and that the story stays `In Progress` pending approval and merge (Merged=no).
+8. **Ready set unchanged**: this story's PR is not merged yet, so it does not unblock dependents. Dependents become selectable as soon as it merges into the Base Branch (the Doability Gate checks the merge live).
+9. **No Epic move here.** The Parent Epic moves to `Closed` only when every story is `Closed`, offered confirm-first by `ve-list-work` (`common/status-model.md` Section 4) — never from this workflow.
 10. Proceed to **E. Auto PR Review**.
 
-## E. Auto PR Review (MANDATORY, automatic — the story is still `In Development`)
+## E. Auto PR Review (MANDATORY, automatic — the story is still `In Progress`)
 1. **Log** that automated PR Review is starting for Story [N.M], naming the PR URL/number.
 2. **Invoke the `pr-review` skill** in its **AUTO MODE**, passing the PR just raised so it does not need to ask which PR. It reads the diff, grounds itself in the resolved state and audit trail, and drafts inline comments + a summary review.
-3. **AUTO MODE posts automatically, comments only, no prompt** — a plain COMMENT review, NEVER a formal GitHub `APPROVE`/`REQUEST_CHANGES` (the same identity raised the PR, so a formal self-review is impossible). Do not re-introduce a prompt around the skill.
+3. **AUTO MODE posts automatically, comments only, no prompt** — a plain COMMENT review, NEVER a formal verdict — no GitHub `APPROVE`/`REQUEST_CHANGES`, no Azure Repos vote (the same identity raised the PR, so a formal self-review is meaningless; `common/repo-host.md` RH-8). Do not re-introduce a prompt around the skill.
 4. **MANDATORY**: Record the outcome — review posted (AUTO MODE, comment-only), the review URL, findings summary, and the `**TRACKER ITEM**:` and `**Epic Link**:` fields.
 5. Proceed to **F. Next-Action Handoff** — this run is NOT complete until that message is shown.
 
@@ -433,26 +458,28 @@ manual** — the framework never approves or merges a pull request — and the O
 not tell the user to check out or switch branches — the next workflow does that itself.
 
 1. **Determine the remaining work first** — count the stories in the resolved `## Story Tracker` that are
-   still `Ready for Development` (`[K]`), and whether this story was the **last** one (no story is
-   `Ready for Development` and no other story is `In Development` with an unmerged PR).
+   still `ToDo` (`[K]`), and whether this story was the **last** one (no story is `ToDo` and no other
+   story is `In Progress` with an unmerged PR).
 2. **Present EXACTLY ONE of the two blocks below, verbatim, every placeholder substituted** (`<PR URL>`,
-   `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`).
+   `<base>`, `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`). Here `<base>` is the branch the PR
+   was raised into — the Base Branch unless the developer chose another at Section D Step 5.
 
    **Case 1 — more stories remain (`K > 0`)**:
    ```
    Story [N.M] — [story title] is ready for review.
 
-      Pull request   <PR URL>   ([STORY] → <epic-branch>)
-      Status         In Development — it moves forward only after this PR is merged and signed off.
+      Pull request   <PR URL>   ([STORY] → <base>)
+      Status         In Progress — it stays here until the PR is merged and deployed to DEV.
       Evidence       The test and review summary is in the PR description; the full evidence
-                     is under reports/…/story-[N.M]/ on the branch.
+                     is under reports/…/story-[N.M]/ on <epic-branch>.
 
    NEXT STEPS
-      1. Review the pull request together — Developer and Verification Engineer.
-      2. Approve and merge the pull request — both are manual steps.
+      1. Review the pull request — it needs two approvals.
+      2. Merge the pull request into <base> — approving and merging are manual steps.
          The framework never approves or merges a pull request on anyone's behalf.
          Changes needed? Leave review comments on the PR, then type:  pr-fix <PR URL>
-      3. Continue with the next story. Type:  dev-implement
+      3. Once CI/CD has deployed it to DEV, move Story [N.M] to Ready for Testing on the board.
+      4. Continue with the next story. Type:  dev-implement
 
    Please type the keyword exactly as shown — other phrasing does not start a framework workflow.
    ```
@@ -461,20 +488,20 @@ not tell the user to check out or switch branches — the next workflow does tha
    ```
    Story [N.M] — [story title] is ready for review. This is the last story of epic [EPIC-ID].
 
-      Pull request   <PR URL>   ([STORY] → <epic-branch>)
-      Status         In Development — it moves forward only after this PR is merged and signed off.
+      Pull request   <PR URL>   ([STORY] → <base>)
+      Status         In Progress — it stays here until the PR is merged and deployed to DEV.
       Evidence       The test and review summary is in the PR description; the full evidence
-                     is under reports/…/story-[N.M]/ on the branch.
+                     is under reports/…/story-[N.M]/ on <epic-branch>.
 
    NEXT STEPS
-      1. Review the pull request together — Developer and Verification Engineer.
-      2. Approve and merge the pull request — both are manual steps.
+      1. Review the pull request — it needs two approvals.
+      2. Merge the pull request into <base> — approving and merging are manual steps.
          The framework never approves or merges a pull request on anyone's behalf.
          Changes needed? Leave review comments on the PR, then type:  pr-fix <PR URL>
-      3. Verification Engineer sign-off, once every story PR is merged. Type:  ve-list-work
-         (on <epic-branch>, then Option B). Each story you have tested moves to Ready for Testing;
-         when all are signed off, you are offered the Parent Epic move and pointed to pr-generator
-         for the Epic pull request.
+      3. Once CI/CD has deployed it to DEV, move Story [N.M] to Ready for Testing on the board.
+      4. Verification Engineer: move each story to In Testing on the board as you pick it up,
+         then type:  ve-list-work  (Option B closes a story or sends it to Bug fixing).
+         When every story is Closed, you are offered the Parent Epic move to Closed.
 
    Please type the keyword exactly as shown — other phrasing does not start a framework workflow.
    ```
@@ -490,9 +517,9 @@ not tell the user to check out or switch branches — the next workflow does tha
 The **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` Sections 4 and 5) applies at every status change:
 - **Tracker ID = `—`/`LOCAL`** (or `## Tracker` records `Type: LOCAL`): update only the local tracker. No external call.
 - **A real JIRA/ADO/GITHUB identifier**: also transition the tracker issue via the mechanism for that type and verify the transition. Never silently update only one side.
-- **The claim is automatic**: `Ready for Development → In Development` at story pick is applied to the tracker AND the local Story Tracker without asking, verified (non-LOCAL) and announced, and the issue is assigned to the operator who typed `dev-implement` (unresolvable identity → leave unassigned, warn, continue; LOCAL has no assignee).
-- **`In Development → Ready for Testing`** is never made by this workflow — only `ve-list-work` Option B makes it, after the PR has merged.
-- **Epic status sync**: when the FIRST story moves to `In Development`, the Parent Epic moves to "In Development" **automatically** (Story Selection Step 5); when the LAST story reaches `Ready for Testing`, the Parent Epic is offered a **confirm-first** move to "Ready for Testing" (from `ve-list-work`). Both verified (non-LOCAL) and logged.
+- **The claim is automatic**: `ToDo → In Progress` at story pick is applied to the tracker AND the local Story Tracker without asking, verified (non-LOCAL) and announced, and the issue is assigned to the operator who typed `dev-implement` (unresolvable identity → leave unassigned, warn, continue; LOCAL has no assignee).
+- **Nothing past `In Progress`** is ever made by this workflow — `Ready for Testing` is the developer's manual board move after the merge and DEV deploy; every later move is listed in `common/status-model.md`.
+- **Epic status sync**: when the FIRST story is claimed, the Parent Epic moves to `In Progress` **automatically** (Story Selection Step 5); when every story is `Closed`, `ve-list-work` offers a **confirm-first** move of the Epic to `Closed`. Both verified (non-LOCAL) and logged.
 
 ---
 
@@ -502,7 +529,7 @@ The **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` 
 - 🔴 **The story's ACs, its `Covers` REQ-IDs in `requirements.md`, `spec/plans/architecture.md` and its approved test plan are its inputs** — no per-story requirements, architecture or constraints document is written.
 - 🔴 **Self-healing is capped at 3 attempts per loop** (SH-1 … SH-7). On exhaustion HALT at that gate, emit the Self-Heal Limit message and wait; never start a 4th attempt, never skip or weaken a failing gate.
 - 🔴 **Every audit entry carries `**User Email**:`, `**TRACKER ITEM**:`, `**Epic Link**:` and `**AIRE VERSION**:`**; every story commit carries the `AIRE-Version: [N]` trailer, read live from `CLAUDE.md`.
-- 🔴 **Parallel-safe state**: this story writes only `runtime-artifacts/stories/story-<N.M>/`; every commit passes the State Isolation Check.
+- 🔴 **Parallel-safe state**: this story writes only `runtime-artifacts/stories/story-<N.M>/` (in `.aire-docs/`); every docs commit passes the State Isolation Check, and every story-branch commit passes the Docs Isolation Check — the story branch carries code and unit tests only.
 - 🔴 **Single-session execution** (Step 1.7): never hand any step to a fork, subagent, Workflow-tool run, background/remote agent, second session or `claude -p` subprocess. A run inside a fork or subagent HALTS before Story Selection.
 - 🔴 **Always show the sequential-development banner** (Step 1.75) before Story Selection.
 - 🔴 **A change to work the epic already built is not a `dev-implement` run** — new or changed behaviour, or a bug in an earlier story, is delivered with `epic-enhance`, `epic-bugfix` or `epic-change-request`, which update the affected stories' ACs, test plans and unit tests under a Test Change Authorization list and then run this workflow's gate chain. `dev-implement` never edits an earlier story's tests to fit new behaviour.
@@ -510,12 +537,12 @@ The **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` 
 - 🔴 **Never guess which story to implement** — always ask and wait.
 - 🔴 **No approvals after the story key**: no plan approval, no review decision, no question about pushing, the PR, its title/body/labels. Announce each action; never ask mid-run. The Doability Gate and the branch-cut dependency-merge check are machine stops, not approvals.
 - 🔴 **Plan guardrail and REQ-ID thread** (Execution item 4): grounded plan, every step tagged with its REQ/AC, trace self-check passed before execution, deviations only after the plan file is revised and the change announced + logged. If `runtime-artifacts/aire-state.md` has no `Requirements coverage verified post-design` record, run the `common/requirements-traceability.md` Rule 4 fallback verification before planning.
-- 🔴 **The story branch** is cut from the refreshed EPIC branch, named and created automatically, before any code; any unmerged prerequisite → WARN AND STOP.
+- 🔴 **The story branch** is cut from the refreshed Base Branch (`origin/<base>`), named and created automatically, before any code; any prerequisite not merged into the Base Branch → WARN AND STOP.
 - 🔴 **The Doability Gate is never bypassed and never merges a PR** — not automatically, not with confirmation, not even an approved one.
-- 🔴 **The only Story Tracker statuses are `Ready for Development`, `In Development` and `Ready for Testing`.** The story stays `In Development` through the PR raise and PR review; at Section D the PR URL is stored (`Merged=no`).
+- 🔴 **Statuses come from `common/status-model.md`.** The story stays `In Progress` through the PR raise and PR review; at Section D the PR URL is stored (`Merged=no`).
 - 🔴 **The test gates run in order, every run**: baseline (Step 1.5 Item 4.5) → unit tests + coverage ≥ 90% on changed lines (Step 6) → test placement (Step 6.1) → full regression vs baseline (Step 6.2) → test plan check (Step 6.3). Never delete, skip or weaken a failing test to go green, and never hand a new failure back to the user.
 - 🔴 **Evidence is the tools' real output**, never a hand-written claim; every figure in the completion message, the review report and the PR body matches `reports/unit-test-evidence/story-[N.M]/`.
 - 🔴 **Code Review runs automatically after code generation, with its diff-scoped security review**; the verdict — not the user — decides the route. Any 🔴/🟠 finding → auto-remediate (SH-LOOP-4) → re-review, until clean or the budget is exhausted; never raise the PR on an unclean verdict.
-- 🔴 **The commit, push and PR are automatic once the verdict is clean** — via `pr-generator` (workflow mode, target = Epic Branch, `[STORY]` prefix), then `pr-review` in AUTO MODE.
+- 🔴 **The commit, push and PR are automatic once the verdict is clean** — via `pr-generator` (workflow mode, it asks which branch the PR goes into with the Base Branch proposed, `[STORY]` prefix), then `pr-review` in AUTO MODE.
 - 🔴 **Every run that raises a PR ends with the Section F handoff**; nothing is output after it.
 - 🔴 **The only story transition this workflow makes is the automatic claim.** Any other tracker transition (e.g. the Parent Epic moves) is confirm-first. Verify every transition (non-LOCAL), log it, and update the Story Tracker row and `Recorded` timestamp on every status change.

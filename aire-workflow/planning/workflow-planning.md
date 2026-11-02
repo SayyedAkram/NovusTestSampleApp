@@ -303,8 +303,9 @@ flowchart TD
 
 ### Verification Engineer TRACK (parallel — ve-initiated, NOT planned or executed by this workflow)
 - Test Plan — authored for every story at the STOP CHECKPOINT (above); Verification Engineer reviews it and executes
-  it once the story's PR merges, in parallel with development
-- Verification Engineer Sign-off — run by Verification Engineer with **`ve-list-work`** on the epic branch once story PRs merge
+  it once the story is deployed to DEV and moved to `In Testing` on the board, in parallel with development
+- Verification Engineer Sign-off — run by Verification Engineer with **`ve-list-work`** on the epic (docs) branch: closes
+  a story or sends it to `Bug fixing` (`common/status-model.md`)
   - **Rationale**: test-plan SIGN-OFF is not a Implementation stage at epic or story level; it is not
     scheduled here and is never auto-run
 

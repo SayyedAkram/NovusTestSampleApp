@@ -49,7 +49,7 @@
 - NFR Design (CONDITIONAL, system-level)
 - Infrastructure Design (CONDITIONAL, system-level)
 - STOP CHECKPOINT (MANDATORY — after design, before Code Generation)
-- Code Generation (ALWAYS, per-**story**) — triggered by `dev-implement`; Story Selection (local Story Tracker or the configured tracker) → story branch cut from the Epic branch → Part 1: Planning (announced, not gated) → Part 2: Generation → unit tests to 90% coverage on changed lines → full regression. No approval gates
+- Code Generation (ALWAYS, per-**story**) — triggered by `dev-implement`; Story Selection (local Story Tracker or the configured tracker) → story branch cut from the Base Branch → Part 1: Planning (announced, not gated) → Part 2: Generation → unit tests to 90% coverage on changed lines → full regression. No approval gates
 - Code Review (AUTOMATIC after every code generation, and standalone via `code-review`; read-only versioned report)
 - Remediate (AUTOMATIC whenever the review reports findings — fixes them and loops back through review until clean; also standalone via `remediate`; fix → unit test → green, story-scoped unit tests only)
 
@@ -66,7 +66,7 @@
 
 **Stages** (both ve-initiated, never auto-run):
 - Test Plan (per **story**, via **`/ve-implement`**) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. 🔴 The framework already generated and approved every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
-- ve Sign-off (via **`ve-list-work`**, on the epic branch) — reports merged vs in-development stories and moves ve-tested merged stories to Ready for Testing
+- Verification Engineer Sign-off (via **`ve-list-work`**, on the epic branch) — lists stories and bugs by live status; closes a tested story (`In Testing → Closed`) or sends it to `Bug fixing`, and closes or reopens retested bugs (`common/status-model.md`)
 
 **Outputs**: Per-story manual test plans and AC→test-case coverage matrices
 
@@ -85,7 +85,7 @@
 
 ### ve-Initiated Stages (parallel track — never auto-run)
 - **Test Plan**: authored for every story at the STOP CHECKPOINT and, standalone, per story via `/ve-implement` — manual test steps generated from the story's acceptance criteria into `spec/test-plans/<TICKET-ID>-<title>/`; reads no application code
-- **ve Sign-off**: Via `ve-list-work` on the epic branch — merged, ve-tested stories → Ready for Testing
+- **Verification Engineer Sign-off**: Via `ve-list-work` on the epic branch — tested stories `In Testing → Closed` or `Bug fixing`; retested bugs `Resolved → Closed` or `Active`
 
 ### Conditional Stages
 - **Reverse Engineering**: Analyzing existing codebase (brownfield projects only)
@@ -127,7 +127,7 @@ A reusable building block within a service or module. Components are classes, fu
 ## Development & Tracking Terms
 
 ### Story Tracker
-A table in `runtime-artifacts/aire-state.md` (section `## Story Tracker`) with one row per user story: Story ID, Title, Requires, Tracker ID, Status, PR, Merged, Start, End, Recorded. It is the single source of truth for story status. The ONLY valid statuses are `Ready for Development` (initial), `In Development` (picked via `dev-implement`, held through code generation, Code Review, Remediate, the PR raise, and the auto PR review), and `Ready for Testing` (only after the story's PR is **merged** into the epic branch). The `PR` column stores the PR URL (set when the PR is raised) and `Merged` is `no`/`yes`. Rows are created in User Stories, `Requires` filled by Dependency Graph; the `Ready for Development → In Development` transition is driven by `dev-implement`, and the `In Development → Ready for Testing` transition happens after the PR merges, when ve signs the story off via `ve-list-work`. Code Review and Remediate do not change status.
+A table in `runtime-artifacts/aire-state.md` (section `## Story Tracker`) with one row per user story: Story ID, Title, Requires, Tracker ID, Status, PR, Merged, Start, End, Recorded. It is the local record of story and bug status, kept in sync with the configured tracker (for LOCAL it IS the board). The ONLY valid statuses are the canonical ones in `common/status-model.md` Section 1 — see **Story statuses** below. The `PR` column stores the PR URL (set when the PR is raised) and `Merged` is `no`/`yes` (merged into the Base Branch). Rows are created in User Stories, `Requires` filled by Dependency Graph; `dev-implement` claims a story (`ToDo → In Progress`), and moves made on the board are brought in by the live read (`common/status-model.md` Section 6). Code Review and Remediate do not change status.
 
 ### Tracker / Tracker Type
 The issue tracker aire was configured to use for a given project — **JIRA**, **ADO** (Azure DevOps Boards), **GITHUB** (Issues/Projects), or **LOCAL** (no external tracker; the Story Tracker in `runtime-artifacts/aire-state.md` is authoritative). Selected ONCE, at workflow start, and recorded in `## Tracker` in `runtime-artifacts/aire-state.md` (`Type`, Parent Epic, Epic URL, Project Key / Repo / Org). Every tracker-facing mechanic in the framework (issue creation, status transitions, assignment, epic linking, causation links, comments) dispatches on this value — see `common/tracker-sync.md`, the single source of truth for the actual per-tracker commands. LOCAL is a complete, first-class mode, not a degraded one.
@@ -136,7 +136,7 @@ The issue tracker aire was configured to use for a given project — **JIRA**, *
 The identifier a story or ticket has in the configured tracker: a Jira key (`PROJ-123`), an ADO work item ID, a GitHub issue number, or `LOCAL` (or a locally-minted `BUG-LOCAL-N`/`ENH-LOCAL-N`) when no external tracker is configured. Stored in the Story Tracker's `Tracker ID` column and in `dependency-graph.yml`'s `tracker_id:` field.
 
 ### Ready Story
-A story whose `requires` prerequisites are ALL `Ready for Testing` (or that has none). Ready stories have no dependencies on each other's in-progress work and can be implemented **in parallel** by different developers. Determined from the Dependency Graph at selection time (the Doability Gate).
+A story whose `requires` prerequisites ALL have their PRs merged into the Base Branch (or that has none) — merge state, never status (`common/tracker-sync.md` Section 4.1). Ready stories have no dependencies on each other's in-progress work and can be implemented **in parallel** by different developers. Determined from the Dependency Graph at selection time (the Doability Gate).
 
 ### Dependency Graph
 The Planning stage (run right after User Stories) that computes each story's `requires` dependencies. Outputs `spec/plans/dependency-graph.yml` and a `## Dependency Graph` section (Mermaid + ready-stories summary) in `runtime-artifacts/aire-state.md`.
@@ -145,10 +145,22 @@ The Planning stage (run right after User Stories) that computes each story's `re
 The **existing** Epic (or equivalent — a GitHub Milestone/tracking issue, an ADO Epic work item, or a locally-described Epic for LOCAL) the user provides at workflow start (e.g., "using aire" + an Epic link **whose description defines what to build**). At capture time its summary/description/acceptance criteria are fetched into `spec/plans/epic-brief.md` (primary input to Requirements Analysis and User Stories), and its ID/URL/Project Key are recorded in `runtime-artifacts/aire-state.md` under `## Tracker` so any session — including a new chat resuming at the story stage — can find it. Every story pushed to the configured tracker during User Stories Part 3 is linked to this Parent Epic (unless the user chose `none` at push time, or the tracker is LOCAL). aire never creates Epics itself;
 
 ### `dev-implement` (keyword)
-The keyword a developer types to build a single story. It triggers per-story Code Generation: Story Selection (moves the story `Ready for Development` → `In Development`) → Doability Gate (all `requires` `Ready for Testing`) → story branch cut from the Epic branch (`common/branching-strategy.md`) → code generation → unit tests generated + run to 90% coverage on changed lines → full regression → automated Code Review (with the diff-scoped security review), whose verdict routes the run automatically (findings are auto-remediated and re-reviewed until clean — no approval is requested) → PR raised into the Epic branch. Raising the PR does NOT promote the story — it **stays `In Development`** (with the `PR` URL recorded and `Merged=no`). It moves to `Ready for Testing` only once that PR is **merged** into the Epic branch AND the Verification Engineer signs it off via the `ve-list-work` skill (Option B); `dev-implement` never performs that promotion. See `workflows/dev-implement.md`.
+The keyword a developer types to build a single story. It triggers per-story Code Generation: docs worktree opened (`.aire-docs/`) → Story Selection (moves the story `ToDo` → `In Progress`) → Doability Gate (every `requires` PR merged into the Base Branch) → story branch cut from the Base Branch (`common/branching-strategy.md`) → code generation → unit tests generated + run to 90% coverage on changed lines → full regression → automated Code Review (with the diff-scoped security review), whose verdict routes the run automatically (findings are auto-remediated and re-reviewed until clean — no approval is requested) → `[STORY]` PR raised into the Base Branch. Raising the PR does NOT move the story — it **stays `In Progress`** (with the `PR` URL recorded and `Merged=no`) through the two approvals, the merge and the DEV deploy. The developer then moves it to `Ready for Testing` on the board; `dev-implement` never moves a story past `In Progress`. See `workflows/dev-implement.md` and `common/status-model.md`.
 
 ### `team_size`
-The assumed number of developers, **fixed at 2 and NEVER asked**. Drives story granularity so ≥ 2 independent stories are workable in parallel at any time. Written to `runtime-artifacts/aire-state.md` by User Stories Part 1 and reused as-is by the Dependency Graph stage. If the user volunteers a different number, honour it as an interrupt.
+The number of developers in the pod, **asked once** in User Stories Step 1 (skipped on resume). Drives story granularity so ≥ `team_size` independent stories are workable in parallel at any time, and the Dependency Graph's waves and per-developer lanes. Written to `runtime-artifacts/aire-state.md` by User Stories Part 1 and reused as-is by the Dependency Graph stage and the mid-epic workflows. If the user changes it later, record it and re-shape the waves and lanes.
+
+### Base Branch (development branch)
+The branch the workflow started on, recorded in `## Branching` — the team's development branch, whose CI/CD deploys to DEV. Story, bug and enhancement PRs merge into it (two approvals, enforced by its branch policy — AIRE never approves or merges). See `common/branching-strategy.md`.
+
+### Epic branch (docs branch) and docs worktree
+The epic branch carries only the cycle's documents (`spec/`, `runtime-artifacts/`, `reports/`), never code. During a story run it is checked out beside the code at `.aire-docs/` — a local git worktree, excluded through `.git/info/exclude` — and every `spec/`, `runtime-artifacts/` and `reports/` path then means the same path under `.aire-docs/`. See `common/branching-strategy.md` Section 4.
+
+### Manual on the board
+A status move a person makes in the tracker's own UI and AIRE never makes: a story to `Ready for Testing` (developer, after the DEV deploy) and to `In Testing` (Verification Engineer), a story from `Bug fixing` back to `Ready for Testing`, and a bug to `Resolved`. AIRE reads these live. See `common/status-model.md` Section 7.
+
+### R6 — Conflict-Free Independence
+The HARD rule that two stories with no `requires` path between them never create, modify, delete or rename the same file, so their PRs can never conflict. Each story declares its paths in a `**Touches**:` line. Enforced when the stories are generated, by the Dependency Graph stage, at the STOP CHECKPOINT, and by the build-time check before every story commit and PR. See `planning/dependency-graph-generation.md`.
 
 ## Terminology Guidelines
 
@@ -214,4 +226,4 @@ Files tracking workflow progress and status.
 - **SH-LOOP**: Self-Healing Loop (the 3-attempt repair budget per gate type)
 
 ## Story statuses
-The only Story Tracker statuses are **Ready for Development**, **In Development** and **Ready for Testing**, written as plain text in state files, tracker comments and every message (no emojis). A state file from an earlier framework version may still carry an emoji before the status (for example `🔵 In Development`); readers treat it as the same status and writers rewrite it in plain text the next time they update that row.
+The only Story Tracker statuses are the canonical ones in `common/status-model.md` Section 1 — stories **ToDo**, **In Progress**, **Ready for Testing**, **In Testing**, **Bug fixing**, **Closed**; bugs **New**, **Active**, **In-Revision**, **Resolved**, **Closed** — written as plain text in state files, tracker comments and every message (no emojis). The tracker's own names for them are recorded in `## Tracker` → `### Status Map`. A state file may still carry an emoji before the status (for example `🔵 In Progress`); readers treat it as the same status and writers rewrite it in plain text the next time they update that row.

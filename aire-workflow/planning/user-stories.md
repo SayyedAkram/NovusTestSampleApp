@@ -15,7 +15,7 @@ User Stories focus on:
 - Workspace Detection must be complete
 - Requirements Analysis recommended (can reference requirements if available)
 
-> 🔴 **Three parts in this stage**: **Part 1 — Planning** (plan the story set — **the plan itself is NOT approved**), **Part 2 — Generation** (all stories generated at once + personas + populate the Story Tracker, gated by the **Story Set Approval**), **Part 3 — Push to Tracker** (runs **only after the story set is approved**; then dispatches automatically, no further questions, on the configured tracker — JIRA / ADO / GITHUB / LOCAL). The fixed `team_size` AND the **Story Slicing Rules** (Step 1.5) drive story granularity; each story's `Requires` dependencies are assigned in the **Dependency Graph** stage that runs immediately after this one.
+> 🔴 **Three parts in this stage**: **Part 1 — Planning** (plan the story set — **the plan itself is NOT approved**), **Part 2 — Generation** (all stories generated at once + personas + populate the Story Tracker, gated by the **Story Set Approval**), **Part 3 — Push to Tracker** (runs **only after the story set is approved**; then dispatches automatically, no further questions, on the configured tracker — JIRA / ADO / GITHUB / LOCAL). The pod's `team_size` (asked once, Step 1) AND the **Story Slicing Rules** (Step 1.5) drive story granularity; each story's `Requires` dependencies are assigned in the **Dependency Graph** stage that runs immediately after this one.
 >
 > **The story PLAN (Part 1) has NO approval gate** — it is auto-approved and announced (Step 12).  **The GENERATED STORY SET (Part 2) DOES have a mandatory approval gate — the Story Set Approval** (Steps 19–22): once all stories are generated and the coverage/granularity checks pass, the complete set is presented for explicit human approval and the workflow HALTS. Part 3 (Push to Tracker) does not start until the story set is approved.
 
@@ -23,21 +23,46 @@ User Stories focus on:
 
 # PART 1: PLANNING
 
-## Step 1: Begin Story Planning — `team_size` is FIXED at 2 ( NEVER asked)
+## Step 1: Begin Story Planning — Ask the Pod Size (`team_size`, asked ONCE)
 
 User Stories always execute for every software development request.
 
-**🔴 Do NOT ask the user how many developers will work on implementation.** The team size is a
-**fixed framework default of `2`** — it exists only to set story granularity, and asking for it
-added a question whose answer barely changes the outcome.
+**Skip this question** when `team_size` is already recorded in `runtime-artifacts/aire-state.md`
+(resumed project) — reuse it, never re-ask.
 
-- Record `team_size: 2` in `runtime-artifacts/aire-state.md` without prompting. **The Dependency Graph
-  stage reuses this value — it is neither asked nor re-derived there.**
-- Tune story granularity to it: break the work into enough small, independent stories that **≥ 2**
-  stories can run in parallel (unless the architecture genuinely makes parallelism impossible).
-- Log in `runtime-artifacts/audit.md` that `team_size` was defaulted to 2 (no question presented).
-- If the user *volunteers* a different team size at any point, honour it, update `team_size` in
-  state, re-tune granularity, and log it — that is an interrupt, not a gate.
+Otherwise, ask how many developers are in the pod **before** writing the story plan — the answer sets
+the parallel width the story set and the Dependency Graph are shaped for, and the Step 3
+number-of-stories recommendation depends on it.
+
+1. Write `spec/spec-generation/team-size-question.md` (`common/question-format-guide.md` format):
+   ```markdown
+   ## Question 1
+   How many developers are in the pod that will implement these stories?
+
+   A) 1 developer
+
+   B) 2 developers
+
+   C) 3 developers
+
+   D) 4 developers
+
+   E) Other (please describe after [Answer]: tag below)
+
+   [Answer]:
+   ```
+2. Tell the user the file is ready and **wait** for the answer. Log the prompt in
+   `runtime-artifacts/audit.md` before asking and the complete raw answer after receiving it.
+3. Validate: the answer must resolve to a whole number of at least 1 (`E` with a number, e.g. `E) 6`).
+   Anything else → one follow-up question in the same format; never guess.
+4. Record `team_size: N` in `runtime-artifacts/aire-state.md`. **The Dependency Graph stage and the
+   mid-epic workflows reuse this value — it is never asked again.**
+5. Tune story granularity to it: break the work into enough small stories that **≥ N** of them can
+   run in parallel without touching the same file (`planning/dependency-graph-generation.md` R6),
+   unless the architecture genuinely makes that much parallelism impossible — then say so in the
+   Step 12 announcement.
+6. If the user changes the pod size later, update `team_size`, log it, and re-run the Dependency Graph
+   stage's Step 3.6 (waves and lanes). Before the Story Set Approval, also re-tune granularity.
 
 Then proceed to Step 1.5.
 
@@ -110,7 +135,7 @@ Before writing it into the plan, **do the analysis** so the suggestion is ground
 - Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. **IF `New References: Yes`**, load all listed reference paths — UX wireframes inform story scope (one screen/flow per story), API specs inform endpoint boundaries, etc. Use them as inputs when counting capabilities and deciding story boundaries.
 - Count the distinct capabilities / functional requirements (REQ-IDs), user journeys, and personas involved, and gauge their complexity.
 - **Apply the Step 1.5 Story Slicing Rules (SPIDR) to that count** — for each capability, count how many separate Rules / Paths / Interfaces / Data-variations / Steps / CRUD-verbs it contains; each becomes its own candidate story rather than a sub-bullet of one larger story.
-- Compute a **recommended story count** that (a) keeps each story small, single-purpose, and INVEST-compliant against the Step 1.5 hard sizing ceilings, and (b) yields **≥ `team_size` (= 2) independently workable stories** so no developer is left idle.
+- Compute a **recommended story count** that (a) keeps each story small, single-purpose, and INVEST-compliant against the Step 1.5 hard sizing ceilings, and (b) yields **≥ `team_size` (the pod size from Step 1) independently workable stories** so no developer is left idle.
 
 Embed EXACTLY this question in the plan (fill in the computed values — never leave it open-ended without a recommendation):
 
@@ -266,12 +291,16 @@ loop. The complete set then goes through the **Story Set Approval** (Step 21).
 ** Requirements traceability rule (applies to every story generated)**:
 - [ ] EVERY story written to `stories.md` carries a `**Covers**: REQ-F-xx, REQ-NF-yy` line naming the requirement IDs from `spec/plans/requirements.md` its acceptance criteria implement (`common/requirements-traceability.md` Rule 2). A story with an empty `Covers` is invalid — fix it before presenting the story. For multi-requirement stories, an AC-level breakdown (`AC-n → REQ-ID`) is encouraged. When a requirement is split across stories for parallelism, the integration behavior between the slices MUST be owned by an explicit AC on one of them.
 
+** Conflict-free touch rule (applies to every story generated — `planning/dependency-graph-generation.md` R6, HARD)**:
+- [ ] EVERY story carries a `**Touches**:` line listing the repository paths it will create, modify, delete or rename — its code, its unit tests, and every shared hotspot it needs (manifests and lockfiles, registration tables, index exports, migrations, shared config, shared types, shared test helpers). Predict them from the acceptance criteria, `requirements.md` and, on brownfield, the existing code structure.
+- [ ] Stories that could run in parallel must not share a path. When two stories would both make the same mechanical shared edit (add the cycle's new dependencies, register routes, export symbols, add config keys), give that edit to ONE foundation story that the others build on, and keep it out of their `Touches`. Any overlap left after that is ordered by the Dependency Graph stage.
+
 - [ ] Generate ALL stories together in one pass, write them to `stories.md` beneath the Epic header, then continue to Step 17. No per-story approval is requested — the complete set is announced at Step 20 and waits for the **Story Set Approval** (Step 21); only after "Approve & Continue" is it pushed to the configured tracker (Part 3).
 
 ## Step 17: Update Progress
 - [ ] Mark the completed step as [x] in the story generation plan
 - [ ] Update `runtime-artifacts/aire-state.md` current status
-- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, **Requires = `TBD`** (assigned next stage), `Tracker ID` = `—`, `Status` = `Ready for Development` (the initial status for every new story), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
+- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, **Requires = `TBD`** (assigned next stage), `Tracker ID` = `—`, `Status` = `ToDo` (the initial status for every new story — `common/status-model.md` S1), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
 - [ ] Save all generated artifacts
 
 ## Step 18: Continue or Complete Generation
@@ -406,17 +435,17 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - [ ] For each story, create an issue using the mechanism for the configured type, per `common/tracker-sync.md` Section 3:
   - **JIRA**: `createJiraIssue` (Atlassian MCP) — issueType Story, summary = story title, description = story narrative + acceptance criteria + persona (Markdown with REAL line breaks, never literal `\n` escapes; Rovo converts Markdown → ADF), ending with a footer line `---` then `Built with AIRE v[N]` ([N] read live from CLAUDE.md). Labels: `[aire, aire-v[N]]`. **Mandatory fixed fields** — always set, never asked, never varied per story: Component = `default`, Organization = `All Orgs`, Severity = `Low`. These may be custom fields — if `createJiraIssue` rejects them by name, call `getJiraIssueTypeMetaWithFields` to resolve their field IDs and retry. Never skip them.
   - **ADO**: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field and `System.Tags` including `ai-generated;aire;aire-v[N]`, per `common/tracker-sync.md` Section 3.
-  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-v[N]`, `status:ready-for-dev`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
+  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-v[N]`, `status:todo`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
   - **LOCAL**: not reached — Part 3 already stopped at Step 24.
 - [ ] **VERIFY** each creation succeeded; capture the returned issue key/number/ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
 
-## Step 26a: Transition Each Story to "Ready for Development" (MANDATORY)
-- [ ] New issues start in the tracker's default initial state (e.g., Backlog / To Do / New) — stories MUST NOT be left there. Immediately after each story is created, transition it to "Ready for Development" (or the type's nearest equivalent state/label) using `common/tracker-sync.md` Section 4:
-  - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to "Ready for Development" (accept close variants like "Ready for Dev").
-  - **ADO**: `az boards work-item update --state "New"` (or the project's verified equivalent).
-  - **GITHUB**: ensure the `status:ready-for-dev` label is present (already applied at creation in Step 26; verify it landed).
-- [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the target state genuinely doesn't exist in the project's workflow, STOP and report to the user — do not leave stories silently in the default state.
+## Step 26a: Move Each Story to `ToDo` (MANDATORY)
+- [ ] New issues start in the tracker's default initial state (e.g., Backlog / New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5), using `common/tracker-sync.md` Section 4:
+  - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to the transition whose `to.name` is the mapped `ToDo` (skip when the issue is already in it).
+  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state, plus its board column when the map names one.
+  - **GITHUB**: ensure the `status:todo` label is present (already applied at creation in Step 26; verify it landed).
+- [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
 - [ ] Log each transition (issue key, from → to status) in `runtime-artifacts/audit.md` with timestamp.
 
 ## Step 26b: Link Each Story to the Parent Epic (AUTOMATIC — skip only when `Parent Epic: none`)
@@ -446,7 +475,7 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - **MANDATORY ANSWER ANALYSIS**: Always analyze answers for ambiguities before proceeding
 - **NO PROCEEDING WITH AMBIGUITY**: Must resolve all vague answers before generation
 - **PLAN HAS NO GATE, STORY SET DOES**: the story plan is auto-approved and announced (Step 12) — nothing waits for a user approval there. The generated story set is DIFFERENT: it carries a **mandatory approval gate, the Story Set Approval** (Steps 19–22) — the workflow HALTS after the Step 20 announcement until the user responds "Approve & Continue" or "Request Changes"
-- **NO TEAM-SIZE QUESTION**: `team_size` is the fixed default `2` (Step 1) — never ask it
+- **POD SIZE ASKED ONCE**: `team_size` comes from the Step 1 question — asked once per project, reused everywhere, never re-asked on resume
 - **NO CREATION-MODE QUESTION**: `story_creation_mode` is the fixed default `all-at-once` (Step 14.5) — never ask it, never generate stories one at a time
 - **SLICE BEFORE DRAFTING**: apply the Step 1.5 SPIDR slicing rules to every capability before the plan is written — granularity is designed in up front, not patched on after generation
 
@@ -457,15 +486,17 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - **USE APPROVED METHODOLOGY**: Follow the story approach from Planning
 - **VERIFY COMPLETION**: Ensure all story artifacts are complete before proceeding
 - **ENFORCE SIZING CEILINGS**: no story may exceed the Step 1.5 hard sizing ceilings — the Step 18.6 granularity check MUST split any violator before the story set is announced
+- **DECLARE TOUCHES**: every story carries a `**Touches**:` line, and shared mechanical edits go to one foundation story (Step 16 — R6 in `planning/dependency-graph-generation.md`)
 
 ## Completion Criteria
 - All planning questions answered and ambiguities resolved
-- `team_size: 2` and `story_creation_mode: all-at-once` recorded in state without either being asked
+- `team_size: N` recorded from the user's Step 1 answer, and `story_creation_mode: all-at-once` recorded without being asked
+- Every story carries a `**Touches**:` line (R6)
 - Story plan finalized, auto-approved and announced (Step 12) — no user approval required for the plan
 - Every story carries a non-empty `**Covers**:` line; the Requirements Coverage Matrix in stories.md shows EVERY REQ-ID from requirements.md fully covered (Step 18.5 passed)
 - All stories generated together in a single pass; the complete set announced (Steps 19–20) and **explicitly approved by the user at the Story Set Approval** (Steps 21–22), with the approval response logged in runtime-artifacts/audit.md
 - All steps in story generation plan marked [x]
 - All story artifacts generated according to plan (stories.md, personas.md)
 - Every story passes the Step 1.5 hard sizing ceilings (Step 18.6 granularity check passed — 0 outstanding violations)
-- Stories pushed to the configured tracker only after the Story Set Approval (issues created, transitioned to Ready for Development, linked to the Parent Epic, keys written back) — verified, with no separate push/project-key/issue-type questions asked (the Story Set Approval already covered that decision); for LOCAL, stories stay local by design (no push)
+- Stories pushed to the configured tracker only after the Story Set Approval (issues created, moved to `ToDo`, linked to the Parent Epic, keys written back) — verified, with no separate push/project-key/issue-type questions asked (the Story Set Approval already covered that decision); for LOCAL, stories stay local by design (no push)
 - Stories verified and ready for next stage

@@ -14,7 +14,10 @@ description: >
   those cycles), commit the generated docs once the Verification Engineer approves them, then push and raise its own PR back into
   that branch, labeled `ai-generated` + `aire-v<version>` (the framework version read live from
   CLAUDE.md, same convention as pr-generator). No test automation, no test execution, no application code
-  changes — and never changes story or tracker status (that remains `ve-list-work`'s job).
+  changes — and never changes story or tracker status (closing or rejecting stays `ve-list-work`'s job;
+  the other moves are made on the board). Written early, executed on DEV: the system under test is
+  the DEV environment, once the item's PR is approved twice, merged into the development branch and
+  deployed by the team's CI/CD — never a locally built instance.
   TWO MODES: STANDALONE (Verification Engineer types /ve-implement — everything above applies as written, including the
   story-picker, the ve/... branch, the Approve/Request-Changes checkpoint and the PR), and WORKFLOW
   (mode: workflow with the story passed in — the story-picker, the ve/... branch, the approval

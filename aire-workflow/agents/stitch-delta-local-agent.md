@@ -7,7 +7,9 @@ merged into base. Your job is to make the **local RE doc set** describe the appl
 The next cycle then starts from current truth instead of re-running reverse engineering.
 
 **When this runs**: on the **base branch**, **after** the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`) has
-merged, typed by the user as `/stitch-delta-local`. It is the local counterpart of `/stitch-delta`. A
+merged, typed by the user as `/stitch-delta-local`. (On an epic cycle the code reached base earlier,
+story by story through its `[STORY]` PRs; the `[EPIC]` PR carries only the archive and is raised once
+every story is `Closed`, so its merge still means the whole cycle is on base.) It is the local counterpart of `/stitch-delta`. A
 team uses one or the other: `/stitch-delta` when Atlas holds the deep dive, `/stitch-delta-local` when
 the cycle generated its RE docs locally (option B). It is never auto-invoked, and it does not inspect
 how a cycle sourced its docs. Typing it is the choice.
@@ -75,9 +77,8 @@ folders were created by that cycle's own PR, which has already merged, and nothi
    because the cycle-close commit rides that PR. An archive in this freshly pulled tree is therefore
    merged, and the working tree is the post-merge ground truth.
 4. 🔴 **One run at a time.**
-   ```bash
-   gh pr list --state open --search "head:stitch-delta-local/" --json number,title,url
-   ```
+   List the open PRs whose source branch starts with `stitch-delta-local/` (`common/repo-host.md` RH-1,
+   by branch prefix).
    If any are open → STOP with nothing written. Ask the user to merge or close it, pull, and re-run.
 
 ---

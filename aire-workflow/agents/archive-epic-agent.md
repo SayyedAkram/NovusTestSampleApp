@@ -5,20 +5,10 @@
 This agent closes **epic cycles**, **bug cycles** (`Workflow Type: bug` in `runtime-artifacts/aire-state.md` `## Tracker`, produced by `bug-fix`/`bug-fix-implement`), AND **enhancement cycles** (`Workflow Type: enhancement`, produced by `enhancement-implement`). The steps below are written in epic terms; in **bug or enhancement mode** apply these substitutions everywhere:
 - **Cycle ID** = the ticket key (`Parent Ticket`, e.g. `PROJ-123`); **cycle name** = the ticket title. Wherever the steps say `<EPIC-ID>`/`<epic-name-slug>`, use the ticket ID and its slug.
 - **Archive path**: epic cycles archive to **`aire-archives/epics/<EPIC-ID>-<epic-name-slug>/`**; bug cycles to **`aire-archives/bugs/<BUG-ID>-<ticket-name-slug>/`**; enhancement cycles to **`aire-archives/enhancements/<ENH-ID>-<ticket-name-slug>/`**. Wherever the steps say `aire-archives/<EPIC-ID>-<epic-name-slug>/`, read the type-appropriate subfolder path. Never write archives directly under `aire-archives/` — always inside `epics/`, `bugs/`, or `enhancements/`.
-- **Invocation mode**: **epic mode is the ONLY auto-triggered mode** — pr-generator invokes it on an Epic → Base PR. 🔴 **Bug and enhancement cycles are ALWAYS operator-invoked (manual)**: `bug-fix-implement` (Step 12) and `enhancement-implement` (Step 19) deliberately do NOT invoke this skill, and pr-generator's Phase 7 auto-trigger explicitly excludes `[BUG]`/`[ENH]` → Base PRs. The invocation mode changes **who starts the run and which readiness checks apply** — it does NOT change Step 6 or Step 6.5, which are automatic in every mode.
-  - **Why bug/enhancement archives are manual**: ve work lands on the cycle branch on its own schedule and is not synchronised with the `[BUG]`/`[ENH]` PR — the Verification Engineer's sign-off (`ve-list-work` Option B), any Option C amendment to the test plan, and any optional `/ve-implement` rework on its own `ve/...` branch + PR can all land *after* the fix is done. Because this skill takes a ONE-SHOT destructive snapshot and then resets the live docs, an archive taken automatically at PR time would silently omit `tests/` or miss later test-plan edits, and nothing would ever re-capture them. The operator archives once everything has landed — see Step 2's ve readiness check.
-- **Release Readiness (Step 2) in bug/enhancement mode**: ve signs off **on the cycle branch, before this archive** (`ve-list-work` Option B). 🔴 **The cycle closes on BOTH sign-off outcomes** — approve and reject alike — so the ticket's status is NOT a pass/fail criterion here. What matters is only that the sign-off **happened**:
-  - **Ticket `Ready for Testing`** → ve approved. Archive normally, no warning.
-  - **Ticket `In Development` AND the ticket carries the `ve-rejected` label (or the resolved audit trail records an Option B rejection for it)** → ve rejected. The rejection is a completed decision, so the archive **goes ahead — it never halts and never asks "archive anyway?"** over it. 🔴 **But it always tells the user**, because the rejected fix's PR is still open and will carry the fix to the base branch if merged as-is. Show this notice (substituting real values), then continue without waiting for a reply:
-    ```
-    Note: the Verification Engineer rejected [TICKET-ID], and its [BUG | ENH] PR is still open: <PR URL>.
-    The archive continues and records the rejection. Merging that PR as it stands ships the
-    fix the Verification Engineer rejected. To correct it on the same PR, run pr-fix <PR> (it offers to revert this
-    archive commit first); otherwise track the follow-up as its own defect with /raise-defect.
-    ```
-    Record the notice in the audit trail and in `archive-manifest.md` (the cycle closed on a ve rejection, the PR URL, and the follow-up defect key if one is recorded).
-  - **Ticket `In Development` with NO rejection evidence** → sign-off genuinely has not run yet. Only here: warn and ask whether to archive anyway (recommend: no — run `ve-list-work` Option B on this branch first, so the decision is captured in the archive).
-  - ALSO verify the `[BUG]` / `[ENH]` PR has been **raised and is still open** (the PR in the ticket's resolved Story Tracker row, or live via `gh pr list --head <cycle-branch>`) — it must NOT be merged yet, because this skill's cycle-close commit has to ride it to the base branch. If the PR is already merged, warn loudly: the cycle-close commit will not reach the base branch.
+- **Invocation mode**: in **epic mode** the operator runs it once every story is `Closed` (`ve-list-work`'s closing handoff points here) — Step 6.5 then raises the `[EPIC]` PR — and pr-generator still auto-triggers it when an Epic → Base PR is raised by hand. 🔴 **Bug and enhancement cycles are ALWAYS operator-invoked (manual)**: `bug-fix-implement` (Step 12) and `enhancement-implement` (Step 19) deliberately do NOT invoke this skill, and pr-generator's Phase 7 auto-trigger explicitly excludes `[BUG]`/`[ENH]` → Base PRs. The invocation mode changes **who starts the run and which readiness checks apply** — it does NOT change Step 6 or Step 6.5, which are automatic in every mode.
+  - **Why bug/enhancement archives are manual**: Verification Engineer work lands on the cycle branch on its own schedule and is not synchronised with the `[BUG]`/`[ENH]` PR — any `ve-list-work` Option C amendment to the test plan, and any optional `/ve-implement` rework on its own `ve/...` branch + PR, can land *after* the fix is done. Because this skill takes a ONE-SHOT destructive snapshot and then resets the live docs, an archive taken automatically at PR time would silently omit `tests/` or miss later test-plan edits, and nothing would ever re-capture them. The operator archives once everything has landed — see Step 2's ve readiness check.
+- **Release Readiness (Step 2) in bug/enhancement mode**: 🔴 **the ticket's status is NOT a criterion here.** The Verification Engineer tests the fix on the DEV environment only after the `[BUG]`/`[ENH]` PR has merged and been deployed (`common/status-model.md` B7–B9, S4–S8) — which is after this archive, because the archive has to ride that PR. The ticket is normally still `Active` (bug) or `In Progress` (enhancement) here; its later moves are made on the board and with `ve-list-work`, tracker-side, after the merge. What this step checks instead:
+  - Verify the `[BUG]` / `[ENH]` PR has been **raised and is still open** (the PR in the ticket's resolved Story Tracker row, or live via `common/repo-host.md` RH-1 — source `<cycle-branch>`) — it must NOT be merged yet, because this skill's cycle-close commit has to ride it to the base branch. If the PR is already merged, warn loudly: the cycle-close commit will not reach the base branch.
 
 You are a **release manager** closing a release cycle. You will:
 1. **Generate the cycle's reverse-engineering delta** into `spec/plans/delta/<CYCLE-ID>-<slug>/` — the
@@ -42,7 +32,7 @@ Atlas truth, and contributes back only **additions** under its own unique
 `spec/plans/delta/` behind for the stitch** — a shared, per-cycle-rewritten file on base is the one
 merge collision this flow must never have. The delta in the archive is what the stitch reads.
 
-**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (stories not yet Ready for Testing — a ve-rejected bug/enhancement ticket only gets an informational notice, never a halt), Step 2.5 (ve artifacts missing or an ve PR still open), Step 2.6 (the typed `proceed` on bug/enhancement cycles) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
+**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (epic mode: stories or bugs not yet `Closed`, or story PRs not yet merged into the Base Branch), Step 2.5 (ve artifacts missing or an ve PR still open), Step 2.6 (the typed `proceed` on bug/enhancement cycles) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
 
 ---
 
@@ -54,7 +44,19 @@ merge collision this flow must never have. The delta in the archive is what the 
 
 ## Step 1: Preconditions & Epic Identification
 
-1. Verify `runtime-artifacts/aire-state.md` exists. If not, STOP: tell the user there is no active AIRE project to archive.
+0. **Get onto the docs branch.** Epic mode runs on the **epic branch**, which carries only documents
+   (`common/branching-strategy.md`). When `.aire-docs/` holds it in this clone, run every step of this
+   skill **inside `.aire-docs/`** (git allows the branch in one worktree only); otherwise check the epic
+   branch out. Bug/enhancement mode runs on the bug/enhancement branch as before.
+1. Verify `runtime-artifacts/aire-state.md` exists. If not, STOP. 🔴 **Already-archived guard (runs
+   first, in every mode, however this skill was started)**: when the branch has no live
+   `runtime-artifacts/` but already holds a cycle archive this branch added
+   (`git diff --name-only --diff-filter=A origin/<base-branch>...HEAD -- aire-archives/` lists an
+   `aire-archives/<type>/<ID>-<slug>/archive-manifest.md`), the cycle is already closed — report
+   ` Cycle <ID> is already archived on <branch> (aire-archives/<type>/<ID>-<slug>/); its PR: <URL from RH-1>.`
+   and STOP with nothing written. Otherwise tell the user there is no active AIRE project to archive.
+   This is what keeps a second trigger — a pr-generator auto-trigger after this skill already raised
+   the `[EPIC]` PR, or a manual re-run — from archiving twice.
 2. Resolve the **cycle type and ID**:
    - Read `## Tracker` in `runtime-artifacts/aire-state.md`. `Workflow Type: bug` → **bug mode**; `Workflow Type: enhancement` → **enhancement mode** (both: Cycle ID = `Parent Ticket`, name from the ticket title / `spec/plans/bug-brief.md` / `spec/plans/enhancement-brief.md`); otherwise **epic mode** (Cycle ID = `Parent Epic`, name from `epic-brief.md`).
    - Fallback: ask the user:
@@ -73,10 +75,16 @@ merge collision this flow must never have. The delta in the archive is what the 
 ## Step 2: Release Readiness Check
 
 Read the **resolved** Story Tracker — the shared `## Story Tracker` in `runtime-artifacts/aire-state.md` combined with every `runtime-artifacts/stories/*/state.md` fragment (`common/parallel-work-state.md` Section 4), so change stories and bugfix stories that exist only in fragments are counted (Step 4 later writes the same resolved table into the shared file):
-- 🔴 **First apply the bug/enhancement exception above**: a bug/enhancement ticket left `In Development` by a **ve rejection** (`ve-rejected` label / an Option B rejection in the resolved audit trail) does not stop the archive — show the rejection notice above (PR still open), treat that row as READY, and skip the prompt below for it. Never ask "archive anyway?" for a rejected ticket.
-- Otherwise, if any story is NOT `Ready for Testing`, present the list of incomplete stories and ask:
+- **Bug/enhancement mode**: apply the readiness rules above (PR raised and still open; status is not a criterion) and skip the rest of this step.
+- **Epic mode** — the cycle is ready when every story **and** every bug of the cycle is `Closed`,
+  read **live** from the tracker (`common/status-model.md` Section 6; LOCAL: the resolved Story
+  Tracker), and every story's PR is **MERGED into the Base Branch** (`common/repo-host.md` RH-2 —
+  `common/tracker-sync.md` Section 4.1). Bugs are the bug rows of the resolved Story Tracker plus the
+  bugs linked to the cycle's stories on the tracker. If anything falls short, present it and ask:
   ```
-   [N] stories are not yet Ready for Testing: [list with statuses]
+   The cycle is not fully closed:
+     • Not Closed: [Story 1.2 (PROJ-102) — In Testing, PROJ-140 (bug) — Resolved, …]
+     • Story PR not merged into <base-branch>: [Story 2.1 — !34 OPEN, …]
 
   Archive anyway? (yes / no)
   ```
@@ -86,8 +94,8 @@ Read the **resolved** Story Tracker — the shared `## Story Tracker` in `runtim
 
 The archive is a ONE-SHOT snapshot: anything not in the working tree right now is lost from the cycle record, and the workspace reset means nothing re-captures it later. Before archiving, verify the ve's work has actually landed on this branch. **Never skip this check, in any mode** (it is the reason bug/enhancement archives are manual).
 
-1. **Pull the branch first**: confirm the current branch is the cycle branch and is up to date with origin (`git fetch origin && git status -sb`). If it is behind, run automatic `git pull --ff-only`.
-2. **Check for the expected test docs**: for every ticket/story in scope, look for `spec/test-plans/<TICKET-ID>-<title>/`. Also check for un-merged ve branches/PRs targeting this cycle branch (`gh pr list --base <cycle-branch>` — look for `ve/...` heads).
+1. **Pull the branch first**: confirm the current branch is the cycle branch (epic mode: the epic branch, in `.aire-docs/` when it is checked out there) and is up to date with origin (`git fetch origin && git status -sb`). If it is behind, run automatic `git pull --ff-only`.
+2. **Check for the expected test docs**: for every ticket/story in scope, look for `spec/test-plans/<TICKET-ID>-<title>/`. Also check for un-merged Verification Engineer branches/PRs targeting this cycle branch (`common/repo-host.md` RH-1 — open PRs with target `<cycle-branch>`; look for `ve/...` source branches).
 3. If any expected test folder is **missing**, or an ve PR into this branch is still **open**, warn and ask — do NOT archive silently:
    ```
     Verification Engineer artifacts look incomplete for this cycle:
@@ -105,7 +113,7 @@ The archive is a ONE-SHOT snapshot: anything not in the working tree right now i
 
 ### Step 2.6:  ve COMPLETION Checkpoint — bug & enhancement cycles ONLY (typed `proceed` required)
 
-🔴 **In bug or enhancement mode this checkpoint is MANDATORY and ALWAYS runs**, even if Step 2.5 found no problems and even if the user just typed `archive-epic` deliberately. It exists because those cycles are archived manually precisely so the operator can confirm ve is finished. **Skip this checkpoint in epic mode only** (epic cycles complete ve sign-off on the epic branch before the Epic PR).
+🔴 **In bug or enhancement mode this checkpoint is MANDATORY and ALWAYS runs**, even if Step 2.5 found no problems and even if the user just typed `archive-epic` deliberately. It exists because those cycles are archived manually precisely so the operator can confirm the Verification Engineer's test-plan work is finished. **Skip this checkpoint in epic mode only** (Step 2 already requires every story `Closed` there).
 
 Present this message VERBATIM (substituting real values) and then **HALT — do not read, write, copy, or delete anything until the user replies**:
 
@@ -121,7 +129,7 @@ Before I archive this [bug | enhancement] cycle: has ALL the Verification Engine
 ```
 
 **Rules for this checkpoint**:
-- 🔴 **A ve REJECTION counts as COMPLETE.** "Completed" means the ve's test plan is on the branch and their Option B **decision has been made** — approve *or* reject. A rejected ticket (still `In Development`, carrying `ve-rejected`) closes its cycle like an approved one: never treat the rejection as outstanding work and never make the archive wait for it. The Step 2 rejection notice (open PR, `pr-fix` or `/raise-defect`) is the only thing added, and it asks nothing.
+- 🔴 **"Complete" means the Verification Engineer's test-plan work is on the branch** — the plans written, any `/ve-implement` rework PR merged, any Option C amendment pushed. Testing the fix is NOT part of it: that happens on DEV after the `[BUG]`/`[ENH]` PR merges, and its decision is recorded on the tracker with `ve-list-work`, never in this archive.
 - **Only  `proceed`**opens the checkpoint. Anything else — "yes", "ok", "go ahead", silence, a question — is NOT consent: restate the checkpoint once and keep waiting. Never infer consent from the fact that the user invoked the skill.
 - On anything indicating incompleteness, **STOP the whole skill** with nothing written, and tell the user exactly what to merge first.
 - Log the checkpoint prompt and the user's complete raw answer in runtime-artifacts/audit.md before continuing.
@@ -149,7 +157,7 @@ Read all of these; the delta is assembled from them, never invented:
 |---|---|
 | `spec/plans/atlas-deep-dive.md` | The deep dive as it stands, so the delta can name areas and resolved findings **the way the document names them**. 🔴 It is NOT a patch target — `stitch-delta` refreshes it from the merged code. |
 | `spec/plans/architecture.md` — especially **Section 9 Delta from the Existing System** and Section 2 Component Inventory | The intended change, already approved |
-| `git diff --name-status <cycle-base-sha>...HEAD` and `git log --oneline <cycle-base-sha>..HEAD` | What actually shipped — the **commit range** recorded in the ledger |
+| Bug/enhancement mode: `git diff --name-status <cycle-base-sha>...HEAD` and `git log --oneline <cycle-base-sha>..HEAD`. **Epic mode**: the epic branch carries no code, so read every story PR of the resolved Story Tracker instead — its changed files (`common/repo-host.md` RH-6) and its merge commit into the Base Branch (RH-2); the commit range is `<cycle-base-sha>..<last story merge sha>` on `<base-branch>`, with the story PRs listed | What actually shipped — the **commit range** recorded in the ledger |
 | `reports/ticket-summary/` | Per-story summaries of what each bug fix / enhancement changed |
 | `spec/plans/requirements.md`, `stories.md` | Why it changed — the Summary's narrative |
 
@@ -255,7 +263,8 @@ ledger is only ever written by one run at a time.)
 
 - Validate `delta.md` per `common/content-validation.md`.
 - Confirm every Changed Surfaces row cites a path that actually exists in the merged tree — a claim with
-  no evidence is fixed **now**, not discovered by `stitch-delta` on base.
+  no evidence is fixed **now**, not discovered by `stitch-delta` on base. Epic mode: the merged tree is
+  `origin/<base-branch>` (`git cat-file -e origin/<base-branch>:<path>`), not this docs-only branch.
 - Announce: the delta path, the Changed Surfaces count, and the commit range.
 - Log all of it in `runtime-artifacts/audit.md` (still live at this point).
 
@@ -343,7 +352,7 @@ complete record on their own:
    # Cycle Archive Manifest
    - **Cycle**: [CYCLE-ID] — [Cycle name] ([epic | bug | enhancement])
    - **Archived**: [ISO timestamp]
-   - **Stories**: [total] ([n] Ready for Testing, [n] other — list any incomplete)
+   - **Stories**: [total] ([n] Closed, [n] other — list any not Closed; bug/enhancement mode: the ticket's status at archive time)
    - **Analyzed At Commit**: [SHA]
    - **Archived Files**: [N] files, [total size] (complete recursive mirror of `spec/` + `reports/` + `runtime-artifacts/`; verified equal to the live trees)
    - **Contents**: spec/ docs · reports/ outputs [present/absent] · runtime-artifacts/ state [present/absent] · [N] story test plans ([list slugs]) · context-project [present/absent] · new-references [present/absent, [size]]
@@ -483,19 +492,24 @@ either — it commits, pushes, and makes sure a PR exists, announcing each actio
      archive paths survived the rebase, and retry once. If it still fails, report the exact git error
      and STOP — never force-push a cycle branch.
 4. **Ensure the PR exists — automatic, in every cycle type**:
-   - `gh pr list --head <cycle-branch> --state open --json number,url,title`
-   - **A PR is already open** (the normal case — `[EPIC]` raised by `pr-generator` just before it
+   - Find the open PR for the cycle branch (`common/repo-host.md` RH-1 — source `<cycle-branch>`,
+     open; GitHub or Azure Repos per `## Repo Host`).
+   - **A PR is already open** (an `[EPIC]` PR raised by hand through `pr-generator`, which then
      auto-triggered this skill, or the `[BUG]`/`[ENH]` raised by the implement workflow): it tracks the
-     branch, so the push above already added the commit. Verify that (`gh pr view <n> --json commits`)
-     and continue.
-   - **No PR is open**: raise it now by invoking the **`pr-generator`** skill in **WORKFLOW mode**,
+     branch, so the push above already added the commit. Verify that — the PR's head commit (RH-2)
+     equals `git rev-parse HEAD` — and continue.
+   - **No PR is open** (the normal epic case — the `[EPIC]` PR carries only this archive, since every
+     story's code already merged into the Base Branch through its own `[STORY]` PR): raise it now by
+     invoking the **`pr-generator`** skill in **WORKFLOW mode** (🔴 always workflow mode — its Phase 7
+     archive auto-trigger runs only for a standalone invocation, so this call can never re-enter this
+     skill),
      passing **target branch = the Base Branch** recorded in `## Branching` — workflow mode skips its
      Phase 5 confirmation, so the push and PR happen automatically. It applies the correct
      `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-v[N]` labels itself. 🔴 Never
-     hand-roll a `gh pr create` here — pr-generator owns PR mechanics.
+     hand-roll a PR create here — pr-generator owns PR mechanics.
 5. **Update the PR description** so reviewers aren't surprised by the cycle-close diff: fetch the current
-   body (`gh pr view <PR> --json body`) and append (via `gh pr edit <PR> --body ...`, never replacing the
-   existing content):
+   body (`common/repo-host.md` RH-2) and append (via RH-4, never replacing the existing content; on
+   Azure Repos mind RH-3's 4,000-character description cap), then read it back to confirm:
    ```markdown
    ##  Cycle-Close Commit (added after PR creation)
    This PR also includes the cycle-close commit from `archive-epic`:
@@ -533,7 +547,7 @@ Type `/stitch-delta` EXACTLY as shown — the cycle is not closed until the delt
 ```
 
 **Rules for this message**:
-- Substitute every placeholder with real values (`<base-branch>` and the PR URL from `## Branching` / `gh pr list`) — never ship a placeholder to the user.
+- Substitute every placeholder with real values (`<base-branch>` and the PR web URL from `## Branching` / `common/repo-host.md` RH-1) — never ship a placeholder to the user.
 - The push is automatic, so there is no "not pushed" variant of this message. If the push genuinely **failed** (Step 6.5 item 3 exhausted its one retry), do not print this completion block at all — report the exact git error and STOP, so the failure is not dressed up as a successful close.
 - **Local RE cycles**: if the archived `## Existing-System Context` records `Source: local-generation` or
   `local-re` (option B at the Helix gate), print `/stitch-delta-local` instead of `/stitch-delta` in

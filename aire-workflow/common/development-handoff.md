@@ -24,17 +24,20 @@ to type `dev-implement`.
  Manual test plans: **[N] of [N] stories** — `spec/test-plans/*/`, approved at this checkpoint, so
    every story's test plan exists before a line of its code does.
  Epic branch: `[epic-branch]` — design artifacts **committed and pushed** ([commit hash]).
+ Story PRs merge into: `[base-branch]` — the development branch your CI/CD deploys to DEV.
 
 > ** <u>**DEV — use the keyword `dev-implement`**</u>**
-> 1.  Stay on / switch to the epic branch `[epic-branch]` and pull the latest.
-> 2.  Type **`dev-implement`** and pick a story (by Story ID / number, or Tracker ID).
-> Run it **once per story** — it cuts `story/N.M-…` from the epic branch.
+> 1.  Type **`dev-implement`** and pick a story (by Story ID / number, or Tracker ID).
+> Run it **once per story** — it cuts `story/N.M-…` from `[base-branch]` and keeps the cycle's
+> documents in `.aire-docs/`, a checkout of `[epic-branch]`.
 > It **reads** that story's already-approved test plan; it never rewrites it.
+> 2.  After the PR has two approvals, is merged and is deployed to DEV, move the story to
+>     **Ready for Testing** on the board.
 
 > **<u>Verification Engineer — the manual test plans are already on the epic branch.</u>**
 > Every story's `spec/test-plans/<TICKET-ID>-<title>/` was generated and approved at this checkpoint.
-> Once a story's code is generated and on the epic branch (its PR merged), verify it by executing that
-> story's test plan, then use `ve-list-work` to approve or reject the story.
+> When a story reaches Ready for Testing, move it to **In Testing** on the board, execute its test plan
+> on DEV, then use `ve-list-work` to close the story or send it to Bug fixing.
 
 Type `dev-implement` EXACTLY as shown — do not describe what you want in your
    own words. Any other phrasing is not a framework trigger and the workflow will not advance.
@@ -42,5 +45,5 @@ Type `dev-implement` EXACTLY as shown — do not describe what you want in your
 
 - **[N]** = total stories. Show the tracker line only if stories were pushed (Tracker ID column populated); Epic ID from `## Tracker`. Otherwise show the local-only line.
 - The test-plans line reports the Step 1.2 counts (`implementation/test-plans-checkpoint.md`); both numbers equal the story count, or the line names the gap.
-- Substitute `[epic-branch]` and the commit hash with real values from `## Branching` / the Step 3 commit — never ship a placeholder.
+- Substitute `[epic-branch]`, `[base-branch]` and the commit hash with real values from `## Branching` / the Step 3 commit — never ship a placeholder.
 - Log this handoff in runtime-artifacts/audit.md.

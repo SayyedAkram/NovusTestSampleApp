@@ -14,7 +14,8 @@ Every one of those is forbidden:
    a clean code review (security review included). Anything else means no commit and no PR: HALT with
    the Self-Heal Limit message.
 3. **The claim happens on the external tracker too, before any code.** For a non-LOCAL Tracker ID:
-   transition to In Development AND assign the operator (`common/tracker-sync.md` Sections 4 and 5),
+   move the ticket to In Progress AND assign the operator (`common/status-model.md` S2;
+   `common/tracker-sync.md` Sections 4 and 5),
    verify both by re-fetching, and write the results into the fragment's `## Claim` block. Updating only
    the local fragment is a defect.
 4. **Disclosing a gap does not make it acceptable.** The moment you notice a gate unrun, a transition
@@ -49,7 +50,7 @@ like the epic flow loads them at its own STOP CHECKPOINT.
 🔴 **The converse guardrail — these ARE real Claude skills, INVOKED via the Skill tool, never re-implemented inline**: **`ve-implement`** (Step 8.5, and Step 14.5 only to backfill a missing test plan — **WORKFLOW MODE** with the ticket passed in), **`pr-generator`** (Step 16, workflow mode), and **`pr-review`** (Step 18, AUTO MODE).
 - Extensions per CLAUDE.md's Extensions Loading rules (Security Baseline is ALWAYS mandatory)
 
-Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass target branch = the **Base Branch**; PR type `[ENH]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **cycle mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the enhancement branch; archives under `aire-archives/enhancements/`; see Step 19).
+Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass the **Base Branch** as the proposed target — it asks which branch the PR goes into; PR type `[ENH]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **cycle mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the enhancement branch; archives under `aire-archives/enhancements/`; see Step 19).
 
 Display the welcome message (`common/welcome-message.md`) once at start. All CLAUDE.md audit-logging rules apply: log EVERY user input verbatim in `runtime-artifacts/audit.md` (append-only, ISO 8601 timestamps).
 
@@ -60,7 +61,8 @@ Every runtime-artifacts/audit.md entry in this workflow carries the `**User Emai
 ## THIS WORKFLOW IS FULLY AUTOMATIC — IT HAS NO APPROVAL GATES
 
 **The Implementation Checkpoint ("Ready to implement now? yes / no", between Phase A and Phase B) is
-the ONLY user decision in Phase B.** Everything after that `yes` — the implementation plan, the code,
+the ONLY user decision in Phase B; the one question after it is which branch the `[ENH]` PR goes into
+(Step 16).** Everything after that `yes` — the implementation plan, the code,
 the unit-test/coverage gate, the regression gates, the automated Code Review, **the remediation of any
 findings it reports**, the commit, the push, the `[ENH]` PR and the PR review — runs **without a
 single approval prompt**.
@@ -116,7 +118,7 @@ fails, the loop is **exhausted**. Immediately:
 1. Stop the loop. Do **not** begin a 4th attempt.
 2. Stop the workflow at this gate. Do **not** advance to the next gate, do **not** commit, do **not**
    push, do **not** raise or update a PR, and do **not** change the local Story Tracker or the
-   external tracker. The ticket stays `In Development` on its enhancement branch. The attempted fixes stay in the working tree for inspection.
+   external tracker. The ticket stays `In Progress` on its enhancement branch. The attempted fixes stay in the working tree for inspection.
 3. Record the halt in the story's `## Progress` (`HALTED — …`, `common/self-heal-limit-guidance.md`
    Section 1) and emit the **Self-Heal Limit message** (the Retry-Limit Report —
    `common/self-heal-limit-guidance.md` Section 2, with the "HOW TO FIX IT YOURSELF" steps taken from the
@@ -197,7 +199,7 @@ held.
    - Record in `runtime-artifacts/aire-state.md`:
      ```markdown
      ## Branching
-     - Base Branch: main
+     - Base Branch: develop
      - Enhancement Branch: enhancement/PROJ-456-export-to-csv
      - Enhancement PR: (pending — raised at the end after code review approval)
      ```
@@ -240,7 +242,7 @@ Exactly per the epic flow: if RE artifacts exist anywhere in the repo (or restor
 2. Populate the Story Tracker in `runtime-artifacts/aire-state.md` with the single row (Tracker ID column = the existing enhancement ticket — the Tracker Sync Rule applies to it at every status change):
    | Story | Title | Requires | Tracker ID | Status | Start | End | Recorded |
    |-------|-------|----------|------------|--------|-------|-----|----------|
-   | 1.1 | [Enhancement title] | none | PROJ-456 (or ENH-LOCAL-N for LOCAL) | Ready for Development | | | [timestamp] |
+   | 1.1 | [Enhancement title] | none | PROJ-456 (or ENH-LOCAL-N for LOCAL) | ToDo | | | [timestamp] |
 3. **Wait for explicit approval** of the story; log the response verbatim.
 
 ## Step 7 — Workflow Planning (as-is)
@@ -280,7 +282,7 @@ CHECKPOINT (CLAUDE.md) — scoped to ONE enhancement instead of a whole epic. Lo
      confirms. Log the prompt and the complete raw response in runtime-artifacts/audit.md.
    🔴 This is scope derivation, NOT the Verification Engineer's sign-off — the Verification Engineer
    still runs `/ve-implement` and `ve-list-work` independently, and only `ve-list-work` can approve a
-   test plan or move the ticket to Ready for Testing.
+   test plan or close the ticket.
 
 ---
 
@@ -305,8 +307,8 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 > **<u>Verification Engineer — the manual test plan is already on the enhancement branch.</u>**
 > `spec/test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the
-> enhancement code is generated and on the enhancement branch, verify it by executing this test plan,
-> then use `ve-list-work` to approve or reject the ticket.
+> enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
+> test plan, then use `ve-list-work` to close the ticket or send it to `Bug fixing`.
 
 > ** <u>**DEV — continue with the implementation plan and code generation**</u>**
 > **Ready to implement now? (yes / no)**
@@ -315,7 +317,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 > tests (≥90% coverage) → test placement → FULL regression → auto code review, with any findings
 > auto-remediated and re-reviewed until clean (max 3 rounds) → `[ENH]` PR to
 > [base branch] → auto PR review → then STOP (the cycle archive is MANUAL — you run
-> `archive-epic` after the Verification Engineer has signed the enhancement off on the enhancement branch).
+> `archive-epic` while the `[ENH]` PR is still open, then the PR is approved and merged).
 > **no**→ I halt here; the state is saved. Resume any time with `ticket-implement [TICKET-ID]`
 > (or `enhancement-implement [TICKET-ID]`) and it picks up at this checkpoint.
 
@@ -339,7 +341,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
 
 ## 🔴 PARALLEL-SAFE STATE — THIS PHASE WRITES ONLY ITS OWN FRAGMENT (`common/parallel-work-state.md`)
 
-The Verification Engineer works in parallel on `ve/…` branches whose PRs merge into this same integration branch, and
+The Verification Engineer works in parallel on `ve/…` branches whose PRs merge into this same enhancement branch, and
 `pr-fix` may later add commits to this PR. So that none of them conflict on the framework's bookkeeping,
 **Phase B never writes the shared `runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
 
@@ -358,11 +360,11 @@ The Verification Engineer works in parallel on `ve/…` branches whose PRs merge
 (Phase A above ran before the Verification Engineer handoff, as the only writer on the enhancement branch, and wrote the
 shared files; from Step 9 onward the fragment rule applies.)
 
-## Step 9 — Ticket → In Development (automatic)
+## Step 9 — Ticket → In Progress (automatic)
 
-The user's "yes" IS the claim. Without asking, dispatch on `## Tracker` → `Type` per `common/tracker-sync.md` Section 4/Section 5/Section 9:
-1. Story Tracker (single row): Status → `In Development`, Start + Recorded timestamps set.
-2. Transition the ticket to the tracker's "In Development" state/label (non-LOCAL): **JIRA** — resolve the actual transition via `getTransitionsForJiraIssue` → `transitionJiraIssue` (never hardcode the state name); **ADO** — `az boards work-item update --state "Active"`; **GITHUB** — swap the status label to `status:in-development`. **Verify it landed**, announce it, log in runtime-artifacts/audit.md. **LOCAL**: no external call.
+The user's "yes" IS the claim. An enhancement ticket follows the **story** lifecycle (`common/status-model.md` Section 2). Without asking, dispatch on `## Tracker` → `Type` per `common/tracker-sync.md` Section 4/Section 5/Section 9:
+1. Story Tracker (single row): Status → `In Progress`, Start + Recorded timestamps set.
+2. Read the ticket's status live (non-LOCAL). `ToDo` (or the tracker's initial state, through the Status Map) → move it to `In Progress` (S2) — **JIRA** resolves the transition via `getTransitionsForJiraIssue` (never hardcode the state name). Already `In Progress` → nothing to move. `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` → STOP: the ticket is past development; a defect found in it is raised as a bug and fixed under that bug. **Verify it landed**, announce it, log in runtime-artifacts/audit.md. **LOCAL**: no external call.
 3. **Assign the ticket to the operator (automatic — same claim)** — then write the fragment's `## Claim` block (`common/parallel-work-state.md` Section 3.2) from the verified transition and assignment results: read the session **email** LIVE from the session context, then **JIRA**: resolve via `lookupJiraAccountId` + `editJiraIssue`; **ADO**: `az boards work-item update --assigned-to "<session-email>"`; **GITHUB**: a cached GitHub username + `gh issue edit --add-assignee`; **LOCAL**: no assignee concept, skip. **Verify** (non-LOCAL) by fetching the issue back. Unresolvable/ambiguous identity → leave unassigned, warn, continue (non-blocking). Announce and log in runtime-artifacts/audit.md.
 4. **Add the AIRE version label/tag** `aire-v[N]` to the ticket per `common/tracker-sync.md` Section 9 (JIRA label / ADO `System.Tags` / GitHub label / LOCAL a note on the local entry), `[N]` read at runtime from the "AIRE Framework Version" line in `CLAUDE.md` — never hardcoded. Skip if already present. Verify (non-LOCAL), announce, log.
 5. 🔴 Skip all Parent-Epic sync steps — `## Tracker` records `Parent Epic: none`.
@@ -445,13 +447,13 @@ The review's own verdict decides what happens next. **Do NOT present an A/B choi
    - **Findings remain AND attempts spent = 3** → **exhausted** → step 7.
    - **Stall (SH-5)** — a round produced **no code change at all** AND the next review returned an **identical** finding set → the loop cannot progress. Treat as exhausted immediately, regardless of attempts remaining → step 7, noting the early end.
 7. ** Exhaustion (SH-4) — HALT, do not raise the `[ENH]` PR.** When the budget is exhausted (3 rounds, or an SH-5 stall):
-   - Do **not** run a 4th round, do **not** commit, do **not** push, do **not** raise a PR, and do **not** change the local Story Tracker or the external tracker. The ticket stays `In Development` and the remediation work stays in the working tree.
+   - Do **not** run a 4th round, do **not** commit, do **not** push, do **not** raise a PR, and do **not** change the local Story Tracker or the external tracker. The ticket stays `In Progress` and the remediation work stays in the working tree.
    - Emit the **Retry-Limit Report** (Self-Healing Retry Policy, above) with `[loop name]` = `Auto-Remediate (code review + security findings)` and `[SH-LOOP-ID]` = `SH-LOOP-4`, listing every unresolved finding with its ID, severity, file:line, and the reason automatic remediation failed on it.
    - Append the same content to runtime-artifacts/audit.md under `## Self-Healing Retry Limit Reached — SH-LOOP-4 (Enhancement [TICKET-ID])`.
    - **HALT and wait for the developer to fix it manually and hand it back.** 🔴 Never silence a finding by deleting it from the report, never weaken the review scope to manufacture a clean verdict, and never let an exhausted loop pass unreported.
 
 ### 15d. Status
-The ticket stays `In Development` throughout review and remediation.
+The ticket stays `In Progress` throughout review and remediation.
 
 ## Step 16 — Commit, Push & Raise the `[ENH]` PR —  FULLY AUTOMATIC
 
@@ -466,13 +468,13 @@ no prompts**. Announce each action; never ask whether to do it.
    ```
    Record the hash in the fragment `runtime-artifacts/stories/enhancement-<TICKET-ID>/audit.md`.
 1.5. **Pull before push**: run `workflows/dev-implement.md` Section D Step 4 with this branch = the Enhancement Branch and target = the Base Branch.
-2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing **target branch = the Base Branch** from `## Branching`. The PR title carries the **`[ENH]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; the Implementation Checkpoint authorized the whole of Phase B.** It announces the draft and raises the PR without asking.
+2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing the **Base Branch** from `## Branching` as the proposed target; it asks which branch the PR goes into (its Phase 1 Step 2) and raises it there. The PR title carries the **`[ENH]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; the Implementation Checkpoint authorized the whole of Phase B.** After the target answer it announces the draft and raises the PR without asking anything more.
 3. Record the PR URL in the ticket's state fragment (`runtime-artifacts/stories/enhancement-<TICKET-ID>/state.md`, `## Story Tracker Row` → PR — never the shared `## Branching`; readers resolve it from there or live from the enhancement branch) and the full outcome in the audit trail.
 
 ## Step 17 — Tracker Update (NO Ready-for-Testing transition)
 
-1. Story Tracker: keep Status = `In Development`; set **End** = today and **Recorded** = now; note the PR URL.
-2. 🔴 **Do NOT transition the tracker ticket to "Ready for Testing"** — the ticket stays In Development after the PR. Promotion is the Verification Engineer's, via `ve-list-work` Option B, run **on `<enhancement-branch>` while the `[ENH]` PR is still OPEN** — never post-merge on the base branch (see Step 19). Add a **comment** on the ticket (**automatic** — part of the prompt-free post-review sequence, same as the bug flow), dispatched per `common/tracker-sync.md` Section 10 (LOCAL: note on the local entry), linking the PR with evidence (tests passing, coverage %, regression clean vs baseline).
+1. Story Tracker: keep Status = `In Progress`; set **End** = today and **Recorded** = now; note the PR URL.
+2. 🔴 **Do NOT move the tracker ticket past `In Progress`** — after the merge and the DEV deploy the developer moves it to `Ready for Testing` on the board, the Verification Engineer moves it to `In Testing` and then closes it (or sends it to `Bug fixing`) with `ve-list-work` (`common/status-model.md` S4–S7; see Step 19). Add a **comment** on the ticket (**automatic** — part of the prompt-free post-review sequence, same as the bug flow), dispatched per `common/tracker-sync.md` Section 10 (LOCAL: note on the local entry), linking the PR with evidence (tests passing, coverage %, regression clean vs baseline).
 3. Log in runtime-artifacts/audit.md (with the TRACKER ITEM field).
 
 ## Step 18 — AUTO PR Review
@@ -489,23 +491,24 @@ Invoke the **`pr-review`** skill (as-is) in **AUTO MODE** against the just-raise
 |---|--------|-------------------------|
 | 1 | `ve/...` PR(s), if the Verification Engineer raised any, merge into `<enhancement-branch>` | BEFORE |
 | 2 | `ve-list-work` Option C amendments pushed to `<enhancement-branch>` | BEFORE |
-| 3 | `ve-list-work` Option B sign-off → ticket `Ready for Testing` | BEFORE |
-| 4 | **`archive-epic`** (enhancement mode) | ⬅ **THE ARCHIVE** |
-| 5 | **`[ENH]` PR merges into `<base-branch>`** | AFTER — completes the cycle |
+| 3 | **`archive-epic`** (enhancement mode) | ⬅ **THE ARCHIVE** |
+| 4 | **`[ENH]` PR** gets its two approvals and **merges into `<base-branch>`**; CI/CD deploys it to DEV | AFTER — completes the cycle |
+| 5 | Developer moves the ticket to `Ready for Testing` on the board; the Verification Engineer moves it to `In Testing` (`common/status-model.md` S4, S5) | AFTER |
+| 6 | Verification Engineer tests on DEV — `ve-list-work` Option B: `Closed`, or `Bug fixing` + `raise-defect` (S6, S7) | AFTER |
 
-🔴 **`archive-epic` runs at row 4 — BEFORE the `[ENH]` PR merges (row 5).** Its cycle-close archive commit must ride the still-OPEN `[ENH]` PR so the archive reaches `<base-branch>`. Merging the `[ENH]` PR completes the cycle; the next cycle pulls fresh current-system truth from Atlas via the Helix MCP.
+🔴 **`archive-epic` runs at row 3 — BEFORE the `[ENH]` PR merges (row 4).** Its cycle-close archive commit must ride the still-OPEN `[ENH]` PR so the archive reaches `<base-branch>`. Merging the `[ENH]` PR completes the cycle; the next cycle pulls fresh current-system truth from Atlas via the Helix MCP. Testing (rows 5–6) happens on DEV, after the merge, against the tracker; a defect found there is raised as a bug and fixed under that bug.
 
 **TWO DIFFERENT PRs appear here — never write "the PR" unqualified:**
 - the **`ve/...` PR** → merges into `<enhancement-branch>`. The archive **waits for this one**.
 - the **`[ENH]` PR** → merges into `<base-branch>`. The archive **must precede this one**.
 
-"Wait until all Verification Engineer work has landed" means rows 1–3 **only** — never row 5.
+"Wait until all Verification Engineer test-plan work has landed" means rows 1–2 **only** — never row 4.
 
 **🔴 BANNED OUTPUT — each inverts the invariant. Never emit them, in any wording:**
 - "archive runs post-merge" / "it runs post-merge only"
 - "when the `[ENH]` PR merges, run `archive-epic`"
 - "DO NOT invoke `archive-epic` manually now"
-- any instruction for the developer to transition the tracker ticket in this step
+- any statement that the framework moves the ticket past `In Progress`
 
 Do NOT invoke `archive-epic`, do NOT ask whether to invoke it, and do NOT add an options menu or any competing next-steps block. The block below is the entire output of this step.
 
@@ -516,11 +519,11 @@ The ONLY permitted modification is substituting `<url>`, `<enhancement-branch>`,
 ```
 Enhancement for [TICKET-ID] is ready for review.
    Pull request   <url>   ([ENH] → <base-branch>)
-   Status         In Development — it moves forward only after sign-off, the cycle archive and the merge.
+   Status         In Progress — you move it to Ready for Testing on the board once it is merged and deployed to DEV.
    Note           The cycle archive was deliberately NOT run — it is yours to run, at step 4 below.
 
-REVIEW THE PULL REQUEST TOGETHER — FIRST
-   The [ENH] PR is reviewed by the Developer and the Verification Engineer together.
+REVIEW THE PULL REQUEST — FIRST
+   The [ENH] PR needs two approvals under <base-branch>'s policy.
    Approval and merge are manual steps — the framework never approves or merges a pull request.
    Changes needed? Leave review comments on the PR, then type:  pr-fix <url>
 
@@ -529,24 +532,24 @@ NEXT ACTIONS (in this order):
        (the Verification Engineer PR into the enhancement branch — NOT the [ENH] PR into `<base-branch>`)
    2.  On `<enhancement-branch>`: `git checkout <enhancement-branch> && git pull --ff-only`
        (pulls the merged `spec/test-plans/<TICKET-ID>-.../` docs in so the archive captures them)
-   3.  Verification Engineer: use the skill ve-list-work — on `<enhancement-branch>`, NOT on `<base-branch>`
-       • Option C to amend a test plan (commit + push to `<enhancement-branch>` so the archive captures it)
-       • Option B to sign off — promotes ticket [TICKET-ID] In Development → Ready for Testing
-       (Sign-off happens HERE, before the archive — so the tracker still exists and the sign-off
-        plus test-plan edits are captured in the archive.)
-       Rejected? If the Verification Engineer rejects in Option B, or anyone leaves review comments / requests
-          changes on the [ENH] PR, type: pr-fix <url> — it fixes the enhancement on
-          `<enhancement-branch>`, re-runs every gate, updates the same [ENH] PR, then come back to step 3.
+   3.  Verification Engineer, if a test plan needs a change: use the skill ve-list-work on
+       `<enhancement-branch>`, Option C (commit + push to `<enhancement-branch>` so the archive captures it)
    4.  Use the skill archive-epic  (enhancement mode → `aire-archives/enhancements/<TICKET-ID>-<slug>/`)
        MUST happen while the [ENH] PR is still OPEN — its cycle-close archive commit rides that
           open PR onto `<base-branch>`. It writes this cycle's RE delta to
           `spec/plans/delta/<TICKET-ID>-<slug>/`, archives it, and then REMOVES the live spec/,
           reports/ and runtime-artifacts/ trees — it never stitches.
-   5.  ONLY NOW merge the [ENH] PR into `<base-branch>`: <url>
-   6.  On `<base-branch>`, after that merge, type: /stitch-delta
+   5.  ONLY NOW, with two approvals, merge the [ENH] PR into `<base-branch>`: <url>
+       Its CI/CD deploys the enhancement to DEV.
+   6.  Developer: once the DEV deploy is done, move [TICKET-ID] to Ready for Testing on the board.
+   7.  On `<base-branch>`, after that merge, type: /stitch-delta
        It reads the delta from the cycle archive and publishes it to the deep dive on Atlas via the
        Helix MCP; its own PR is a single ledger row. The cycle is NOT closed until this lands —
        skipping it leaves Atlas a cycle stale.
+   8.  Verification Engineer: move [TICKET-ID] to In Testing on the board, test it on DEV, then use
+       the skill ve-list-work, Option B
+       • approve → the ticket moves to Closed
+       • reject  → the ticket moves to Bug fixing and the defect is raised with raise-defect
 
 ORDER IS LOAD-BEARING: archive-epic (step 4) runs BEFORE the [ENH] PR merges (step 5).
    Merging first strands the cycle archive off the PR and forces a manual recovery.
@@ -558,9 +561,9 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 
 ## Critical Rules
 - EVERY audit entry carries `**User Email**:` and `**TRACKER ITEM**:`; Phase B entries also carry `**AIRE VERSION**:` (read live from CLAUDE.md — never hardcoded).
-- 🔴 **A REJECTED `[ENH]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments or a Verification Engineer rejection (`ve-list-work` Option B) while the `[ENH]` PR is open are fixed by `pr-fix <PR>` on the same enhancement branch — it re-runs this workflow's complete Phase B gate chain (Steps 10–18) and updates the same PR. Never re-run the enhancement flow to raise a second PR.
+- 🔴 **A REJECTED `[ENH]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments while the `[ENH]` PR is open are fixed by `pr-fix <PR>` on the same enhancement branch — it re-runs this workflow's complete Phase B gate chain (Steps 10–18) and updates the same PR. Never re-run the enhancement flow to raise a second PR.
 - ONE branch (`enhancement/...`) created FIRST — before requirements; ONE story, NO dependency graph, NO new tracker issues (except LOCAL's locally-minted ID, never pushed externally), NO epic branch, NO Parent-Epic sync.
-- NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, target = Base Branch, via `pr-generator` only, `ai-generated` + `aire-v[N]` labels.
+- NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, into the branch the developer names (the Base Branch is proposed), via `pr-generator` only, `ai-generated` + `aire-v[N]` labels.
 - 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `architecture.md` and the enhancement's manual test plan, approved once, before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
 - The **Verification Engineer Handoff Break** runs BEFORE the Implementation Checkpoint question: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the enhancement branch first (the Verification Engineer's `/ve-implement` needs them on origin), and present the Verification Engineer instructions. Their run is independent of the yes/no answer and of the code existing at all.
 - The Implementation Checkpoint is a **yes/no question in the same flow** — never auto-continue into Phase B without the user's explicit "yes"; on "no", halt with state saved. It is **deliberately unnumbered** (flow control, not an approval gate) — and it is the ONLY question Phase B depends on.
@@ -572,7 +575,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - 🔴 The 15c auto-remediate loop (**SH-LOOP-4**) is **capped at 3 rounds** by the Self-Healing Retry Policy and fixes review and security findings.
 - Plan grounded in the previously generated docs; coding follows the announced plan exactly — deviations revised into the plan, announced and logged, never silent. Coverage on new/changed lines ≥90% (`implementation/code-generation.md` Step 11a).
 - 🔴 **The ticket's manual test plan is verified at Step 14.5** — authored and approved at Step 8.5, so the normal case is a presence check; `ve-implement` is invoked in WORKFLOW MODE only to backfill a genuinely absent plan, announced.
-- The ticket stays `In Development` after the PR — promotion to Ready for Testing is the Verification Engineer's, via `ve-list-work` Option B run **on the enhancement branch, before `archive-epic` and before the `[ENH]` PR merges** (not post-merge on the base branch — after the archive's workspace reset there is no Story Tracker left to promote).
-- **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or move the ticket to Ready for Testing. A Step 14.5 backfill is scope derivation, never a sign-off.
-- 🔴 After the PR: AUTO `pr-review` (comment-only), then **STOP — the archive is MANUAL**. NEVER invoke `archive-epic` from this workflow. **Re-read Step 19 before emitting its handoff, and emit that block VERBATIM with placeholders substituted** — do not paraphrase it. The operator runs `archive-epic` once the Verification Engineer `ve/...` PR(s) (and any `ve-list-work` Option C amendments) have merged **into the enhancement branch**, and **BEFORE the `[ENH]` PR merges into the base branch**, so the cycle archive rides the open PR. archive-epic writes the cycle's RE delta, archives it and then removes the live `spec/`, `reports/` and `runtime-artifacts/` (the archive is the only copy), but never stitches. After the `[ENH]` PR merges, the operator runs **`/stitch-delta`** on the base branch; it reads the delta from the archive and publishes it to Atlas (it touches no `spec/`) — the cycle is not closed until that lands. Never tell the user the archive runs post-merge (that inverts the invariant), and never tell them the stitch runs pre-merge (that inverts the other one).
+- The ticket stays `In Progress` after the PR — NEVER move it further yourself. After the merge and the DEV deploy the developer moves it to `Ready for Testing` on the board, the Verification Engineer moves it to `In Testing`, and `ve-list-work` Option B closes it or sends it to `Bug fixing` (`common/status-model.md` S4–S7).
+- **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or close the ticket. A Step 14.5 backfill is scope derivation, never a sign-off.
+- 🔴 After the PR: AUTO `pr-review` (comment-only), then **STOP — the archive is MANUAL**. NEVER invoke `archive-epic` from this workflow. **Re-read Step 19 before emitting its handoff, and emit that block VERBATIM with placeholders substituted** — do not paraphrase it. The operator runs `archive-epic` once the Verification Engineer `ve/...` PR(s) (and any `ve-list-work` Option C amendments) have merged **into the enhancement branch**, and **BEFORE the `[ENH]` PR merges into the base branch**, so the cycle archive rides the open PR. Testing and the ticket's close happen after the merge and the DEV deploy. archive-epic writes the cycle's RE delta, archives it and then removes the live `spec/`, `reports/` and `runtime-artifacts/` (the archive is the only copy), but never stitches. After the `[ENH]` PR merges, the operator runs **`/stitch-delta`** on the base branch; it reads the delta from the archive and publishes it to Atlas (it touches no `spec/`) — the cycle is not closed until that lands. Never tell the user the archive runs post-merge (that inverts the invariant), and never tell them the stitch runs pre-merge (that inverts the other one).
 - Security Baseline extension always applies; other extensions per their recorded opt-ins.

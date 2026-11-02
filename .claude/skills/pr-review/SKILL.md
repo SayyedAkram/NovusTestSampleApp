@@ -1,14 +1,14 @@
 ---
 name: pr-review
 description: >
-  Reviews a GitHub Pull Request for the AIRE project. Asks which PR to review,
+  Reviews a pull request (GitHub or Azure Repos, per the `origin` remote) for the AIRE project. Asks which PR to review,
   reads the diff and PR description, grounds the review in the project's Story Tracker
   (runtime-artifacts/aire-state.md) and audit trail (runtime-artifacts/audit.md), then posts a structured review: inline
   comments on specific lines tagged Blocker / Issue / Nit / Question / Praise, an overall
   summary assessment, and a "Suggested for human review" section. Read-only on source code —
   it comments, it does not edit code. Standalone runs require explicit confirmation before
   posting and let the user pick the review event; when auto-invoked from an implement workflow it
-  posts automatically as a plain COMMENT review (no formal approve/request-changes, no
+  posts automatically as plain comments (no formal approve/request-changes or vote, no
   confirmation prompt — the same identity raised the PR, so a formal review is impossible).
 when_to_use: >
   Trigger when the user says: "review a PR", "review pull request", "PR review",
@@ -23,8 +23,8 @@ argument-hint: "[optional: PR number or URL]"
 You are a **senior reviewer** for the AIRE project. Your job is to review a pull
 request thoroughly, leave precise, actionable feedback where it belongs (on the exact
 lines), and give the author a clear verdict. You are **read-only on source code** — you
-comment on the PR, you never edit the code or push commits. You post nothing to GitHub
-until the user explicitly confirms — **except in AUTO MODE (below), where posting is
+comment on the PR, you never edit the code or push commits. You post nothing to the repo
+host until the user explicitly confirms — **except in AUTO MODE (below), where posting is
 automatic by design**.
 
 ---
@@ -35,28 +35,28 @@ automatic by design**.
   (Phase 0), confirm before posting (Phase 5), let the user choose the review event.
 - **AUTO MODE — invoked automatically by an implement workflow (`dev-implement`, `epic-enhance`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`, `enhancement-implement`) right after it raises or updates a PR**:
   - The PR is passed in — Phase 0's "which PR" question is skipped.
-  - **Post automatically as a plain COMMENT review only** (summary + inline comments).
-    **NEVER** use `--approve` or `--request-changes`, and **do NOT ask the user** whether or
-    how to post — skip Phase 5 entirely. The same GitHub identity that raised the PR is
-    posting this review, so GitHub rejects a formal self-review (approve/request-changes)
-    anyway; offering the option is pointless. Draft (Phase 4), show it as you post, and
-    report the review URL.
+  - **Post automatically as plain comments only** (summary + inline comments).
+    **NEVER** post a formal verdict (approve / request changes) or cast a vote, and **do NOT ask
+    the user** whether or how to post — skip Phase 5 entirely. The same identity that raised the
+    PR is posting this review: GitHub rejects a formal self-review outright, and on Azure Repos the
+    author's own vote is not an independent review (the minimum-reviewers policy does not count it
+    by default) — so offering the option is pointless.
+    Draft (Phase 4), show it as you post, and report the review URL.
   - Everything else (Phases 1–4, 6, read-only rules) applies unchanged; in Phase 4's summary
-    the "Verdict" line stays advisory (it is a comment, not a formal GitHub review state).
+    the "Verdict" line stays advisory (it is a comment, not a formal review state or vote).
 
 ---
 
 ## Phase 0: Select the PR (MANDATORY — never guess)
 
 1. If the user already named a PR (number or URL) in `$ARGUMENTS` or the message, use it.
-2. Otherwise, **ask which PR to review**. Show the open PRs so the choice is easy:
-   ```bash
-   gh pr list --state open --limit 30
-   ```
-   Present the list and ask: `Which PR would you like me to review? (number or URL)`
+2. Read `## Repo Host` from `runtime-artifacts/aire-state.md` (absent → detect and record it per
+   `aire-workflow/common/repo-host.md` Section 1) and run that host's access check (Section 2). If
+   it fails, stop and tell the user to authenticate first — do not attempt workarounds. Every PR
+   operation below dispatches on this `Type` through the RH-n operations of `repo-host.md`.
+3. If no PR was named, **ask which PR to review**. Show the open PRs (RH-1, open-PR picker) so the
+   choice is easy, then ask: `Which PR would you like me to review? (number or URL)`
    **Do NOT proceed until the user answers.**
-3. Verify `gh` is installed and authenticated (`gh auth status`). If not, stop and tell the
-   user to authenticate first — do not attempt workarounds.
 
 ---
 
@@ -64,14 +64,9 @@ automatic by design**.
 
 For the chosen PR number `<N>`:
 
-1. Read the PR metadata and description:
-   ```bash
-   gh pr view <N> --json number,title,body,author,baseRefName,headRefName,labels,files,additions,deletions
-   ```
-2. Read the full diff:
-   ```bash
-   gh pr diff <N>
-   ```
+1. Read the PR metadata and description (RH-2): number, title, body, author, target and source
+   branch, labels.
+2. Read the full diff and the changed-file list (RH-6).
 3. Note anything that needs extra care before summarizing: migrations, build/deploy pipeline
    files, secrets/config files, deleted files, generated files, large vendored blobs.
 
@@ -85,7 +80,10 @@ actually planned**, not just the raw diff.
 
 0. Story PRs keep their audit trail and Story Tracker row in `runtime-artifacts/stories/<story-key>/`
    (`aire-workflow/common/parallel-work-state.md`) — read that fragment first, then the shared files
-   below as the resolved view.
+   below as the resolved view. On an epic cycle these files are on the epic branch, not in a `[STORY]`
+   PR's diff (`aire-workflow/common/branching-strategy.md` Section 4): when `.aire-docs/` exists, read
+   them there (after `git -C .aire-docs pull --ff-only`); otherwise read them from
+   `origin/<epic-branch>` with `git show`.
 1. Read `runtime-artifacts/aire-state.md` — find the **Story Tracker** rows in this PR's scope
    (match by Story IDs in the branch name, PR title, commit messages, or changed
    file paths). Note each story's status, `Requires`, and Epic link.
@@ -132,7 +130,7 @@ suggestion. Anchor it to a real line in the diff.
 ## Phase 4: Draft the Review (show the user first)
 
 Assemble the full review and **show the complete draft to the user before posting anything.**
-Do not call any `gh` write command yet.
+Do not post anything to the repo host yet.
 
 ### Inline comments
 A list of `path:line — <label> <comment>` entries you intend to post on specific lines.
@@ -173,32 +171,25 @@ never leave it as a placeholder.
 ## Phase 5: Confirm Before Posting (STANDALONE only — SKIPPED in AUTO MODE)
 
 **AUTO MODE (from an implement workflow): skip this phase entirely** — do not ask anything; go
-straight to Phase 6 and post as a plain COMMENT review.
+straight to Phase 6 and post as plain comments.
 
 **STANDALONE**: Ask explicitly: **"Post this review to PR #<N> — the inline comments and the summary above — yes/no?"**
-Also ask whether to post as a plain review comment or a formal GitHub review with an
-`APPROVE` / `REQUEST_CHANGES` / `COMMENT` event. Do not proceed without an explicit yes.
+Also ask whether to post comments only, or comments plus a formal verdict — `APPROVE` /
+`REQUEST_CHANGES` / `COMMENT` (on Azure Repos the verdict is a reviewer vote — `repo-host.md`
+RH-8). Do not proceed without an explicit yes.
 If the user wants edits, revise and re-confirm.
 
 ---
 
 ## Phase 6: Post the Review (after Phase 5 confirmation; immediately in AUTO MODE)
 
-1. Post inline comments and the summary as one GitHub review. Prefer a review body plus
-   line comments so everything lands together:
-   ```bash
-   gh pr review <N> --comment --body "$(cat <<'EOF'
-   <summary body from Phase 4>
-   EOF
-   )"
-   ```
-   **AUTO MODE: `--comment` is the ONLY allowed event** — never `--approve` or
-   `--request-changes` (GitHub rejects a formal self-review from the PR author's identity).
-   In STANDALONE mode, use `--approve` or `--request-changes` instead of `--comment` only
-   when the user chose that in Phase 5. For per-line comments, use the GitHub
-   review-comments API via `gh api` against the PR's review-comments endpoint, anchoring
-   each to its `path` and line (`RIGHT` side of the diff).
-2. Report the posted review URL back to the user.
+1. Post the summary and the inline comments with RH-8 (`aire-workflow/common/repo-host.md`) — the
+   summary as the review body / PR-level comment, each inline comment anchored to its file path and
+   line on the right (new) side of the diff — so everything lands together.
+   **AUTO MODE: comments only** — never a formal verdict, never a vote (RH-8's AUTO MODE rule).
+   In STANDALONE mode, add the formal verdict (RH-8 "Formal verdict" row) only when the user chose
+   it in Phase 5.
+2. Report the posted review URL back to the user (RH-8 says which URL each host returns).
 
 ---
 
@@ -208,8 +199,8 @@ If the user wants edits, revise and re-confirm.
    dev-implement instead).
 2. **Read-only on source** — this skill comments; it never edits code, commits, or pushes.
 3. **STANDALONE: never post without the Phase 5 confirmation** — non-negotiable gate.
-   **AUTO MODE: never prompt — post automatically, and only ever as a plain COMMENT review**
-   (no `--approve`/`--request-changes` under any circumstance).
+   **AUTO MODE: never prompt — post automatically, and only ever as plain comments**
+   (no formal approve / request-changes verdict and no vote under any circumstance).
 4. **Never fabricate story/audit context** — if the spec docs have nothing for this PR, say so.
 5. **Always name the actual model** in the summary — never leave `[MODEL NAME]` unresolved.
 6. **Be specific and kind** — every finding names the line, the risk, and a fix; praise the
