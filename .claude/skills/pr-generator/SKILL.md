@@ -2,13 +2,13 @@
 name: pr-generator
 description: >
   Automates raising a pull request (GitHub or Azure Repos, per the `origin` remote) from the current branch into a target
-  branch. The target branch is an explicit INPUT: invoking workflows pass it
-  (dev-implement passes the Base Branch — the development branch — for story PRs;
-  the requirements flow passes the Epic's base branch; bug-fix-implement passes the
-  base branch for bug PRs); when invoked standalone, the skill first reads `## Branching`:
-  if the current branch is the recorded Epic/Bug/Enhancement Branch, or a story/*
-  branch of the cycle, it auto-resolves the target to the recorded Base Branch (no prompt);
-  otherwise it ASKS the user for the target branch before doing anything.
+  branch. It ASKS the user which branch to raise a new PR into, and raises it there, when invoked
+  by dev-implement, bug-fix-implement or enhancement-implement (each passes the Base Branch — the
+  development branch — as the proposed target) and on a standalone run (proposing the recorded
+  Base Branch when the current branch is the cycle's Epic/Bug/Enhancement Branch or a story/*
+  branch; with nothing to propose it asks the plain target question). The proposal is the
+  recommended option, never applied without the answer. Other invoking workflows keep the target
+  they pass, and an already-open PR keeps its own.
   Diffs the current branch against the latest target branch, reads runtime-artifacts/aire-state.md
   (Story Tracker / story status) and runtime-artifacts/audit.md (audit trail of what
   was done) to build an accurate summary of the work, then generates a PR title
@@ -25,7 +25,7 @@ when_to_use: >
   "generate PR", "PR this branch", "PR to main", "make a pull request",
   "submit a PR", "raise a pull request for this branch".
 allowed-tools: Read Grep Glob Bash
-argument-hint: "[target branch — passed by the invoking workflow; asked from the user when standalone]"
+argument-hint: "[proposed target branch — passed by the invoking workflow; the user's answer to the target question decides]"
 ---
 
 # PR Generator — Automated Pull Request Creation
@@ -37,7 +37,9 @@ You are a **release engineer** raising a pull request on behalf of the user.
   commit, push and raise this PR (the `dev-implement` invocation, the bug/enhancement
   implementation checkpoint, the requirements flow's requirements.md approval). Re-asking here
   is a duplicate of that same decision, so **Phase 5 is SKIPPED and the push + PR creation are
-  AUTOMATIC**. You still print the full draft (title, body, labels, target branch) before acting, so
+  AUTOMATIC**. Invoked by dev-implement, bug-fix-implement or enhancement-implement, the one question
+  it still asks is which branch the PR goes into (Phase 1 Step 2).
+  You still print the full draft (title, body, labels, target branch) before acting, so
   the user sees exactly what was pushed and posted — as an announcement, not a question.
 - **Standalone mode** — no upstream gate exists, so you prepare everything, show the user exactly
   what will be pushed and posted, and get **explicit confirmation** before taking any action visible
@@ -57,22 +59,14 @@ means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it f
 
 ## Mode Detection (do this FIRST — decides which procedure runs)
 
-- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with the target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below, **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
+- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
 - **Standalone mode** — invoked directly by the user via a trigger phrase ("raise a PR", "open a PR", etc.). **Read `## Branching` from `runtime-artifacts/aire-state.md` FIRST** (silently — do not show it) to determine whether the target can be auto-resolved from the current branch, THEN decide whether to ask:
 
-  **Case 1 — Cycle-close PR (target auto-resolved, DO NOT ask).** The current branch IS the recorded **Epic Branch / Bug Branch / Enhancement Branch**. The target is deterministic — it is the recorded **Base Branch** — so **do NOT ask the user for a target**. Announce the resolved target instead:
-  ```
-   On <current-branch> (recorded <Epic/Bug/Enhancement> Branch) → target auto-resolved to <Base Branch>.
-  ```
-  Then run the **FULL procedure (Phases 1–7)** exactly as written so `archive-epic` still auto-triggers (Phase 7). **Existing behavior — do not skip anything.** (Phase 1 Step 2 reuses this auto-resolved target; do not re-ask.)
+  **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded **Epic Branch / Bug Branch / Enhancement Branch**. The proposed target is the recorded **Base Branch**; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the **FULL procedure (Phases 1–7)** exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
 
-  **Case 1b — Story PR (target auto-resolved, DO NOT ask).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. Story PRs always target the **Base Branch** (`aire-workflow/common/branching-strategy.md` Section 5), so announce it instead of asking:
-  ```
-   On <current-branch> (story branch) → target auto-resolved to <Base Branch>.
-  ```
-  Then run the **FULL procedure (Phases 1–6)** with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
+  **Case 1b — Story PR (Base Branch proposed).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. The proposed target is the **Base Branch** (`aire-workflow/common/branching-strategy.md` Section 5); Phase 1 Step 2 asks with it as the recommended option. Then run the **FULL procedure (Phases 1–6)** with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
 
-  **Case 2 — Ordinary PR (target unknown, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. Only in this case, **ask the target branch ONCE** (verbatim, then wait):
+  **Case 2 — Ordinary PR (no proposal, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. There is nothing to propose, so **ask the target branch ONCE** (verbatim, then wait):
   ```
    Which branch should this PR target ?
   [Answer]:
@@ -101,13 +95,30 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 1. Run `git status` and `git branch --show-current`.
    - If there are uncommitted changes, show them to the user and ask whether to commit them first,
      stash them, or proceed anyway (uncommitted changes will NOT be included in the PR).
-2. **Resolve the target branch (explicit input — never assume `main`)**:
-   - **Invoked from a workflow** (dev-implement, requirements analysis, remediate, bug-fix-implement): use the target
-     branch the workflow passed as the argument — dev-implement passes the **Base Branch** (the
-     development branch) for story PRs; the requirements flow passes the Epic's **Base Branch**; bug-fix-implement passes the
-     **Base Branch** for bug PRs (all recorded in
-     `runtime-artifacts/aire-state.md` under `## Branching`).
-   - **Standalone cycle-close or story PR**: the target was already auto-resolved to the recorded **Base Branch** in Mode Detection above (NOT asked) — reuse that resolved value; do not ask.
+2. **Resolve the target branch — never assume (`main` or any other branch)**:
+   - **A PR is already open for this branch** (RH-1, once the step 5 access check passes): its target
+     stands — do not ask; Phase 6 step 6 updates that PR.
+   - **Invoked by a workflow not named in the next bullet** (`epic-enhance`, `epic-bugfix`, `epic-change-request`,
+     `remediate`, `archive-epic`, the requirements flow): use the target it passed — those runs
+     promise no further questions.
+   - **Invoked by `dev-implement`, `bug-fix-implement` or `enhancement-implement`, or a standalone
+     cycle-close or story PR**: the proposal is the target the workflow passed (the **Base Branch**
+     from `## Branching`), or the Base Branch resolved in Mode Detection. Ask once, then wait:
+     ```
+     Which branch should this PR be raised into?
+     A) <proposed target> (Recommended — the recorded Base Branch)
+     B) Another branch — type its name
+     [Answer]:
+     ```
+     Accept `A`, or a branch name. Check the branch exists on origin
+     (`git ls-remote --exit-code --heads origin <branch>`). Ask again, saying why, when it is missing,
+     when it is the current branch, or when a `story/…` branch names the recorded Epic Branch (it holds
+     documents only). Log the prompt and the complete raw answer in the audit trail — a story or ticket
+     run writes them to its fragment `runtime-artifacts/stories/<story-key>/audit.md`.
+   - **The answer differs from the target the workflow passed**: the invoking workflow merged in only
+     the passed target, so run the pull-before-push step (`aire-workflow/workflows/dev-implement.md`
+     Section D Step 4) against `origin/<chosen target>` before Phase 2. Show the chosen target in the
+     Phase 4 draft and return it to the invoking workflow with the PR URL.
    - If the current branch IS the resolved target branch, **stop** and tell the user they need to be
      on a different branch to raise a PR into it.
 3. Run `git fetch origin <target-branch>` to ensure the diff is computed against the **latest** remote
@@ -177,6 +188,7 @@ Phase 5 confirmation.)
 - **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the cycle-close PR that carries the archive).
 - **`[BUG]`** — the current branch is the recorded **Bug Branch** and the target is the recorded **Base Branch** (the bug-fix-implement flow).
 - **`[ENH]`** — the current branch is the recorded **Enhancement Branch** and the target is the recorded **Base Branch** (the enhancement-implement flow).
+- The prefix follows the current branch: a target other than the Base Branch, chosen at Phase 1 Step 2, keeps it.
 - If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, bug, or enhancement PR? ([EPIC] / [STORY] / [BUG] / [ENH])" — never omit the prefix and never guess.
 
 After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Story ID / Tracker ID when clearly identifiable.
@@ -344,8 +356,10 @@ This reminder is the ONE exception to the "no next step" rule below — it exist
 
 1. **Standalone mode: never push or create the PR without the explicit confirmation from Phase 5** —
    there it is a non-negotiable gate, regardless of how confident the draft looks.
-   **Workflow mode: never ASK — invoking that workflow (or, for the requirements flow, approving
-   requirements.md) IS the authorization.** Print the draft and execute. Re-asking in workflow mode is a defect, not caution.
+   **Workflow mode: never ask whether to push or open the PR — invoking that workflow (or, for the
+   requirements flow, approving requirements.md) IS the authorization.** Its only question is the
+   target branch, and only where Phase 1 Step 2 asks it; then print the draft and execute. Re-asking the push
+   or the PR in workflow mode is a defect, not caution.
 2. **Never fabricate Story status or audit entries** — if `runtime-artifacts/aire-state.md` or `runtime-artifacts/audit.md`
    don't mention the work on this branch, say so plainly in the PR body instead of guessing.
 3. **Always name the actual model** generating the PR in both the label context and the body —

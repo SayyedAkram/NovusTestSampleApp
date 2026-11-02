@@ -50,7 +50,7 @@ like the epic flow loads them at its own STOP CHECKPOINT.
 🔴 **The converse guardrail — these ARE real Claude skills, INVOKED via the Skill tool, never re-implemented inline**: **`ve-implement`** (Step 8.5, and Step 14.5 only to backfill a missing test plan — **WORKFLOW MODE** with the ticket passed in), **`pr-generator`** (Step 16, workflow mode), and **`pr-review`** (Step 18, AUTO MODE).
 - Extensions per CLAUDE.md's Extensions Loading rules (Security Baseline is ALWAYS mandatory)
 
-Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass target branch = the **Base Branch**; PR type `[ENH]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **cycle mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the enhancement branch; archives under `aire-archives/enhancements/`; see Step 19).
+Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass the **Base Branch** as the proposed target — it asks which branch the PR goes into; PR type `[ENH]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **cycle mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the enhancement branch; archives under `aire-archives/enhancements/`; see Step 19).
 
 Display the welcome message (`common/welcome-message.md`) once at start. All CLAUDE.md audit-logging rules apply: log EVERY user input verbatim in `runtime-artifacts/audit.md` (append-only, ISO 8601 timestamps).
 
@@ -61,7 +61,8 @@ Every runtime-artifacts/audit.md entry in this workflow carries the `**User Emai
 ## THIS WORKFLOW IS FULLY AUTOMATIC — IT HAS NO APPROVAL GATES
 
 **The Implementation Checkpoint ("Ready to implement now? yes / no", between Phase A and Phase B) is
-the ONLY user decision in Phase B.** Everything after that `yes` — the implementation plan, the code,
+the ONLY user decision in Phase B; the one question after it is which branch the `[ENH]` PR goes into
+(Step 16).** Everything after that `yes` — the implementation plan, the code,
 the unit-test/coverage gate, the regression gates, the automated Code Review, **the remediation of any
 findings it reports**, the commit, the push, the `[ENH]` PR and the PR review — runs **without a
 single approval prompt**.
@@ -467,7 +468,7 @@ no prompts**. Announce each action; never ask whether to do it.
    ```
    Record the hash in the fragment `runtime-artifacts/stories/enhancement-<TICKET-ID>/audit.md`.
 1.5. **Pull before push**: run `workflows/dev-implement.md` Section D Step 4 with this branch = the Enhancement Branch and target = the Base Branch.
-2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing **target branch = the Base Branch** from `## Branching`. The PR title carries the **`[ENH]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; the Implementation Checkpoint authorized the whole of Phase B.** It announces the draft and raises the PR without asking.
+2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing the **Base Branch** from `## Branching` as the proposed target; it asks which branch the PR goes into (its Phase 1 Step 2) and raises it there. The PR title carries the **`[ENH]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; the Implementation Checkpoint authorized the whole of Phase B.** After the target answer it announces the draft and raises the PR without asking anything more.
 3. Record the PR URL in the ticket's state fragment (`runtime-artifacts/stories/enhancement-<TICKET-ID>/state.md`, `## Story Tracker Row` → PR — never the shared `## Branching`; readers resolve it from there or live from the enhancement branch) and the full outcome in the audit trail.
 
 ## Step 17 — Tracker Update (NO Ready-for-Testing transition)
@@ -562,7 +563,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - EVERY audit entry carries `**User Email**:` and `**TRACKER ITEM**:`; Phase B entries also carry `**AIRE VERSION**:` (read live from CLAUDE.md — never hardcoded).
 - 🔴 **A REJECTED `[ENH]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments while the `[ENH]` PR is open are fixed by `pr-fix <PR>` on the same enhancement branch — it re-runs this workflow's complete Phase B gate chain (Steps 10–18) and updates the same PR. Never re-run the enhancement flow to raise a second PR.
 - ONE branch (`enhancement/...`) created FIRST — before requirements; ONE story, NO dependency graph, NO new tracker issues (except LOCAL's locally-minted ID, never pushed externally), NO epic branch, NO Parent-Epic sync.
-- NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, target = Base Branch, via `pr-generator` only, `ai-generated` + `aire-v[N]` labels.
+- NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, into the branch the developer names (the Base Branch is proposed), via `pr-generator` only, `ai-generated` + `aire-v[N]` labels.
 - 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `architecture.md` and the enhancement's manual test plan, approved once, before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
 - The **Verification Engineer Handoff Break** runs BEFORE the Implementation Checkpoint question: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the enhancement branch first (the Verification Engineer's `/ve-implement` needs them on origin), and present the Verification Engineer instructions. Their run is independent of the yes/no answer and of the code existing at all.
 - The Implementation Checkpoint is a **yes/no question in the same flow** — never auto-continue into Phase B without the user's explicit "yes"; on "no", halt with state saved. It is **deliberately unnumbered** (flow control, not an approval gate) — and it is the ONLY question Phase B depends on.

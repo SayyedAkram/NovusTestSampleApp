@@ -354,8 +354,8 @@ requirements/natural-language description). Log the transition.
    branch, baseline regression, plan, code into `src/` and unit tests into `tests/unit/`, the Unit Test
    & Coverage gate (≥ 90% on changed lines, `implementation/code-generation.md` Step 11a), test
    placement, full regression, then the automated Code Review with the Security Baseline review, every
-   self-healing loop capped at 3, then commit, PR and auto PR review. Naming the story is the only user
-   input; the story stays `In Progress` until the developer moves it on the board after the DEV deploy.
+   self-healing loop capped at 3, then commit, PR and auto PR review. Naming the story and the PR's
+   target branch are the only user inputs; the story stays `In Progress` until the developer moves it on the board after the DEV deploy.
 7. **Code Review & Remediate** — `workflows/code-review.md` and `workflows/remediate.md`: ACs,
    requirements and the diff-scoped Security Baseline review. Automatic inside every implement
    workflow; also invokable standalone, confirm-first.

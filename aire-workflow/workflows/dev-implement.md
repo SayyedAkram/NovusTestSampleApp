@@ -22,9 +22,10 @@
 
 ---
 
-## THIS WORKFLOW IS FULLY AUTOMATIC — IT ASKS NOTHING AFTER THE STORY KEY
+## THIS WORKFLOW IS FULLY AUTOMATIC — AFTER THE STORY KEY IT ASKS ONLY WHERE THE PR GOES
 
-**Typing `dev-implement` and naming the story is the ONLY user decision in the entire run.**
+**Typing `dev-implement` and naming the story is the ONLY user decision before the PR; the one
+question after it is which branch the PR goes into (Section D Step 5).**
 Everything after it — the implementation plan, code generation, the unit-test/coverage gate, the test
 placement check, the regression gate, the automated Code Review with its security review, **the
 remediation of any findings it reports**, the commit, the push, the PR and the PR review — happens
@@ -151,11 +152,12 @@ re-implemented inline**: **`ve-implement`** (Step 6.3, in **WORKFLOW MODE**, onl
 plan), **`pr-generator`** (Section D, workflow mode), and **`pr-review`** (Section E, AUTO MODE). **NEVER
 edit those skills — invoke them as-is.**
 
-`pr-generator` pushes the branch and raises the PR — always pass it the **target branch** explicitly
+`pr-generator` pushes the branch and raises the PR — always pass it the **proposed target branch** explicitly
 (story PRs target the **Base Branch** — the development branch — from `runtime-artifacts/aire-state.md`
 `## Branching`). Passing a
 target means it runs in **workflow mode**, where its Phase 5 confirmation is **skipped** and the push + PR
-happen **automatically** (the user's `dev-implement` invocation is the authorization). After the PR is
+happen **automatically** (the user's `dev-implement` invocation is the authorization). Its one question
+is which branch the PR goes into, with the Base Branch proposed. After the PR is
 raised, `pr-review` runs against it in **AUTO MODE** — a plain COMMENT review (summary + inline comments),
 no user prompt, no formal approve/request-changes verdict or vote (`common/repo-host.md` RH-8).
 
@@ -416,7 +418,8 @@ never ask whether to do it.
       - `origin/<this branch>`, when it exists on origin (someone else pushed to it — e.g. a Verification
         Engineer test-plan PR merged into a bug or enhancement branch);
       - `origin/<target branch>` — the branch the PR merges into: the Base Branch, for a story, a bug or
-        an enhancement alike.
+        an enhancement alike. When the developer picks another target at the PR, `pr-generator` re-runs
+        this step against it.
    2. Merge with `git merge --no-ff <ref>`. Never rebase, never force-push.
    3. **On a conflict, keep both functionalities.** The other change's code and tests and this story's
       changes must all survive. Never take one side wholesale, and never delete or weaken the other
@@ -427,11 +430,11 @@ never ask whether to do it.
    5. Commit the merge (and any fix) with the `AIRE-Version: [N]` trailer. Log the merged commits and how
       each conflict was combined in this story's audit fragment.
 5. **Push & raise the PR via the `pr-generator` skill (used as-is)**:
-   - Invoke **`pr-generator`** **in WORKFLOW mode**, passing **target branch = the Base Branch** from `## Branching` — story PRs merge into the development branch, never into the epic branch (which holds documents only). The skill drafts the title (with the **`[STORY]`** prefix) and body, pushes the branch, ensures the `ai-generated` and `aire-v[N]` labels, and opens the PR. Its Phase 5 confirmation is skipped in workflow mode — never ask whether to push or open the PR.
+   - Invoke **`pr-generator`** **in WORKFLOW mode**, passing the **Base Branch** from `## Branching` as the proposed target. It asks the developer which branch the PR goes into (its Phase 1 Step 2) and raises it there — never into the epic branch, which holds documents only. A target other than the Base Branch is shown in the Section F handoff; dependents still unblock only once the code reaches the Base Branch (Step 8). The skill drafts the title (with the **`[STORY]`** prefix) and body, pushes the branch, ensures the `ai-generated` and `aire-v[N]` labels, and opens the PR. Its Phase 5 confirmation is skipped in workflow mode — never ask whether to push or open the PR.
    - The PR body carries the **Tests & Review** block pr-generator builds from this story's evidence: unit tests X/X passing, changed-line coverage %, full regression (new failures: 0), the code review verdict and version, and security review findings by severity, with the evidence paths.
    - 🔴 **Verify it landed**: read the PR body back (`common/repo-host.md` RH-2) and confirm the Tests & Review block is present and its figures match the evidence. If not, edit the PR and re-verify. Record only what reading the body actually showed.
 5.5. **R6 re-check after the PR opens**: run step 6 of the R6 build-time check (`planning/dependency-graph-generation.md`) against the open `[STORY]` PRs into the Base Branch — an independent story's overlapping PR opened in the meantime gets the edge, the PR comment and a line in the handoff.
-6. **MANDATORY**: Record the PR outcome returned by pr-generator (branch pushed, PR URL, labels applied — `ai-generated` + `aire-v[N]`), with the `**TRACKER ITEM**:` and `**Epic Link**:` fields.
+6. **MANDATORY**: Record the PR outcome returned by pr-generator (branch pushed, target branch chosen, PR URL, labels applied — `ai-generated` + `aire-v[N]`), with the `**TRACKER ITEM**:` and `**Epic Link**:` fields.
 7. **Store the PR and keep the story `In Progress`**:
    - In this story's fragment `.aire-docs/runtime-artifacts/stories/story-[N.M]/state.md` `## Story Tracker Row`, set **PR** → the PR URL, **Merged** → `no`, **Recorded** → current timestamp, then commit and push it through the docs worktree (branching-strategy.md Section 4 item 3) — the fragment is on the epic branch, so this never changes the PR's head. The merge happens later, outside this run; readers resolve `Merged: no` live (`common/parallel-work-state.md` Section 4.6). **Do NOT change Status.**
    - **Do NOT transition the tracker** and do NOT set `End` — the move to `Ready for Testing` is the developer's, on the board, after the merge and the DEV deploy (`common/status-model.md` S4).
@@ -458,7 +461,8 @@ not tell the user to check out or switch branches — the next workflow does tha
    still `ToDo` (`[K]`), and whether this story was the **last** one (no story is `ToDo` and no other
    story is `In Progress` with an unmerged PR).
 2. **Present EXACTLY ONE of the two blocks below, verbatim, every placeholder substituted** (`<PR URL>`,
-   `<base>`, `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`).
+   `<base>`, `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`). Here `<base>` is the branch the PR
+   was raised into — the Base Branch unless the developer chose another at Section D Step 5.
 
    **Case 1 — more stories remain (`K > 0`)**:
    ```
@@ -539,6 +543,6 @@ The **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` 
 - 🔴 **The test gates run in order, every run**: baseline (Step 1.5 Item 4.5) → unit tests + coverage ≥ 90% on changed lines (Step 6) → test placement (Step 6.1) → full regression vs baseline (Step 6.2) → test plan check (Step 6.3). Never delete, skip or weaken a failing test to go green, and never hand a new failure back to the user.
 - 🔴 **Evidence is the tools' real output**, never a hand-written claim; every figure in the completion message, the review report and the PR body matches `reports/unit-test-evidence/story-[N.M]/`.
 - 🔴 **Code Review runs automatically after code generation, with its diff-scoped security review**; the verdict — not the user — decides the route. Any 🔴/🟠 finding → auto-remediate (SH-LOOP-4) → re-review, until clean or the budget is exhausted; never raise the PR on an unclean verdict.
-- 🔴 **The commit, push and PR are automatic once the verdict is clean** — via `pr-generator` (workflow mode, target = Base Branch, `[STORY]` prefix), then `pr-review` in AUTO MODE.
+- 🔴 **The commit, push and PR are automatic once the verdict is clean** — via `pr-generator` (workflow mode, it asks which branch the PR goes into with the Base Branch proposed, `[STORY]` prefix), then `pr-review` in AUTO MODE.
 - 🔴 **Every run that raises a PR ends with the Section F handoff**; nothing is output after it.
 - 🔴 **The only story transition this workflow makes is the automatic claim.** Any other tracker transition (e.g. the Parent Epic moves) is confirm-first. Verify every transition (non-LOCAL), log it, and update the Story Tracker row and `Recorded` timestamp on every status change.

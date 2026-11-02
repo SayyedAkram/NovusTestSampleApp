@@ -136,7 +136,7 @@ into the development branch.
 
 ## 5. Story PR (dev-implement Section D)
 
-- Invoke **`pr-generator`** passing **target branch = the Base Branch** from `## Branching`. The PR title carries the **`[STORY]`** prefix (pr-generator applies it).
+- Invoke **`pr-generator`** passing the **Base Branch** from `## Branching` as the proposed target; it asks the developer which branch the PR goes into. The PR title carries the **`[STORY]`** prefix (pr-generator applies it).
 - The PR needs two approvals under the Base Branch's policy; humans approve and merge. After the merge the team's CI/CD deploys it to DEV, and the developer moves the story to `Ready for Testing` on the board (`common/status-model.md` S4).
 - After the merge, stories that `require` this one become cuttable from the Base Branch (Case A).
 
@@ -148,7 +148,7 @@ into the development branch.
 - 🔴 ALWAYS run the dependency-merge check; when any prerequisite is unmerged, WARN AND STOP (Case B). NEVER cut a story branch from an unmerged dependency branch, and never proceed silently.
 - 🔴 A story branch never contains `spec/`, `runtime-artifacts/`, `reports/` or `aire-archives/` changes (Docs Isolation Check); the epic branch never contains code.
 - 🔴 Branch names (epic and story) are derived and created **automatically — never confirmed with the user**; they are announced. Only a dirty working tree (epic branch creation) still asks.
-- 🔴 Story PRs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs all target the **Base Branch**. Pass the target explicitly to `pr-generator` — invoked this way it runs in **workflow mode**, so it pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). It asks the user only when invoked standalone without a target. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
+- 🔴 Story PRs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the **Base Branch** by default. Pass it explicitly to `pr-generator` — invoked this way it runs in **workflow mode** and pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
 - 🔴 AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
 - 🔴 Record every branch created (name, base, chooser's raw response) in the audit and keep `## Branching` in runtime-artifacts/aire-state.md current.
 

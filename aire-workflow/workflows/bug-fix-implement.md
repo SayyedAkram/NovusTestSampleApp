@@ -46,7 +46,7 @@ May be invoked standalone in a fresh session. Resolve `aire-workflow/` and load:
 
 🔴 **The converse guardrail — these ARE real Claude skills, INVOKED via the Skill tool, never re-implemented inline**: **`ve-implement`** (Step 7.5, **WORKFLOW MODE** with the ticket passed in, only to backfill a missing test plan), **`pr-generator`** (Step 9, workflow mode), and **`pr-review`** (Step 11, AUTO MODE).
 
-Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass target branch = the **Base Branch**; PR type `[BUG]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **bug mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the bug branch; see Step 12).
+Skills used **as-is — NEVER edit them**: **`pr-generator`** (pass the **Base Branch** as the proposed target — it asks which branch the PR goes into; PR type `[BUG]`), **`pr-review`** (AUTO MODE after the PR), and **`archive-epic`** in **bug mode** (🔴 **NEVER auto-invoked by this workflow — the operator runs it manually** after all Verification Engineer work has landed on the bug branch; see Step 12).
 
 ## MANDATORY: Audit Entry Format
 
@@ -79,7 +79,8 @@ The Verification Engineer works in parallel on `ve/…` branches whose PRs merge
 ## THIS WORKFLOW IS FULLY AUTOMATIC — IT HAS NO APPROVAL GATES
 
 **Entering this workflow (the `yes` at `bug-fix` Step 9's Verification Engineer Handoff Break, or typing
-`bug-fix-implement` to resume) is the ONLY user decision.** Everything after it — the fix plan, the
+`bug-fix-implement` to resume) is the ONLY user decision; the one question after it is which branch
+the `[BUG]` PR goes into (Step 9).** Everything after it — the fix plan, the
 code, the unit-test/coverage gate, the regression gates, the automated Code Review, **the
 remediation of any findings it reports**, the commit, the push, the `[BUG]` PR and the PR review —
 runs **without a single approval prompt**.
@@ -325,7 +326,7 @@ no prompts**. Announce each action; never ask whether to do it.
    ```
    The `AIRE-Version: [N]` trailer goes on its own line at the end of the message body (alongside any existing trailers). Record the hash in the fragment `runtime-artifacts/stories/bug-<TICKET-ID>/audit.md`.
 1.5. **Pull before push**: run `workflows/dev-implement.md` Section D Step 4 with this branch = the Bug Branch and target = the Base Branch.
-2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing **target branch = the Base Branch** from `## Branching`. The PR title carries the **`[BUG]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; invoking it is the authorization.** It announces the draft and raises the PR without asking. Never re-ask about pushing or opening the `[BUG]` PR.
+2. Invoke **`pr-generator`** (as-is) **in WORKFLOW mode**, passing the **Base Branch** from `## Branching` as the proposed target; it asks which branch the PR goes into (its Phase 1 Step 2) and raises it there. The PR title carries the **`[BUG]`** prefix; the skill applies the `ai-generated` and `aire-v[N]` labels (plus the `AIRE Framework: v[N]` line in the PR body).  **Its Phase 5 confirmation is SKIPPED — this workflow has no gates; invoking it is the authorization.** After the target answer it announces the draft and raises the PR without asking anything more. Never re-ask about pushing or opening the `[BUG]` PR.
 3. Record the PR URL in the ticket's state fragment (`runtime-artifacts/stories/bug-<TICKET-ID>/state.md`, `## Story Tracker Row` → PR — never the shared `## Branching`; readers resolve it from there or live from the bug branch) and the full outcome in the audit trail — including the labels applied (`ai-generated` + `aire-v[N]`).
 
 ## Step 10 — Tracker Update (NO status move)
@@ -427,7 +428,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - 🔴 The 8c auto-remediate loop (**SH-LOOP-4**) is **capped at 3 rounds** by the Self-Healing Retry Policy and fixes review and security findings.
 - Unit tests must include at least one test reproducing the defect; coverage on new/changed lines ≥90% (`implementation/code-generation.md` Step 11a).
 - 🔴 **The ticket's manual test plan is verified at Step 7.5** — authored and approved at `bug-fix.md` Step 8.5, so the normal case is a presence check; `ve-implement` is invoked in WORKFLOW MODE only to backfill a genuinely absent plan, announced.
-- NEVER commit/push/raise the PR while the review verdict is unclean. An exhausted SH-LOOP-4 (8c.7) HALTS the run — it does NOT proceed to the PR. PR via `pr-generator` only, target = Base Branch, `[BUG]` prefix, `ai-generated` label. **The whole chain is automatic and prompt-free** — pr-generator runs in workflow mode with Phase 5 skipped; asking whether to push or open the PR is a defect.
+- NEVER commit/push/raise the PR while the review verdict is unclean. An exhausted SH-LOOP-4 (8c.7) HALTS the run — it does NOT proceed to the PR. PR via `pr-generator` only, into the branch the developer names (the Base Branch is proposed), `[BUG]` prefix, `ai-generated` label. **The chain is automatic apart from that one target question** — pr-generator runs in workflow mode with Phase 5 skipped; asking whether to push or open the PR is a defect.
 - The ticket stays `Active` after the PR — NEVER move it to `Resolved` yourself; the developer does that on the board after the merge and the DEV deploy, and the Verification Engineer then closes it (or sends it back to `Active`) with `ve-list-work` Option B, after retesting on DEV (`common/status-model.md` B7–B9). No Parent-Epic sync exists in this flow.
 - **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or close the ticket. A Step 7.5 backfill is scope derivation, never a sign-off.
 - At Step 2, ALWAYS assign the ticket to the operator who invoked `bug-fix-implement` per `common/tracker-sync.md` Section 5 (automatic, verified where applicable, logged). Unresolvable identity → leave unassigned, warn, continue — assignment failure never blocks the fix. LOCAL has no assignee concept.

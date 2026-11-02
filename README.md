@@ -432,7 +432,7 @@ From there:
    artifacts to Atlas, and which context documents to read.
 3. Review every document the framework produces. The requirements, the story set, each design document, the UI/UX mockups (when you opt in) and the test plans all require Human approval.
 4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
-   one story at a time without asking anything beyond which story to build.
+   one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
 
 ---
 
