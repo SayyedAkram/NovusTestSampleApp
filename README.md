@@ -348,8 +348,15 @@ When prompted, paste your Azure DevOps Personal Access Token (PAT). Using this t
 
 - Signing in with a personal access token instead: set `AZURE_DEVOPS_EXT_PAT` to a token with
   **Code (Read & write)** scope (add **Work Items (Read & write)** if your tracker is Azure DevOps).
-- Check it worked: `az repos show --repository <repo> --org https://dev.azure.com/<org> --project <project>`
+- Check it worked: `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
   should print the repository.
+- **`az boards` working does not mean `az repos` works.** If `az repos` calls fail with
+  `requires user authentication` while `az boards` succeeds, the CLI has no token with code access. Run
+  `az devops login --organization https://annexus.visualstudio.com/` again with a PAT that has
+  **Code (Read & write)** scope, or set `AZURE_DEVOPS_EXT_PAT` to such a token. Without it AIRE cannot
+  raise or read pull requests, or check that the base branch requires two approvals. From inside
+  Claude Code, type `! az devops login --organization https://annexus.visualstudio.com/` so the prompt
+  runs in your session.
 
 ### 6. Helix MCP connection (recommended)
 

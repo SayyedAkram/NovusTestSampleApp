@@ -122,7 +122,8 @@ STORY_WI_ID=$(az boards work-item create \
 az boards work-item relation add --id "$STORY_WI_ID" \
   --relation-type "System.LinkTypes.Hierarchy-Reverse" --target-id "$EPIC_WI_ID"
 
-az boards work-item update --id "$STORY_WI_ID" --state "<mapped ToDo>" --project "{PROJECT}"
+# move to the mapped ToDo per Section 4 — a board column when the map names one
+az boards work-item update --id "$STORY_WI_ID" --state "<ToDo state>" [--fields "<column field>=<ToDo column>"] --project "{PROJECT}"
 ```
 Verify creation (`az boards work-item show --id "$STORY_WI_ID"`) and the parent link before continuing. `$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.
 
@@ -156,7 +157,7 @@ is always the `### Status Map` value for the canonical status — never a hardco
 | Type | Apply a move to `<mapped name>` | Verify |
 |---|---|---|
 | JIRA | `getTransitionsForJiraIssue` → pick the transition whose `to.name` is `<mapped name>` → `transitionJiraIssue` | `getJiraIssue` → `fields.status.name` |
-| ADO | `az boards work-item update --id X --state "<mapped name>" --project "{PROJECT}"` | `az boards work-item show --id X --query "fields.\"System.State\""` |
+| ADO | Mapped `<State>/<Column>` (a board column — `common/status-model.md` Section 5): `az boards work-item update --id X --project "{PROJECT}" --state "<State>" --fields "<column field>=<Column>"`, where `<column field>` is the `WEF_…_Kanban.Column` recorded on `- ADO Board:` (add `"<column field>.Done=false"` when the board splits that column). Mapped `<State>` only: `az boards work-item update --id X --state "<State>" --project "{PROJECT}"` | Re-read both, as in "Reading a status live" below: the column must equal `<Column>` (when mapped) and `System.State` must equal `<State>` |
 | GITHUB | Label swap, `gh issue edit N --repo ORG/REPO --remove-label "<every other status:* label>" --add-label "status:<slug>"`. Moving to `Closed` also runs `gh issue close N`; moving out of `Closed` runs `gh issue reopen N` | `gh issue view N --json labels,state` |
 | LOCAL | Update the Story Tracker `Status` cell only | — |
 
@@ -164,9 +165,16 @@ is always the `### Status Map` value for the canonical status — never a hardco
 `closed`; bug `new`, `active`, `in-revision`, `resolved`, `closed`.
 
 **Reading a status live** (`common/status-model.md` Section 6): JIRA `getJiraIssue` →
-`fields.status.name`; ADO `az boards work-item show` → `System.State`; GITHUB the `status:*` label (an
-issue closed with no status label reads as `Closed`); then map the name back to the canonical status
-through the Status Map. An unmapped name is reported, never guessed.
+`fields.status.name`; ADO **the board column first, then the state** —
+`az boards work-item show --id X --project "{PROJECT}" -o json` → the recorded `<column field>`
+(fallback `System.BoardColumn`) and `System.State`; the status is the map entry whose column equals
+that column, else the state-only entry equal to `System.State` (an item not on the board has no
+column — use the state). 🔴 Never read `System.State` alone on ADO: a card in `In Testing` is still
+`Active`. A Status Map with no `- ADO Board:` line (recorded before columns were read) → run the board
+check in `common/status-model.md` Section 5 first, update the map, log it, then read. GITHUB the `status:*` label (an issue closed with no status label reads as `Closed`); then
+map the name back to the canonical status through the Status Map. An unmapped name is reported, never
+guessed — on ADO it re-runs the board check (`common/status-model.md` Section 5), since columns can be
+added after Tracker Selection.
 
 **Sync rule** (replaces "Jira Sync Rule" everywhere it was named):
 - If **Tracker ID = `—`/`LOCAL`**: update ONLY the local Story Tracker. No external call of any kind.

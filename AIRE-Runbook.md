@@ -85,6 +85,7 @@ framework can build from.
    | Atlassian MCP server |  
    | Azure CLI + `azure-devops` extension (repository on Azure Repos, or Azure DevOps tracker) | 
 
+
 3. **Turn off Claude Code's built-in `code-review` skill.** AIRE has its own `code-review` workflow and the
    built-in one would intercept it. Add this to `~/.claude/settings.json` and restart Claude Code:
 

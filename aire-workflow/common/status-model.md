@@ -88,18 +88,33 @@ once, under `## Tracker` in `runtime-artifacts/aire-state.md`, at Tracker Select
 Left of `=` is the canonical status; right is the tracker's own name. The defaults are the canonical
 names. Every tracker move and every live read goes through this map — never a hardcoded name.
 
-**Verification** (non-LOCAL, once, at Tracker Selection; re-run only when a move is rejected):
+**ADO: statuses are board columns.** On ADO the board a team works from shows **columns**, and a
+column sits inside a work-item **state** — on the Agile process `Ready for Testing`, `In Testing` and
+`Bug fixing` are typically columns inside the `Active` state, and `System.State` stays `Active` while
+the card moves between them. So an ADO entry names the column, with its state:
+`<canonical>=<State>/<Column>` (e.g. `In Testing=Active/In Testing`). An entry with no `/` names a
+state that has no column of its own on the board. The board is recorded once, under the map:
+
+```markdown
+- ADO Board: team "<Team>" · board "<Stories>" · column field WEF_<id>_Kanban.Column
+```
+
+**Verification** (non-LOCAL, once, at Tracker Selection; re-run only when a move is rejected or a read
+finds a name the map does not have):
 
 | Type | How the states are checked |
 |---|---|
 | JIRA | Checked at the **first move to each status** — `getTransitionsForJiraIssue` on the item; the target is the transition whose `to.name` equals the mapped name |
-| ADO | `az devops invoke --org "<org-url>" --area wit --resource workItemTypeStates --route-parameters project="<project>" type="User Story"` and again with `type="Bug"` (use the process's requirement type when it is not `User Story`) |
+| ADO | 1. **Team** — `az devops team list --org "<org-url>" --project "<project>"`; one team → use it; several → ask once, in chat, which team's board the pod works from. 2. **Board** — `az devops invoke --org "<org-url>" --area work --resource boards --route-parameters project="<project>" team="<team>" id="Stories" --api-version 7.1` (the requirement backlog's board — `Stories` on Agile, `Backlog items` on Scrum, `Requirements` on CMMI; fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/<team>/_apis/work/boards/<board>?api-version=7.1"`). Take `columns[].name`, each column's `stateMappings` (per work item type: `User Story`, `Bug`) and `fields.columnField.referenceName` (the `WEF_…_Kanban.Column` field). 3. **Map** — a canonical name that is a column → `<State>/<Column>`, its state from that column's `stateMappings` for the item's type; a canonical name that is only a state (`az devops invoke … --area wit --resource workItemTypeStates --route-parameters project="<project>" type="User Story"`, and `type="Bug"`) → `<State>`. Bugs not shown on that board (the team tracks bugs as tasks or off the board) → states only. |
 | GITHUB | The status labels are created if missing: `gh label create "status:<slug>" --repo ORG/REPO --force` for every slug in `common/tracker-sync.md` Section 4 |
 | LOCAL | Nothing to check — the canonical names are used as-is |
 
-A mapped name the tracker does not have → show the person the tracker's real states and ask, in chat,
-which one to use for that canonical status; record the answer in the map and log it. Never invent a
-state, and never fall back silently to a different one.
+A mapped name the tracker does not have → show the person the tracker's real states (ADO: the board's
+columns and their states) and ask, in chat, which one to use for that canonical status; record the
+answer in the map and log it. Never invent a state or column, and never fall back silently to a
+different one. 🔴 **Every name must map back to exactly one canonical status**: two canonical statuses
+on the same ADO state are allowed only when each has its own column — mapping `In Progress` and
+`In Testing` both to plain `Active` makes the live read ambiguous, so it is refused.
 
 ---
 
@@ -108,7 +123,8 @@ state, and never fall back silently to a different one.
 Statuses moved **on the board** (S4, S5, S8, B7, and every confirm in the tracker UI) are never
 written by AIRE, so the local Story Tracker can lag. Whenever AIRE needs an item's status — the
 Doability Gate, `ve-list-work`, the Epic sync, `raise-defect`'s linked story, the resolved Story Tracker
-view, resume — it **reads the status live** from the tracker, maps it back through the Status Map,
+view, resume — it **reads the status live** from the tracker (on ADO, the board column first, then
+the state — `common/tracker-sync.md` Section 4), maps it back through the Status Map,
 and, when it differs from the local `Status`, records the observed value in the Story Tracker row
 (with a new `Recorded`) and logs `observed on the board`. That is a sync, not a move — it never
 triggers a tracker call. LOCAL: the Story Tracker *is* the board, so there is nothing to read.

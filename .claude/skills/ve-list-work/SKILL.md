@@ -179,7 +179,9 @@ A bug's **linked story** is the story it was found through (or the one its Story
 otherwise `—`). An archived ticket (Step 1.4) is the single row of its cycle.
 
 **🔴 Status comes from the tracker LIVE** for every non-LOCAL item — read it and map it back through
-the Status Map (`common/tracker-sync.md` Section 4; `common/status-model.md` Section 6). Moves made on
+the Status Map (`common/tracker-sync.md` Section 4; `common/status-model.md` Section 6). On ADO that
+means the **board column** first, then the state — `Ready for Testing`, `In Testing` and `Bug fixing`
+are columns inside `Active`, so `System.State` alone would show them as `In Progress`. Moves made on
 the board are in no file, so the local `Status` column is routinely behind. Option A only reports a
 difference; Option B carries the live value into every row it writes (Step 5). LOCAL rows use the
 `Status` column — the Story Tracker is the board.
