@@ -40,7 +40,7 @@ flowchart TD
 
     MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Testing (ve-list-work)</b><br/>- The <b>Verification Engineer</b> moves each story to <b>In Testing</b> on the board and runs its test plan on <b>DEV</b>, in parallel with the developer building the next story<br/>- Approved: the story moves to <b>Closed</b><br/>- A bug found: the story moves to <b>Bug fixing</b> and the bug is logged via <b>/raise-defect</b> (New); the developer fixes it (Active), moves it to Resolved after the DEV deploy, and the Verification Engineer retests it (Closed, or back to Active)</div>"]
 
-    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the development branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
+    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic on the epic branch</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the development branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
     EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually<br/>- On the development branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to publish the cycle's delta</div>"]
 
