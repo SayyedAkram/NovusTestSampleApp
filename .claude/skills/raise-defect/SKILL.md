@@ -29,10 +29,13 @@ fields.**
 
 ## Phase 0: Preconditions
 
-1. Read `## Tracker` → `Type` and its `### Status Map` from `runtime-artifacts/aire-state.md` — on an
-   epic cycle after the STOP CHECKPOINT, the copy in the docs worktree `.aire-docs/` when it exists
-   (`aire-workflow/common/branching-strategy.md` Section 4), after `git -C .aire-docs pull --ff-only`.
-   If `## Tracker` doesn't exist yet, ask the Tracker Selection question
+1. Read `## Tracker` → `Type` and its `### Status Map` from `runtime-artifacts/aire-state.md`. Start
+   on any branch, usually the Base Branch, and never switch it: find the cycle on origin per
+   `aire-workflow/common/branching-strategy.md` Section 4 item 5 (a Linked story given → the cycle
+   whose state holds it; several open cycles → ask which) and read its state with
+   `git show origin/<cycle-branch>:runtime-artifacts/aire-state.md`. Every
+   `runtime-artifacts/…` read below comes from there.
+   If no open cycle has `## Tracker`, ask the Tracker Selection question
    (`aire-workflow/common/tracker-sync.md` Section 1) first.
 2. Confirm the tracker's integration is available: **JIRA** — Atlassian MCP connected; **ADO** —
    `az account show` succeeds; **GITHUB** — `gh auth status` succeeds; **LOCAL** — nothing to check. If a
@@ -164,7 +167,8 @@ Then plan the creation per `## Tracker` → `Type`:
   Story Tracker with `Status: New` (or a local defects doc if the project keeps one) — the local file IS
   the ticket. Attachments are recorded by path or link; nothing is copied. The record is written on the
   docs branch as a docs-branch writer (`aire-workflow/common/parallel-work-state.md` Section 6) —
-  through `.aire-docs/` when it exists.
+  through `.aire-docs/`, opened for the write and closed after (`branching-strategy.md` Section 4
+  item 5).
 
 **Linked story → Bug fixing** (only when a Linked story was given): when its live status is
 `In Testing` or `Ready for Testing`, plan the move to `Bug fixing` (`aire-workflow/common/status-model.md`

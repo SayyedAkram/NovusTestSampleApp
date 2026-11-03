@@ -136,9 +136,30 @@ into the development branch.
    `git diff --name-only --cached -- spec/ runtime-artifacts/ reports/ aire-archives/ test-plans/` must
    print nothing. Anything listed is unstaged from the story branch, moved to its worktree path and
    committed per item 3 — a test plan through Section 7.
-5. After the STOP CHECKPOINT, every AIRE step that needs the epic branch (`ve-list-work`,
-   `ve-implement`, `raise-defect`'s LOCAL record, `archive-epic`) uses `.aire-docs/` when it exists in
-   the clone, and otherwise checks the epic branch out as before.
+5. **The Verification Engineer's skills** (`ve-list-work`, `ve-implement`, `raise-defect`) start on
+   whatever branch the clone holds, usually the Base Branch, and never change what the main tree
+   holds:
+   - **Find the cycle on origin.** `git fetch origin`, then list the cycle branches that still hold
+     state (`archive-epic` removes it at cycle close):
+     ```bash
+     git for-each-ref --format='%(refname:short)' refs/remotes/origin/epic/ refs/remotes/origin/bug/ refs/remotes/origin/enhancement/
+     git cat-file -e <ref>:runtime-artifacts/aire-state.md      # succeeds = the cycle is open
+     ```
+     A story or Tracker ID named → the cycle whose state holds it
+     (`git grep -l "<ID>" <refs> -- runtime-artifacts/`). Otherwise one open cycle → use it; several
+     → ask which, listing each branch with its Parent Epic. Announce the one chosen.
+   - **Read from origin.** Everything the skill only reads (state, the story fragments, `spec/…`) is
+     read with `git show <ref>:<path>` and listed with `git ls-tree -r --name-only <ref> -- <folder>`,
+     no checkout. Test plans are read per Section 7.3.
+   - **Write through the worktree.** Only when the skill writes to the epic branch (Story Tracker
+     rows, audit, a LOCAL bug record, its own audit fragment): open `.aire-docs/` on it per item 1,
+     write and commit per item 3, then close it per item 6. Already open in this clone when the skill
+     started → use it and leave it open.
+   - A bug or enhancement cycle branch also carries the fix's code; the skill's own rule says when it
+     checks that branch out (always confirm-first, never with uncommitted changes).
+
+   `archive-epic` runs on the epic branch: it uses `.aire-docs/` when it exists in the clone, and
+   otherwise checks the epic branch out.
 6. **Close it once the run has raised its PR** — after the PR exists, the auto PR review has run and
    the run's last docs commit is pushed (dev-implement Section F, epic-enhance Step 14, epic-bugfix
    Step 16):
