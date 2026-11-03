@@ -123,8 +123,8 @@ through option B's same recorded outcome. Never invent an option C.
   block, in `runtime-artifacts/aire-state.md`, and in `runtime-artifacts/audit.md`, then run the normal
   `planning/reverse-engineering.md` stage to **generate** the reverse-engineering artifacts locally.
   🔴 Every downstream artifact derived this way carries the line *"Existing-system context derived
-  locally; Atlas was not consulted."* After this cycle's PR merges, the user runs **`/stitch-delta-local`**
-  on base (not `/stitch-delta`). It refreshes the local RE docs into `aire-archives/local-re/spec/plans/`,
+  locally; Atlas was not consulted."* After every story PR and the cycle's PR merge, the user runs
+  **`/stitch-delta-local`** on base (not `/stitch-delta`). It refreshes the local RE docs into `aire-archives/local-re/spec/plans/`,
   and the next cycle restores them from there and skips reverse engineering
   (`agents/stitch-delta-local-agent.md`).
 
@@ -156,6 +156,11 @@ cycle's pull already contains it. The loop, in order:
    refresh is bounded by the document's own outline, never by the delta's coverage — that is what keeps
    the deep dive the current face of the application rather than 90% of it. No local staging copy exists
    at any point.
+
+5. **Story refreshes** — an epic's code reaches base story by story, so the same refresh also runs after
+   every `[STORY]` PR merges (no delta yet, no ledger row): the deep dive's `> **Synced to**:` header
+   line records the base commit it describes, and an epic started or running in parallel pulls a document
+   that already includes every merged story (`agents/stitch-delta-agent.md`).
 
 🔴 **A cycle still never diffs itself against a previous cycle's documents** — it diffs itself against
 the *pulled* Atlas truth, and the stitch is what keeps that truth current instead of letting it drift

@@ -66,9 +66,9 @@ flowchart TD
     INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs."]
     ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
-    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The user reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
+    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>test-plans/&lt;epic-id&gt;-&lt;title&gt;/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The user reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
-    SPECSET -->|"Continue to Next Stage"| DESIGN_PUSH["The design documents and test plans<br/>are committed and pushed on the Epic branch."]
+    SPECSET -->|"Continue to Next Stage"| DESIGN_PUSH["The design documents are committed and pushed on the Epic branch.<br/>The test plans go to the development branch in their own [TEST] pull request,<br/>one folder per Epic so parallel Epics never conflict."]
     DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b>, once per story.<br/>The Epic branch is opened beside the code as .aire-docs/."]
 
     %% dev-implement, one story at a time
@@ -95,16 +95,17 @@ flowchart TD
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the development branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
     STORY_PR --> GH_STORY[("GitHub or Azure Repos: the story pull request<br/>targets the development branch.")]
     STORY_PR --> PR_REV["<b>Automatic pull request review</b><br/>The framework posts its review as a comment."]
-    PR_REV --> RFD["<b>The story stays In Progress</b><br/>The pull request link is recorded.<br/>The framework never moves it further."]
+    PR_REV --> RFD["<b>The story stays In Progress</b><br/>The pull request link is recorded.<br/>The framework never moves it further.<br/>The .aire-docs/ worktree is closed; the next run opens it again."]
 
     %% Merge and the next story
-    RFD --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the story pull request;<br/>the development branch policy requires two approvals.<br/>Approved, or changes requested?"}
+    RFD --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the story pull request;<br/>it is approved and merged manually.<br/>Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
     PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct."]
     PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the development branch.<br/>The framework never merges on anyone's behalf.<br/>CI/CD deploys it to DEV; the developer then moves the story<br/>to <b>Ready for Testing</b> on the board.<br/>A story that depends on this one can start only after this merge."]
-    MERGE_STORY --> MORE{"More stories<br/>to build?"}
+    MERGE_STORY --> STITCH_STORY["<b>Story stitch: on the development branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/>The existing-system documents are refreshed against the merged code,<br/>so the next Epic, or one running in parallel, never works from code they are missing.<br/><b>stitch-delta:</b> only the ATLAS deep dive changes, no pull request.<br/><b>stitch-delta-local:</b> aire-archives/local-re/ is refreshed in a [STITCH] pull request."]
+    STITCH_STORY --> MORE{"More stories<br/>to build?"}
     MORE -->|"Yes: type dev-implement again"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the development branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached DEV."]
 
@@ -112,7 +113,7 @@ flowchart TD
     ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b> on the Epic branch,<br/>story by story as each one reaches DEV.<br/>The Verification Engineer moves the story to In Testing on the board, runs its<br/>test steps on DEV, and records one decision per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the DEV deploy; the retest closes the bug or reopens it (Active).<br/>When every story is Closed, it offers to move the Epic to Closed."]
 
     %% Cycle close
-    SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>It writes the cycle's change record (delta.md), copies spec/, reports/<br/>and runtime-artifacts/ into aire-archives/epics/,<br/>and removes the archived folders from the Epic branch."]
+    SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>It writes the cycle's change record (delta.md), copies spec/, reports/<br/>and runtime-artifacts/ into aire-archives/epics/,<br/>and removes the archived folders from the Epic branch.<br/>The test plans are not archived: they stay on the development branch."]
     EPIC_PR --> ARCHIVE["<b>archive-epic raises the [EPIC] pull request</b><br/>into the development branch. It carries only the archive:<br/>the code already merged story by story."]
     ARCHIVE --> GH_EPIC[("GitHub or Azure Repos: the Epic pull request<br/>targets the development branch.")]
     ARCHIVE --> MERGE_EPIC["<b>The user merges the Epic pull request</b> into the development branch.<br/>This is always a human decision."]
@@ -146,7 +147,7 @@ flowchart TD
     class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
     class COV_FIX,REG_FIX heal
     class ACR,REM,PR_REV review
-    class STORY_PR,MERGE_STORY pr
+    class STORY_PR,MERGE_STORY,STITCH_STORY pr
     class PR_HUMAN checkpoint
     class PF_READ,PF_FIX,PF_UPDATE prfix
     class SIGNOFF vEng
@@ -209,7 +210,7 @@ flowchart TD
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
-    SPECSET -->|"Continue to Next Stage"| DESIGN_PUSH["The design documents and test plans<br/>are committed and pushed on the Epic branch."]
+    SPECSET -->|"Continue to Next Stage"| DESIGN_PUSH["The design documents are committed and pushed on the Epic branch.<br/>The test plans go to the development branch in their own [TEST] pull request,<br/>one folder per Epic so parallel Epics never conflict."]
     DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b>, once per story.<br/>The Epic branch is opened beside the code as .aire-docs/."]
 
     %% dev-implement, one story at a time
@@ -236,16 +237,17 @@ flowchart TD
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the development branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
     STORY_PR --> GH_STORY[("GitHub or Azure Repos: the story pull request<br/>targets the development branch.")]
     STORY_PR --> PR_REV["<b>Automatic pull request review</b><br/>The framework posts its review as a comment."]
-    PR_REV --> RFD["<b>The story stays In Progress</b><br/>The pull request link is recorded.<br/>The framework never moves it further."]
+    PR_REV --> RFD["<b>The story stays In Progress</b><br/>The pull request link is recorded.<br/>The framework never moves it further.<br/>The .aire-docs/ worktree is closed; the next run opens it again."]
 
     %% Merge and the next story
-    RFD --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the story pull request;<br/>the development branch policy requires two approvals.<br/>Approved, or changes requested?"}
+    RFD --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the story pull request;<br/>it is approved and merged manually.<br/>Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
     PF_READ --> PF_FIX["<b>Fix on the same story branch</b><br/>The fix is planned and made, then every dev-implement check runs again<br/>on the whole story, plus a check that each requested fix is correct."]
     PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the development branch.<br/>The framework never merges on anyone's behalf.<br/>CI/CD deploys it to DEV; the developer then moves the story<br/>to <b>Ready for Testing</b> on the board.<br/>A story that depends on this one can start only after this merge."]
-    MERGE_STORY --> MORE{"More stories<br/>to build?"}
+    MERGE_STORY --> STITCH_STORY["<b>Story stitch: on the development branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/>The existing-system documents are refreshed against the merged code,<br/>so the next Epic, or one running in parallel, never works from code they are missing.<br/><b>stitch-delta:</b> only the ATLAS deep dive changes, no pull request.<br/><b>stitch-delta-local:</b> aire-archives/local-re/ is refreshed in a [STITCH] pull request."]
+    STITCH_STORY --> MORE{"More stories<br/>to build?"}
     MORE -->|"Yes: type dev-implement again"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the development branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached DEV."]
 
@@ -256,7 +258,7 @@ flowchart TD
     EPIC_PR --> ARCHIVE["<b>archive-epic raises the [EPIC] pull request</b><br/>into the development branch, carrying only the archive."]
     ARCHIVE --> GH_EPIC[("GitHub or Azure Repos: the Epic pull request<br/>targets the development branch.")]
     ARCHIVE --> MERGE_EPIC["<b>The user merges the Epic pull request.</b>"]
-    MERGE_EPIC --> STITCH["<b>On the development branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/><b>stitch-delta:</b> the whole ATLAS deep dive is refreshed against the merged code.<br/><b>stitch-delta-local:</b> the local documents in aire-archives/local-re/ are refreshed.<br/>A ledger row is added and a [STITCH] pull request is raised."]
+    MERGE_EPIC --> STITCH["<b>Cycle stitch: on the development branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/>It reads the cycle's delta from the archive, plus any story merged since the last stitch.<br/><b>stitch-delta:</b> the whole ATLAS deep dive is refreshed against the merged code.<br/><b>stitch-delta-local:</b> the local documents in aire-archives/local-re/ are refreshed.<br/>A ledger row is added and a [STITCH] pull request is raised.<br/>Any story recorded as Not on Base Branch is named."]
     STITCH --> DONE(["<b>RELEASE COMPLETE</b><br/>The next cycle reads current-system truth from ATLAS,<br/>which already includes this one."])
 
     classDef intent fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#1F1F1F
@@ -288,7 +290,7 @@ flowchart TD
     class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
     class COV_FIX,REG_FIX heal
     class ACR,REM,PR_REV review
-    class STORY_PR,MERGE_STORY pr
+    class STORY_PR,MERGE_STORY,STITCH_STORY pr
     class PR_HUMAN checkpoint
     class PF_READ,PF_FIX,PF_UPDATE prfix
     class SIGNOFF vEng
@@ -327,7 +329,7 @@ flowchart TD
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
-    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
+    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
     SPECSET -->|"Continue to Next Stage"| PUSH["The analysis and design documents are committed and pushed<br/>on the bug branch."]
     PUSH --> BREAK{"<b>Continue to bug fix implementation now? (yes / no)</b>"}
@@ -356,14 +358,14 @@ flowchart TD
     PR_REV --> STAYS["<b>The bug stays Active</b><br/>A tracker comment links the pull request.<br/>The framework never moves it to Resolved."]
 
     %% Pull request review
-    STAYS --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the bug pull request;<br/>the development branch policy requires two approvals.<br/>Approved, or changes requested?"}
+    STAYS --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the bug pull request;<br/>it is approved and merged manually.<br/>Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
     PF_READ --> PF_FIX["<b>Fix on the same bug branch</b><br/>The fix is planned and made, then every bug-fix-implement check runs again<br/>on the whole fix, plus a check that each requested fix is correct."]
     PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
 
     %% Verification Engineer and close
-    PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the bug branch and pushes it,<br/>so the archive captures it."]
+    PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the bug branch and pushes it,<br/>so it travels in the [BUG] pull request."]
     SIGNOFF --> ARCHIVE["<b>The user runs /archive-epic on the bug branch</b><br/>before the [BUG] pull request merges. It archives spec/, reports/<br/>and runtime-artifacts/ into aire-archives/bugs/,<br/>removes the live folders, and commits into the open pull request."]
     ARCHIVE --> MERGE["<b>The user merges the [BUG] pull request</b> into the development branch.<br/>CI/CD deploys it to DEV, and the developer moves the bug<br/>to <b>Resolved</b> on the board."]
     MERGE --> RETEST["<b>Verification Engineer retest with /ve-list-work</b> Option B, on DEV<br/>Pass: the bug moves to Closed.<br/>Fail: it moves back to Active with a comment,<br/>and the developer fixes it under the same bug."]
@@ -430,7 +432,7 @@ flowchart TD
     DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
-    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>spec/test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
+    UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
     SPECSET -->|"Request Changes"| SPECSET
     SPECSET -->|"Continue to Next Stage"| PUSH["The analysis and design documents are committed and pushed."]
     PUSH --> READY{"<b>Ready to implement now? (yes / no)</b>"}
@@ -459,14 +461,14 @@ flowchart TD
     PR_REV --> STAYS["<b>The ticket stays In Progress</b><br/>A tracker comment links the pull request.<br/>The framework never moves it further."]
 
     %% Pull request review
-    STAYS --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the enhancement pull request;<br/>the development branch policy requires two approvals.<br/>Approved, or changes requested?"}
+    STAYS --> PR_HUMAN{"<b>Human review</b><br/>Reviewers review the enhancement pull request;<br/>it is approved and merged manually.<br/>Approved, or changes requested?"}
     PR_HUMAN -->|"Changes requested"| PF_READ["<b>Pull request fix: the developer types pr-fix &lt;PR number&gt;</b><br/>It reads every unresolved review comment on the PR. <br/>It asks a question only when a comment would change an approved<br/>acceptance criterion, or when two reviewers disagree."]
     PF_READ --> PF_FIX["<b>Fix on the same enhancement branch</b><br/>The fix is planned and made, then every enhancement-implement check runs again<br/>on the whole change, plus a check that each requested fix is correct."]
     PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
 
     %% Verification Engineer and close
-    PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the enhancement branch and pushes it,<br/>so the archive captures it."]
+    PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the enhancement branch and pushes it,<br/>so it travels in the [ENH] pull request."]
     SIGNOFF --> ARCHIVE["<b>The user runs /archive-epic on the enhancement branch</b><br/>before the [ENH] pull request merges. It archives into<br/>aire-archives/enhancements/ and commits into the open pull request."]
     ARCHIVE --> MERGE["<b>The user merges the [ENH] pull request</b> into the development branch.<br/>CI/CD deploys it to DEV, and the developer moves the ticket<br/>to <b>Ready for Testing</b> on the board."]
     MERGE --> RETEST["<b>Verification Engineer testing with /ve-list-work</b> Option B, on DEV<br/>after moving the ticket to In Testing on the board.<br/>Approve: Closed. Reject: Bug fixing, and the bug is raised with /raise-defect."]
@@ -523,9 +525,9 @@ flowchart TD
     SPECONLY --> DOC
     DOC --> APPROVE{"<b>The only question: approve the plan</b><br/>A) Request Changes<br/>B) Approve and Build"}
     APPROVE -->|"A: overrule any decision"| DOC
-    APPROVE -->|"B) Approve and Build"| CLAIM["<b>After approval</b><br/>If none of the affected stories has started yet, only their specifications,<br/>test plans and tracker items are updated and pushed on the Epic branch,<br/>and the run ends here; dev-implement builds those stories later.<br/>Otherwise the framework creates a story (or uses the ticket), links it<br/>to the Parent Epic, adds it to the Story Tracker and claims it In Progress.<br/>Affected stories get a tracker comment, and the Epic is reopened<br/>only if it had already been Closed."]
+    APPROVE -->|"B) Approve and Build"| CLAIM["<b>After approval</b><br/>If none of the affected stories has started yet, only their specifications<br/>and tracker items are updated and pushed on the Epic branch, and their test plans<br/>go in the Epic's [TEST] pull request,<br/>and the run ends here; dev-implement builds those stories later.<br/>Otherwise the framework creates a story (or uses the ticket), links it<br/>to the Parent Epic, adds it to the Story Tracker and claims it In Progress.<br/>Affected stories get a tracker comment, and the Epic is reopened<br/>only if it had already been Closed."]
     CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;tracker-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the development branch.<br/>Full unit test baseline, before any edit."]
-    BRANCH --> SPECS["<b>Specification edits on the Epic branch</b> (through .aire-docs/)<br/>stories.md with the new story and marked amendments, requirements.md,<br/>the dependency graph, test plans through ve-implement, and<br/>architecture.md only if a design decision changed."]
+    BRANCH --> SPECS["<b>Specification edits on the Epic branch</b> (through .aire-docs/)<br/>stories.md with the new story and marked amendments, requirements.md,<br/>the dependency graph, and architecture.md only if a design decision changed.<br/>Test plans go through ve-implement into the Epic's [TEST] pull request."]
     SPECS --> BUILD["<b>Build</b><br/>First the application change, then the authorised test updates,<br/>then new tests. The document's plan section is the plan."]
     BUILD --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
@@ -538,7 +540,7 @@ flowchart TD
     TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The change story's acceptance criteria plus every amended criterion<br/>of the affected stories and the Security Baseline,<br/>with automatic remediation."]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the development branch</b><br/>The description carries the test and review results and the change impact,<br/>and the automatic pr review follows."]
-    PR --> HANDOFF(["<b>Handoff</b><br/>The PR needs two approvals; if it is rejected, the developer can use pr-fix.<br/>After the merge and the DEV deploy, the developer moves the change story to Ready for Testing<br/>on the board, and the Verification Engineer tests it and closes it, or sends it to Bug fixing, with ve-list-work."])
+    PR --> HANDOFF(["<b>Handoff</b><br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the development branch.<br/>After the DEV deploy, the developer moves the change story to Ready for Testing<br/>on the board, and the Verification Engineer tests it and closes it, or sends it to Bug fixing, with ve-list-work."])
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
@@ -597,7 +599,7 @@ flowchart TD
     TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The bugfix acceptance criteria plus the criterion that was broken,<br/>and the Security Baseline, with automatic remediation."]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the development branch</b><br/>The description carries the test and review results and the defect provenance,<br/>and the automatic pr review follows."]
-    PR --> HANDOFF(["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>The PR needs two approvals; if it is rejected, the developer can use pr-fix.<br/>After the merge and the DEV deploy, the developer moves the bug to Resolved and the originating<br/>story back to Ready for Testing on the board. The Verification Engineer retests with ve-list-work:<br/>the bug moves to Closed or back to Active, and the story to Closed."])
+    PR --> HANDOFF(["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the development branch.<br/>After the DEV deploy, the developer moves the bug to Resolved and the originating<br/>story back to Ready for Testing on the board. The Verification Engineer retests with ve-list-work:<br/>the bug moves to Closed or back to Active, and the story to Closed."])
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
@@ -645,7 +647,7 @@ flowchart TD
     VER["<b>Phases 5 and 6: record the new version of each requirement</b><br/>If another open change request already touches the same story,<br/>this change is added to it instead of starting a second one.<br/>A changed requirement gets a new version number, for example REQ-F-03@v2,<br/>and its old text is kept, crossed out. A new requirement is added as it is.<br/>A removed requirement is marked as removed, never deleted.<br/>Stories that cover a changed requirement now point to its new version."]
     VER --> CP{"<b>Phase 7,8 & 9: the single checkpoint</b><br/>A full report: what changed in the agreement, what that means for each story,<br/>which tests are affected, every file that would be written, and every decision<br/>the framework made with the alternative it rejected.<br/>A) Request Changes, or B) Approve and Apply"}
     CP -->|"A: overrule any decision; the draft is redone"| VER
-    CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the bundle is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, test plans, architecture and graph.<br/>Everything is committed and pushed on the Epic branch."]
+    CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the bundle is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, architecture and graph, committed and pushed on the Epic branch.<br/>The amended test plans go in the Epic's [TEST] pull request."]
     APPLY --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment, and the Epic is reopened if it had already been Closed."]
     TRACKER --> HANDOFF(["<b>Handoff</b><br/>To build the new story, type dev-implement and pick it. It runs every check<br/>and raises the [STORY] pull request."])
     APPLY -.->|"When every affected story was not yet started"| SPECDONE(["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement as usual."])
@@ -694,7 +696,7 @@ flowchart TD
     QA_CHECK -->|"Not a bug"| CLOSED_INVALID["The Verification Engineer closes it<br/>with /ve-list-work Option B: <b>Closed</b>."]
     QA_CHECK -->|"Valid"| DEV_TRIGGER
     ANALYSIS --> FIXFLOW["<b>bug-fix-implement: the fix</b><br/>The bug is <b>Active</b> (claimed when the analysis started), baselines, fix plan announced,<br/>fix with unit tests, every check, automated review with automatic<br/>remediation, commit, then a [BUG] pull request into the development branch<br/>and an automatic review."]
-    FIXFLOW --> STAYS["<b>The bug stays Active</b><br/>The [BUG] pull request gets two approvals; pr-fix handles requested changes."]
+    FIXFLOW --> STAYS["<b>The bug stays Active</b><br/>The [BUG] pull request is approved and merged manually; pr-fix handles requested changes."]
 
     STAYS --> VE_MERGED["<b>Test plan check</b><br/>Any Verification Engineer test-plan change<br/>(/ve-list-work Option C) is pushed on the bug branch."]
     VE_MERGED --> ARCHIVE["<b>The user runs /archive-epic on the bug branch</b><br/>while the [BUG] pull request is still open. Its commit lands in that pull request."]
@@ -766,7 +768,8 @@ flowchart TD
     PULL --> READY
     LOCALRE --> READY
     READY --> CYCLE["<b>The cycle runs</b><br/>Planning, design and implementation all read these documents."]
-    CYCLE --> PR["<b>The cycle closes</b><br/>Epic: every story is Closed; its code already merged story by story.<br/>Bug or enhancement: the [BUG] or [ENH] pull request is open."]
+    CYCLE --> STORY_STITCH["<b>Epic: after every story pull request merges</b><br/>the user runs stitch-delta, or stitch-delta-local, on the base branch.<br/>The documents are refreshed against the merged code, with no delta yet,<br/>so an Epic started or running in parallel never works from code they are missing.<br/>The next cycle warns about any story merged after the last stitch."]
+    STORY_STITCH --> PR["<b>The cycle closes</b><br/>Epic: every story is Closed; its code already merged story by story.<br/>Bug or enhancement: the [BUG] or [ENH] pull request is open."]
     PR --> ARCHIVE["<b>archive-epic</b><br/>Run by hand, before the cycle pull request merges.<br/>It writes the change record to spec/plans/delta/, archives the cycle<br/>into aire-archives/, then removes the live spec/ folder.<br/>For an Epic it raises the [EPIC] pull request, which carries only the archive."]
     ARCHIVE --> MERGE["<b>The user merges the cycle pull request</b><br/>into the base branch."]
     MERGE --> WHICH{"Does this cycle use ATLAS<br/>for its existing-system documents?"}
@@ -789,6 +792,7 @@ flowchart TD
     class HOME,LOCAL,ATLAS,CONNECT,WHICH checkpoint
     class RESTORE,REUSE,PULL,LOCALRE ATLAS
     class READY,CYCLE,PR step
+    class STORY_STITCH close
     class ARCHIVE,MERGE,STITCH,STITCH_LOCAL close
     class WAIT stop
     class FRESH,FRESH_LOCAL done

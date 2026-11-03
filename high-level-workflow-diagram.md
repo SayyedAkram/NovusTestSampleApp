@@ -23,15 +23,15 @@ flowchart TD
 
     DESIGN --> UIUX{"<div style='text-align:left'><b>UI/UX Mockups</b> (optional, chosen during Requirements)<br/>- AIRE builds <b>HTML mockups</b> of every screen (using <b>Claude Design)</b> and opens them in the browser, or, if Figma was chosen, designs every screen on a <b>new page in the project's Figma file</b><br/>- <b>The Human reviewer requests changes</b> until the mockups are approved<br/>- If designs already exist in <b>spec/context-project/new-references/</b>, AIRE reads those instead<br/>- Code generation follows the approved mockups or provided designs</div>"}
     UIUX -->|"Request Changes"| UIUX
-    UIUX -->|"Approved or skipped"| SPECS["<div style='text-align:left'><b>Test Plans</b> (before any code)<br/>- For <b>every</b> story, AIRE writes the manual test plan in <b>spec/test-plans/</b> from its acceptance criteria<br/>- Every acceptance criterion must have at least one test case<br/>- The Verification Engineer can review the test plans before a line of code exists</div>"]
+    UIUX -->|"Approved or skipped"| SPECS["<div style='text-align:left'><b>Test Plans</b> (before any code)<br/>- For <b>every</b> story, AIRE writes the manual test plan from its acceptance criteria<br/>- The test plans go to the <b>development branch</b> under <b>test-plans/</b> in their own [TEST] pull request, one folder per Epic so parallel Epics never conflict<br/>- Every acceptance criterion must have at least one test case<br/>- The Verification Engineer can review the test plans before a line of code exists</div>"]
 
     SPECS --> HANDOFF["<div style='text-align:left'><b>Stop Checkpoint before code generation</b></div>"]
 
-    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Developer runs <b>dev-implement</b> and selects a story; it moves to <b>In Progress</b><br/>- The story branch is cut from the <b>development branch</b>; the Epic branch holds only the documents<br/>- Framework <b>reads</b> the already-approved test plan in <b>spec/test-plans/</b><br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full unit tests suite<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/></div>"]
+    HANDOFF --> DELIVERY["<div style='text-align:left'><b>Story Delivery</b><br/>- Developer runs <b>dev-implement</b> and selects a story; it moves to <b>In Progress</b><br/>- The story branch is cut from the <b>development branch</b>; the Epic branch holds only the documents<br/>- Framework <b>reads</b> the already-approved test plan in <b>test-plans/</b><br/>- Writes the code and its <b>unit tests</b> (at least 90% coverage on changed lines), then runs the full unit tests suite<br/>- <b>Automated code review</b> with a <b>security review</b>, and automatic remediation of findings<br/></div>"]
 
     DELIVERY --> STORY_PR["<div style='text-align:left'><b>Story PR</b><br/>- Automatic pull request into the <b>development branch</b>, with the code, the test results and the review results<br/>- Automatic PR review</div>"]
 
-    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The pull request needs <b>two approvals</b><br/>- <b>PR is merged manually</b> into the development branch and <b>CI/CD deploys it to DEV</b><br/>- The developer moves the story to <b>Ready for Testing</b> on the board</div>"]
+    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The <b>PR is approved and merged manually</b> into the development branch and <b>CI/CD deploys it to DEV</b><br/>- The developer moves the story to <b>Ready for Testing</b> on the board<br/>- On the development branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b> without ATLAS), so the existing-system documents include this story's code for the next or a parallel Epic</div>"]
 
     PR_REVIEW --> MORE{"All stories implemented?"}
     MORE -->|No| HANDOFF
@@ -40,9 +40,9 @@ flowchart TD
 
     MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Testing (ve-list-work)</b><br/>- The <b>Verification Engineer</b> moves each story to <b>In Testing</b> on the board and runs its test plan on <b>DEV</b>, in parallel with the developer building the next story<br/>- Approved: the story moves to <b>Closed</b><br/>- A bug found: the story moves to <b>Bug fixing</b> and the bug is logged via <b>/raise-defect</b> (New); the developer fixes it (Active), moves it to Resolved after the DEV deploy, and the Verification Engineer retests it (Closed, or back to Active)</div>"]
 
-    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic</b><br/>- AIRE creates a <b>release archive</b><br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
+    SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the development branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
-    EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually</div>"]
+    EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually<br/>- On the development branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to publish the cycle's delta</div>"]
 
     classDef intent fill:#FADCD9,stroke:#8A3C34,stroke-width:2px,color:#1F1F1F
     classDef source fill:#F4E7B2,stroke:#75620C,stroke-width:2px,color:#1F1F1F

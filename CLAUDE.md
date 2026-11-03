@@ -31,7 +31,7 @@ Every rule-file reference below (e.g. `common/process-overview.md`) is relative 
 - `common/tracker-sync.md` — single source of truth for every tracker-specific command
 - `common/repo-host.md` — every PR operation on GitHub or Azure Repos (host detected from `origin`)
 - `common/status-model.md` — story and bug statuses, and who moves each one
-- `common/directory-structure.md` — the four roots (`src/`, `tests/`, `spec/`, `reports/`) and
+- `common/directory-structure.md` — the five roots (`src/`, `tests/`, `spec/`, `test-plans/`, `reports/`) and
   where artifacts go
 - `common/helix-atlas-integration.md` — how AIRE reaches **Atlas** via the **Helix MCP** to reuse
   existing-system truth instead of re-deriving it. **Blocking on brownfield/migration work.**
@@ -280,7 +280,7 @@ Active → In-Revision → Resolved → Closed. Whenever a status changes, dispa
   approvals, merge into the development branch and the DEV deploy), In Testing (the Verification
   Engineer picks it up) and a bug's Resolved. AIRE reads them live.
 
-**🔷 Epic Status Sync** (skip silently when `Parent Epic: none` or `Type: LOCAL`): first story claimed →
+**Epic Status Sync** (skip silently when `Parent Epic: none` or `Type: LOCAL`): first story claimed →
 Epic In Progress (automatic, verified, logged); every story Closed → Epic Closed (**confirm-first**).
 
 **Story↔Parent-Epic links** (User Stories Part 3) are **automatic, not confirm-first** — Story Set Approval
@@ -345,7 +345,7 @@ requirements/natural-language description). Log the transition.
    consolidate into `spec/plans/architecture.md`.
 3. **Test Plans** (ALWAYS — at the STOP CHECKPOINT, Step 1.2, ONE approval gate):
    `implementation/test-plans-checkpoint.md`. EVERY story gets its manual test plan
-   (`spec/test-plans/<TICKET-ID>-<title>/`, via the `ve-implement` skill in WORKFLOW MODE) **before any
+   (`test-plans/<cycle>/<TICKET-ID>-<title>/`, via the `ve-implement` skill in WORKFLOW MODE) **before any
    code is generated**, reviewed in one pass. The implement workflows then READ them — never author them.
 4. **MANDATORY STOP** — the workflow HALTS and waits. Code Generation NEVER starts on its own.
 5. **Development Handoff** — announce the ready stories; the user drives each one with **`dev-implement`**.
@@ -418,7 +418,7 @@ Handoff below, then block until the user invokes `dev-implement`.
    `implementation/test-plans-checkpoint.md` — the LAST design artifacts, written before any code
    exists (UI/UX mockups first, when that extension is enabled). For **every** story in the
    `## Story Tracker` (bug/enhancement cycles: the single ticket), write
-   `spec/test-plans/<TICKET-ID>-<title>/` by **invoking the `ve-implement` skill in WORKFLOW MODE**
+   `test-plans/<cycle>/<TICKET-ID>-<title>/` by **invoking the `ve-implement` skill in WORKFLOW MODE**
    (no `ve/…` branch, no PR — the files ride this checkpoint's own commit). Run the blocking coverage
    check (every AC has ≥ 1 test case), then present the standardized **2-option** completion message
    and **WAIT** for `Request Changes` / `Continue to Next Stage`; log the prompt and complete raw
@@ -426,10 +426,11 @@ Handoff below, then block until the user invokes `dev-implement`.
    `ve-list-work`.
 2. Mark in `runtime-artifacts/aire-state.md`: `Design complete — awaiting dev-implement`.
 3. **Commit + push the design artifacts on the Epic branch (automatic)**: stage `spec/**`
-   (`architecture.md`, `test-plans/`, UI/UX mockups when generated), `runtime-artifacts/aire-state.md`,
-   `runtime-artifacts/audit.md`. Commit with an `AIRE-Version: [N]` trailer and push. If push fails,
-   tell the user to push manually — **the Verification Engineer cannot start until this branch is on
-   origin**.
+   (`architecture.md`, UI/UX mockups when generated), `runtime-artifacts/aire-state.md`,
+   `runtime-artifacts/audit.md`. Commit with an `AIRE-Version: [N]` trailer and push. Then publish the
+   test plans to the base branch in their own `[TEST]` PR (`common/branching-strategy.md` Section 7.2).
+   If a push fails, tell the user to push manually — **the Verification Engineer cannot start until
+   both are on origin**.
 4. Present the **Development Handoff** message (below).
 5. **HALT.** Do not proceed to Code Generation or any later stage until the user types `dev-implement`
 
@@ -492,7 +493,7 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
 
 ## Directory Structure
 
-**CRITICAL RULE — four roots, nothing outside them**:
+**CRITICAL RULE — five roots, nothing outside them**:
 - **`src/`** — ALL application code, greenfield AND brownfield. If a brownfield repo keeps code
   elsewhere, record that root ONCE as `## Code Root` in `runtime-artifacts/aire-state.md` and treat it
   as `src/`. 🔴 Never a second code location; never mass-move an existing tree.
@@ -501,13 +502,14 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
   planning/design docs (`architecture.md`, `atlas-deep-dive.md` + the flat RE docs, `requirements.md`,
   `stories.md`, `personas.md`, `epic-brief.md`, `dependency-graph.yml`, the design docs, and
   **`delta/<CYCLE-ID>-<slug>/`** written at cycle close by `archive-epic`); **`spec-generation/`** —
-  the `*-generation.md` plan/question files; **`test-plans/`** — the manual test plans, written at the
-  STOP CHECKPOINT (Step 1.2). Plus human-authored **`context-project/`** (`existing-knowledge/`,
+  the `*-generation.md` plan/question files. Plus human-authored **`context-project/`** (`existing-knowledge/`,
   `new-references/`; read only at a user-supplied path, never auto-scanned).
   🔴 **`spec/` is cycle-scoped**: `archive-epic` snapshots the whole tree into
   `aire-archives/<type>/<ID>-<slug>/` and **removes it in full**, `context-project/` included; after
   the cycle PR merges, `stitch-delta` reads that delta out of the archive and refreshes the **whole**
   Atlas deep dive against the merged code. Base carries no `spec/` between cycles.
+- **`test-plans/`** — the manual test plans (STOP CHECKPOINT Step 1.2): one folder per cycle on the
+  base branch, never archived, so parallel epics never conflict (`common/branching-strategy.md` Section 7).
 - **`reports/`** — generated OUTPUTS ONLY: `unit-test-evidence/`, `reviews/`,
   `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`.
 - Structure inside `src/`: see `implementation/code-generation.md` for patterns by project type

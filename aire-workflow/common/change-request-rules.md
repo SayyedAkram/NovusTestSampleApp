@@ -61,7 +61,7 @@ CR13 requires the run to end with these printed as **measured values**. `not-com
 | **CR6** | Every impact-ledger row has a non-empty evidence cell. Print `rows: N / uncited: M`. Any uncited → fail. |
 | **CR8** | The five impact tags are present and computed (not blank). Print each value. |
 | **CR9** | Per affected story print `(story-id → pre-run-status [source: git snapshot] → live-PR-state → route)`. Any story routed `spec-only` whose snapshot status is not `ToDo`, or any story routed CR-born whose PR is not merged → fail. |
-| **CR10** | `git diff --name-status <merge-base> -- tests/ spec/test-plans/`; every modified/deleted entry maps to a Test Change Authorization row or is one of this CR's own new files. Print `authorised: N / unauthorised: M`. Any unauthorised → fail. |
+| **CR10** | `git diff --name-status <merge-base> -- tests/` plus the test-plan worktree's uncommitted edits, `git -C .aire-test-plans diff --name-status HEAD -- test-plans/<cycle>/` (`common/branching-strategy.md` Section 7.2); every modified/deleted entry maps to a Test Change Authorization row or is one of this CR's own new files. Print `authorised: N / unauthorised: M`. Any unauthorised → fail. |
 | **CR11** | Glob `spec/plans/change-requests/CR-*/change-request.md`; grep each affected story-id. Print `(story-id, colliding-cr)` pairs or `none`. A collision with no append patch → fail. |
 | **CR12** | Tarjan SCC over the `requires` graph. Print SCCs of size > 1 or `none`. Any SCC intersecting CR scope → abort. |
 | **CR12b** | Re-read of `CR-*` ids and story numbers from `origin/<epic-branch>` performed at both checkpoints. Print `(assigned: CR-<n>, story <N.M>; re-verified pre-push: yes)`. |
@@ -74,7 +74,8 @@ computing anything. This is verifiable:
 
 ```
 - CR10 test-change authorisation:
-    git diff --name-status <merge-base> -- tests/ spec/test-plans/
+    git diff --name-status <merge-base> -- tests/
+    git -C .aire-test-plans diff --name-status HEAD -- test-plans/<cycle>/
       authorised:   4  (all on the Test Change Authorization list)
       unauthorised: 0  PASS
 ```
@@ -124,7 +125,7 @@ after.
 | (b) | `spec/plans/requirements.md` | 🔴 **In Entry Mode C** the user already edited it and their working tree is the source of truth — only the version annotations are written. |
 | (c) | `spec/plans/stories.md` | New story entries + annotated AC amendments (old text struck through, never deleted) + the rebuilt coverage matrix. |
 | (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges. |
-| (e) | `spec/test-plans/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. |
+| (e) | `test-plans/<cycle>/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. Written in the test-plan worktree and published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md` Section 7.2), never on the epic branch. |
 | (f) | `spec/plans/architecture.md` | Only when the CR changes a design decision. |
 | (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph`, `## Change Request Additions`, audit entries. |
 

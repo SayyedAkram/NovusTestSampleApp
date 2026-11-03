@@ -55,14 +55,14 @@
 
 **Outputs**: Design artifacts, NFR implementations, code, unit tests
 
-**In this phase, at the STOP CHECKPOINT**: **Test Plans** — every story's `spec/test-plans/<TICKET-ID>-<title>/` manual test plan is written and approved in ONE pass, before any code is generated (`implementation/test-plans-checkpoint.md`).
+**In this phase, at the STOP CHECKPOINT**: **Test Plans** — every story's manual test plan, in its folder under `test-plans/` (`common/branching-strategy.md` Section 7.1), is written and approved in ONE pass, before any code is generated (`implementation/test-plans-checkpoint.md`).
 
 **Not in this phase**: **test-plan SIGN-OFF** — that belongs to the ve track below, not to Implementation (neither at epic nor at story level).
 
 ### ve TRACK (parallel — not a phase)
 **Purpose**: Prove each story meets its acceptance criteria
 **Focus**: Determine WHETHER it works
-**Location**: `spec/test-plans/<TICKET-ID>-<title>/` (one folder per story)
+**Location**: on the Base Branch — `test-plans/<cycle>/<TICKET-ID>-<title>/` on an epic (one folder per story), `test-plans/<TICKET-ID>-<title>/` on a bug or enhancement (`common/branching-strategy.md` Section 7.1)
 
 **Stages** (both ve-initiated, never auto-run):
 - Test Plan (per **story**, via **`/ve-implement`**) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. 🔴 The framework already generated and approved every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
@@ -80,11 +80,11 @@
 - **User Stories**: Creating user stories and personas in a single pass; populates the Story Tracker; the generated story set is gated by the Story Set Approval (mandatory human approval) before it pushes to the configured tracker
 - **Dependency Graph**: Mapping each story's `requires` dependencies so independent stories can run in parallel; writes `dependency-graph.yml`
 - **Workflow Planning**: Creating execution plan for which phases to run
-- **Test Plans**: At the STOP CHECKPOINT, for every story and under ONE approval gate — `spec/test-plans/<TICKET-ID>-<title>/`, written before any code and thereafter read, never rewritten
+- **Test Plans**: At the STOP CHECKPOINT, for every story and under ONE approval gate — in the story's folder under `test-plans/`, written before any code, published to the Base Branch in the cycle's `[TEST]` PR, and thereafter read, never rewritten
 - **Code Generation**: Per-story, triggered by `dev-implement` — Story Selection → story branch → Part 1 (Planning) → Part 2 (Generation) → unit tests to 90% coverage on changed lines → full regression
 
 ### ve-Initiated Stages (parallel track — never auto-run)
-- **Test Plan**: authored for every story at the STOP CHECKPOINT and, standalone, per story via `/ve-implement` — manual test steps generated from the story's acceptance criteria into `spec/test-plans/<TICKET-ID>-<title>/`; reads no application code
+- **Test Plan**: authored for every story at the STOP CHECKPOINT and, standalone, per story via `/ve-implement` — manual test steps generated from the story's acceptance criteria into the story's folder under `test-plans/`; reads no application code
 - **Verification Engineer Sign-off**: Via `ve-list-work` on the epic branch — tested stories `In Testing → Closed` or `Bug fixing`; retested bugs `Resolved → Closed` or `Active`
 
 ### Conditional Stages
@@ -155,6 +155,9 @@ The branch the workflow started on, recorded in `## Branching` — the team's de
 
 ### Epic branch (docs branch) and docs worktree
 The epic branch carries only the cycle's documents (`spec/`, `runtime-artifacts/`, `reports/`), never code. During a story run it is checked out beside the code at `.aire-docs/` — a local git worktree, excluded through `.git/info/exclude` — and every `spec/`, `runtime-artifacts/` and `reports/` path then means the same path under `.aire-docs/`. See `common/branching-strategy.md` Section 4.
+
+### Test Plan Folder and `[TEST]` PR
+The manual test plans are the one document on the Base Branch: `test-plans/<cycle>/`, one folder per cycle, recorded in `## Branching`. A cycle writes only inside its own folder, so epics running in parallel from the same Base Branch never conflict. An epic cycle publishes its plans — and every later change to them — through its `[TEST]` PR into the Base Branch, opened beside the code as the `.aire-test-plans/` worktree; a bug or enhancement cycle's plan rides its `[BUG]`/`[ENH]` PR. Test plans are never archived or removed. See `common/branching-strategy.md` Section 7.
 
 ### Manual on the board
 A status move a person makes in the tracker's own UI and AIRE never makes: a story to `Ready for Testing` (developer, after the DEV deploy) and to `In Testing` (Verification Engineer), a story from `Bug fixing` back to `Ready for Testing`, and a bug to `Resolved`. AIRE reads these live. See `common/status-model.md` Section 7.

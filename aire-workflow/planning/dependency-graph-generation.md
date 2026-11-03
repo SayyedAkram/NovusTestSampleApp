@@ -81,7 +81,7 @@ code, its unit tests, and every shared file the change needs. A directory glob i
 story owns everything under it (e.g. a new module folder). Paths owned by one story by construction
 never count as overlaps: its fragment `runtime-artifacts/stories/<key>/`, its evidence under
 `reports/**/<key>…`, its plan `spec/spec-generation/story-<N.M>-…` and its test plan
-`spec/test-plans/<TICKET-ID>-…/`.
+`test-plans/<cycle>/<TICKET-ID>-…/` (never in a story's PR — it rides the cycle's `[TEST]` PR).
 
 **Shared hotspots — name them explicitly in `touches`, they are where parallel PRs collide**: dependency
 manifests and lockfiles, route / DI / plugin registration tables, barrel or index exports, migration

@@ -1,14 +1,23 @@
 # Stitch Delta Agent — Refresh the Atlas Deep Dive to the Current Face of the Application
 
-**Role**: you are a **release librarian**. A cycle has closed, archived itself, and merged into base.
+**Role**: you are a **release librarian**. Code has merged into base — one story, or a whole cycle.
 Your job is to make the **deep dive document on Atlas** describe the application **as it is now** —
-completely, with no content left over from before this cycle — and to record that you did.
+completely, with no content left over from before that merge — and to record that you did.
 
-**When this runs**: on the **base branch**, **AFTER** the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`)
-has merged into it. That timing is what makes the refresh possible: the merged code is right there in
-the working tree to ground every factual section against. (On an epic cycle the code reached base
-earlier, story by story through its `[STORY]` PRs; the `[EPIC]` PR carries only the archive and is
-raised once every story is `Closed`, so its merge still means the whole cycle is on base.)
+**When this runs**: on the **base branch**, after a merge, in one of two kinds of run (one run handles
+whatever of both is pending, in one pass):
+
+| Run | After | Reads | Writes |
+|---|---|---|---|
+| **Story stitch** | every `[STORY]` PR merged into base | the merged tree — no delta exists yet | Atlas only, plus the `Synced to` header line (Step 4.6). No ledger row, no PR. Audit: the story's own fragment (Step 7) |
+| **Cycle stitch** | the cycle's `[EPIC]`, `[BUG]` or `[ENH]` PR | the cycle's archived delta and the merged tree | Atlas, one ledger row per delta, a `[STITCH]` PR |
+
+That timing is what makes the refresh possible: the merged code is right there in the working tree to
+ground every factual section against. An epic's code reaches base story by story, so stitching each
+story keeps the deep dive current while the epic is still open — an epic started or running in
+parallel never designs against code the deep dive is missing. The `[EPIC]` PR carries only the archive
+and is raised once every story is `Closed`; its cycle stitch publishes the delta and writes the ledger
+row.
 
 🔴 **THE DELIVERABLE IS A WHOLLY CURRENT DOCUMENT, NOT A SET OF EDITS.** A deep dive is a full system
 analysis — directory structure, statistics, entry points, component catalog, flows, dependency graph,
@@ -32,7 +41,7 @@ is true; the document must end up matching the code.
 | Property | Why it holds |
 |---|---|
 | **The document ends current** | Every section is checked against the merged code, not against the delta's coverage. The delta cannot cause a silent gap, because it is not the scope boundary. |
-| **Nothing can conflict in git** | Base has no `spec/` after a cycle closes, and this agent's entire repository footprint is one appended ledger row plus archived audit entries. |
+| **Nothing can conflict in git** | Base has no `spec/` after a cycle closes, and this agent's entire repository footprint is one appended ledger row plus archived audit entries — and, for a story stitch, one entry in that story's own fragment on its epic branch. |
 | **The delta cannot be lost** | It lives in the immutable cycle archive, not a working tree that gets reset. |
 | **A delta cannot be applied twice** | Two independent guards — the ledger row and the stitch marker in the document itself (Step 2.2). |
 
@@ -51,13 +60,15 @@ is true; the document must end up matching the code.
 
 ## Step 1: Preconditions
 
-1. **Resolve the base branch.** `runtime-artifacts/aire-state.md` does not exist at this point — the
-   cycle deleted it. Resolve in order, announcing which was used:
-   1. The repository's default branch (`common/repo-host.md` RH-10 — the host is detected from `origin`
-      per its Section 1, because `## Repo Host` was archived with the cycle).
+1. **Resolve the base branch.** `runtime-artifacts/aire-state.md` is not on base — it lives on the
+   cycle's branch, and a closed cycle archived it. Resolve in order, announcing which was used:
+   1. The `Base Branch` in `## Branching` of every open epic branch
+      (`git show origin/<epic-branch>:runtime-artifacts/aire-state.md` for each `origin/epic/*`).
    2. The `Base Branch` recorded in the most recent archive's
       `aire-archives/<type>/<ID>-<slug>/runtime-artifacts/aire-state.md`.
-   3. Ask the user, naming what you found.
+   3. The repository's default branch (`common/repo-host.md` RH-10 — the host is detected from `origin`
+      per its Section 1).
+   4. Ask the user, naming what you found — also when the recorded values disagree.
 2. **Be on it, and be current**:
    ```bash
    git fetch origin && git checkout <base-branch> && git pull --ff-only
@@ -66,7 +77,8 @@ is true; the document must end up matching the code.
    🔴 **The working tree must be the merged post-cycle state** — that is the ground truth Step 4 reads.
 3. **Verify each candidate cycle actually merged** (`common/repo-host.md` RH-2 — state MERGED into
    base — or the merge commit in `git log`). 🔴 An unmerged cycle is **skipped, not stitched** — publishing an
-   analysis of code that is not on base is the one failure this precondition prevents.
+   analysis of code that is not on base is the one failure this precondition prevents. The same holds
+   for a story: only a `[STORY]` PR MERGED into base counts (Step 3 item 6).
    - **`custom-branching-strategy`**: if the cycle PR targeted an intermediate branch (`dev`, `qa`,
      `preprod`), this agent still runs on **base only**, once the code has landed there.
 4. 🔴 **ONE STITCH RUN AT A TIME — refuse to start while a `stitch-delta/*` PR is open.**
@@ -130,11 +142,17 @@ a lost or reverted ledger.
    full-document refresh reflecting the cumulative current state, and append one ledger row per delta
    (all naming the same resulting Atlas version). Refreshing serially would re-analyse the same merged
    tree several times and produce identical output each time.
-5. Nothing pending → report and STOP. A normal outcome:
+5. Nothing pending → report and STOP, once Step 3 item 6 has also found no pending story merge (it needs the
+   document's `Synced to` line). A normal outcome:
    ```
     Nothing to stitch — every archived delta already has a row in
-      aire-archives/stitch-ledger.md. The Atlas deep dive is up to date.
+      aire-archives/stitch-ledger.md, and every story merged into <base-branch> is already
+      in the deep dive. The Atlas deep dive is up to date.
    ```
+6. **Code that never reached base**: read each pending delta's archive manifest. A
+   `**Not on Base Branch**:` line (`agents/archive-epic-agent.md` Step 5.4) names stories whose code
+   was not on base when the cycle closed. Carry the list to the completion message, the PR body and the
+   audit — the refresh cannot describe that code, and the reader must be told.
 
 ---
 
@@ -144,8 +162,10 @@ Resolve the Helix MCP provider per `common/helix-atlas-integration.md` Section 3
 🔴 never hardcode tool names), then:
 
 1. List the solution documents available to this session (the Helix DOCS listing tool).
-2. **Match the deep dive for this estate** — the archived `spec/plans/atlas-deep-dive.md` opens with the
-   provenance block naming the server, estate and document it was pulled from. Use that first, then a
+2. **Match the deep dive for this estate** — the archived `spec/plans/atlas-deep-dive.md` (a story
+   stitch with no archive yet: the open epic branch's copy,
+   `git show origin/<epic-branch>:spec/plans/atlas-deep-dive.md`) opens with the provenance block naming
+   the server, estate and document it was pulled from. Use that first, then a
    title containing "Deep Dive" (document type is not checked — `common/helix-atlas-integration.md`
    Section 5.4).
 3. **Exactly one match** → bind it; record `document_id` and `version`.
@@ -155,14 +175,25 @@ Resolve the Helix MCP provider per `common/helix-atlas-integration.md` Section 3
    ```
     HELIX MCP REQUIRED — cannot publish the refresh
 
-      <n> delta(s) are pending, but [no Helix MCP server is connected in this session |
-      Atlas has no deep dive document for this estate].
+      <n> delta(s), and any story merged since the last stitch, are pending, but [no Helix MCP
+      server is connected in this session | Atlas has no deep dive document for this estate].
 
       Nothing was written. The deltas stay in their archives and stay pending, so this run
       repeats as-is once Helix is connected.
 
     Connect Helix (or generate the deep dive on Atlas), then re-run /stitch-delta on <base-branch>.
    ```
+6. **Pending story merges** — read the document header's `> **Synced to**: <base-branch> @ <sha>` line
+   (Step 4.6): the commit the deep dive last described. Missing (a document stitched before this line
+   existed) → the newest `Stitched` marker's head sha; neither → every merged `[STORY]` PR of a cycle with
+   no ledger row is pending. Otherwise a story is pending when its `[STORY]` PR merged into
+   `<base-branch>` (`common/repo-host.md` RH-1 by target branch, all states, title prefix `[STORY]`) and
+   its merge commit (RH-2) is not yet in the synced commit:
+   ```bash
+   git merge-base --is-ancestor <merge-sha> <synced-sha> || echo pending
+   ```
+   A story PR merged into any other branch is not pending — its code is not on base. Pending stories
+   join the same one refresh pass as any pending delta.
 
 ---
 
@@ -177,6 +208,7 @@ describes the application as it exists on base right now.
 |---|---|
 | **The live Atlas document** (full view) | The current published text. Its **outline is the section contract** — you refresh in place, you do not restructure. Record its `version`. |
 | **Every pending `delta.md`** | What each cycle intended to change, and why — the narrative and the traceability (commit ranges, tickets). |
+| **Every pending story merge** (Step 3 item 6) | The story's PR — title, changed files (`common/repo-host.md` RH-6) and merge commit. A story has no delta yet; the merged tree carries the whole weight. |
 | 🔴 **The merged working tree on base** | **The ground truth.** Every factual claim in the refreshed document is verified against the real code, not against the delta's description of it. |
 
 ### 4.2 Enumerate the document's own sections — this is the coverage checklist
@@ -216,7 +248,7 @@ inventory · Appendix dependency list · Referenced Paths.
 Derive facts from the repository, not from the delta's prose. Adapt to the stack:
 
 ```bash
-git diff --name-status <base-sha>..<head-sha>      # what the cycle actually changed
+git diff --name-status <base-sha>..<head-sha>      # what the cycle actually changed (story run: <synced-sha>..<head-sha>)
 git ls-files | sed 's#/[^/]*$##' | sort -u         # real directory structure
 git ls-files | wc -l                                # real file count
 cat package.json requirements.txt pom.xml go.mod 2>/dev/null   # real dependency set
@@ -248,6 +280,16 @@ Add to the document header, one line per published cycle (cumulative — never r
 
 🔴 Guard 2 reads these. A refresh published without its marker is invisible to the recovery path.
 
+**Every run** — story or cycle — also sets exactly one line, replacing its previous value:
+
+```
+> **Synced to**: <base-branch> @ <head-sha> at <ISO 8601 timestamp>
+```
+
+It names the commit the document now describes. Step 3 item 6 and the next cycle's Workspace Detection
+(`planning/workspace-detection.md` Step 3) read it to find story merges the document is still missing.
+A story stitch adds no `Stitched` line — the `Synced to` line is its record on Atlas.
+
 ### 4.7 Publish
 
 1. **Re-read the document's `version`** immediately before writing. If it moved since Step 4.1, someone
@@ -269,6 +311,8 @@ a refresh is an accuracy operation, not an editorial one.
 
 ## Step 5: Append the Ledger Row(s)
 
+**A story-only run appends nothing** — the ledger records cycle deltas only; go to Step 7.
+
 Immediately after the Atlas write verifies, **append** one row per published delta: cycle type, ticket,
 delta folder, an ISO 8601 timestamp from a real clock (`common/audit-logging.md` Section 2), the commit
 range, the `document_id`, the new `version`, and a `Sections Updated` count (`23 of 80`).
@@ -280,7 +324,8 @@ a later step, so a crash leaves the ledger truthful.
 
 ## Step 6: Commit and Raise the PR — 🔴 never directly to base
 
-This run's whole repository diff is the appended ledger row(s) plus the archived audit entries.
+This run's whole repository diff is the appended ledger row(s) plus the archived audit entries. **A
+story-only run has no base diff** — no branch, no commit, no PR; skip this step.
 
 1. `git checkout -b stitch-delta/<name>` — `<name>` = the ticket ID, or `-`-joined IDs when several were
    published together. Announce it; do not ask.
@@ -294,7 +339,8 @@ This run's whole repository diff is the appended ledger row(s) plus the archived
    ```
 4. **Push and raise the PR** into base — title `[STITCH] <CYCLE-ID(s)> — Atlas deep dive refreshed`,
    labels **`ai-generated`** and **`aire-v[N]`**. The body states the `document_id`, the new `version`,
-   how many sections were refreshed versus kept, the commit range, and the archive(s) read.
+   how many sections were refreshed versus kept, the commit range, the archive(s) read, any story
+   merges included, and any story named `Not on Base Branch` (Step 2.3 item 6).
 5. **On a race-rejected push**: fetch, rebase the stitch branch onto base, re-read the ledger, drop any
    delta published meanwhile, retry with `--force-with-lease` **on the stitch branch only**. 🔴 Never
    force-push base.
@@ -304,7 +350,14 @@ This run's whole repository diff is the appended ledger row(s) plus the archived
 ## Step 7: Audit Logging
 
 `runtime-artifacts/audit.md` does not exist here. Append to each published cycle's archived copy at
-`aire-archives/<type>/<CYCLE-ID>-<slug>/runtime-artifacts/audit.md`. Every entry carries
+`aire-archives/<type>/<CYCLE-ID>-<slug>/runtime-artifacts/audit.md`. **Each stitched story** gets its
+entry in its own fragment, `runtime-artifacts/stories/<story-key>/audit.md` on its epic branch: find the
+branch whose fragment records the PR URL
+(`git grep -l "<PR URL>" <each origin/epic/* ref> -- runtime-artifacts/stories/`), open it as the docs
+worktree (`common/branching-strategy.md` Section 4 item 1 — reused, and left open, when `.aire-docs/`
+already holds that branch), append, commit and push (item 3), and close it if this run added it
+(item 6). A story whose cycle is already archived → that archive's `audit.md`, in the stitch PR.
+Every entry carries
 `**User Email**:`, an ISO 8601 timestamp from a real clock, and: the sections refreshed / kept /
 resolved with the reason per section, the grounding commands run, the `document_id` and resulting
 `version`, and the raw text of any user answer (Step 3.4).
@@ -316,11 +369,12 @@ resolved with the reason per section, the grounding commands run, the `document_
 ```markdown
 # Atlas Deep Dive Refreshed
 
-- **Published**: [N] delta(s) — [CYCLE-ID list]
+- **Published**: [N] delta(s) — [CYCLE-ID list] · [S] story merge(s) — [Story / PR list]
 - **Document**: [title] (id [document_id]) — version [old] → [new]
 - **Sections**: [r] refreshed · [k] kept (re-verified) · [x] resolved/removed · [total] total
   ↳ refreshed: [list the section names]
-- **Grounded in**: `<base-branch>` @ [sha] — the merged post-cycle tree
+- **Grounded in**: `<base-branch>` @ [sha] — the merged tree (`Synced to` line updated)
+- **Not on base**: [stories named `Not on Base Branch` — their code is not described]
 - **Ledger**: `aire-archives/stitch-ledger.md` — [N] row(s) appended
 - **PR**: [URL] — `stitch-delta/<name>` → `<base-branch>`
 
@@ -329,7 +383,9 @@ NEXT ACTION:
    2.  The next cycle pulls this refreshed deep dive from Atlas as its existing-system truth.
 ```
 
-Substitute every placeholder. Output **nothing after this block**.
+Substitute every placeholder. Drop the **Not on base** line when there is none. A story-only run drops
+the **Ledger** and **PR** lines and NEXT ACTION item 1 (renumbering); its audit went to each story's
+fragment. Output **nothing after this block**.
 
 ---
 
@@ -345,7 +401,8 @@ Substitute every placeholder. Output **nothing after this block**.
   document's existing pattern and named in the ledger.
 - 🔴 **`## Referenced Paths` must close the document**, regenerated from what this refresh examined — the
   Helix markdown save contract requires it.
-- 🔴 **Base branch only, after the cycle PR merged.** An unmerged cycle is skipped, never published.
+- 🔴 **Base branch only, after the merge** — every `[STORY]` PR into base, and the cycle PR. An unmerged
+  cycle or story is skipped, never published. Every run moves the `Synced to` header line.
 - 🔴 **Re-read the `version` immediately before writing**; if it moved, redo the pass against the new
   body. Never blind-overwrite a newer version. Verify by re-reading before writing the ledger.
 - 🔴 **Two guards against a double publish**: the ledger row and the header stitch marker. Marker present
@@ -354,6 +411,7 @@ Substitute every placeholder. Output **nothing after this block**.
   No pending rows, no edits, no re-sorting.
 - 🔴 **Several pending deltas = ONE refresh pass**, one row each, all naming the same resulting version.
 - 🔴 **HALT if Helix/Atlas is unreachable** — nothing written, deltas stay safe in their archives.
-- 🔴 **Never commit or push to base directly.** Always the `stitch-delta/<name>` branch + PR.
+- 🔴 **Never commit or push to base directly.** A run with a ledger row always uses the
+  `stitch-delta/<name>` branch + PR; a story-only run changes nothing on base.
 - 🔴 **Touch no `spec/`, `src/` or `tests/` path.** The repository footprint is the ledger row and the
   archived audit entries, nothing else.

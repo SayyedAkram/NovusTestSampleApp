@@ -21,7 +21,7 @@ New or changed behaviour (not a defect) has its own flow: `epic-enhance` (`workf
 
 | | `ticket-implement` → bug cycle | **`epic-bugfix` (this workflow)** |
 |---|---|---|
-| Branch | `bug/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/` |
+| Branch | `bug/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/`; test plans through the cycle's `[TEST]` PR into base |
 | PR | `[BUG]` → base | **`[STORY]` → base** |
 | Cycle | Its own: requirements, design stages, STOP checkpoint, Verification Engineer handoff break, archive | **None** — the epic's state and specs are reused |
 | Documents | bug brief, requirements, impact analysis, design docs, plan | **ONE** — `spec/plans/bugfix-story-<N.M>.md` |
@@ -141,7 +141,9 @@ records decisions on the epic branch. So that none of them conflict on the frame
 - 🔴 **Documents never ride the story branch.** The fragment, the bugfix document, spec edits and
   evidence are written and committed through the docs worktree `.aire-docs/` on the epic branch
   (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
-  `runtime-artifacts/` and `reports/` path below); the story branch carries code and unit tests only.
+  `runtime-artifacts/` and `reports/` path below). Test-plan edits are published through the cycle's
+  `[TEST]` PR into the Base Branch (Section 7.2 — its path rule applies to every `test-plans/` path
+  below). The story branch carries code and unit tests only.
   **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
   code commit** (branching-strategy Section 4 item 4).
 - The automatic tracker actions of Step 5 (label, causation link, comments) are external calls — they
@@ -428,7 +430,8 @@ On the refreshed docs worktree (`.aire-docs/`, epic branch), nothing committed:
      cycle close);
    - test plans — `ve-implement` in **WORKFLOW MODE** for the bugfix story (including a "Re-verification"
      section for the originating story's violated AC) and, scoped to the missed case, for the originating
-     story;
+     story — written in the test-plan worktree, opened before the first one
+     (`common/branching-strategy.md` Section 7.2 items 1–2), never in `.aire-docs/`;
    - **coverage check** (blocking, fixed silently): every bugfix-story AC has ≥1 test case.
 
 ## Step 12 — Fix
@@ -465,10 +468,13 @@ recorded in that folder's `evidence-manifest.md`.
      on the story branch as `[Story <N.M> / <BUG-ID>] Bugfix: <summary>` + `AIRE-Version: [N]`; the State
      Isolation Check, then commit the fragment `runtime-artifacts/stories/story-<N.M>/`, the spec edits,
      the bugfix document and the evidence in `.aire-docs/` and push them to the epic branch
-     (`common/branching-strategy.md` Section 4 item 3);
+     (`common/branching-strategy.md` Section 4 item 3); then the test-plan commit, push and `[TEST]` PR
+     into the Base Branch (Section 7.2 items 4–6);
    - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix; the PR body also carries
      a `## Defect Provenance` section (overall verdict, the verdict table, label/link actions,
      reproduction evidence) — **read it back and verify** it landed.
+3. **Before the handoff**: log it, commit and push the fragment through `.aire-docs/`, then close the
+   docs worktree (`common/branching-strategy.md` Section 4 item 6).
 
 ## Step 16 — Handoff (verbatim, the last output)
 
@@ -480,19 +486,21 @@ recorded in that folder's `evidence-manifest.md`.
    Reproduction: red on the baseline → green now. Gates: all PASS / N/A — summary in the PR body.
 
 NEXT ACTIONS:
-   1.  Get two approvals and MERGE the PR into `<base-branch>` yourselves — the framework never
+   1.  APPROVE and MERGE the PR into `<base-branch>` manually — the framework never
        approves or merges. Its CI/CD deploys the fix to DEV.
        Rejected instead? Leave comments on the PR, then type: pr-fix <PR URL>
-   2.  Developer, once the DEV deploy is done: move <BUG-ID> to Resolved on the board — and Story <X.Y>
+   2.  Once it has merged into `<base-branch>`, on `<base-branch>` type: <stitch-command>
+       It updates the existing-system docs with this fix.
+   3.  Developer, once the DEV deploy is done: move <BUG-ID> to Resolved on the board — and Story <X.Y>
        to Ready for Testing once all of its bugs are Resolved.
-   3.  Verification Engineer: retest on DEV with ve-list-work — close <BUG-ID> (or send it back to
+   4.  Verification Engineer: retest on DEV with ve-list-work — close <BUG-ID> (or send it back to
        Active) and test Story <X.Y> again (Story <N.M>'s test plan carries the re-verification cases).
-   4.  More stories to build? type: dev-implement
+   5.  More stories to build? type: dev-implement
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.
 ```
 
-Log it.
+`<stitch-command>` and the greenfield case follow `workflows/dev-implement.md` Section F Step 3.
 
 ---
 
@@ -539,7 +547,8 @@ Log it.
   test stays in the suite.
 - 🔴 **ONE NEW DOCUMENT**, `spec/plans/bugfix-story-<N.M>.md`.
 - 🔴 **INTO THE EPIC, AS A STORY** — story branch from the base branch, `[STORY]` PR into it, documents
-  on the epic branch through `.aire-docs/`; never a separate bug cycle, never a new `Workflow Type`.
+  on the epic branch through `.aire-docs/`, test plans through the cycle's `[TEST]` PR; never a separate
+  bug cycle, never a new `Workflow Type`.
 - 🔴 **NEVER FEWER GATES; ONLY AUTHORISED TESTS CHANGE** — every `dev-implement` gate plus Test Impact
   Reconciliation; a bug fix adds tests and changes only those that encoded the defect.
 - 🔴 **NEVER CHANGE WORK IN FLIGHT; NO STATUS DEMOTION; NO MERGING.**

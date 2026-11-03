@@ -7,9 +7,9 @@ HELIX AIRE is an adaptive, AI-driven software development workflow framework. It
 ## Contents
 
 1. [How It Works](#how-it-works)
-2. [Getting the Framework into Your Repository](#getting-the-framework-into-your-repository)
-3. [Moving a Project from AIRE v0.5](#moving-a-project-from-aire-v05)
-4. [Prerequisites](#prerequisites)
+2. [Prerequisites Before Installing the Framework](#prerequisites-before-installing-the-framework)
+3. [Getting the Framework into Your Repository](#getting-the-framework-into-your-repository)
+4. [Moving a Project from AIRE v0.5 to AIRE v1](#moving-a-project-from-aire-v05-to-aire-v1)
 5. [Usage](#usage)
 6. [Where Files Go](#where-files-go)
 7. [Context Project](#context-project)
@@ -90,9 +90,9 @@ paste.
 
 | Tracker | How stories reach it | Prerequisite |
 |---------|----------------------|--------------|
-| Jira | Through the Atlassian MCP server | [Prerequisite 3](#3-atlassian-jira-mcp-connection) |
-| Azure DevOps | Through the `az boards` command line tool | [Prerequisite 5](#5-azure-cli) |
-| GitHub | Through the `gh` command line tool | [Prerequisite 2](#2-github-cli-gh) |
+| Jira | Through the Atlassian MCP server | [Prerequisite 5](#5-atlassian-jira-mcp-connection) |
+| Azure DevOps | Through the `az boards` command line tool | [Prerequisite 7](#7-azure-cli) |
+| GitHub | Through the `gh` command line tool | [Prerequisite 4](#4-github-cli-gh) |
 | Local | Stories stay in the repository; nothing is sent to an external tracker | None |
 
 Everything else behaves the same whichever tracker you choose. The examples in this document use Jira
@@ -100,9 +100,190 @@ keys; substitute an Azure DevOps work item number, a GitHub issue number, or not
 
 ---
 
+## Prerequisites Before Installing the Framework
+
+Set these up **before** you install the framework. Every user does this once, on their own computer.
+
+### 1. Git
+
+1. Install Git from the official page: <https://git-scm.com/install/>. It covers Windows, macOS and
+   Linux.
+2. Close the terminal, open a new one, and type `git --version`. If it prints a version, such as
+   `git version 2.45.1`, Git is installed.
+3. Tell Git who you are, once per machine, so your commits carry your name:
+
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ```
+
+### 2. Node.js and npm
+
+Needed only if you install the framework with the [`helix-aire` package](#option-b-the-helix-aire-package)
+(Option B). npm, the Node.js package manager, is installed together with Node.js, so one installer gives
+you both.
+
+1. Open the official download page, <https://nodejs.org/en/download>, and download the **LTS** version
+   (Long Term Support, the stable release). AIRE needs Node.js **18 or later**.
+2. Run the installer and keep the default options. On Windows, leave "Add to PATH" selected.
+3. Close your terminal and open a new one.
+4. Check both commands:
+
+   ```bash
+   node --version   # v18.0.0 or later, for example v20.11.1
+   npm --version    # any version, for example 10.2.4
+   ```
+
+   - "command not found" or "is not recognized": open a new terminal; if it still fails, run the
+     installer again.
+   - A version older than v18: install the current LTS from the link above.
+
+- npm's official install guide: <https://docs.npmjs.com/downloading-and-installing-node-js-and-npm>
+
+
+### 3. Claude Code
+
+The framework runs entirely inside Claude Code: the command line tool, the desktop app, or an IDE
+extension.
+
+- Install it from the official guide: <https://docs.anthropic.com/en/docs/claude-code/setup>
+- Check it worked: `claude --version` prints a version.
+
+### 4. GitHub CLI (`gh`)
+
+AIRE uses it to manage GitHub issues, raise pull requests, review them and check whether they have merged. Which CLI
+handles pull requests depends on where your `origin` remote lives, not on your tracker: a GitHub
+remote uses `gh`, an Azure Repos remote uses the Azure CLI (see [Azure CLI](#7-azure-cli)).
+
+You can also install it by running the below commands for your system. If you run into any problem, follow
+the [official installation guide](https://github.com/cli/cli#installation) instead.
+
+```bash
+# macOS
+brew install gh
+
+# Windows
+winget install --id GitHub.cli
+
+# Linux (Debian/Ubuntu)
+sudo apt install gh
+```
+
+- Sign in after installing: `gh auth login` (choose GitHub.com, HTTPS, and log in through the browser).
+- Check it worked: `gh auth status` should show you signed in with `repo` access.
+
+### 5. Atlassian (Jira) MCP connection
+
+Needed only if your tracker is Jira.
+
+In Claude Code, run:
+
+```bash
+claude mcp add --transport http atlassian https://mcp.atlassian.com/v1/mcp/authv2
+```
+
+Then run `/mcp` inside a Claude Code session and complete the sign-in to your Atlassian site.
+
+In Claude Desktop, open Settings, then Extensions, select Browse extensions, then Plugins, search for
+Atlassian and install it.
+
+- Atlassian's server documentation: <https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/>
+- Claude Code MCP setup: <https://docs.anthropic.com/en/docs/claude-code/mcp>
+- Check it worked: run `/mcp` in a Claude Code session.
+
+### 6. Turn off Claude Code's built-in `code-review` skill
+
+AIRE has its own `code-review` workflow, and the built-in skill of the same name would intercept it.
+
+1. Open your user settings file, `~/.claude/settings.json` (on Windows,
+   `C:\Users\<you>\.claude\settings.json`).
+2. Add this top-level key, merged into the existing JSON:
+
+   ```json
+   "skillOverrides": {
+       "code-review": "off"
+   }
+   ```
+
+3. Save the file and restart Claude Code.
+
+### 7. Azure CLI
+
+Needed if your repository is hosted on Azure Repos, or if your tracker is Azure DevOps. For an Azure
+Repos remote, AIRE uses it to raise pull requests, label and review them, and check whether they have
+merged.
+
+1. Install it from the official guide: <https://learn.microsoft.com/en-us/cli/azure/install-azure-cli>.
+2. Create a Personal Access Token (PAT) in Azure DevOps with these scopes:
+   - **Code: Read & write** — always needed, for pull requests.
+   - **Work Items: Read & write** — also needed if your tracker is Azure DevOps.
+
+   Microsoft's guide: <https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate>
+3. Add the DevOps extension and sign in. Paste the PAT when prompted:
+
+   ```bash
+   az extension add --name azure-devops
+   az devops login --organization https://annexus.visualstudio.com/
+   ```
+4. Check it worked: `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
+   prints the repository.
+
+### 8. Helix MCP connection (recommended)
+
+Connect the Helix MCP server to Claude Code once per repository. AIRE uses it to read Atlas, which
+holds the reviewed description of the existing system (the deep dive document and knowledge graph) and
+can also hold the Epic itself.
+
+For existing codebases, migrations and integrations with an existing system, Atlas is required. If no
+Helix connection can be found, the framework stops and offers two choices:
+
+- A) Connect Helix then run AIRE again.
+- B) Continue without Atlas. The framework then generates the existing-system documentation locally
+  and marks every document it produces with a note saying Atlas was not consulted. After every story
+  pull request merges, and again after the cycle merges, run `/stitch-delta-local` to keep those
+  documents current (see "Working without Atlas").
+
+New projects with no existing system skip this check entirely.
+
+Right after the cycle branch is created, for Epic, bug and enhancement cycles alike, AIRE asks once:
+push this cycle's artifacts to Atlas? If you answer yes, it creates a team-visible folder in Atlas named
+after the cycle (for example `PROJ-42-checkout-revamp`). The folder has the same `spec/`,
+`runtime-artifacts/` and `reports/` structure as the repository. Before every commit, AIRE mirrors the
+documents, plans, state and evidence it wrote there. Code and tests are never sent. If you answer no, or
+Helix is not connected, everything stays local as before. A failed upload is retried at the next commit
+and never blocks the work.
+
+### 9. Figma MCP connection
+
+1. In your terminal, run:
+
+   ```bash
+   claude mcp add --transport http figma https://mcp.figma.com/mcp
+   ```
+
+   By default, Claude Code adds the server to the current project only. To make it available in all
+   your projects, add `--scope user`:
+
+   ```bash
+   claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp
+   ```
+
+2. Start a new Claude Code session.
+3. Type `/mcp` and select **figma**.
+4. Select **Authenticate**. A browser page opens.
+5. Click **Allow access**.
+6. Go back to Claude Code. You should see `Authentication successful. Connected to figma.`
+7. To confirm the connection, type `/mcp` again.
+
+If you chose Figma and it is not connected when the design stage runs, AIRE stops, shows these same
+steps, and lets you connect it or switch the cycle to HTML mockups.
+
+---
+
 ## Getting the Framework into Your Repository
 
-There are two ways to get the framework. Pick **one** per project repository, do not mix them.
+There are two ways to get the framework. Pick **one** per project repository, do not mix them. Set up
+the [prerequisites](#prerequisites-before-installing-the-framework) first.
 
 | | Option A: distribution pull requests | Option B: the `helix-aire` CLI |
 |---|---|---|
@@ -111,6 +292,9 @@ There are two ways to get the framework. Pick **one** per project repository, do
 
 
 ### Option A: distribution pull requests
+
+(Your repository must have CI/CD enabled for this method. If it does not, use
+[Option B](#option-b-the-helix-aire-package) instead.)
 
 The framework is distributed from this repository to every team repository that subscribes to it, as
 pull requests.
@@ -137,11 +321,30 @@ subscriber repo. Review and merge it the same way.
 Changes to the README or other documentation never trigger an update. Your own custom skills in
 `.claude/skills/` and your own `.gitattributes` entries are left untouched.
 
-Once the installation pull request is merged, set up the prerequisites below.
+Once the installation pull request is merged, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set
+up, then type `Using AIRE` in Claude Code.
 
 ### Option B: the `helix-aire` Package
 
-You (User) need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git-scm.com/).
+Use this option when you want to install and update the framework yourself, from your own machine.
+
+**Before you start**, install these two (both are free):
+
+| Tool | Official download | Why |
+|------|-------------------|-----|
+| Git | <https://git-scm.com/downloads> | Downloads this repository ([Prerequisite 1](#1-git)) |
+| Node.js 18 or later, which includes npm | <https://nodejs.org/en/download> (choose **LTS**) | Runs the `helix-aire` command ([Prerequisite 2](#2-nodejs-and-npm)) |
+
+Then open a new terminal and check all three commands print a version:
+
+```bash
+git --version
+node --version   # must be v18 or later
+npm --version
+```
+
+If one prints "not found" or "is not recognized", install it from the link above and open a new
+terminal.
 
 #### First-time installation
 
@@ -157,13 +360,14 @@ You (User) need [Node.js](https://nodejs.org/) 18 or later and [Git](https://git
    cd AIRE-Annexus/packages/helix-aire
    ```
 
-3. Install it:
+3. Install it. npm downloads the packages the CLI needs into this folder:
 
    ```bash
    npm install
    ```
 
-4. Link the CLI globally, so the `helix-aire` command works from any folder:
+4. Link the CLI globally, so the `helix-aire` command works from any folder. On macOS or Linux, a
+   "permission denied" (`EACCES`) error here is covered in [Prerequisite 2](#2-nodejs-and-npm):
 
    ```bash
    npm link
@@ -227,11 +431,12 @@ What `init` changes in your project:
 **Mac and Linux:** if `helix-aire` reports "permission denied", run
 `chmod +x packages/helix-aire/bin/helix-aire.js` in the clone, then try again.
 
-Once installed, set up the prerequisites below, then type `Using AIRE`.
+Once installed, check that the rest of the [prerequisites](#prerequisites-before-installing-the-framework) are set up, then type
+`Using AIRE` in Claude Code.
 
 ---
 
-## Moving a Project from AIRE v0.5
+## Moving a Project from AIRE v0.5 to AIRE v1
 
 AIRE v0.5 (the AIRE SDLC Agentic Framework) is a different framework. It was installed 
 with the `aire` CLI commands (`aire init` / `aire update`), and it kept its agents, workflows and rulebooks
@@ -262,151 +467,7 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
    `helix-aire init`.
 5. **Merge the installation pull request:** `[AIRE] First-time framework installation (v<N>)` arrives with
    `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes` and `.aire-version`. Review and
-   merge it, set up the [prerequisites](#prerequisites) below, and you are ready to use AIRE.
-
----
-
-## Prerequisites
-
-Install and configure the following before you use the framework in a project.
-
-### 1. Claude Code
-
-The framework runs entirely inside Claude Code: the command line tool, the desktop app, or an IDE
-extension.
-
-### 2. GitHub CLI (`gh`)
-
-Needed if your repository is hosted on GitHub, or if your tracker is GitHub Issues. AIRE uses it to
-manage GitHub issues, raise pull requests, review them and check whether they have merged. Which CLI
-handles pull requests depends on where your `origin` remote lives, not on your tracker: a GitHub
-remote uses `gh`, an Azure Repos remote uses the Azure CLI (see [Azure CLI](#5-azure-cli)).
-
-```bash
-# macOS
-brew install gh
-
-# Windows
-winget install --id GitHub.cli
-
-# Linux (Debian/Ubuntu)
-sudo apt install gh
-```
-
-- Installation guide: <https://github.com/cli/cli#installation>
-- Sign in after installing: `gh auth login` (choose GitHub.com, HTTPS, and log in through the browser).
-- Check it worked: `gh auth status` should show you signed in with `repo` access.
-
-### 3. Atlassian (Jira) MCP connection
-
-Needed only if your tracker is Jira.
-
-In Claude Code, run:
-
-```bash
-claude mcp add --transport http atlassian https://mcp.atlassian.com/v1/mcp/authv2
-```
-
-Then run `/mcp` inside a Claude Code session and complete the sign-in to your Atlassian site.
-
-In Claude Desktop, open Settings, then Extensions, select Browse extensions, then Plugins, search for
-Atlassian and install it.
-
-- Atlassian's server documentation: <https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/>
-- Claude Code MCP setup: <https://docs.anthropic.com/en/docs/claude-code/mcp>
-- Check it worked: run `/mcp` in a Claude Code session.
-
-### 4. Turn off Claude Code's built-in `code-review` skill
-
-AIRE has its own `code-review` workflow, and the built-in skill of the same name would intercept it.
-
-1. Open your user settings file, `~/.claude/settings.json` (on Windows,
-   `C:\Users\<you>\.claude\settings.json`).
-2. Add this top-level key, merged into the existing JSON:
-
-   ```json
-   "skillOverrides": {
-       "code-review": "off"
-   }
-   ```
-
-3. Save the file and restart Claude Code.
-
-### 5. Azure CLI
-
-Needed if your repository is hosted on Azure Repos, or if your tracker is Azure DevOps. For an Azure
-Repos remote, AIRE uses it to raise pull requests, label and review them, and check whether they have
-merged. Install it from <https://learn.microsoft.com/en-us/cli/azure/install-azure-cli>, then add the
-DevOps extension and sign in:
-
-```bash
-az extension add --name azure-devops
-az devops login --organization https://annexus.visualstudio.com/
-```
-
-When prompted, paste your Azure DevOps Personal Access Token (PAT). Using this token-based approach bypasses browser subscription checks and binds your CLI environment directly to the organization.
-
-- Signing in with a personal access token instead: set `AZURE_DEVOPS_EXT_PAT` to a token with
-  **Code (Read & write)** scope (add **Work Items (Read & write)** if your tracker is Azure DevOps).
-- Check it worked: `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
-  should print the repository.
-- **`az boards` working does not mean `az repos` works.** If `az repos` calls fail with
-  `requires user authentication` while `az boards` succeeds, the CLI has no token with code access. Run
-  `az devops login --organization https://annexus.visualstudio.com/` again with a PAT that has
-  **Code (Read & write)** scope, or set `AZURE_DEVOPS_EXT_PAT` to such a token. Without it AIRE cannot
-  raise or read pull requests, or check that the base branch requires two approvals. From inside
-  Claude Code, type `! az devops login --organization https://annexus.visualstudio.com/` so the prompt
-  runs in your session.
-
-### 6. Helix MCP connection (recommended)
-
-Connect the Helix MCP server to Claude Code once per repository. AIRE uses it to read Atlas, which
-holds the reviewed description of the existing system (the deep dive document and knowledge graph) and
-can also hold the Epic itself.
-
-For existing codebases, migrations and integrations with an existing system, Atlas is required. If no
-Helix connection can be found, the framework stops and offers two choices:
-
-- A) Connect Helix then run AIRE again.
-- B) Continue without Atlas. The framework then generates the existing-system documentation locally
-  and marks every document it produces with a note saying Atlas was not consulted. After the cycle
-  merges, run `/stitch-delta-local` to keep those documents current for the next cycle (see "Working
-  without Atlas").
-
-New projects with no existing system skip this check entirely.
-
-Right after the cycle branch is created, for Epic, bug and enhancement cycles alike, AIRE asks once:
-push this cycle's artifacts to Atlas? If you answer yes, it creates a team-visible folder in Atlas named
-after the cycle (for example `PROJ-42-checkout-revamp`). The folder has the same `spec/`,
-`runtime-artifacts/` and `reports/` structure as the repository. Before every commit, AIRE mirrors the
-documents, plans, state and evidence it wrote there. Code and tests are never sent. If you answer no, or
-Helix is not connected, everything stays local as before. A failed upload is retried at the next commit
-and never blocks the work.
-
-### 7. Figma MCP connection
-
-1. In your terminal, run:
-
-   ```bash
-   claude mcp add --transport http figma https://mcp.figma.com/mcp
-   ```
-
-   By default, Claude Code adds the server to the current project only. To make it available in all
-   your projects, add `--scope user`:
-
-   ```bash
-   claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp
-   ```
-
-2. Start a new Claude Code session.
-3. Type `/mcp` and select **figma**.
-4. Select **Authenticate**. A browser page opens.
-5. Click **Allow access**.
-6. Go back to Claude Code. You should see `Authentication successful. Connected to figma.`
-7. To confirm the connection, type `/mcp` again.
-
-If you chose Figma and it is not connected when the design stage runs, AIRE stops, shows these same
-steps, and lets you connect it or switch the cycle to HTML mockups.
+   merge it, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set up, and you are ready to use AIRE.
 
 ---
 
@@ -452,15 +513,19 @@ The framework writes only into these locations:
     `atlas-deep-dive.md` and the other existing-system documents, plus `delta/<CYCLE-ID>-<slug>/`,
     written when the cycle closes.
   - `spec-generation/`, the question files and generation plans.
-  - `test-plans/`, the manual test plans, one folder per story.
   - `context-project/`, documents you provide (see the next section).
+- `test-plans/` holds the manual test plans, one folder per cycle: an epic's folder,
+  `test-plans/<EPIC-ID>-<title>/`, holds one sub-folder per story; a bug or enhancement's folder,
+  `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the development branch, so it is
+  the only folder here that outlives a cycle. Each cycle writes only inside its own folder, so epics
+  running in parallel never touch each other's test plans.
 - `reports/` holds generated output only: `unit-test-evidence/`, `reviews/`,
   `code-security-reviews/`, `ticket-summary/` and `pr-feedback/`.
 - `runtime-artifacts/` holds `audit.md`, `aire-state.md` and one folder per story under `stories/`.
 - `aire-archives/` holds one archived folder per completed cycle and the stitch ledger.
 
 The whole of `spec/` belongs to one cycle. When the cycle closes, `archive-epic` copies it into the
-archive.
+archive. `test-plans/` is never archived or removed.
 
 ---
 
@@ -499,7 +564,7 @@ through the Helix MCP? (yes/no)
 ```
 
 - Yes: the framework checks that the Helix MCP is connected and can write documents (see
-  [Prerequisite 6](#6-helix-mcp-connection-recommended)). It creates a folder in Atlas named after the
+  [Prerequisite 8](#8-helix-mcp-connection-recommended)). It creates a folder in Atlas named after the
   cycle and mirrors the artifacts into it before every commit. It never pushes `spec/context-project/`
   or code. If Helix is not connected, the artifacts stay in the repository and the cycle carries on.
 - No: the artifacts stay in the repository only.
@@ -518,7 +583,7 @@ Asked right after the Atlas push question:
 Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
-frames exactly, read through the [Figma MCP connection](#7-figma-mcp-connection), and every screen is
+frames exactly, read through the [Figma MCP connection](#9-figma-mcp-connection), and every screen is
 checked against its frame before it is committed.
 
 ---
@@ -579,7 +644,7 @@ The workflow then:
    existing-system truth (reverse engineering documentation). It looks for it in this order:
    - The deep dive document is already in the repository: it is reused as it is.
    - Otherwise it is fetched from Atlas through the Helix MCP. This needs the connection set up in
-     [Prerequisite 6](#6-helix-mcp-connection-recommended).
+     [Prerequisite 8](#8-helix-mcp-connection-recommended).
    - If Helix is not connected, or Atlas has no deep dive document for this system, the framework
      stops and gives you two choices: connect Helix (or create deep dive documents in Atlas) and run AIRE
      again, or let it generate the reverse engineering documents locally from the code.
@@ -639,14 +704,18 @@ When design is done, the framework runs the design handoff checkpoint:
    sizes, accessibility level, navigation and similar) when the requirements and design leave them
    open. Code generation follows them.
 3. For every story, before any code exists, it writes the manual test plan in
-   `spec/test-plans/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least one test case.
-   You review the whole set once and choose Request Changes or Continue to Next Stage.
-4. It commits and pushes the design documents and test plans on the Epic branch.
+   `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
+   one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
+4. It commits and pushes the design documents on the Epic branch. The test plans go to the
+   development branch instead, in their own `[TEST]` pull request that carries nothing else. Later
+   test plan changes in the cycle go the same way.
 5. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run opens the Epic branch beside
 the code as a local worktree, `.aire-docs/`, so the story's state, audit and evidence are committed to
-the Epic branch while its code goes on the story branch.
+the Epic branch while its code goes on the story branch. Once the run has raised its pull request and
+pushed its documents, it closes the worktree; the next run opens it again. A run that stops part-way
+keeps it, so it can resume.
 
 ### Step 5: build story using `dev-implement`
 
@@ -680,9 +749,14 @@ That is the only thing the run asks:
 
 The story stays In Progress after its pull request is raised. The framework never moves it further.
 
-The story pull request needs two approvals (the development branch's policy). It is merged manually,
-and the team's CI/CD deploys it to the DEV environment. The developer then moves the story to
-Ready for Testing on the board.
+The story pull request is approved and merged manually, and the team's CI/CD deploys it to the DEV
+environment. The developer then moves the story to Ready for Testing on the board.
+
+After each story pull request merges, run `/stitch-delta` on the development branch
+(`/stitch-delta-local` when the team works without Atlas). It updates the existing-system documents
+with that story's code, so the next Epic, or one running in parallel, never designs against code the
+documents are missing. The run's closing message shows this step, with the right command. The same
+applies to the `[STORY]` pull requests raised by `epic-enhance` and `epic-bugfix`.
 
 ### Step 6: verify each story
 
@@ -718,29 +792,47 @@ by story, so the cycle close carries only the documents. That skill:
 2. Folds every per-story state folder back into the shared state files.
 3. Copies `spec/`, `reports/` and `runtime-artifacts/` into
    `aire-archives/epics/<EPIC-ID>-<name>/` and verifies the copy is complete.
-4. Removes the archived `spec/`, `reports/` and `runtime-artifacts/`.
+4. Removes the archived `spec/`, `reports/` and `runtime-artifacts/`. The test plans are not
+   archived: they are already on the development branch and stay there. Before archiving, the skill
+   checks that every story's test plan has reached the development branch and that no `[TEST]` pull
+   request of the cycle is still open.
 5. Commits and pushes, then raises the Epic pull request into the development branch. It carries
    only the archive.
+
+If you choose to archive while a story's pull request is not merged into the development branch,
+that story is recorded as "Not on Base Branch" in the delta and the archive manifest. Its code is not
+on the development branch, so no stitch can describe it, and the stitch names it in its report.
 
 Merge the Epic pull request manually.
 
 ### Step 8: update Atlas with `stitch-delta`
 
-On the base branch, after the Epic pull request has merged, run `/stitch-delta`. It finds every cycle
-delta in the archives that has not been stitched yet, then refreshes the whole Atlas deep
-dive document against the latest merged code.
+`/stitch-delta` runs on the base branch at two moments:
 
-The next cycle reads its existing-system truth from Atlas, which by then already includes this one.
+- **After every story pull request merges** (a story stitch). It refreshes the whole Atlas deep dive
+  against the merged code and records, in the deep dive's "Synced to" line, the commit it now
+  describes. It writes no ledger row and raises no pull request; its audit entry goes to the story's
+  own folder on the Epic branch.
+- **After the Epic pull request merges** (a cycle stitch). It finds every cycle delta in the archives
+  that has not been stitched yet, refreshes the whole deep dive again, appends one ledger row per delta
+  and raises a `[STITCH]` pull request.
+
+One run handles whatever is pending of both kinds. When a new cycle starts, it warns about any story
+merged after the deep dive's "Synced to" commit, so missing code never goes unnoticed. The next cycle
+reads its existing-system truth from Atlas, which by then already includes this one.
 
 ### Working without Atlas: `stitch-delta-local`
 
 Use `/stitch-delta-local` instead of `/stitch-delta` when the ATLAS is not being used by your team.
 
-On the base branch, after the cycle pull request has merged, run `/stitch-delta-local`. It:
+On the base branch, after every story pull request merges and again after the cycle pull request has
+merged, run `/stitch-delta-local`. It:
 
-1. Reads every unstitched delta from the archives.
+1. Reads every unstitched delta from the archives, and every story merged since the documents were
+   last refreshed.
 2. Refreshes the local reverse-engineering documents against the merged code.
-3. Keeps them in `aire-archives/local-re/spec/plans/`, with an ledger beside them.
+3. Keeps them in `aire-archives/local-re/spec/plans/`, with a ledger beside them (one row per delta
+   or story).
 4. Raises a `[STITCH]` pull request.
 
 On its first run it starts from the documents the cycle generated. The next cycle copies them into
@@ -837,7 +929,8 @@ resume a run that was stopped.
 6. Automated code review, with automatic fixes and re-review until the result is clean.
 7. The fix is committed on the bug branch, and `pr-generator` opens a `[BUG]` pull request into the
    development branch, followed by an automatic review. The test plan was already committed on the
-   bug branch, so it travels in the same pull request.
+   bug branch in `test-plans/<TICKET-ID>-<title>/`, so it travels in the same pull request and stays
+   on the development branch after the archive.
 8. The ticket stays Active. The framework never moves it to Resolved.
 
 ### Part 3: close, merge and retest
@@ -848,7 +941,7 @@ The order matters:
 2. You run `/archive-epic` on the bug branch, while the `[BUG]` pull request is still open. It archives
    into `aire-archives/bugs/<BUG-ID>-<name>/` and removes the live cycle folders, and its commit lands
    in the open pull request.
-3. The `[BUG]` pull request gets its two approvals and is merged into the development branch; CI/CD
+3. The `[BUG]` pull request is approved and merged manually into the development branch; CI/CD
    deploys it to DEV.
 4. The developer moves the bug to Resolved on the board.
 5. On the base branch, you run `/stitch-delta` (or `/stitch-delta-local` if ATLAS is not being used). The cycle is not closed until it lands.
@@ -985,10 +1078,10 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it runs without asking. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch; from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |
-| `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. |
+| `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the development branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |
 | `archive-epic` | Closes an Epic, bug or enhancement cycle: writes the change record, archives `spec/`, `reports/` and `runtime-artifacts/` into `aire-archives/epics/`, `bugs/` or `enhancements/`, then removes the live folders. For an Epic, run it once every story is Closed; it then raises the `[EPIC]` pull request, which carries only the archive. For bug and enhancement cycles, run it before their pull request merges. It never publishes to Atlas and never writes the stitch ledger. |
-| `stitch-delta` | Runs on the base branch after a cycle's pull request has merged. Reads each unpublished change record from the archives and refreshes the whole Atlas deep dive against the merged code, then raises a `[STITCH]` pull request containing the ledger row. |
-| `stitch-delta-local` | The local counterpart of `stitch-delta`, for cycles that works without Atlas. Runs on the base branch after the cycle pull (Epic/Bug/Enhancement) request has merged and refreshes the local reverse-engineering documents in `aire-archives/local-re/spec/plans/` against the merged code. The next cycle restores them from there. |
+| `stitch-delta` | Runs on the base branch after every story pull request merges and after a cycle's pull request has merged, and refreshes the whole Atlas deep dive against the merged code. After a story it only updates Atlas. After a cycle it also reads each unpublished change record from the archives and raises a `[STITCH]` pull request containing the ledger row. |
+| `stitch-delta-local` | The local counterpart of `stitch-delta`, for cycles that works without Atlas. Runs on the base branch after every story pull request merges and after the cycle pull (Epic/Bug/Enhancement) request has merged, and refreshes the local reverse-engineering documents in `aire-archives/local-re/spec/plans/` against the merged code, in a `[STITCH]` pull request. The next cycle restores them from there. |
 
 ---
 
@@ -1002,8 +1095,8 @@ session, never as separate background agents.
 | `code-security-review-agent` | `/code-security-review`, and the security pass inside every code review | Maps the attack surface, checks every file in scope against the 16 Security Baseline rules, grades findings Critical, High, Medium or Low, and writes a report with evidence, fixes and an OWASP mapping. |
 | `ve-implement-agent` | `ve-implement`, at the design handoff | Writes manual test plans for one story from its acceptance criteria and design documents, never from source code, with every acceptance criterion covered. |
 | `archive-epic-agent` | `/archive-epic` | Writes the change record, archives the cycle, folds the per-story state, removes the live cycle folders and commits — into the open `[BUG]`/`[ENH]` pull request, or into the `[EPIC]` pull request it raises. It defines the change record format for the whole framework. |
-| `stitch-delta-agent` | `/stitch-delta` | Refreshes the whole Atlas deep dive against the merged code, checks the Atlas version before writing, confirms the write by reading it back, appends the ledger row and raises the stitch pull request. |
-| `stitch-delta-local-agent` | `/stitch-delta-local` | Refreshes every local reverse-engineering document against the merged code, seeds the local folder on its first run, appends the local ledger row in the same commit and raises the stitch pull request. It is the only writer of `aire-archives/local-re/`. |
+| `stitch-delta-agent` | `/stitch-delta` | Refreshes the whole Atlas deep dive against the merged code, checks the Atlas version before writing, confirms the write by reading it back and moves its "Synced to" line. After a cycle merge it also appends the ledger row and raises the stitch pull request, naming any story recorded as "Not on Base Branch". |
+| `stitch-delta-local-agent` | `/stitch-delta-local` | Refreshes every local reverse-engineering document against the merged code, after every story merge and every cycle merge, seeds the local folder on its first run, appends the local ledger row in the same commit and raises the stitch pull request. It is the only writer of `aire-archives/local-re/`. |
 | `defect-provenance-analyst` | `bug-fix`, `bug-fix-implement` and `epic-bugfix` | Traces each defective line to the commit that introduced it and decides, on positive evidence only, whether that commit was AI-generated. It also finds the ticket that shipped the line, so the bug can be linked to it. |
 | `change-request-analyst` | `epic-change-request` | Reads the requirement change, compares requirements by identifier, and lists the affected stories, acceptance criteria, code and tests with evidence. It decides nothing; the workflow does. |
 
