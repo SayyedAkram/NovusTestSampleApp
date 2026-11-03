@@ -265,7 +265,7 @@ Run the test placement check over the files this fix added or changed (diff vs t
 
 ## Step 7.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 
-`spec/test-plans/<TICKET-ID>-<title>/` was **already generated and approved** at `bug-fix.md` Step 8.5 Item 3 and is already committed on the bug branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** invoke the `ve-implement` skill with this ticket and **`mode: workflow`** — per `agents/ve-implement-agent.md` **Mode Detection** it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS fix's commit — and announce the backfill explicitly. 🔴 Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
+`test-plans/<TICKET-ID>-<title>/` (the bug's Test Plan Folder, `common/branching-strategy.md` Section 7.4) was **already generated and approved** at `bug-fix.md` Step 8.5 Item 3 and is already committed on the bug branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** invoke the `ve-implement` skill with this ticket and **`mode: workflow`** — per `agents/ve-implement-agent.md` **Mode Detection** it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS fix's commit — and announce the backfill explicitly. 🔴 Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
 
 ## Step 8 — AUTO Code Review →  Verdict Routing + Auto-Remediate Loop
 
@@ -381,7 +381,7 @@ Bug fix for [TICKET-ID] is ready for review.
    Note           The cycle archive was deliberately NOT run — it is yours to run, at step 4 below.
 
 REVIEW THE PULL REQUEST — FIRST
-   The [BUG] PR needs two approvals under <base-branch>'s policy.
+   The [BUG] PR is approved and merged manually.
    Approval and merge are manual steps — the framework never approves or merges a pull request.
    Changes needed? Leave review comments on the PR, then type:  pr-fix <url>
 
@@ -389,15 +389,16 @@ NEXT ACTIONS (in this order):
    1.  If the Verification Engineer raised any `ve/...` PR(s) for [TICKET-ID], wait until they have MERGED into `<bug-branch>`
        (the Verification Engineer PR into the bug branch — NOT the [BUG] PR into `<base-branch>`)
    2.  On `<bug-branch>`: `git checkout <bug-branch> && git pull --ff-only`
-       (pulls the merged `spec/test-plans/<TICKET-ID>-.../` docs in so the archive captures them)
+       (pulls the merged `test-plans/<TICKET-ID>-.../` changes in, so they ride the [BUG] PR onto `<base-branch>`)
    3.  Verification Engineer, if a test plan needs a change: use the skill ve-list-work on `<bug-branch>`,
-       Option C (commit + push to `<bug-branch>` so the archive captures it)
+       Option C (commit + push to `<bug-branch>`, so it rides the [BUG] PR)
    4.  Use the skill archive-epic  on bug branch (bug mode → `aire-archives/bugs/<TICKET-ID>-<slug>/`)
        MUST happen while the [BUG] PR is still OPEN — its cycle-close archive commit rides that
           open PR onto `<base-branch>`. It writes this cycle's RE delta to
           `spec/plans/delta/<TICKET-ID>-<slug>/`, archives it, and then REMOVES the live spec/,
-          reports/ and runtime-artifacts/ trees — it never stitches.
-   5.  ONLY NOW, with two approvals, merge the [BUG] PR into `<base-branch>`: <url>
+          reports/ and runtime-artifacts/ trees — never test-plans/, which merges with the fix.
+          It never stitches.
+   5.  ONLY NOW, approve and merge the [BUG] PR into `<base-branch>` manually: <url>
        Its CI/CD deploys the fix to DEV.
    6.  Developer: once the DEV deploy is done, move [TICKET-ID] to Resolved on the board.
    7.  On `<base-branch>`, after that merge, type: /stitch-delta

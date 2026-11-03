@@ -7,22 +7,25 @@ description: >
   source code — and writes that story's Test Plan artifacts as MANUAL test steps
   (integration, E2E, API, contract, security, performance, accessibility — whichever apply; there is
   no build-verification artifact, each plan opens with a System Under Test precondition block instead)
-  into spec/test-plans/<TICKET-ID>-<title>/, with every test case traced to an acceptance criterion.
+  into the story's folder under the cycle's Test Plan Folder (test-plans/<cycle>/<TICKET-ID>-<title>/
+  on an epic, test-plans/<TICKET-ID>-<title>/ on a bug or enhancement — aire-workflow/common/branching-strategy.md
+  Section 7), with every test case traced to an acceptance criterion.
   Needs no DEV code, branch, PR or merge, so Verification Engineer can run it the moment a story exists — it never
-  depends on or waits for the dev's branch/PR. IN STANDALONE MODE ONLY it cuts its own `ve/<TICKET-ID>-<title>` branch
-  from the resolved integration branch (Epic Branch for epic cycles, Bug/Enhancement Branch for
-  those cycles), commit the generated docs once the Verification Engineer approves them, then push and raise its own PR back into
-  that branch, labeled `ai-generated` + `aire-v<version>` (the framework version read live from
+  depends on or waits for the dev's branch/PR. IN STANDALONE MODE ONLY it publishes the generated docs once the
+  Verification Engineer approves them: on an epic cycle through the cycle's [TEST] PR into the Base Branch
+  (branching-strategy.md Section 7.2 — reused when one is open); on a bug or enhancement cycle through its own
+  `ve/<TICKET-ID>-<title>` branch, cut from the Bug/Enhancement Branch, and a PR back into that branch —
+  labeled `ai-generated` + `aire-v<version>` (the framework version read live from
   CLAUDE.md, same convention as pr-generator). No test automation, no test execution, no application code
   changes — and never changes story or tracker status (closing or rejecting stays `ve-list-work`'s job;
   the other moves are made on the board). Written early, executed on DEV: the system under test is
   the DEV environment, once the item's PR is approved twice, merged into the development branch and
   deployed by the team's CI/CD — never a locally built instance.
   TWO MODES: STANDALONE (Verification Engineer types /ve-implement — everything above applies as written, including the
-  story-picker, the ve/... branch, the Approve/Request-Changes checkpoint and the PR), and WORKFLOW
-  (mode: workflow with the story passed in — the story-picker, the ve/... branch, the approval
-  checkpoint and the push/PR are all SKIPPED; the generated spec/test-plans/ files stay in the working
-  tree and ride the caller's own commit). WORKFLOW MODE has two callers: the STOP CHECKPOINT
+  story-picker, the publishing branch, the Approve/Request-Changes checkpoint and the PR), and WORKFLOW
+  (mode: workflow with the story passed in — the story-picker, the branch, the approval
+  checkpoint and the push/PR are all SKIPPED; the generated files are written where the caller says — on an
+  epic cycle its open test-plan worktree .aire-test-plans/ — and the caller publishes them). WORKFLOW MODE has two callers: the STOP CHECKPOINT
   (CLAUDE.md Step 1.2 / implementation/test-plans-checkpoint.md), which invokes it once per story
   of the cycle BEFORE any code is generated and approves the whole set at its own gate — the primary
   path — and dev-implement / bug-fix-implement / enhancement-implement, which invoke it only to
@@ -50,6 +53,6 @@ Read that file completely and follow every step defined in it.
 the trigger) runs every step as written; **WORKFLOW** (`mode: workflow`, with the story passed in —
 by the STOP CHECKPOINT for every story of the cycle, or by `dev-implement` /
 `bug-fix-implement` / `enhancement-implement` to backfill a missing plan) skips the story-picker, the
-`ve/…` branch, the Approve/Request-Changes checkpoint and the push/PR — and touches git not at all.
+branch, the Approve/Request-Changes checkpoint and the push/PR — and touches git not at all.
 🔴 In either mode, never overwrite a test plan that was approved at the STOP CHECKPOINT.
 

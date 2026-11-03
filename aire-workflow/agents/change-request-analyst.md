@@ -109,7 +109,7 @@ they agree (a path confirmed by both is high-confidence; a path from one source 
 For each affected story, list what asserts the behaviour that is changing:
 
 - its unit tests under `tests/unit/**`
-- its cases in `spec/test-plans/<TICKET-ID>-<title>/`
+- its cases in `test-plans/<cycle>/<TICKET-ID>-<title>/`, read per `common/branching-strategy.md` Section 7.3
 
 This list is what the workflow turns into the **Test Change Authorization** list (CR10). Anything not on
 it is a regression guard.

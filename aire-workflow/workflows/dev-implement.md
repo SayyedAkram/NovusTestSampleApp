@@ -179,7 +179,8 @@ cycle's documents stay on the epic branch, checked out at `.aire-docs/`
   `.aire-docs/reports/…`.** Code (`src/` or `## Code Root`) and `tests/unit/` stay in the main working
   tree.
 - Documents are committed and pushed in the worktree (Section 4 item 3) — after the claim (Story
-  Selection Step 6), at Section D Step 3 and Step 7. They never change the PR's head.
+  Selection Step 6), at Section D Step 3 and Step 7, and at Section F. They never change the PR's head.
+- Once the PR is raised, Section F closes the worktree (Section 4 item 6); the next run adds it again.
 - Every story-branch commit first passes the **Docs Isolation Check** (Section 4 item 4).
 
 ---
@@ -310,7 +311,7 @@ Coverage step) and **Part 2 — Generation** (execute the plan, then the test ga
 6. **UNIT TEST & COVERAGE GATE — SH-LOOP-1 (MANDATORY, same run)**: execute `code-generation.md` **Step 11a** in full — generate unit tests for all new/changed code, RUN them, measure coverage on the story's changed lines, and add/adjust tests (and fix any defects they expose) until all tests pass and coverage is ≥ 90%. Capped at 3 remediation attempts (SH-1); on exhaustion apply SH-4. The evidence goes to `reports/unit-test-evidence/story-[N.M]/` (`common/story-artifacts.md` E1); every figure reported downstream MUST match it.
 6.1. **TEST PLACEMENT CHECK — SH-LOOP-2 (MANDATORY, AUTOMATIC)**: execute `code-generation.md` **Step 11b** — diff this story's changed files against the baseline SHA and require **zero violations** (no unit test under `src/`/`## Code Root` unless the stack's own co-location convention applies; no unit test under `tests/` outside `tests/unit/<mirror-of-src>/`). On a violation, move the file to its mirrored path, fix imports, re-run it, and re-run the check. Capped at 3 attempts; on exhaustion apply SH-4. Write `test-placement-check.log`. **N/A only when this story changed no test files at all.**
 6.2. **🧪 FULL REGRESSION GATE — SH-LOOP-3 (MANDATORY, AUTOMATIC)**: execute `code-generation.md` **Step 11c** — re-run the ENTIRE unit suite, save it to `full-regression.log`, and diff it against `baseline-regression.log`. **NEW failures (green at baseline, red now) were broken by this story, so this story fixes them** in the same run, according to what broke: an obsolete expectation → update the assertion; a genuinely dead test → delete it and confirm the replacement path is covered; a real regression → fix the implementation, never the test. Failures already red at baseline are ignored. Capped at 3 attempts; on exhaustion apply SH-4. Proceed only once the diff is clean; record the counts and each new failure in `evidence-manifest.md`.
-6.3. **TEST PLAN CHECK (MANDATORY)**: execute `code-generation.md` **Step 11d**. This story's manual test plan at `spec/test-plans/<TICKET-ID>-<title>/` was **already written and approved at the STOP CHECKPOINT** (`implementation/test-plans-checkpoint.md`) — confirm the folder exists and covers this story's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** (a legacy project, or a story added after the checkpoint), invoke the **`ve-implement`** skill with this story and `mode: workflow` (no story-picker, no `ve/…` branch, no approval checkpoint, no push/PR — `agents/ve-implement-agent.md` Mode Detection), announce the backfill, and let the generated files ride THIS story's commit. 🔴 Never regenerate or overwrite an approved test plan to match the code.
+6.3. **TEST PLAN CHECK (MANDATORY)**: execute `code-generation.md` **Step 11d**. This story's manual test plan at `test-plans/<cycle>/<TICKET-ID>-<title>/` was **already written and approved at the STOP CHECKPOINT** (`implementation/test-plans-checkpoint.md`) and sits on the Base Branch or in the cycle's open `[TEST]` PR — read it per `common/branching-strategy.md` Section 7.3, confirm it covers this story's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** (a legacy project, or a story added after the checkpoint), invoke the **`ve-implement`** skill with this story and `mode: workflow` (no story-picker, no `ve/…` branch, no approval checkpoint, no push/PR — `agents/ve-implement-agent.md` Mode Detection), announce the backfill, and publish the generated files through the cycle's `[TEST]` PR (Section 7.2) — never on the story branch or the epic branch. 🔴 Never regenerate or overwrite an approved test plan to match the code.
 6.4. **TEST IMPACT RECONCILIATION — SH-LOOP-6 (Change Request stories only)**: when the story carries a `**Change Request**:` field, run `workflows/epic-enhance.md` Step 12 against the bundle's Section 5b list before Code Review. Any other story: not applicable, skip silently.
 7. **The story stays `In Progress`** through Code Review (Section A), remediation (Section C), the commit/push/PR (Section D) and the PR review (Section E). Raising the PR does NOT move it; after two approvals, a human merge into the Base Branch and the DEV deploy, the developer moves it to `Ready for Testing` on the board (`common/status-model.md` S4). Record the developed ticket in the audit trail as a full tracker hyperlink (per the Audit Entry Format above).
 8. **Update Dependency Graph**: after a story's PR merges into the Base Branch, stories whose `requires` are all merged become selectable.
@@ -402,7 +403,7 @@ never ask whether to do it.
 3. **Commit — code to the story branch, documents to the epic branch**:
    - Verify the active branch is the story branch from Step 1.5 (`git branch --show-current`); if not, switch to it automatically and announce the switch.
    - **Code commit (story branch)**: stage the generated/remediated application code and the unit tests only — do NOT commit unrelated changes. Run the **Docs Isolation Check** (`common/branching-strategy.md` Section 4 item 4) on the staged set and commit only when it prints nothing.
-   - **Docs commit (`.aire-docs/`, epic branch)**: stage the evidence under `reports/`, any backfilled test plan (Step 6.3) and this story's state fragment (`runtime-artifacts/stories/story-[N.M]/`) — 🔴 **never the shared `runtime-artifacts/audit.md` / `aire-state.md`**: run the **State Isolation Check** (`common/parallel-work-state.md` Section 5.5) first. Commit and push per branching-strategy.md Section 4 item 3.
+   - **Docs commit (`.aire-docs/`, epic branch)**: stage the evidence under `reports/` and this story's state fragment (`runtime-artifacts/stories/story-[N.M]/`) — 🔴 **never the shared `runtime-artifacts/audit.md` / `aire-state.md`**: run the **State Isolation Check** (`common/parallel-work-state.md` Section 5.5) first. Commit and push per branching-strategy.md Section 4 item 3.
    - Both commit messages carry an `AIRE-Version:` trailer on its own line at the end, `[N]` read at runtime from the "AIRE Framework Version" line in `CLAUDE.md`:
      ```
      git add <code and unit-test files>
@@ -460,9 +461,16 @@ not tell the user to check out or switch branches — the next workflow does tha
 1. **Determine the remaining work first** — count the stories in the resolved `## Story Tracker` that are
    still `ToDo` (`[K]`), and whether this story was the **last** one (no story is `ToDo` and no other
    story is `In Progress` with an unmerged PR).
-2. **Present EXACTLY ONE of the two blocks below, verbatim, every placeholder substituted** (`<PR URL>`,
-   `<base>`, `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`). Here `<base>` is the branch the PR
-   was raised into — the Base Branch unless the developer chose another at Section D Step 5.
+2. **Log, push and close the docs worktree — before the block is shown**: log which case is about to be
+   presented and the keyword the user will be told to type, commit and push the fragment (branching-strategy.md
+   Section 4 item 3), then close the worktree (Section 4 item 6). Nothing after the block writes a document.
+3. **Present EXACTLY ONE of the two blocks below, verbatim, every placeholder substituted** (`<PR URL>`,
+   `<base>`, `<base-branch>`, `<stitch-command>`, `<epic-branch>`, `[N.M]`, `[story title]`, `[EPIC-ID]`).
+   Here `<base>` is the branch the PR was raised into — the Base Branch unless the developer chose another
+   at Section D Step 5 — and `<base-branch>` is the recorded Base Branch. `<stitch-command>` is
+   `/stitch-delta-local` when `## Existing-System Context` records `Source: local-generation` or
+   `local-re`, otherwise `/stitch-delta`. A greenfield cycle (no `## Existing-System Context` source)
+   drops the stitch step and renumbers the rest.
 
    **Case 1 — more stories remain (`K > 0`)**:
    ```
@@ -474,12 +482,15 @@ not tell the user to check out or switch branches — the next workflow does tha
                      is under reports/…/story-[N.M]/ on <epic-branch>.
 
    NEXT STEPS
-      1. Review the pull request — it needs two approvals.
+      1. Review the pull request — it is approved and merged manually.
       2. Merge the pull request into <base> — approving and merging are manual steps.
          The framework never approves or merges a pull request on anyone's behalf.
          Changes needed? Leave review comments on the PR, then type:  pr-fix <PR URL>
       3. Once CI/CD has deployed it to DEV, move Story [N.M] to Ready for Testing on the board.
-      4. Continue with the next story. Type:  dev-implement
+      4. Once it has merged into <base-branch>, on <base-branch> type:  <stitch-command>
+         It updates the existing-system docs with this story's code, so the next epic, or one
+         running in parallel, works from the code as it is now.
+      5. Continue with the next story. Type:  dev-implement
 
    Please type the keyword exactly as shown — other phrasing does not start a framework workflow.
    ```
@@ -494,21 +505,23 @@ not tell the user to check out or switch branches — the next workflow does tha
                      is under reports/…/story-[N.M]/ on <epic-branch>.
 
    NEXT STEPS
-      1. Review the pull request — it needs two approvals.
+      1. Review the pull request — it is approved and merged manually.
       2. Merge the pull request into <base> — approving and merging are manual steps.
          The framework never approves or merges a pull request on anyone's behalf.
          Changes needed? Leave review comments on the PR, then type:  pr-fix <PR URL>
       3. Once CI/CD has deployed it to DEV, move Story [N.M] to Ready for Testing on the board.
-      4. Verification Engineer: move each story to In Testing on the board as you pick it up,
+      4. Once it has merged into <base-branch>, on <base-branch> type:  <stitch-command>
+         It updates the existing-system docs with this story's code, so the next epic, or one
+         running in parallel, works from the code as it is now.
+      5. Verification Engineer: move each story to In Testing on the board as you pick it up,
          then type:  ve-list-work  (Option B closes a story or sends it to Bug fixing).
          When every story is Closed, you are offered the Parent Epic move to Closed.
 
    Please type the keyword exactly as shown — other phrasing does not start a framework workflow.
    ```
-3. **Say nothing after this block, and put nothing before it in the same message** — no free-form
+4. **Say nothing after this block, and put nothing before it in the same message** — no free-form
    summary, no gap list, no options menu. A run with a gap never reaches Section F — it halted with the
    Self-Heal Limit message.
-4. **MANDATORY**: log which case was presented and the keyword the user was told to type.
 
 ---
 

@@ -1,7 +1,8 @@
 # Atlas Artifact Sync — Mirror a Cycle's Artifacts to Atlas (opt-in)
 
 **Purpose**: when the user opts in, every artifact the framework writes under `spec/`,
-`runtime-artifacts/` and `reports/` is mirrored to Atlas through the Helix MCP, into one team-visible
+`runtime-artifacts/`, `reports/` and the cycle's Test Plan Folder under `test-plans/` is mirrored to
+Atlas through the Helix MCP, into one team-visible
 folder per cycle that keeps the local folder structure. Application code and tests are never synced.
 With the opt-out (the default when nothing is recorded), the framework behaves exactly as it does
 without this file.
@@ -16,7 +17,8 @@ records `Enabled: Yes`.
 
 | Synced | Never synced |
 |---|---|
-| Every text file staged under `spec/` (plans, spec-generation, test-plans), including the UI/UX mockup HTML in `spec/plans/ui-ux/` | `spec/context-project/**`: human-authored inputs, not framework artifacts |
+| Every text file staged under `spec/` (plans, spec-generation), including the UI/UX mockup HTML in `spec/plans/ui-ux/` | `spec/context-project/**`: human-authored inputs, not framework artifacts |
+| Every text file staged under this cycle's Test Plan Folder, `test-plans/<cycle>/` (`common/branching-strategy.md` Section 7.1) — synced from the commit that publishes it | Another cycle's folder under `test-plans/` |
 | Every text file staged under `runtime-artifacts/` (`audit.md`, `aire-state.md`, `stories/<story-key>/*`) | `src/`, the Code Root, `tests/**`, `.github/**`, `aire-archives/**` |
 | Every text file staged under `reports/` (all evidence, reviews, security reviews, ticket summaries, PR feedback) | Binary and non-text files (see Section 5) |
 
@@ -100,7 +102,9 @@ create the same shared folder:
 ```
 <cycle-root>/
   spec/
-    plans/   spec-generation/   test-plans/
+    plans/   spec-generation/
+  test-plans/
+    <cycle>/
   runtime-artifacts/
     stories/
   reports/
@@ -108,7 +112,7 @@ create the same shared folder:
     ticket-summary/   pr-feedback/
 ```
 
-Any deeper folder (`reports/unit-test-evidence/story-1.2/`, `.../coverage/`, `spec/test-plans/<ID>-<title>/`,
+Any deeper folder (`reports/unit-test-evidence/story-1.2/`, `.../coverage/`, `test-plans/<cycle>/<ID>-<title>/`,
 `runtime-artifacts/stories/story-1.2/`) is created **when its first file is synced**. That folder
 belongs to one story, so only one writer ever creates it.
 
@@ -158,10 +162,12 @@ runs this pass first, after it has staged its files.
 
 1. **File set**. Use one command, with no extra scans:
    ```bash
-   git diff --cached --name-status -- spec runtime-artifacts reports
+   git diff --cached --name-status -- spec runtime-artifacts reports test-plans/<cycle>
    ```
    Keep the `A`, `M` and `R` (new-path) entries, plus every row still in `### Pending`. Drop `D`
-   entries, which are never deleted in Atlas (Section 1). Drop `spec/context-project/**`.
+   entries, which are never deleted in Atlas (Section 1). Drop `spec/context-project/**`. A test-plan
+   commit runs inside `.aire-test-plans/` (`common/branching-strategy.md` Section 7.2), so run this
+   command there for it.
 2. **Text only**. Sync these extensions: `.md .json .yml .yaml .log .txt .xml .csv`, plus
    `.html` under `spec/plans/ui-ux/` only (the UI/UX mockups; HTML anywhere else, such as coverage
    reports under `reports/`, is not synced). Anything else is skipped and named once in the pass's

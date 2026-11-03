@@ -10,7 +10,8 @@
 A new or changed behaviour that arrives **while an epic cycle is still open**, including behaviour that
 earlier stories of the epic already built, is delivered **inside that epic** as ONE new change story,
 instead of as a separate cycle. Earlier stories' unit tests that the change touches are found, updated
-and re-proven in the same PR; their test plans and ACs are amended on the epic branch in the same run.
+and re-proven in the same PR; their ACs are amended on the epic branch and their test plans through the
+cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2), in the same run.
 The change story follows the story lifecycle (`common/status-model.md` Section 2).
 
 Bugs found in work the epic already built have their own flow: `epic-bugfix`
@@ -18,7 +19,7 @@ Bugs found in work the epic already built have their own flow: `epic-bugfix`
 
 | | `ticket-implement` → enhancement cycle | **`epic-enhance` (this workflow)** |
 |---|---|---|
-| Branch | `enhancement/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/` |
+| Branch | `enhancement/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/`; test plans through the cycle's `[TEST]` PR into base |
 | PR | `[ENH]` → base | **`[STORY]` → base** |
 | Cycle | Its own: requirements, design stages, STOP checkpoint, archive | **None** — the epic's state and specs are reused |
 | Documents | brief, requirements, impact analysis, design docs, plan | **ONE** — `spec/plans/change-story-<N.M>.md` |
@@ -136,10 +137,12 @@ records decisions on the epic branch. So that none of them conflict on the frame
   edited).
 - This overrides every mention of those two shared paths below. Reads use the **resolved view**
   (`common/parallel-work-state.md` Section 4).
-- 🔴 **Documents never ride the story branch.** The fragment, the change document, spec and test-plan
-  edits and evidence are written and committed through the docs worktree `.aire-docs/` on the epic
-  branch (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
-  `runtime-artifacts/` and `reports/` path below); the story branch carries code and unit tests only.
+- 🔴 **Documents never ride the story branch.** The fragment, the change document, spec edits and
+  evidence are written and committed through the docs worktree `.aire-docs/` on the epic branch
+  (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
+  `runtime-artifacts/` and `reports/` path below). Test-plan edits are published through the cycle's
+  `[TEST]` PR into the Base Branch (Section 7.2 — its path rule applies to every `test-plans/` path
+  below). The story branch carries code and unit tests only.
   **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
   code commit** (branching-strategy Section 4 item 4).
 - **The spec-only path is a docs-branch writer** — it commits on the epic branch itself (through
@@ -199,9 +202,10 @@ No file is "affected" without a recorded reason.
    and not yet started — and list each AC whose behaviour the change alters, even where no code exists
    yet.
 4. **Map tests to stories**: for each affected story, list its unit tests (`tests/unit/**`) that
-   exercise the touched code or the altered ACs, plus its cases in `spec/test-plans/<ID>-*/`.
-5. **Concurrency scan**: every other story `In Progress` without a merged PR, and every open
-   `ve/…` test-plan PR, whose diff touches a path in the change surface (changed files via `common/repo-host.md` RH-6).
+   exercise the touched code or the altered ACs, plus its cases in `test-plans/<cycle>/<ID>-*/` (read
+   per `common/branching-strategy.md` Section 7.3).
+5. **Concurrency scan**: every other story `In Progress` without a merged PR, and the cycle's open
+   `[TEST]` test-plan PR, whose diff touches a path in the change surface (changed files via `common/repo-host.md` RH-6).
 
 ## Step 4 — Route on the state of each affected story
 
@@ -301,7 +305,7 @@ New tracker story or existing ticket · link to the Parent Epic · comments on a
 reopen (only if the Epic is already Closed) · dependency edges.
 
 ## 8. Warnings
-Concurrent work on the same paths · open Verification Engineer PRs on affected test-plan folders ·
+Concurrent work on the same paths · an open `[TEST]` PR on affected test-plan folders ·
 architecture impact · OVER-SIZE (if flagged).
 
 ## 9. Decisions & assumptions (made by the framework — overrule any with Request Changes)
@@ -370,7 +374,7 @@ check re-confirms every `requires` is merged into it), then the baseline full re
 
 ### 9.2 (reserved — the reproduction proof exists only in `epic-bugfix`)
 
-### 9.3 Apply the approved spec edits (docs worktree `.aire-docs/`, both paths — never the story branch)
+### 9.3 Apply the approved spec edits (docs worktree `.aire-docs/`, test plans through the `[TEST]` PR, both paths — never the story branch)
 
 1. **`spec/plans/stories.md`**: append the change story (same format as every other story, with
    `**Tracker ID**:`, `**Covers**:`, `**Requires**:` and
@@ -388,7 +392,10 @@ check re-confirms every `requires` is merged into it), then the baseline full re
 4. **Test plans**: invoke the `ve-implement` skill in **WORKFLOW MODE** — once for the change story
    (its plan includes a "Re-verification of affected stories" section listing each amended AC and the
    test cases the Verification Engineer re-runs), and once per affected story, scoped to its AMENDED /
-   SUPERSEDED ACs. Never hand-edit a plan to match code.
+   SUPERSEDED ACs. Never hand-edit a plan to match code. The plans are written in the test-plan
+   worktree, opened before the first one (`common/branching-strategy.md` Section 7.2 items 1–2); its
+   commit, push and `[TEST]` PR (items 4–6) run with item 7's commit (spec-only path) or Step 13's
+   docs commit (build path).
 5. **Architecture** (only when the document records a design change): amend
    `spec/plans/architecture.md` per `implementation/architecture-doc.md` and bump its version.
 6. **Coverage check (blocking, fixed silently)**: every change-story AC and every AMENDED AC has ≥1
@@ -396,7 +403,8 @@ check re-confirms every `requires` is merged into it), then the baseline full re
 7. **Spec-only path ends here**: update the amended stories' tracker items (AC text + a comment naming
    the document), commit on the epic branch —
    `[Spec] Amend Story <X.Y>[, …] per spec/plans/change-spec-<X.Y>.md` with the `AIRE-Version: [N]`
-   trailer — push, emit the spec-only handoff (Step 14), stop. **Build path**: these edits stay
+   trailer — push, publish the test-plan edits (Section 7.2 items 4–6), emit the spec-only handoff
+   (Step 14), stop. **Build path**: these edits stay
    uncommitted in `.aire-docs/` until Step 13's docs commit, so the epic branch receives the amended ACs
    together with the change story's PR.
 
@@ -428,8 +436,8 @@ Test Placement, Full Regression and the test-plan check. Gate semantics with aut
 A deterministic check, after Step 11 and before the review:
 
 1. `git diff --name-status $(git merge-base origin/<base> HEAD) -- tests/` on the story branch, plus
-   `git -C .aire-docs diff --name-status HEAD -- spec/test-plans/` (this run's uncommitted test-plan
-   edits, Step 9.3).
+   `git -C .aire-test-plans diff --name-status HEAD -- test-plans/<cycle>/` (this run's uncommitted
+   test-plan edits, Step 9.3).
 2. Every **modified or deleted** test file or test case maps to a Section 5b row (or is one of the
    change story's own new files). A modified or deleted test not on the list → **violation**: restore it
    from the merge-base and fix the application code instead.
@@ -455,9 +463,13 @@ PASS/FAIL in that folder's `evidence-manifest.md`. A failure → fix → re-run 
      change document, the reconciliation evidence and the fragment
      `runtime-artifacts/stories/story-<N.M>/` (never the shared `audit.md` / `aire-state.md`) — pushed
      to the epic branch (`common/branching-strategy.md` Section 4 item 3);
+   - the test-plan commit, push and `[TEST]` PR into the Base Branch for Step 9.3's test-plan edits
+     (Section 7.2 items 4–6);
    - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix; the PR body also
      carries a `## Change Impact` section (affected stories and amended ACs, the Test Change
      Authorization list) — **read the body back and verify** it landed.
+3. **Before the handoff**: log which variant is shown, commit and push the fragment through
+   `.aire-docs/`, then close the docs worktree (`common/branching-strategy.md` Section 4 item 6).
 
 ## Step 14 — Handoff (verbatim, the last output)
 
@@ -466,27 +478,31 @@ PASS/FAIL in that folder's `evidence-manifest.md`. A failure → fix → re-run 
 ```
  CHANGE STORY <N.M> PR RAISED — NOT MERGED. Story <N.M> stays In Progress until it is merged and deployed to DEV.
    PR: <PR URL>  →  target `<base-branch>`   Change document: spec/plans/change-story-<N.M>.md (epic branch)
-   Affected stories: <X.Y (AMENDED AC-n), …> — their tests were updated in this PR, their test plans on the epic branch.
+   Affected stories: <X.Y (AMENDED AC-n), …> — their tests were updated in this PR, their test plans in [TEST] PR <TEST PR URL>.
    Gates: all PASS / N/A, including Test Impact Reconciliation — summary in the PR body.
 
 NEXT ACTIONS:
-   1.  Get two approvals and MERGE the PR into `<base-branch>` yourselves — the framework never
+   1.  APPROVE and MERGE the PR into `<base-branch>` manually — the framework never
        approves or merges. Its CI/CD deploys the change to DEV.
        Rejected instead? Leave comments on the PR, then type: pr-fix <PR URL>
-   2.  Developer, once the DEV deploy is done: move Story <N.M> to Ready for Testing on the board.
-   3.  Verification Engineer: move it to In Testing, test it on DEV and decide with ve-list-work —
+   2.  Once it has merged into `<base-branch>`, on `<base-branch>` type: <stitch-command>
+       It updates the existing-system docs with this change.
+   3.  Developer, once the DEV deploy is done: move Story <N.M> to Ready for Testing on the board.
+   4.  Verification Engineer: move it to In Testing, test it on DEV and decide with ve-list-work —
        Story <N.M>'s test plan includes the re-verification cases for the affected stories.
-   4.  More stories to build? type: dev-implement
+   5.  More stories to build? type: dev-implement
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.
 ```
+
+`<stitch-command>` and the greenfield case follow `workflows/dev-implement.md` Section F Step 3.
 
 **Spec-only path**:
 
 ```
  SPEC AMENDED — no code existed yet, so nothing was built.
    Amended: <Story X.Y AC-n, …> in stories.md and their test plans; tracker updated.
-   Commit <sha> pushed to `<epic-branch>`.   Document: spec/plans/change-spec-<X.Y>.md
+   Commit <sha> pushed to `<epic-branch>`; test plans in [TEST] PR <TEST PR URL>.   Document: spec/plans/change-spec-<X.Y>.md
 
 NEXT: the amended stories are built as usual — type: dev-implement
 ```
@@ -502,7 +518,7 @@ Log which variant was shown.
 | E1 | Affected story not started (`ToDo`) | Spec-only amendment of its ACs and test cases; `requires` edge onto the change story if its code builds on the change |
 | E2 | Affected story being built right now (no PR) | **HALT — blocked**: never change a spec under an in-flight build; finish it, then `pr-fix` (open PR) or re-run (merged) |
 | E3 | Affected story has an OPEN, unmerged PR | **HALT — blocked**: comment the change on that PR and run `pr-fix <PR>`, or merge it and re-run |
-| E4 | Affected story merged, not yet `Closed` | Change story; its test plan is amended on the epic branch in the same run, so the Verification Engineer tests the amended behaviour once the change story is deployed too |
+| E4 | Affected story merged, not yet `Closed` | Change story; its test plan is amended through the `[TEST]` PR in the same run, so the Verification Engineer tests the amended behaviour once the change story is deployed too |
 | E5 | Affected story already `Closed` | Not reopened; tracker comment; re-verification cases live in the change story's plan |
 | E6 | Parent Epic already `Closed` | Moved back to `In Progress` — stated in Section 7, authorised by the approval, verified |
 | E7 | Epic already archived | Stop — `ticket-implement` after the Epic PR merges, or revert the archive commit first |
@@ -510,7 +526,7 @@ Log which variant was shown.
 | E9 | Over-size change | **Default**: proceed as one change story; amend `architecture.md` for the new element; Section 8 flags OVER-SIZE and Section 9 names the rejected alternatives (split / full cycle) |
 | E10 | Change removes a feature | ACs SUPERSEDED (kept, marked); test cases retired; dead tests deleted via the authorization list; dead code removed |
 | E11 | Change contradicts an unstarted story's ACs | That story is amended spec-only in the same document |
-| E12 | Another in-flight story or an open `ve/…` PR touches the same paths | Warned in Section 8; whichever merges second resolves the conflict (`pr-fix` handles it on a `[STORY]` PR) |
+| E12 | Another in-flight story or the cycle's open `[TEST]` PR touches the same paths | Warned in Section 8; for code, whichever merges second resolves the conflict (`pr-fix` handles it on a `[STORY]` PR); test-plan edits join the open `[TEST]` PR (`common/branching-strategy.md` Section 7.2) |
 | E13 | Two clones pick the same story number | Re-read from `origin/<epic-branch>` right before assignment and again before the push; on collision renumber to the next free, rename the branch, announce |
 | E14 | LOCAL tracker | Everything stays in `stories.md` and the Story Tracker; no external calls |
 | E15 | The change duplicates an existing `ToDo` story's scope | **Default**: amend that story spec-only instead of creating a new one (spec-only path); Section 9 records it |

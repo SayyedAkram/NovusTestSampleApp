@@ -15,8 +15,9 @@
   the cycle**, before any code is generated (`CLAUDE.md` Step 1.2, `bug-fix.md` /
   `enhancement-implement.md` Step 8.5; mechanics in
   `implementation/test-plans-checkpoint.md`). The plans are reviewed there at that stage's own
-  2-option approval gate and committed with the design artifacts, so every story's plan is on the
-  epic branch before its code exists. 🔴 That approval is **scope approval, not ve sign-off** — and an
+  2-option approval gate and published before any code exists — on an epic cycle through the cycle's
+  `[TEST]` PR into the Base Branch, on a bug or enhancement cycle on the cycle branch
+  (`common/branching-strategy.md` Section 7). 🔴 That approval is **scope approval, not ve sign-off** — and an
   approved plan is never regenerated or overwritten later to match the code.
 
 **🔴 WRITTEN EARLY, EXECUTED ON DEV.** These steps are *authored* as soon as the design stages finish
@@ -42,11 +43,12 @@ documents listed under Inputs — never from implementation code.
   story exists — typically while the developer is still building it.
 - **This file never runs a git command.** It is the authority for WHAT test content to generate.
   Whatever git happens around it is the caller's, and depends on the mode:
-  **STANDALONE** — `ve-implement-agent.md` Step 3 and Step 5 cut the `ve/…` branch, commit, push and
-  raise the PR around this file's execution.
+  **STANDALONE** — `ve-implement-agent.md` Step 3 and Step 5 publish around this file's execution:
+  the `[TEST]` PR on an epic cycle, the `ve/…` branch and PR on a bug or enhancement cycle.
   🔴 **WORKFLOW** (the STOP CHECKPOINT test-plans stage, or an implement workflow
-  backfilling a missing plan) — **no branch, no commit, no push, no PR**. The files are written into
-  the branch already checked out and ride the caller's own commit.
+  backfilling a missing plan) — **no branch, no commit, no push, no PR**. The files are written where
+  the caller says (on an epic cycle, its open `.aire-test-plans/` worktree) and the caller publishes
+  them.
 
 ---
 
@@ -73,18 +75,22 @@ If a detail you need is not in the inputs above, write the step with an explicit
 ## Output Location (per story)
 
 All artifacts for a story go into their **own folder**, named from the story's **Tracker ID and
-title**:
+title** — `<TICKET-ID>-<title-kebab-case>` — and placed in the cycle's **Test Plan Folder**
+(`## Branching`; `common/branching-strategy.md` Section 7.1):
 
 ```
-spec/test-plans/<TICKET-ID>-<title-kebab-case>/
+test-plans/<cycle>/<TICKET-ID>-<title-kebab-case>/      ← epic cycle: one folder per story
+test-plans/<TICKET-ID>-<title-kebab-case>/              ← bug or enhancement cycle: the Test Plan Folder itself
 ```
 
 Examples:
-- `spec/test-plans/PROJ-101-user-can-reset-password/`
-- `spec/test-plans/AT-256-health-check-endpoint/`
+- `test-plans/PROJ-50-payment-portal/PROJ-101-user-can-reset-password/`
+- `test-plans/PROJ-50-payment-portal/AT-256-health-check-endpoint/`
+- `test-plans/PROJ-123-login-timeout/` (a bug cycle)
 
 If the story has **no non-LOCAL Tracker ID** (local-only story), use the Story ID instead:
-`spec/test-plans/story-1.2-<story-title-kebab-case>/`.
+`story-1.2-<story-title-kebab-case>`. Below, "the story's folder" means this path; on an epic cycle it
+is written inside the open `.aire-test-plans/` worktree (Section 7.2).
 
 **🔴 One folder per story — never write another story's artifacts into it, and never overwrite an
 existing story folder.** If the folder already exists, this story's Test Plan artifacts have
@@ -101,7 +107,7 @@ overwrite).
    authoritative. Otherwise use `stories.md`.
 3. Extract the **numbered acceptance criteria** list (`AC-1`, `AC-2`, …) and the REQ-IDs the story
    covers. Every test step you write later must trace back to one of these.
-4. Record the resolved folder name: `spec/test-plans/<TICKET-ID>-<title-kebab>/`.
+4. Record the resolved folder: the story's folder from Output Location above.
 
 ---
 
@@ -128,7 +134,7 @@ Present the applicability decision to ve before writing files:
 
 **Acceptance criteria found**: AC-1 … AC-[n]
 **Requirements covered**: [REQ-IDs]
-**Output folder**: spec/test-plans/<TICKET-ID>-<title-kebab>/
+**Output folder**: [the story's folder — Output Location]
 
 | Test Plan | Applies? | Why |
 |-----------|----------|-----|
@@ -295,14 +301,14 @@ present completion — add the missing cases first.
 ```markdown
 # Test Plan Ready — [TICKET-ID] [Story title]
 
- **Artifacts**: `spec/test-plans/<TICKET-ID>-<title-kebab>/`
+ **Artifacts**: `[the story's folder — Output Location]`
 **Test plans generated**: [list] ([n] manual test cases total)
  **Coverage**: [n]/[n] acceptance criteria covered
  **Not applicable**: [list with reasons]
 
 
 > These are **manual test steps derived from the acceptance criteria** — they can be executed as
-> soon as the story is merged to the epic/base branch
+> soon as the story is merged into the development branch and deployed to DEV
 ```
 
 **🔴 Confirm-first checkpoint — do not finish silently.** Immediately after the message above, ask:
@@ -333,11 +339,13 @@ present completion — add the missing cases first.
 
 ## Step 7: Log the Run in runtime-artifacts/audit.md
 
-🔴 **Which file** (`common/parallel-work-state.md`): **standalone mode** runs on its own `ve/<TICKET-ID>-…`
-branch, in parallel with the developers' branches, so it appends to its own fragment
+🔴 **Which file** (`common/parallel-work-state.md`): **standalone mode** runs in parallel with the
+developers' branches, so it appends to its own fragment
 **`runtime-artifacts/stories/ve-<TICKET-ID>/audit.md`** (with `**Story**: "ve-<TICKET-ID>"`) and never
-the shared `runtime-artifacts/audit.md` — its `[TEST]` PR then cannot conflict with any story PR or with
-Verification Engineer decisions on the docs branch. **Workflow mode** writes wherever the invoking
+the shared `runtime-artifacts/audit.md`, so it cannot conflict with any story PR or with Verification
+Engineer decisions on the docs branch. On a bug or enhancement cycle the fragment rides the `ve/…`
+PR; on an epic cycle it is committed on the epic branch (through `.aire-docs/` when it exists) —
+never on the `[TEST]` PR, which carries test plans only. **Workflow mode** writes wherever the invoking
 workflow writes: the shared file at the STOP checkpoint (a docs-branch writer), the invoking story's
 fragment (in `.aire-docs/` on an epic cycle) when `dev-implement` / `epic-enhance` / `epic-bugfix` /
 `pr-fix` backfill a plan. Before the standalone
@@ -351,8 +359,8 @@ Append (never rewrite) one entry to that file:
 **User Email**: [current session email — read live from the session context]
 **User Input**: "[complete raw user input]"
 **Story**: "[Story ID N.M] — [title] — [PROJ-XXX](<site>/browse/PROJ-XXX) or local Story ID"
-**Output folder**: `spec/test-plans/<TICKET-ID>-<title-kebab>/`
-**Verification Engineer branch / PR**: "ve/<TICKET-ID>-<title-kebab> → PR <url> into <Epic Branch | Bug Branch | Enhancement Branch>" — STANDALONE only; in WORKFLOW mode write exactly "none — workflow mode, files written on <current branch> and carried by the caller's commit"
+**Output folder**: `[the story's folder — Output Location]`
+**Verification Engineer branch / PR**: "<test-plans/<cycle>[-<n>] → [TEST] PR <url> into <Base Branch> | ve/<TICKET-ID>-<title-kebab> → PR <url> into <Bug Branch | Enhancement Branch>>" — STANDALONE only; in WORKFLOW mode write exactly "none — workflow mode, files written for <caller> and published by it"
 **Test plans generated**: "[list of applicable plans, with case counts] — N/A plans: [list with reasons]"
 **Coverage**: "[n]/[n] acceptance criteria covered"
 **Approve / Request Changes checkpoint**: "[Approved / Request Changes → re-did [what] → re-approved]"
@@ -379,12 +387,14 @@ Tracker, story status, or tracker status — those remain `ve-list-work`'s job.
   or anything similar.
 - 🔴 **Manual test steps only.** This file produces human-executable test cases — it does NOT
   generate, run, or reference automated test scripts. It never touches application code. The
-  `ve/…` branch, commit and PR that carry these artifacts exist **only in STANDALONE mode**, cut/raised
-  by `ve-implement-agent.md` Step 3 and Step 5 around this file's execution. 🔴 In WORKFLOW mode there
-  is no branch and no PR — the files are written on the current branch and the caller commits them.
+  branch, commit and PR that carry these artifacts in STANDALONE mode (the epic cycle's `[TEST]` PR,
+  or a bug/enhancement cycle's `ve/…` PR) come from `ve-implement-agent.md` Step 3 and Step 5 around
+  this file's execution. 🔴 In WORKFLOW mode there is no branch and no PR — the files are written where
+  the caller says and the caller publishes them.
   Either way, this file itself defines content, not git steps.
-- 🔴 **One story per run**, into its own `spec/test-plans/<TICKET-ID>-<title>/` folder. Never
-  overwrite another story's folder; standalone, ask before refreshing an existing one (workflow mode reuses it).
+- 🔴 **One story per run**, into its own folder in the cycle's Test Plan Folder (Output Location).
+  Never overwrite another story's folder or touch another cycle's Test Plan Folder; standalone, ask
+  before refreshing an existing one (workflow mode reuses it).
 - 🔴 **Every test case traces to an AC; every AC has ≥1 test case.** The coverage check in the
   summary is a blocking checkpoint.
 - 🔴 **Runs in parallel with development.** Never wait for the DEV's code, branch, PR, or merge to
@@ -403,6 +413,6 @@ Tracker, story status, or tracker status — those remain `ve-list-work`'s job.
 - 🔴 **Never close the run without the Step 6 Approve / Request Changes checkpoint.** On Request Changes,
   fix the plan, regenerate the coverage table, and re-present the checkpoint — never finish silently.
 - 🔴 **Always log the run in `runtime-artifacts/audit.md` (Step 7), append-only**, once the checkpoint is Approved. This is
-  the only file this skill writes outside the story's `spec/test-plans/` folder.
+  the only file this skill writes outside the story's folder.
 - 🔴 Timestamps come from a real clock in ISO 8601; the framework version `[N]` is read live from
   the canonical line in `CLAUDE.md`.

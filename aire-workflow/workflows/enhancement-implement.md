@@ -201,6 +201,7 @@ held.
      ## Branching
      - Base Branch: develop
      - Enhancement Branch: enhancement/PROJ-456-export-to-csv
+     - Test Plan Folder: test-plans/PROJ-456-export-to-csv/   (rides the [ENH] PR — `common/branching-strategy.md` Section 7)
      - Enhancement PR: (pending — raised at the end after code review approval)
      ```
    - **ALL work — docs and code — happens on this ONE branch.** No story branches are ever cut.
@@ -271,10 +272,12 @@ CHECKPOINT (CLAUDE.md) — scoped to ONE enhancement instead of a whole epic. Lo
    `implementation/test-plans-checkpoint.md` (UI/UX mockups run first when that extension is enabled).
    These are the LAST design artifacts of the cycle and the last thing written before any code exists.
    For this one ticket:
-   - `spec/test-plans/<TICKET-ID>-<title>/` by **invoking the `ve-implement` skill in WORKFLOW MODE**
+   - `test-plans/<TICKET-ID>-<title>/` — the enhancement's Test Plan Folder on the enhancement branch
+     (`common/branching-strategy.md` Section 7.4) — by **invoking the `ve-implement` skill in WORKFLOW MODE**
      with this ticket (`agents/ve-implement-agent.md` Mode Detection — no story-picker, no `ve/…`
      branch, no approval checkpoint, no push/PR). Never re-implement its steps inline. The generated
-     files ride the Verification Engineer HANDOFF BREAK commit (Item 1 there).
+     files ride the Verification Engineer HANDOFF BREAK commit (Item 1 there), and later the `[ENH]` PR
+     into the Base Branch.
    - **Blocking coverage check**: every acceptance criterion has ≥ 1 manual test case. A gap is fixed
      here, not deferred.
    - **Then present the standardized 2-option completion message and WAIT** for `Request Changes` /
@@ -292,7 +295,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 **This is a deliberate BREAK in the flow.** The analysis + design artifacts are everything the Verification Engineer needs, and the Verification Engineer must not have to wait for the code. So before Phase B:
 
-1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the enhancement branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (enhancement-brief, requirements, impact analysis, the single story, `architecture.md`, and Step 8.5 Item 3's `spec/test-plans/<TICKET-ID>-<title>/`), the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the enhancement branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[ENH]` PR here.
+1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the enhancement branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (enhancement-brief, requirements, impact analysis, the single story, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the enhancement branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[ENH]` PR here.
 2. Present the break message below and **block on its yes/no**.
 
 ```markdown
@@ -301,12 +304,12 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
  **Ticket**: [TICKET-ID] — [title]
  **Impact**: [N] files identified in spec/plans/impact-analysis.md
  Design stages: [list which ran vs were skipped]
- Manual test plan: `spec/test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
+ Manual test plan: `test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
    plan exists before a line of the code does.
  Branch: enhancement/[TICKET-ID]-[title] (cut from [base branch]) — analysis + design **committed and pushed** ([commit hash])
 
 > **<u>Verification Engineer — the manual test plan is already on the enhancement branch.</u>**
-> `spec/test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the
+> `test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the
 > enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
 > test plan, then use `ve-list-work` to close the ticket or send it to `Bug fixing`.
 
@@ -407,7 +410,7 @@ Re-run the **entire repo's unit test suite** and compare against the Step 10 bas
 
 ## Step 14.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 
-`spec/test-plans/<TICKET-ID>-<title>/` was **already generated and approved** at Step 8.5 Item 3 and is already committed on the enhancement branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** invoke the `ve-implement` skill with this ticket and **`mode: workflow`** — per `agents/ve-implement-agent.md` **Mode Detection** it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS enhancement's commit — and announce the backfill explicitly. 🔴 Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
+`test-plans/<TICKET-ID>-<title>/` (the enhancement's Test Plan Folder, `common/branching-strategy.md` Section 7.4) was **already generated and approved** at Step 8.5 Item 3 and is already committed on the enhancement branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** invoke the `ve-implement` skill with this ticket and **`mode: workflow`** — per `agents/ve-implement-agent.md` **Mode Detection** it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS enhancement's commit — and announce the backfill explicitly. 🔴 Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
 
 ## Step 15 — AUTO Code Review →  Verdict Routing + Auto-Remediate Loop
 
@@ -523,7 +526,7 @@ Enhancement for [TICKET-ID] is ready for review.
    Note           The cycle archive was deliberately NOT run — it is yours to run, at step 4 below.
 
 REVIEW THE PULL REQUEST — FIRST
-   The [ENH] PR needs two approvals under <base-branch>'s policy.
+   The [ENH] PR is approved and merged manually.
    Approval and merge are manual steps — the framework never approves or merges a pull request.
    Changes needed? Leave review comments on the PR, then type:  pr-fix <url>
 
@@ -531,15 +534,16 @@ NEXT ACTIONS (in this order):
    1.  If the Verification Engineer raised any `ve/...` PR(s) for [TICKET-ID], wait until they have MERGED into `<enhancement-branch>`
        (the Verification Engineer PR into the enhancement branch — NOT the [ENH] PR into `<base-branch>`)
    2.  On `<enhancement-branch>`: `git checkout <enhancement-branch> && git pull --ff-only`
-       (pulls the merged `spec/test-plans/<TICKET-ID>-.../` docs in so the archive captures them)
+       (pulls the merged `test-plans/<TICKET-ID>-.../` changes in, so they ride the [ENH] PR onto `<base-branch>`)
    3.  Verification Engineer, if a test plan needs a change: use the skill ve-list-work on
-       `<enhancement-branch>`, Option C (commit + push to `<enhancement-branch>` so the archive captures it)
+       `<enhancement-branch>`, Option C (commit + push to `<enhancement-branch>`, so it rides the [ENH] PR)
    4.  Use the skill archive-epic  (enhancement mode → `aire-archives/enhancements/<TICKET-ID>-<slug>/`)
        MUST happen while the [ENH] PR is still OPEN — its cycle-close archive commit rides that
           open PR onto `<base-branch>`. It writes this cycle's RE delta to
           `spec/plans/delta/<TICKET-ID>-<slug>/`, archives it, and then REMOVES the live spec/,
-          reports/ and runtime-artifacts/ trees — it never stitches.
-   5.  ONLY NOW, with two approvals, merge the [ENH] PR into `<base-branch>`: <url>
+          reports/ and runtime-artifacts/ trees — never test-plans/, which merges with the change.
+          It never stitches.
+   5.  ONLY NOW, approve and merge the [ENH] PR into `<base-branch>` manually: <url>
        Its CI/CD deploys the enhancement to DEV.
    6.  Developer: once the DEV deploy is done, move [TICKET-ID] to Ready for Testing on the board.
    7.  On `<base-branch>`, after that merge, type: /stitch-delta

@@ -8,9 +8,9 @@ file you are following, or when you need to locate an existing artifact by conve
 
 ---
 
-## The four roots
+## The five roots
 
-An AIRE workspace has exactly four top-level roots for the artifacts AIRE owns, plus
+An AIRE workspace has exactly five top-level roots for the artifacts AIRE owns, plus
 `runtime-artifacts/` for session state. Everything AIRE writes goes into one of them. Nothing AIRE
 writes goes anywhere else.
 
@@ -18,7 +18,8 @@ writes goes anywhere else.
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `src/`     | **ALL application source code**| Greenfield AND brownfield. Never code outside it.          |
 | `tests/`   | All test code: `tests/unit/`, mirroring `src/` | Unit tests only, at the repository root. |
-| `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `test-plans/`, `context-project/` | The agent's source of truth for WHAT to build.             |
+| `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
+| `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
 | `reports/` | **Generated OUTPUTS** — unit test evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
 
 Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit trail), **`aire-state.md`**
@@ -87,12 +88,15 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   │   ├── story-N.M-code-generation.md # Bug-generation.md, enhancement-generation.md,
 │   │   ├── requirement-verification-questions.md
 │   │   └── ui-ux-design-questions.md    #   UI/UX Mockups (opt-in): only the open design questions
-│   ├── test-plans/                      #   Verification Engineer Test Plan — one folder per story, written
-│   │   └── <TICKET-ID>-<title>/         #     at the STOP CHECKPOINT; integration/e2e/api/contract/
-│   │                                     #     security/perf/a11y manual steps
 │   └── context-project/                  #    HUMAN-CURATED INPUT — two subfolders, nothing else.
 │       ├── existing-knowledge/           #    HUMAN-AUTHORED — how the CURRENT system works.
 │       └── new-references/               #    HUMAN-SUPPLIED — wireframes, mockups, UI/API specs.
+│
+├── test-plans/                            #   MANUAL TEST PLANS — on the Base Branch, kept across cycles
+│   └── <cycle>/                          #    one folder per cycle (epic: <EPIC-ID>-<slug>) — parallel
+│       └── <TICKET-ID>-<title>/          #    epics never share a file. Epic: one per story, written
+│                                         #    at the STOP CHECKPOINT, published by the [TEST] PR.
+│                                         #    Bug/enh: the ticket's folder is the cycle folder itself
 │
 ├── reports/                               #   GENERATED OUTPUTS — evidence + review reports, never a spec
 │   ├── unit-test-evidence/               #    per story: unit tests, coverage, regression, test placement
@@ -126,10 +130,10 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   ├── local-re/                         #    Option-B teams only. Written by stitch-delta-local ALONE:
 │   │   ├── spec/plans/                   #    the refreshed local RE doc set, copied (read-only) into
 │   │   │                                 #    a new cycle's spec/plans/ at Workspace Detection Step 3
-│   │   └── stitch-ledger.md              #    APPEND-ONLY, one row per delta stitched locally
+│   │   └── stitch-ledger.md              #    APPEND-ONLY, one row per delta or story stitched locally
 │   └── epics|bugs|enhancements/<ID>-<name>/
 │       ├── spec/                        #    EXACT MIRROR of the live spec/ at cycle close —
-│       │                                 #    all docs, test plans, context-project,
+│       │                                 #    all docs, context-project,
 │       │                                 #    new-references. One `cp -R`, no unpacking.
 │       ├── reports/                      #    EXACT MIRROR of the live reports/ (generated outputs)
 │       ├── runtime-artifacts/            #    EXACT MIRROR of runtime-artifacts/ (audit.md, aire-state.md)
@@ -150,14 +154,11 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
    source file. The one exception is the UI/UX Mockups stage's `spec/plans/ui-ux/*.html`:
    self-contained, static design artifacts that application code never imports
    (`extensions/design/ui-ux/ui-ux-mockups.md`). There is **no `aire-docs/` layer** — `spec/` has exactly
-   four subfolders: **`plans/`** (all planning + design docs as flat files — `architecture.md`,
+   three subfolders: **`plans/`** (all planning + design docs as flat files — `architecture.md`,
    `atlas-deep-dive.md` + the flat RE docs from Atlas, `requirements.md`, `stories.md`, `personas.md`,
    `epic-brief.md`, `dependency-graph.yml`, `functional-design.md`, `nfr.md`,
    `infrastructure-design.md`, `application-design.md`), **`spec-generation/`** (the `*-generation.md`
-   plan / clarifying-question files), **`test-plans/`** (the Verification Engineer's manual test plans —
-   🔴 written for EVERY story at the STOP CHECKPOINT, in one approved pass, before any code is generated
-   (`implementation/test-plans-checkpoint.md`); the implement workflows read them and never author
-   them) — and **`context-project/`** — the single human-curated input folder, which has exactly two
+   plan / clarifying-question files) — and **`context-project/`** — the single human-curated input folder, which has exactly two
    subfolders: `existing-knowledge/` (how the CURRENT system works) and `new-references/` (wireframes,
    mockups, API specs defining the target). 🔴 There is no `context-references/` at the top level — both
    live inside `context-project/`. The framework **creates the folders and reads them only at a path
@@ -169,8 +170,11 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
    the two folders empty.
 3. **`spec/plans/architecture.md` is the architecture source of truth, and there is exactly one.**
    🔴 A story never gets its own architecture document — it reads the relevant section of this one.
-   3b. **The story's test-plan folder under `spec/test-plans/` is the ONLY per-story spec**, written at
-   the STOP CHECKPOINT. No per-story requirements, architecture, constraints or deep-dive documents —
+   3b. **The story's test-plan folder under `test-plans/` is the ONLY per-story spec** — the Verification
+   Engineer's manual test plan, 🔴 written for EVERY story at the STOP CHECKPOINT, in one approved pass,
+   before any code is generated (`implementation/test-plans-checkpoint.md`), and published to the Base
+   Branch (`common/branching-strategy.md` Section 7); the implement workflows read it and never author
+   it. No per-story requirements, architecture, constraints or deep-dive documents —
    that information is already authoritative in `stories.md`, `requirements.md` and `architecture.md`,
    and copying it per story only creates something that can drift.
 4. **Test code lives in `tests/`, never in `src/`** unless the stack's own convention is co-location

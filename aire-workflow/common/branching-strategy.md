@@ -7,6 +7,7 @@
 ```text
 develop  (the Base Branch = the team's development branch; its CI/CD deploys to DEV)
  ├── epic/PROJ-50-payment-portal     ← DOCS ONLY: spec/, runtime-artifacts/, reports/
+ ├── test-plans/PROJ-50-payment-portal ← TEST PLANS ONLY: [TEST] PR into develop (Section 7)
  ├── story/1.1-user-registration     ← CODE ONLY: cut from develop, [STORY] PR into develop
  ├── story/1.2-login-endpoint        ← cut from develop
  └── story/2.1-profile-page          ← cut from develop once 1.1 is merged into it
@@ -25,6 +26,9 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
 - **Docs worktree** → during a story run the epic branch is checked out beside the code at
   `.aire-docs/` (Section 4), so the run's documents are committed to the epic branch while its code is
   committed to the story branch.
+- **Test plans** → the one document that reaches the Base Branch during the cycle. They live in
+  `test-plans/<cycle>/`, published by their own `[TEST]` PR (Section 7), so parallel epics on the same
+  Base Branch never touch each other's files.
 
 ---
 
@@ -57,6 +61,7 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
    - Base Branch: develop         (the development branch — story PRs merge here)
    - Epic Branch: epic/PROJ-50-payment-portal   (docs only)
    - Docs Worktree: .aire-docs
+   - Test Plan Folder: test-plans/PROJ-50-payment-portal/   (on the Base Branch — Section 7)
    - Epic PR: (not raised — raised by archive-epic at cycle end)
    ```
 6. Log the creation (name, base branch, the policy check result) in `runtime-artifacts/audit.md`.
@@ -67,7 +72,7 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
 1. Commit the Planning artifacts produced so far (`spec/` requirements, state, audit) on the **epic branch**.
 2. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base PR at this point.** The `[EPIC]` PR is raised by `archive-epic` at cycle end, once every story is `Closed`, and carries only the archive.
 3. Log the commit hash and push confirmation in runtime-artifacts/audit.md.
-4. The epic branch keeps receiving document commits all cycle long (planning, design, test plans, and every story run's state, audit and evidence through the docs worktree). It never receives code.
+4. The epic branch keeps receiving document commits all cycle long (planning, design, and every story run's state, audit and evidence through the docs worktree). It never receives code or test plans — those go to the Base Branch through Section 7.
 
 ## 3. Story Branch Creation (at `dev-implement`, per story)
 
@@ -96,20 +101,21 @@ Runs after Story Selection resolves the story and the Doability Gate passes, BEF
 
 ## 4. The Docs Worktree (every story run on an epic cycle)
 
-A story run needs the cycle's documents (stories, architecture, test plans, the dependency graph) and
+A story run needs the cycle's documents (stories, architecture, the dependency graph) and
 writes its own state, audit and evidence — but none of them may enter the story branch, which merges
 into the development branch.
 
 1. **Open it at the start of every story run, before Story Selection** — selection already reads
-   `stories.md`, the dependency graph and the Story Tracker — or reuse it when `.aire-docs/` already
-   holds the epic branch:
+   `stories.md`, the dependency graph and the Story Tracker. A run that raised its PR closed it
+   (item 6), so normally it is added fresh; it is still there only when a run halted:
    ```bash
    git fetch origin
    grep -qxF '.aire-docs/' .git/info/exclude || echo '.aire-docs/' >> .git/info/exclude
    git checkout <base>                               # only if the main tree is on the epic branch
-   git worktree add .aire-docs <epic-branch>         # first time in this clone
-   git -C .aire-docs pull --ff-only                  # every later run
+   git worktree add .aire-docs <epic-branch>         # not present
+   git -C .aire-docs pull --ff-only                  # left open by a halted run
    ```
+   Present but holding another branch (an earlier epic) → close it per item 6, then add it.
    The exclude is local to the clone — nothing is committed to ignore it. Git allows a branch in one
    worktree only, so the main tree leaves the epic branch first (planning ends there; the working tree
    must be clean). The main tree then holds the Base Branch or a story branch, never the epic branch.
@@ -127,18 +133,33 @@ into the development branch.
    Documents can be committed at any point of the run — before or after the PR exists — because they
    never change the PR's head.
 4. **Docs Isolation Check** before every story-branch commit:
-   `git diff --name-only --cached -- spec/ runtime-artifacts/ reports/ aire-archives/` must print
-   nothing. Anything listed is unstaged from the story branch, moved to its worktree path and committed
-   per item 3.
+   `git diff --name-only --cached -- spec/ runtime-artifacts/ reports/ aire-archives/ test-plans/` must
+   print nothing. Anything listed is unstaged from the story branch, moved to its worktree path and
+   committed per item 3 — a test plan through Section 7.
 5. After the STOP CHECKPOINT, every AIRE step that needs the epic branch (`ve-list-work`,
    `ve-implement`, `raise-defect`'s LOCAL record, `archive-epic`) uses `.aire-docs/` when it exists in
    the clone, and otherwise checks the epic branch out as before.
+6. **Close it once the run has raised its PR** — after the PR exists, the auto PR review has run and
+   the run's last docs commit is pushed (dev-implement Section F, epic-enhance Step 14, epic-bugfix
+   Step 16):
+   ```bash
+   git -C .aire-docs status --porcelain               # must print nothing
+   git worktree remove .aire-docs
+   ```
+   Nothing is lost: every document is on `origin/<epic-branch>`, and the next run adds it again
+   (item 1). 🔴 Never `--force`: anything uncommitted is committed and pushed first (item 3). A run
+   that halts keeps the worktree, so its resume continues where it stopped.
 
 ## 5. Story PR (dev-implement Section D)
 
 - Invoke **`pr-generator`** passing the **Base Branch** from `## Branching` as the proposed target; it asks the developer which branch the PR goes into. The PR title carries the **`[STORY]`** prefix (pr-generator applies it).
 - The PR needs two approvals under the Base Branch's policy; humans approve and merge. After the merge the team's CI/CD deploys it to DEV, and the developer moves the story to `Ready for Testing` on the board (`common/status-model.md` S4).
 - After the merge, stories that `require` this one become cuttable from the Base Branch (Case A).
+- 🔴 **After every story PR merges into the Base Branch, stitch it**: on the Base Branch run
+  `/stitch-delta` (`/stitch-delta-local` when the cycle's `## Existing-System Context` records
+  `Source: local-generation` or `local-re`). The existing-system docs then describe the Base Branch as
+  it is, so an epic started or running in parallel never designs against code that is missing from
+  them. The cycle-close stitch after the `[EPIC]` PR still runs and publishes the cycle's delta.
 
 ---
 
@@ -146,7 +167,8 @@ into the development branch.
 
 - 🔴 The epic branch is created automatically at workflow start and carries documents only; code lives only on story branches, cut from the refreshed Base Branch.
 - 🔴 ALWAYS run the dependency-merge check; when any prerequisite is unmerged, WARN AND STOP (Case B). NEVER cut a story branch from an unmerged dependency branch, and never proceed silently.
-- 🔴 A story branch never contains `spec/`, `runtime-artifacts/`, `reports/` or `aire-archives/` changes (Docs Isolation Check); the epic branch never contains code.
+- 🔴 A story branch never contains `spec/`, `runtime-artifacts/`, `reports/`, `aire-archives/` or `test-plans/` changes (Docs Isolation Check); the epic branch never changes code or test plans (it still holds earlier cycles' plans, untouched, from the Base Branch it was cut from).
+- 🔴 Test plans reach the Base Branch only through Section 7 — an epic cycle's `[TEST]` PR, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR — and a cycle writes only inside its own Test Plan Folder.
 - 🔴 Branch names (epic and story) are derived and created **automatically — never confirmed with the user**; they are announced. Only a dirty working tree (epic branch creation) still asks.
 - 🔴 Story PRs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the **Base Branch** by default. Pass it explicitly to `pr-generator` — invoked this way it runs in **workflow mode** and pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
 - 🔴 AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
@@ -168,8 +190,118 @@ develop (the Base Branch — the development branch the workflow started on; its
    ## Branching
    - Base Branch: develop
    - Bug Branch: bug/PROJ-123-login-timeout
+   - Test Plan Folder: test-plans/PROJ-123-login-timeout/   (rides the [BUG] PR — Section 7)
    - Bug PR: (pending — raised by bug-fix-implement after code review approval)
    ```
    Skip creation if `## Branching` already records a Bug Branch (resumed bug) — verify it exists and switch to it. A bug sent back to `Active` after a failed retest (`common/status-model.md` B9) is fixed in a new cycle on `bug/<TICKET-ID>-<kebab-title>-r2` (`-r3`, …), because the first cycle's branch has already merged. Log in runtime-artifacts/audit.md.
 2. **Single PR, at the END**: no PR is raised at requirements approval. `bug-fix-implement` raises the one PR — via **`pr-generator`**, target = the recorded **Base Branch**, title prefixed **`[BUG]`** — only after the automated code review's verdict is clean (findings are auto-remediated and re-reviewed until they are — there is no approval gate).
 3. **Rules**: 🔴 never cut story branches in the bug flow; 🔴 never commit to the base branch directly; 🔴 the `[BUG]` PR targets the Base Branch (there is no epic branch to target); 🔴 record the PR URL in `## Branching` (`Bug PR: <url>`) and log every branching action in runtime-artifacts/audit.md.
+
+---
+
+## 7. Test Plans on the Base Branch
+
+The manual test plans are the one document that reaches the Base Branch during a cycle, and they stay
+there after it. They live in their own root, `test-plans/`, with **one folder per cycle**. A cycle
+writes only inside its own folder, so several epics running in parallel from the same Base Branch can
+never touch the same file, and their test-plan PRs cannot conflict.
+
+```text
+develop
+ └── test-plans/
+     ├── PROJ-50-payment-portal/              ← an epic: one sub-folder per story
+     │   ├── PROJ-101-user-can-reset-password/
+     │   └── PROJ-102-login-endpoint/
+     ├── PROJ-77-reporting/                   ← a second epic in parallel — never touches the first
+     └── PROJ-123-login-timeout/              ← a bug or enhancement: the ticket's own plan
+```
+
+### 7.1 The folders
+
+- **Test Plan Folder** (one per cycle): `test-plans/<cycle>/`, where `<cycle>` is the cycle branch's
+  name without its `epic/`, `bug/` or `enhancement/` prefix (a bug's `-r2` re-fix keeps the first
+  cycle's folder). Recorded once in `## Branching` when the cycle branch is created (Sections 1 and 6).
+  If the Base Branch already holds that folder from a different, earlier cycle, append `-2` (`-3`, …),
+  announce it and record that name.
+- **A story's test plan**:
+  - epic cycle: `<Test Plan Folder><TICKET-ID>-<title>/` (`implementation/test-plan.md` "Output
+    Location" names the `<TICKET-ID>-<title>` part);
+  - bug or enhancement cycle: the Test Plan Folder itself, `test-plans/<TICKET-ID>-<title>/`.
+- 🔴 A cycle writes only inside its own Test Plan Folder, and never edits, moves or deletes another
+  cycle's folder. There is no shared index file under `test-plans/`.
+
+### 7.2 Epic cycles — publishing through the `[TEST]` PR
+
+The epic branch never carries `test-plans/`. Every write to an epic cycle's test plans is published
+with this one procedure: the STOP CHECKPOINT set, a `/ve-implement` refresh, a `ve-list-work`
+Option C change, a mid-epic `epic-enhance` / `epic-bugfix` / `epic-change-request` update, and an
+implement workflow's backfill of a missing plan. The content was already approved by the caller's own
+gate, so the procedure asks nothing.
+
+1. **Pick the branch.** `git fetch origin`, then find this cycle's open test-plan PR into the Base
+   Branch (RH-1 by branch prefix `test-plans/<cycle>`).
+   - One is open → reuse its branch.
+   - None is open → a new branch cut from `origin/<base>`: `test-plans/<cycle>` the first time, then
+     `test-plans/<cycle>-2`, `-3`, … — one higher than any branch a PR of this cycle has used (RH-1 by
+     branch prefix, all states), so a deleted merged branch is never reused.
+
+   A cycle never has two open test-plan PRs, so its own changes cannot conflict either.
+2. **Open the test-plan worktree** beside whatever the main tree holds:
+   ```bash
+   grep -qxF '.aire-test-plans/' .git/info/exclude || echo '.aire-test-plans/' >> .git/info/exclude
+   git worktree add -b <branch> .aire-test-plans origin/<base>   # new branch
+   git worktree add .aire-test-plans <branch>                     # reused branch
+   git -C .aire-test-plans pull --ff-only                         # reused branch
+   ```
+   Already open on that branch (a Request Changes loop) → reuse it as it is.
+   While it is open, every `test-plans/…` path in any rule file, skill or agent means
+   `.aire-test-plans/test-plans/…`.
+3. **Write** the change — the caller's own step (for example `ve-implement` generating a plan).
+4. **Commit and push.** A caller's own check on its change (CR10, SH-LOOP-6) diffs the worktree
+   against its `HEAD` and runs before this item — a reused branch already holds other pending changes.
+   Stage only `test-plans/<cycle>/`.
+   `git -C .aire-test-plans diff --name-only --cached | grep -v '^test-plans/<cycle>/'` must print
+   nothing. Commit with the `AIRE-Version: [N]` trailer, then
+   `git -C .aire-test-plans pull --rebase` (reused branch) and
+   `git -C .aire-test-plans push -u origin <branch>`.
+5. **Raise or update the PR** — always into the Base Branch, never asked:
+   - No open PR → create it with RH-3: source the test-plan branch, target the Base Branch, title
+     `[TEST][<EPIC-ID or cycle>] Test plans — <epic title>`, labels `ai-generated` and `aire-v[N]`
+     (exact names; read back with RH-2, add a missing one with RH-5). The body lists each story folder
+     added or changed with its AC coverage, and ends with `AIRE Framework: v[N]`.
+   - An open PR → the push updates it; append one line naming the change to its body with RH-4.
+
+   Humans approve and merge it under the Base Branch's policy. AIRE never merges it.
+6. **Close the worktree**: `git worktree remove .aire-test-plans`. Log the branch, the commit and the
+   PR URL in the caller's audit (a story run: its own fragment). Audit and state never ride the
+   test-plan branch — they are committed on the epic branch, through `.aire-docs/` when it exists.
+
+At the STOP CHECKPOINT the worktree opens (items 1–2) **before the first plan is written**, so a
+Request Changes edit lands there too. Items 4–6 run after the design commit (`CLAUDE.md` MANDATORY STOP
+Step 3).
+
+### 7.3 Reading a test plan
+
+Every reader — the implement workflows' test-plan check, `ve-implement`, `ve-list-work`,
+`code-review`, the mid-epic workflows and `archive-epic` — reads the plans the same way:
+
+1. `git fetch origin`.
+2. **Epic cycle**: the open test-plan PR's branch of this cycle when one exists (RH-1 as in 7.2 item
+   1) — it holds everything already merged plus the pending change. Otherwise `origin/<base>`.
+   **Bug or enhancement cycle**: the cycle branch.
+3. Read with `git show <ref>:<path>`, list with `git ls-tree -r --name-only <ref> -- <folder>`.
+
+A plan is present when that ref has it. 🔴 Never read an epic cycle's test plans from the epic branch.
+
+### 7.4 Bug and enhancement cycles
+
+The ticket's plan is written straight into its Test Plan Folder on the bug or enhancement branch and
+rides the `[BUG]`/`[ENH]` PR into the Base Branch. There is no `[TEST]` PR. A Verification Engineer
+refresh still goes through the `ve/…` PR into that branch.
+
+### 7.5 At cycle close
+
+Test plans are never archived and never removed. `archive-epic` removes `spec/`, `runtime-artifacts/`
+and `reports/`, never `test-plans/`. For an epic cycle it first checks that every story's plan is on
+the Base Branch and that no `[TEST]` PR of the cycle is still open. It records the Test Plan Folder in
+the archive, so the plans stay on the Base Branch as the regression record.

@@ -6,10 +6,13 @@ reverse-engineering (RE) docs were generated locally. That cycle has now closed,
 merged into base. Your job is to make the **local RE doc set** describe the application **as it is now**.
 The next cycle then starts from current truth instead of re-running reverse engineering.
 
-**When this runs**: on the **base branch**, **after** the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`) has
-merged, typed by the user as `/stitch-delta-local`. (On an epic cycle the code reached base earlier,
-story by story through its `[STORY]` PRs; the `[EPIC]` PR carries only the archive and is raised once
-every story is `Closed`, so its merge still means the whole cycle is on base.) It is the local counterpart of `/stitch-delta`. A
+**When this runs**: on the **base branch**, typed by the user as `/stitch-delta-local`, **after every
+`[STORY]` PR merges into base** (a story stitch: no delta exists yet, the merged tree is the whole
+input) **and after the cycle's PR** (`[EPIC]`, `[BUG]` or `[ENH]`) merges (a cycle stitch: the archived
+delta plus the merged tree). One run handles whatever of both is pending, in one pass. An epic's code
+reaches base story by story, so stitching each story keeps the local docs current while the epic is
+still open — an epic started or running in parallel never designs against code they are missing. It
+is the local counterpart of `/stitch-delta`. A
 team uses one or the other: `/stitch-delta` when Atlas holds the deep dive, `/stitch-delta-local` when
 the cycle generated its RE docs locally (option B). It is never auto-invoked, and it does not inspect
 how a cycle sourced its docs. Typing it is the choice.
@@ -30,7 +33,7 @@ aire-archives/local-re/
     business-overview.md   atlas-deep-dive.md   code-structure.md   api-documentation.md
     component-inventory.md   technology-stack.md   dependencies.md
     code-quality-assessment.md   reverse-engineering-timestamp.md
-  stitch-ledger.md                 # append-only; one row per stitched delta
+  stitch-ledger.md                 # append-only; one row per stitched delta or story
 ```
 
 - The `spec/plans/` path inside the home mirrors the live layout. A new cycle restores it with a plain
@@ -65,9 +68,8 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 
 ## Step 1: Preconditions
 
-1. **Resolve the base branch**: use the `Base Branch` in the most recent archive's
-   `aire-archives/<type>/<ID>-<slug>/runtime-artifacts/aire-state.md`, then the repo default branch, then
-   ask. Announce which was used.
+1. **Resolve the base branch** exactly as `agents/stitch-delta-agent.md` Step 1 item 1 does (open epic
+   branches, the most recent archive, the repo default branch, then ask). Announce which was used.
 2. Get onto base and up to date:
    ```bash
    git fetch origin && git checkout <base-branch> && git pull --ff-only
@@ -75,7 +77,8 @@ folders were created by that cycle's own PR, which has already merged, and nothi
    🔴 Dirty tree → STOP and show `git status`. Never stash or discard.
 3. **Merged means present on base.** A cycle's archive folder reaches base only through its cycle PR,
    because the cycle-close commit rides that PR. An archive in this freshly pulled tree is therefore
-   merged, and the working tree is the post-merge ground truth.
+   merged, and the working tree is the post-merge ground truth. A story counts only when its `[STORY]`
+   PR MERGED into base (Step 2 item 4).
 4. 🔴 **One run at a time.**
    List the open PRs whose source branch starts with `stitch-delta-local/` (`common/repo-host.md` RH-1,
    by branch prefix).
@@ -88,19 +91,30 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 1. **The ledger** is `aire-archives/local-re/stitch-ledger.md`. This agent alone writes it, append-only.
    Create it if absent:
    ```markdown
-   # Local RE Stitch Ledger — cycle deltas stitched into aire-archives/local-re/
-   <!-- Append-only. One row per stitched delta, written by stitch-delta-local. -->
+   # Local RE Stitch Ledger — cycle deltas and story merges stitched into aire-archives/local-re/
+   <!-- Append-only. One row per stitched delta or story, written by stitch-delta-local. -->
 
    | Cycle | Ticket | Delta Folder | Stitched At | Commit Range | Files Refreshed |
    |---|---|---|---|---|---|
    ```
    `Delta Folder` (`<CYCLE-ID>-<slug>`) is the idempotency key. A delta is pending because it has **no
-   row**. There are no pending rows.
+   row**. There are no pending rows. A story row has `Cycle` = `story`, the story's ticket and PR number
+   in `Ticket`, and `—` in `Delta Folder`.
 2. **Glob the archived deltas**: `ls -d aire-archives/{epics,bugs,enhancements}/*/spec/plans/delta/*/`.
    Drop any delta that already has a row. Order the rest by each archive's `archive-manifest.md`
    `**Archived**:` timestamp, oldest first.
-3. **Several pending deltas → ONE refresh pass**, with one ledger row each.
-4. **Nothing pending** → report "Nothing to stitch — the local RE docs are up to date." and STOP. This
+3. **Several pending deltas or stories → ONE refresh pass**, with one ledger row each.
+4. **Pending story merges**: the synced commit is `Analyzed At Commit` in the home's
+   `reverse-engineering-timestamp.md`. A story is pending when its `[STORY]` PR merged into
+   `<base-branch>` (`common/repo-host.md` RH-1 by target branch, all states, title prefix `[STORY]`) and
+   its merge commit (RH-2) is not yet in that commit
+   (`git merge-base --is-ancestor <merge-sha> <synced-sha> || echo pending`). No home yet → every
+   merged `[STORY]` PR of a cycle with no ledger row is pending. A story PR merged into any other branch
+   is not pending — its code is not on base.
+5. **Code that never reached base**: a pending delta's archive manifest may carry a
+   `**Not on Base Branch**:` line (`agents/archive-epic-agent.md` Step 5.4). Carry those stories to the
+   completion message, the PR body and the audit — the refresh cannot describe their code.
+6. **Nothing pending** → report "Nothing to stitch — the local RE docs are up to date." and STOP. This
    is a normal outcome.
 
 ---
@@ -109,8 +123,9 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 
 - **The home exists** (`aire-archives/local-re/spec/plans/atlas-deep-dive.md`): use it as the baseline.
 - **First run, no home yet**: seed the home by copying the RE file set from the **newest** archive that
-  has one (`aire-archives/<type>/<ID>-<slug>/spec/plans/`, the nine names above, whichever exist).
-  Announce the seed source.
+  has one (`aire-archives/<type>/<ID>-<slug>/spec/plans/`, the nine names above, whichever exist) —
+  or, for a story stitch while no archive has one, from the open epic branch
+  (`git show origin/<epic-branch>:spec/plans/<name>`). Announce the seed source.
 - **No RE set in any archive** → STOP with nothing written. Tell the user that no cycle generated local RE
   docs, so there is nothing to stitch: use `/stitch-delta` if Atlas holds the deep dive.
 
@@ -121,6 +136,7 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 Inputs:
 - the baseline files
 - every pending `delta.md` (the narrative and commit ranges)
+- every pending story merge: its PR title, changed files (`common/repo-host.md` RH-6) and merge commit
 - 🔴 **the merged working tree on base** (the ground truth)
 
 For **each** file, read its own outline, then decide every heading:
@@ -141,9 +157,11 @@ The `agents/stitch-delta-agent.md` Step 4 rules apply exactly:
 
 Per-file specifics:
 - **`atlas-deep-dive.md`**: add one cumulative header line per cycle:
-  `> **Stitched (local)**: <CYCLE-ID> at <ISO 8601 timestamp> · commit <base>..<head>`.
-- **`reverse-engineering-timestamp.md`**: set `Analyzed At Commit` to base `HEAD`. Set the timestamp
-  from a real clock (`common/audit-logging.md`).
+  `> **Stitched (local)**: <CYCLE-ID> at <ISO 8601 timestamp> · commit <base>..<head>`. A story
+  stitch adds no line.
+- **`reverse-engineering-timestamp.md`**: set `Analyzed At Commit` to base `HEAD` — every run, story
+  or cycle. It is the synced commit Step 2 item 4 and the next cycle's Workspace Detection read. Set the
+  timestamp from a real clock (`common/audit-logging.md`).
 - **Every file** keeps the local-generation banner. Its source is still not Atlas.
 
 Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate each one per
@@ -153,7 +171,7 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
 
 ## Step 5: Ledger, Commit and PR — 🔴 never directly to base
 
-1. **Append** one ledger row per stitched delta, with these columns:
+1. **Append** one ledger row per stitched delta or story, with these columns:
    - cycle type
    - ticket
    - delta folder
@@ -175,7 +193,8 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
    - **Title**: `[STITCH] <CYCLE-ID(s)> — local RE docs refreshed`
    - **Labels**: `ai-generated` and `aire-v[N]`, applied with the exact-name method (`pr-generator`
      Phase 6)
-   - **Body**: files refreshed versus kept, the commit range, and the archives read
+   - **Body**: files refreshed versus kept, the commit range, the archives read, the story merges
+     included, and any story named `Not on Base Branch` (Step 2 item 5)
 6. **Race-rejected push**: fetch and rebase the stitch branch onto base. Re-read the ledger and drop any
    delta stitched meanwhile. Retry with `--force-with-lease` **on the stitch branch only**. Never
    force-push base.
@@ -185,7 +204,8 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
 ## Step 6: Audit Logging
 
 `runtime-artifacts/audit.md` does not exist on base. Append to each stitched cycle's archived
-`aire-archives/<type>/<CYCLE-ID>-<slug>/runtime-artifacts/audit.md`. Every entry carries `**User Email**:`
+`aire-archives/<type>/<CYCLE-ID>-<slug>/runtime-artifacts/audit.md`. Each stitched story gets its entry in
+its own fragment on its epic branch, exactly as `agents/stitch-delta-agent.md` Step 7 describes. Every entry carries `**User Email**:`
 and a real-clock timestamp, plus:
 - the files and sections refreshed, kept and resolved, with a reason for each
 - the grounding commands run
@@ -198,9 +218,10 @@ and a real-clock timestamp, plus:
 ```markdown
 # Local RE Docs Refreshed
 
-- **Stitched**: [N] delta(s) — [CYCLE-ID list]
+- **Stitched**: [N] delta(s) — [CYCLE-ID list] · [S] story merge(s) — [Story / PR list]
 - **Docs**: `aire-archives/local-re/spec/plans/` — [r] files refreshed · [k] kept (re-verified)
-- **Grounded in**: `<base-branch>` @ [sha] — the merged post-cycle tree
+- **Grounded in**: `<base-branch>` @ [sha] — the merged tree
+- **Not on base**: [stories named `Not on Base Branch` — their code is not described]
 - **Ledger**: `aire-archives/local-re/stitch-ledger.md` — [N] row(s) appended
 - **PR**: [URL] — `stitch-delta-local/<name>` → `<base-branch>`
 
@@ -209,7 +230,8 @@ NEXT ACTION:
    2.  The next cycle copies these docs into spec/plans/ at start and skips reverse engineering.
 ```
 
-Substitute every placeholder. Output **nothing after this block**.
+Substitute every placeholder; drop the **Not on base** line when there is none. Output **nothing after
+this block**.
 
 ---
 
@@ -219,7 +241,8 @@ Substitute every placeholder. Output **nothing after this block**.
   a cycle used option B.
 - 🔴 **Wholly current, grounded in the merged tree**: the per-section rules of `stitch-delta-agent.md`
   Step 4, applied per file.
-- 🔴 **The only writer of `aire-archives/local-re/`.** It runs one at a time, on base, after the merge,
+- 🔴 **The only writer of `aire-archives/local-re/`.** It runs one at a time, on base, after every
+  story merge and every cycle merge,
   and always through a `stitch-delta-local/<name>` branch and PR. It never commits to base directly.
 - 🔴 **Touches no `spec/`, `src/` or `tests/` path, and no Atlas document.** Its footprint is the home
   folder and the archived audit entries.

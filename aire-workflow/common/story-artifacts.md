@@ -44,7 +44,7 @@ full-repository `code-security-review` skill.
 ### 1.1 Where the test code goes
 
 Unit tests live in `tests/unit/<mirror-of-src>/` (`common/directory-structure.md`). The manual test plan
-lives in `spec/test-plans/<TICKET-ID>-<title>/`.
+lives in the story's folder under `test-plans/` on the Base Branch (`common/branching-strategy.md` Section 7.1).
 
 ---
 

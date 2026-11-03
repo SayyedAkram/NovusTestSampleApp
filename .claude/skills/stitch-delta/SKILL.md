@@ -1,22 +1,24 @@
 ---
 name: stitch-delta
 description: >
-  Refreshes the Atlas deep dive document so it describes the application as it is NOW, after a
-  cycle has merged. Runs on the BASE branch AFTER the cycle's [EPIC]/[BUG]/[ENH] PR has merged —
-  which is what makes the merged code available as ground truth (an epic's code merges story by
-  story earlier; its [EPIC] PR carries the archive and closes the cycle). Reads each pending delta from its
-  cycle archive (aire-archives/<type>/<ID>-<slug>/spec/plans/delta/…), then performs a FULL-DOCUMENT
+  Refreshes the Atlas deep dive document so it describes the application as it is NOW. Runs on the
+  BASE branch after every [STORY] PR merges into it (a story stitch — the deep dive stays current
+  while an epic is still open, so a parallel or next epic never designs against missing code) and
+  after the cycle's [EPIC]/[BUG]/[ENH] PR merges (a cycle stitch) — the merge is what makes the code
+  available as ground truth. A story stitch writes only Atlas and the deep dive's "Synced to" line (no
+  ledger row, no PR; its audit goes to the story's own fragment). A cycle stitch reads each pending
+  delta from its cycle archive (aire-archives/<type>/<ID>-<slug>/spec/plans/delta/…). Either way it performs a FULL-DOCUMENT
   refresh: every section of the deep dive is decided against the merged tree — refreshed, kept only
   on positive re-verification, or resolved/removed — and the complete body is written back to the
   same Atlas document. It is NOT limited to the sections the delta happens to name. Appends one row
   per delta to aire-archives/stitch-ledger.md; that append-only ledger plus a header stitch marker
-  are two independent guards against publishing the same cycle twice. Its whole repository footprint
-  is the ledger row plus archived audit entries, raised as a stitch-delta/<name> PR into base — it
-  never commits to base directly and never touches spec/, src/ or tests/.
+  are two independent guards against publishing the same cycle twice. A cycle stitch's whole
+  repository footprint is the ledger row plus archived audit entries, raised as a stitch-delta/<name>
+  PR into base — it never commits to base directly and never touches spec/, src/ or tests/.
 when_to_use: >
   Trigger when the user says: "stitch-delta", "stitch the delta", "stitch deltas",
   "apply pending deltas", "refresh the deep dive", "update the deep dive on Atlas",
-  "publish the cycle delta to Atlas", "post-merge stitch".
+  "publish the cycle delta to Atlas", "post-merge stitch", "stitch the story".
 allowed-tools: Read Grep Glob Bash Write Edit
 ---
 
@@ -55,8 +57,12 @@ Read that file completely and follow every step defined in it.
   new flow, a new service) is added in the document's existing pattern and named in the ledger.
 - 🔴 **`## Referenced Paths` must close the document**, regenerated from what the refresh examined — the
   Helix markdown save contract requires it.
-- 🔴 **Base branch, after the merge — always.** A delta whose cycle PR is not confirmed `MERGED` is
-  **skipped, not published**: the document must never describe code that is not on base.
+- 🔴 **Base branch, after the merge — always: after every `[STORY]` PR into base, and after the cycle
+  PR.** A delta whose cycle PR is not confirmed `MERGED`, or a story whose PR did not merge into base, is
+  **skipped, not published**: the document must never describe code that is not on base. Pending story
+  merges are those whose merge commit is not yet in the deep dive's `> **Synced to**:` commit, a header
+  line every run updates. Stories an archive manifest lists as `Not on Base Branch` are named in the
+  completion message and the PR.
 - **Publishing**: re-read the document `version` immediately before writing; if it moved, re-read the
   body and redo the pass against it — 🔴 never blind-overwrite a newer version. The refreshed body
   replaces the same `document_id` (a whole-document refresh is a whole-document write), then is verified
@@ -73,9 +79,10 @@ Read that file completely and follow every step defined in it.
   another `stitch-delta/*` PR is open), so a conflict there means that serialization broke and must surface.
 - 🔴 **HALT if Helix/Atlas is unreachable or no deep-dive document exists** — nothing is written and the
   deltas stay safe in their archives, so the run repeats as-is once Helix is connected.
-- 🔴 **Never commits or pushes directly to base.** Always a `stitch-delta/<name>` branch + PR, carrying
-  `ai-generated` and `aire-v[N]` labels and an `AIRE-Version: [N]` commit trailer — read **live** from
-  `CLAUDE.md`, never hardcoded.
+- 🔴 **Never commits or pushes directly to base.** A run that appends a ledger row always uses a
+  `stitch-delta/<name>` branch + PR, carrying `ai-generated` and `aire-v[N]` labels and an
+  `AIRE-Version: [N]` commit trailer — read **live** from `CLAUDE.md`, never hardcoded. A story-only run
+  changes nothing on base.
 - **Touches no `spec/`, `src/` or `tests/` path.** The repo diff is the ledger row plus the archived
   audit entries; `runtime-artifacts/audit.md` no longer exists, so logging appends to each published
   cycle's archived copy. `common/audit-logging.md` applies in full.

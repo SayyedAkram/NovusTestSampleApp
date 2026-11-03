@@ -350,8 +350,9 @@ The analyst performs five walks. 🔴 **No artifact is "affected" without a reco
    `[Story N.M / TRACKER-ID]`) and `git blame -w -M -C -L <range> -- <file>`. Agreement is reported as
    `n/2`. 🔴 Read the code — never infer relevance from a file's name.
 4. **Story → tests** — the unit tests under `tests/unit/**` that assert an affected AC, plus the cases
-   in `spec/test-plans/<ID>-*/`. This list is the input to the Test Change Authorization list (CR10).
-5. **Concurrency scan** — every story `In Progress` without a merged PR, and every open `ve/…` PR,
+   in `test-plans/<cycle>/<ID>-*/` (read per `common/branching-strategy.md` Section 7.3). This list is
+   the input to the Test Change Authorization list (CR10).
+5. **Concurrency scan** — every story `In Progress` without a merged PR, and the cycle's open `[TEST]` PR,
    whose diff touches the change surface (changed files via `common/repo-host.md` RH-6).
 
 Emit the impact tags (CR8): `affects_requirements`, `affects_stories`, `affects_shipped`,
@@ -487,9 +488,11 @@ write nothing. Cycles elsewhere are reported and do not block.
   every AMENDED / SUPERSEDED AC of earlier stories annotated **in place** —
   `AC-3 (amended by CR-<n>, <date>): <new text>`, old text struck through, **never deleted**; the
   `## Requirements Coverage Matrix` rebuilt (Rule 8 item 3).
-- **`spec/test-plans/**`** — via the **`ve-implement` skill in WORKFLOW MODE** only: once for the CR
+- **`test-plans/<cycle>/**`** — via the **`ve-implement` skill in WORKFLOW MODE** only: once for the CR
   story (its plan carries a "Re-verification of affected stories" section) and once per affected story,
-  scoped to its AMENDED / SUPERSEDED ACs. 🔴 Never hand-edited.
+  scoped to its AMENDED / SUPERSEDED ACs. 🔴 Never hand-edited. Written in the test-plan worktree and
+  published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md`
+  Section 7.2) — never on the epic branch.
 - **`spec/plans/architecture.md`** — only when the change alters a design decision: amend per
   `implementation/architecture-doc.md` and bump its version.
 - **Dependency graph** — `spec/plans/dependency-graph.yml` and the shared `## Dependency Graph`
@@ -645,7 +648,8 @@ In this order, each re-asserting the snapshot status immediately before it:
 3. **`spec/plans/stories.md`** — the CR story appended; every AMENDED / SUPERSEDED AC annotated in
    place, old text struck through, never deleted; the `## Requirements Coverage Matrix` rebuilt.
 4. **Test plans** — the `ve-implement` skill in **WORKFLOW MODE** (never re-implemented), once for the
-   CR story and once per affected story scoped to its AMENDED / SUPERSEDED ACs.
+   CR story and once per affected story scoped to its AMENDED / SUPERSEDED ACs, in the test-plan
+   worktree opened before the first one (`common/branching-strategy.md` Section 7.2 items 1–2).
 5. **Architecture** — only when the bundle records a design change.
 6. **Dependency graph** — `spec/plans/dependency-graph.yml` + the shared `## Dependency Graph`.
 7. **Rule 4 record** — refresh `Requirements coverage verified post-design: …(re-verified after CR-<n>)`.
@@ -657,11 +661,13 @@ In this order, each re-asserting the snapshot status immediately before it:
    (`common/parallel-work-state.md` Section 6):
    `[CR-<n>] Amend <REQ-IDs@vN>; Story <N.M> created` (spec-only:
    `[CR-<n>] Amend <REQ-IDs@vN> and Story <X.Y>[, …]`) with the `AIRE-Version: [N]` trailer.
-   Staged: the CR bundle, `requirements.md`, `stories.md`, `spec/test-plans/**`,
+   Staged: the CR bundle, `requirements.md`, `stories.md`,
    `spec/plans/architecture.md` when a design decision changed, `spec/plans/dependency-graph.yml`, and
    the shared `runtime-artifacts/aire-state.md` + `audit.md`.
 3. **Push.** If the push fails, say so and stop — `dev-implement` cannot start until the specs are on
    origin.
+4. **Publish the test plans** — the test-plan commit, push and `[TEST]` PR into the Base Branch
+   (`common/branching-strategy.md` Section 7.2 items 4–6). Automatic; it asks nothing.
 
 🔴 The CR story is left `ToDo` and **unclaimed** — `dev-implement`'s own Story Selection
 makes the claim, as it does for every other story.
@@ -674,7 +680,7 @@ The CR leaves behind everything the build needs, and nothing it must re-derive:
 |---|---|---|
 | `requirements.md` | amended, `REQ-F-nn@vN` versioned, prior text retained | `dev-implement` planning (REQ-ID thread, Rule 5) |
 | `stories.md` | CR story appended; earlier stories' AMENDED/SUPERSEDED ACs annotated in place | planning + Code Review scope |
-| `spec/test-plans/**` | **written/amended by the CR** via `ve-implement` WORKFLOW MODE | `dev-implement`'s test-plan check; the Verification Engineer once the story is deployed to DEV and `In Testing` |
+| `test-plans/<cycle>/**` (the `[TEST]` PR) | **written/amended by the CR** via `ve-implement` WORKFLOW MODE | `dev-implement`'s test-plan check; the Verification Engineer once the story is deployed to DEV and `In Testing` |
 | `change-request.md` Section 6 | the implementation plan | `dev-implement` grounds its own plan on it |
 | **Test Change Authorization list** (Section 5b) | the earlier stories' **unit tests** that may change, each traced to an AMENDED or SUPERSEDED AC | 🔴 **`dev-implement`** — it updates them during generation and proves the result with Test Impact Reconciliation (SH-LOOP-6) |
 
@@ -707,8 +713,8 @@ Authorization list is handed to `dev-implement`, which enforces it at its own Te
 
   Requirements : <REQ-F-nn -> @v2, REQ-F-mm added, REQ-F-kk withdrawn>
   Story <N.M>  : <title>          ToDo (unclaimed)
-  Amended      : <Story X.Y AC-n, ...> -- their acceptance criteria and
-                 manual test plans were updated in this commit.
+  Amended      : <Story X.Y AC-n, ...> -- their acceptance criteria were
+                 updated in this commit, their manual test plans in [TEST] PR <TEST PR URL>.
   Bundle       : spec/plans/change-requests/CR-<n>/
   Commit <sha> pushed to `<epic-branch>`.
 
@@ -723,7 +729,7 @@ NEXT ACTIONS:
        It reads the CR's plan and the authorization list, writes the code,
        updates exactly those tests, runs every gate, and raises the [STORY] PR.
    2.  The Verification Engineer can review the amended test plans now --
-       they are already on `<epic-branch>`.
+       they are in [TEST] PR <TEST PR URL>, into `<base-branch>`.
 
 Type the keyword EXACTLY as shown -- any other phrasing is not a framework trigger.
 ```
@@ -736,6 +742,7 @@ Type the keyword EXACTLY as shown -- any other phrasing is not a framework trigg
   Requirements : <REQ-F-nn -> @v2, ...>
   Amended      : <Story X.Y AC-n, ...> -- not started, so their contracts were
                  corrected in place. No new story was created.
+  Test plans   : [TEST] PR <TEST PR URL>, into `<base-branch>`.
   Bundle       : spec/plans/change-requests/CR-<n>/
   Commit <sha> pushed to `<epic-branch>`.
 
@@ -805,7 +812,7 @@ Tracker story created · linked to Parent Epic · comments on affected stories �
 already Closed) · dependency edges added · Story Tracker row.
 
 ## 8. Warnings
-Concurrent in-flight stories on the change surface · open `ve/…` PRs on affected test-plan folders ·
+Concurrent in-flight stories on the change surface · an open `[TEST]` PR on affected test-plan folders ·
 architecture impact · anything the analysis could not resolve. `(none)` if empty.
 
 ## 9. Decisions & assumptions — made by the framework (overrule any with Request Changes)

@@ -1,6 +1,7 @@
 # Test Plans (STOP CHECKPOINT — every story, before any code)
 
-**Purpose**: author the **manual test plan** (`spec/test-plans/<TICKET-ID>-<title>/`) for **EVERY
+**Purpose**: author the **manual test plan** (`test-plans/<cycle>/<TICKET-ID>-<title>/`, on the Base
+Branch — `common/branching-strategy.md` Section 7) for **EVERY
 story of the cycle** while the design is still on the table — **before a single line of code is
 generated** — and put the whole set in front of the user for review in ONE pass, exactly like every
 other design-phase artifact.
@@ -43,9 +44,9 @@ Writing them here buys three things:
 
 1. **A human reviews every plan before the code is written**, in the same 2-option pattern as every
    other design artifact.
-2. **The Verification Engineer starts from a reviewed plan.** The design commit pushes
-   `spec/test-plans/` to the integration branch, so `/ve-implement` opens an existing, approved plan to
-   refine rather than authoring one from a blank page.
+2. **The Verification Engineer starts from a reviewed plan.** The approved plans are pushed straight
+   after the design commit (Section 4), so `/ve-implement` opens an existing, approved plan to refine
+   rather than authoring one from a blank page.
 3. **One coherent pass over the whole cycle.** Gaps in the acceptance criteria across stories surface
    while every story is in view.
 
@@ -60,17 +61,21 @@ Engineer's own schedule.
 🔴 **Never re-implement the skill.** The mechanics live in ONE place
 (`agents/ve-implement-agent.md` + `implementation/test-plan.md`).
 
+**Epic cycle — open the test-plan worktree first** (`common/branching-strategy.md` Section 7.2 items
+1–2), before the first plan is written, so every plan and every Request Changes edit lands in
+`.aire-test-plans/test-plans/<cycle>/`. Bug and enhancement cycles write on the cycle branch itself.
+
 For **each** story in scope, invoke the skill (Skill tool) with that story/ticket and
 **`mode: workflow`**. Per its Mode Detection table that run:
 
 - takes the story **as given** — its story-picker is never presented,
-- 🔴 **cuts no `ve/…` branch, pushes nothing, raises no PR** — the generated files stay in the
-  working tree and ride **this stage's own design commit**,
+- 🔴 **cuts no `ve/…` branch, pushes nothing, raises no PR** — the generated files stay where they
+  were written and are published by this stage (Section 4),
 - auto-confirms `implementation/test-plan.md` Step 2's applicability table (announced, not asked) and
   **skips its Step 6 Approve/Request-Changes checkpoint** — this stage's own approval (Section 3)
   covers the whole set instead,
-- still writes `spec/test-plans/<TICKET-ID>-<title>/` and its `runtime-artifacts/audit.md` entry
-  exactly as usual, stamped
+- still writes the story's test-plan folder (`common/branching-strategy.md` Section 7.1) and its
+  `runtime-artifacts/audit.md` entry exactly as usual, stamped
   `Mode: workflow (invoked by the STOP CHECKPOINT test-plans stage) — no Verification Engineer approval, no Verification Engineer branch, no Verification Engineer PR`.
 
 **Already present** → reuse as-is and say so; never overwrite a folder the Verification Engineer
@@ -95,8 +100,8 @@ Silent, automatic, and blocking — no user prompt:
 1. **Every acceptance criterion of every in-scope story has ≥1 manual test case tracing to it**
    (`implementation/test-plan.md` Step 5's coverage table). A gap is fixed by extending the plan, then
    re-checking.
-2. **Every story in scope has a `spec/test-plans/<…>/` folder.** A story with acceptance criteria is
-   never `N/A`.
+2. **Every story in scope has its test-plan folder.** A story with acceptance criteria is never
+   `N/A`.
 
 Do not present the message below until both hold.
 
@@ -108,13 +113,13 @@ menu, and do not proceed on silence.
 ```markdown
 # Test Plans Complete
 
- Manual test plans: [N] folder(s) in `spec/test-plans/` — [T] test cases
+ Manual test plans: [N] folder(s) in `[Test Plan Folder]` — [T] test cases
  AC coverage: [A]/[A] acceptance criteria have at least one test case
 
 [One line per story: story — test plans generated — ACs covered]
 
 > **<u>REVIEW REQUIRED:</u>**  
-> Manual test plans: `spec/test-plans/`
+> Manual test plans: `[Test Plan Folder]`
 
 > ** <u>**WHAT'S NEXT?**</u>**
 >
@@ -138,14 +143,20 @@ menu, and do not proceed on silence.
 
 ## 4. Where the artifacts go, and when they are committed
 
-The test plans are written on the **cycle branch** (epic / bug / enhancement) and committed with the
-rest of the STOP CHECKPOINT artifacts in the cycle's design commit (`CLAUDE.md` MANDATORY STOP Step 3,
-and the matching commit step in `bug-fix.md` / `enhancement-implement.md`). That push is what unblocks
-the Verification Engineer.
+The test plans live on the **Base Branch**, in the cycle's own Test Plan Folder
+(`common/branching-strategy.md` Section 7). They never ride the epic branch.
+
+- **Epic cycle** — after the design commit on the epic branch (`CLAUDE.md` MANDATORY STOP Step 3),
+  publish the whole set from the test-plan worktree with Section 7.2 items 4–6: one `[TEST]` PR into
+  the Base Branch carrying only `test-plans/<cycle>/`. That push is what unblocks the Verification
+  Engineer, who reads the plans from that branch until the PR merges (Section 7.3).
+- **Bug or enhancement cycle** — the plan is committed on the cycle branch with the rest of the STOP
+  CHECKPOINT artifacts (the commit step in `bug-fix.md` / `enhancement-implement.md`) and reaches the
+  Base Branch with the `[BUG]`/`[ENH]` PR (Section 7.4).
 
 ```text
-spec/
-└── test-plans/                   # one folder per story
+test-plans/
+└── PROJ-50-payment-portal/       # the cycle's Test Plan Folder (bug/enh: the ticket's own folder)
     └── PROJ-101-user-can-reset-password/
         ├── test-plan-summary.md
         └── <plan>-test-steps.md
@@ -159,11 +170,13 @@ spec/
 plan check (`implementation/code-generation.md` Step 11d):
 
 1. **Verify the plan exists** for this story, and announce it —
-   ` Test plan: spec/test-plans/<TICKET-ID>-<title>/ — written and approved at the STOP CHECKPOINT.`
+   ` Test plan: <story's test-plan folder> — written and approved at the STOP CHECKPOINT.` Read it
+   per `common/branching-strategy.md` Section 7.3.
 2. 🔴 **BACKFILL — only when the plan is genuinely absent** (a story added after the STOP CHECKPOINT,
-   or an interrupted run): invoke `ve-implement` in WORKFLOW MODE **now**, per Section 2, **announce
-   the backfill explicitly**, log it in `runtime-artifacts/audit.md` with the reason, and continue. A
-   backfilled plan gets no approval gate inside the implement workflow.
+   or an interrupted run): invoke `ve-implement` in WORKFLOW MODE **now**, per Section 2 — on an epic
+   cycle inside the test-plan worktree, then publish it with Section 7.2 — **announce the backfill
+   explicitly**, log it in `runtime-artifacts/audit.md` with the reason, and continue. A backfilled
+   plan gets no approval gate inside the implement workflow.
 3. 🔴 **Never overwrite or rewrite an approved plan** to match code that was written later.
 
 A missing plan is never a reason to halt a story.
@@ -177,7 +190,8 @@ Record in `runtime-artifacts/aire-state.md`:
 ```markdown
 ## Test Plans
 - **Stories covered**: [N]
-- **Manual test plans**: spec/test-plans/ — [N] folder(s), [T] test cases
+- **Manual test plans**: [Test Plan Folder] — [N] folder(s), [T] test cases
+- **Test Plan PR**: [URL] (epic cycle; bug/enh: rides the [BUG]/[ENH] PR)
 - **AC coverage**: [A]/[A]
 - **Approved**: [ISO 8601 timestamp]
 ```
@@ -200,5 +214,7 @@ presenting) and the user's complete raw response (after receiving).
   presented afterwards as Verification Engineer sign-off.
 - 🔴 **The implement workflows VERIFY these plans; they never regenerate them.** Backfill only a
   genuinely absent plan, announced and logged.
-- 🔴 **The plans are committed on the cycle branch with the design artifacts** — the Verification
-  Engineer cannot start until that push lands on origin.
+- 🔴 **The plans go to the Base Branch, never the epic branch** — an epic cycle's `[TEST]` PR, raised
+  right after the design commit, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR
+  (`common/branching-strategy.md` Section 7). The Verification Engineer cannot start until that push
+  lands on origin.

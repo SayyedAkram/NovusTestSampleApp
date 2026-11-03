@@ -39,7 +39,8 @@ Setup + Intent        --> Using AIRE              --> System design stages
 (intent-intake,           Reverse engineering         architecture.md
  intent-refinement)       (when needed)(Local)        UI/UX mockups (optional)
                           Requirements                Test plans for every story
-                          Stories                     dev-implement per story, PR review + merge
+                          Stories                     dev-implement per story, PR review + merge,
+                                                      stitch after every story merge
                           Dependency graph            Verification Engineer testing
                           Workflow planning           archive-epic
                           Application design          stitch-delta-local (Way 1) / stitch-delta (Way 2)
@@ -382,12 +383,14 @@ This step runs once for the whole Epic, in this order:
 2. **UI/UX mockups** (Optional). See
    [The UI/UX Mockups Stage](#the-uiux-mockups-stage) below.
 3. **Test plans for every story**, before any code exists:
-   - `spec/test-plans/<TICKET-ID>-<title>/` — the test plan, written by the `ve-implement` skill.
+   - `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`.
    - A coverage check: every acceptance criterion has at least one test case.
    - When mockups were approved, the test steps use the same screen names, labels and messages.
 
    **Review the whole set with Verification Engineer** and choose Request Changes or Continue to Next Stage.
-4. **Commit and push** everything on the Epic branch.
+4. **Commit and push** the design documents on the Epic branch. The test plans go to the development
+   branch instead, in their own `[TEST]` pull request that carries only them; review and merge it like
+   any other pull request. Later test plan changes in the Epic go the same way.
 5. **Development Handoff.** The framework reports how many stories exist, which can start now and which
    design stages ran.
 
@@ -440,9 +443,10 @@ standards to the real code.
 
 At this point the Epic branch should also hold:
 - The design documents that ran, and `architecture.md`
-- One test plan folder per story
 - `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/` (in Figma mode, the
   screen inventory links to the cycle's Figma page instead), if you opted in to UI/UX mockups
+
+The `[TEST]` pull request into the development branch holds one test plan folder per story.
 
 ---
 
@@ -452,7 +456,9 @@ At this point the Epic branch should also hold:
 
 1. **Developer gets the latest from origin** (`git fetch origin`). There is no need to check out the
    Epic branch: each run opens it beside the code as a local worktree, `.aire-docs/`, and commits the
-   story's state, audit and evidence there.
+   story's state, audit and evidence there. Once the pull request is raised and the documents are
+   pushed, the run closes the worktree; the next run opens it again. A run that stops part-way keeps
+   it for the resume.
 
 2. **Type** `dev-implement` exactly as shown, then name the story — its tracker key (`PROJ-102`) or its
    number (`1.2`).
@@ -490,10 +496,16 @@ At this point the Epic branch should also hold:
      re-runs every `dev-implement` check, pushes to the **same** pull request and replies to each comment.
    - It asks a question only when a comment would change an approved acceptance criterion or two
      reviewers disagree.
-3. **Merge the pull request manually** once it has its **two approvals** (the development branch's
-   policy). A story that depends on this one can start only after this merge.
+3. **Approve and merge the pull request manually.** A story that depends on this one can start only after this merge.
 4. **After CI/CD deploys it to DEV,** the developer moves the story to **Ready for Testing** on the
    board. AIRE never makes this move.
+5. **Stitch the story.** After the merge, pull the development branch and type `/stitch-delta-local`
+   (Way 1) or `/stitch-delta` (Way 2, with ATLAS); `dev-implement`'s closing message names the right
+   one. It refreshes the existing-system documents against the merged code, so the next Epic, or one
+   running in parallel, never designs against code they are missing. `/stitch-delta` only updates the
+   ATLAS deep dive (no pull request); `/stitch-delta-local` raises a `[STITCH]` pull request to merge
+   manually. Skip it for a new project's first cycle. The same applies to the `[STORY]` pull requests
+   from `epic-enhance` and `epic-bugfix` (Step 14).
 
 ---
 
@@ -505,7 +517,8 @@ The statuses, and who moves each one, are defined in `aire-workflow/common/statu
 
 **After each story is deployed to DEV and moved to Ready for Testing — test it:**
 1. Type `/ve-list-work` and choose **A** to list stories and bugs by their live status.
-2. **Move the story to In Testing on the board** and execute its test plan on DEV.
+2. **Move the story to In Testing on the board** and execute its test plan on DEV. The test plans are
+   on the development branch, under `test-plans/<EPIC-ID>-<title>/`.
 3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, PROJ-103 reject`.
    - **Approve:** `ve-approved` label, story moves to **Closed**.
    - **Reject:** `ve-rejected` label, story moves to **Bug fixing**, and `/raise-defect` opens with the
@@ -537,7 +550,8 @@ Pick the workflow by what changed:
 | "X is broken" — a defect in work this Epic built | `epic-bugfix <TICKET-ID or description>` | One document, `spec/plans/bugfix-story-N.M.md` |
 | "We agreed X, now we agree Y" — the requirement itself changed | `epic-change-request <TICKET-ID, description, or <path> to a prd>` | One staged change request files |
 
-- `epic-enhance` and `epic-bugfix` build the change and raise a `[STORY]` pull request.
+- `epic-enhance` and `epic-bugfix` build the change and raise a `[STORY]` pull request. Review, merge
+  and stitch it as in Step 12.
 - `epic-change-request` writes no code: it versions the requirement (`REQ-F-03@v2`), amends the affected
   specs and test plans, and creates new stories if required.
 
@@ -546,7 +560,7 @@ Pick the workflow by what changed:
 ### End of Build Checkpoint
 
 Before closing the cycle, confirm:
-- Every story pull request is **merged** into the development branch.
+- Every story pull request is **merged** into the development branch, and stitched (Step 12).
 - Every story, and every bug raised against the Epic, is **Closed** by the Verification Engineer.
 
 ---
@@ -559,9 +573,14 @@ Before closing the cycle, confirm:
    - Writes the cycle's delta to `spec/plans/delta/<EPIC-ID>-<name>/`.
    - Copies `spec/`, `reports/` and `runtime-artifacts/` into
      `aire-archives/epics/<EPIC-ID>-<name>/` and verifies the copy.
-   - Removes the live `spec/`, `reports/` and `runtime-artifacts/`.
+   - Removes the live `spec/`, `reports/` and `runtime-artifacts/`. The test plans are not archived:
+     they stay on the development branch. Before archiving, it checks that every story's test plan
+     has merged there and that no `[TEST]` pull request of the Epic is still open.
    - Commits and pushes, then raises the `[EPIC]` pull request into the development branch. It
      carries only the archive — the code already merged story by story.
+   - If you archive anyway while a story's pull request is not merged into the development branch,
+     that story is recorded as "Not on Base Branch" in the delta and the archive manifest, and the
+     stitch names it in its report.
 2. **Review and merge the Epic pull request manually.**
 
 **What you get:** a complete, self-contained record of the cycle in `aire-archives/` on the development
@@ -576,9 +595,12 @@ branch.
 Run this when the cycle worked on an existing codebase and its reverse-engineering documents were
 generated locally (Step 5). Skip it for a new project for the first cycle.
 
+You already ran it after every story merge (Step 12). Run it once more to close the cycle:
+
 1. **Pull the base branch** after the Epic pull request has merged.
-2. **Type** `/stitch-delta-local`. It finds every archived delta not yet stitched and refreshes the
-   local reverse-engineering documents against the merged code, in `aire-archives/local-re/spec/plans/`.
+2. **Type** `/stitch-delta-local`. It finds every archived delta not yet stitched, and any story merged
+   since the last stitch, and refreshes the local reverse-engineering documents against the merged
+   code, in `aire-archives/local-re/spec/plans/`.
 3. It raises a `[STITCH]` pull request. **Merge it manually.**
 
 **What you get:** reverse-engineering documents that describe the system as it is after this cycle. The
@@ -755,9 +777,13 @@ At the end of planning, the Epic branch should hold the Way 1 planning files, pl
 
 **Who:** Intent Architect · **Type:** `/stitch-delta` (on the base branch, after the merge)
 
+You already ran it after every story merge (Way 1 Step 12): each of those runs refreshed **the whole**
+ATLAS deep dive and moved its "Synced to" line, with no pull request. Run it once more to close the
+cycle:
+
 1. **Pull the base branch** after the Epic pull request has merged.
-2. **Type** `/stitch-delta`. It finds every archived delta not yet stitched, refreshes **the whole**
-   ATLAS deep dive against the merged code.
+2. **Type** `/stitch-delta`. It finds every archived delta not yet stitched, and any story merged since
+   the last stitch, and refreshes **the whole** ATLAS deep dive against the merged code.
 3. It appends one row to `aire-archives/stitch-ledger.md` and raises a `[STITCH]` pull request. **Merge it manually.**
 
 **What you get:** ATLAS deep dive document describes the system as it is after this cycle. The next cycle reads its

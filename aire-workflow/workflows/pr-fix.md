@@ -633,7 +633,7 @@ NEXT ACTIONS:
    1.  Reviewers (<@logins>): re-review the PR — every comment has an AIRE reply. Resolve the threads
        you are satisfied with; leave a new comment on anything still wrong.
    2.  Still not right? Type: pr-fix <n>
-   3.  Happy with it? It needs two approvals; approve and MERGE it yourselves — the framework never merges.
+   3.  Happy with it? Approve and MERGE it manually — the framework never merges.
        Once CI/CD has deployed it to DEV, move it on the board: story/enhancement → Ready for Testing,
        bug → Resolved.
        [Story]        then type: dev-implement   for the next story

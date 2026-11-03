@@ -176,7 +176,7 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
   - **Unit Test & Coverage** — generate unit tests for ALL new/changed code, run them, and iterate until changed-line coverage is ≥90% (Step 11a — always the step after implementation)
   - **Test Placement** — every new/changed unit test sits under `tests/unit/<mirror-of-src>/` (Step 11b)
   - **Full Regression vs Baseline** — re-run the ENTIRE repo test suite and diff against the baseline captured at the Story Branch checkpoint; any NEW failure is fixed in the same run (Step 11c)
-  - **Test Plan Check** — the story's manual test plan exists in `spec/test-plans/` (Step 11d)
+  - **Test Plan Check** — the story's manual test plan exists under `test-plans/` (Step 11d)
   - Documentation Generation (API docs, README updates)
   - Deployment Artifacts Generation
 - [ ] Number each step sequentially
@@ -312,8 +312,8 @@ Step 11a is scoped to the story's new/changed code. It cannot detect assertions 
 
 ## Step 11d: Test Plan Check (MANDATORY — after Step 11c, before Code Review, same run)
 The story ships with its own manual test plan, so the Verification Engineer executes it once the code lands instead of having to write it first.
-- [ ] **Normal case — already present.** `spec/test-plans/<TICKET-ID>-<title>/` was written and approved at the STOP CHECKPOINT (`implementation/test-plans-checkpoint.md`) and committed before any code existed. If the folder holds this story's manual test steps — from that checkpoint or from an earlier standalone `/ve-implement` run — reuse it as-is and record `Manual test plan: present`. 🔴 Never regenerate or overwrite an approved plan to match the code just generated.
-- [ ] **Genuinely absent** (a story added after the checkpoint, or a legacy project) → invoke the **`ve-implement`** skill (Skill tool) with this story and **`mode: workflow`**, announcing the backfill. In workflow mode it takes the story as given, cuts no `ve/…` branch, pushes nothing, raises no PR, and skips its approval checkpoint; its files ride this story's own commit (`agents/ve-implement-agent.md`, Mode Detection).
+- [ ] **Normal case — already present.** The story's test-plan folder (`common/branching-strategy.md` Section 7.1) was written and approved at the STOP CHECKPOINT (`implementation/test-plans-checkpoint.md`) before any code existed. Read it per Section 7.3 — on an epic cycle from the cycle's open `[TEST]` PR or the Base Branch, on a bug or enhancement cycle from the cycle branch. If the folder holds this story's manual test steps — from that checkpoint or from an earlier standalone `/ve-implement` run — reuse it as-is and record `Manual test plan: present`. 🔴 Never regenerate or overwrite an approved plan to match the code just generated.
+- [ ] **Genuinely absent** (a story added after the checkpoint, or a legacy project) → invoke the **`ve-implement`** skill (Skill tool) with this story and **`mode: workflow`**, announcing the backfill. In workflow mode it takes the story as given, cuts no `ve/…` branch, pushes nothing, raises no PR, and skips its approval checkpoint (`agents/ve-implement-agent.md`, Mode Detection). On an epic cycle its files are published through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2), never on the story branch; on a bug or enhancement cycle they ride the cycle branch's own commit (Section 7.4).
 - [ ] This is scope, not the Verification Engineer's sign-off — never present backfilled content as Verification Engineer-approved.
 
 ## Step 12: Update Progress
@@ -444,7 +444,7 @@ When generating UI code (web, mobile, desktop), ensure elements are automation-f
 - The selected story implemented according to plan
 - Unit Test & Coverage gate passed (Step 11a): changed-line coverage ≥ 90%, all tests passing, proof saved to `reports/unit-test-evidence/<story-key>/`
 - Test placement verified (Step 11b) and full regression clean against the baseline (Step 11c)
-- The story's manual test plan exists at `spec/test-plans/<TICKET-ID>-<title>/` (Step 11d)
+- The story's manual test plan exists in its test-plan folder under `test-plans/` (Step 11d)
 - Post-implementation Story Tracker update applied (status + timestamps)
 - Deployment artifacts generated
 - Story ready for build and verification

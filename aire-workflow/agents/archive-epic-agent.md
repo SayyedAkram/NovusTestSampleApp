@@ -6,7 +6,7 @@ This agent closes **epic cycles**, **bug cycles** (`Workflow Type: bug` in `runt
 - **Cycle ID** = the ticket key (`Parent Ticket`, e.g. `PROJ-123`); **cycle name** = the ticket title. Wherever the steps say `<EPIC-ID>`/`<epic-name-slug>`, use the ticket ID and its slug.
 - **Archive path**: epic cycles archive to **`aire-archives/epics/<EPIC-ID>-<epic-name-slug>/`**; bug cycles to **`aire-archives/bugs/<BUG-ID>-<ticket-name-slug>/`**; enhancement cycles to **`aire-archives/enhancements/<ENH-ID>-<ticket-name-slug>/`**. Wherever the steps say `aire-archives/<EPIC-ID>-<epic-name-slug>/`, read the type-appropriate subfolder path. Never write archives directly under `aire-archives/` — always inside `epics/`, `bugs/`, or `enhancements/`.
 - **Invocation mode**: in **epic mode** the operator runs it once every story is `Closed` (`ve-list-work`'s closing handoff points here) — Step 6.5 then raises the `[EPIC]` PR — and pr-generator still auto-triggers it when an Epic → Base PR is raised by hand. 🔴 **Bug and enhancement cycles are ALWAYS operator-invoked (manual)**: `bug-fix-implement` (Step 12) and `enhancement-implement` (Step 19) deliberately do NOT invoke this skill, and pr-generator's Phase 7 auto-trigger explicitly excludes `[BUG]`/`[ENH]` → Base PRs. The invocation mode changes **who starts the run and which readiness checks apply** — it does NOT change Step 6 or Step 6.5, which are automatic in every mode.
-  - **Why bug/enhancement archives are manual**: Verification Engineer work lands on the cycle branch on its own schedule and is not synchronised with the `[BUG]`/`[ENH]` PR — any `ve-list-work` Option C amendment to the test plan, and any optional `/ve-implement` rework on its own `ve/...` branch + PR, can land *after* the fix is done. Because this skill takes a ONE-SHOT destructive snapshot and then resets the live docs, an archive taken automatically at PR time would silently omit `tests/` or miss later test-plan edits, and nothing would ever re-capture them. The operator archives once everything has landed — see Step 2's ve readiness check.
+  - **Why bug/enhancement archives are manual**: Verification Engineer work lands on the cycle branch on its own schedule and is not synchronised with the `[BUG]`/`[ENH]` PR — any `ve-list-work` Option C amendment to the test plan, and any optional `/ve-implement` rework on its own `ve/...` branch + PR, can land *after* the fix is done. The test plan reaches the Base Branch only on that cycle PR (`common/branching-strategy.md` Section 7.4), and this skill's close commit rides the same PR, so an archive taken automatically at PR time could close the cycle before that work has landed. The operator archives once everything has landed — see Step 2.5's readiness check.
 - **Release Readiness (Step 2) in bug/enhancement mode**: 🔴 **the ticket's status is NOT a criterion here.** The Verification Engineer tests the fix on the DEV environment only after the `[BUG]`/`[ENH]` PR has merged and been deployed (`common/status-model.md` B7–B9, S4–S8) — which is after this archive, because the archive has to ride that PR. The ticket is normally still `Active` (bug) or `In Progress` (enhancement) here; its later moves are made on the board and with `ve-list-work`, tracker-side, after the merge. What this step checks instead:
   - Verify the `[BUG]` / `[ENH]` PR has been **raised and is still open** (the PR in the ticket's resolved Story Tracker row, or live via `common/repo-host.md` RH-1 — source `<cycle-branch>`) — it must NOT be merged yet, because this skill's cycle-close commit has to ride it to the base branch. If the PR is already merged, warn loudly: the cycle-close commit will not reach the base branch.
 
@@ -32,7 +32,7 @@ Atlas truth, and contributes back only **additions** under its own unique
 `spec/plans/delta/` behind for the stitch** — a shared, per-cycle-rewritten file on base is the one
 merge collision this flow must never have. The delta in the archive is what the stitch reads.
 
-**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (epic mode: stories or bugs not yet `Closed`, or story PRs not yet merged into the Base Branch), Step 2.5 (ve artifacts missing or an ve PR still open), Step 2.6 (the typed `proceed` on bug/enhancement cycles) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
+**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (epic mode: stories or bugs not yet `Closed`, or story PRs not yet merged into the Base Branch), Step 2.5 (a test plan missing, or a Verification Engineer or `[TEST]` PR still open), Step 2.6 (the typed `proceed` on bug/enhancement cycles) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
 
 ---
 
@@ -89,27 +89,35 @@ Read the **resolved** Story Tracker — the shared `## Story Tracker` in `runtim
   Archive anyway? (yes / no)
   ```
 - Block until the user answers. Log the answer in runtime-artifacts/audit.md. On "no", STOP.
+- On "yes", every story whose PR is not MERGED into the Base Branch — still open, or merged into
+  another branch — is **Not on Base Branch**: its code is not on base, so no stitch can describe it.
+  It is left out of the delta's Changed Surfaces and named in the delta's Notes (Step 3.1) and the
+  manifest (Step 5.4), so `stitch-delta` / `stitch-delta-local` can tell the reader what is missing.
 
-### Step 2.5: ve Artifact Readiness Check (🔴 MANDATORY — the archive is one-shot)
+### Step 2.5: Test Plan Readiness Check (🔴 MANDATORY — the close is one-shot)
 
-The archive is a ONE-SHOT snapshot: anything not in the working tree right now is lost from the cycle record, and the workspace reset means nothing re-captures it later. Before archiving, verify the ve's work has actually landed on this branch. **Never skip this check, in any mode** (it is the reason bug/enhancement archives are manual).
+The test plans are not archived — they stay on the Base Branch under `test-plans/`
+(`common/branching-strategy.md` Section 7.5). What the close can lose is a plan that never reached it.
+Before archiving, verify every plan has landed. **Never skip this check, in any mode** (it is the reason
+bug/enhancement archives are manual).
 
 1. **Pull the branch first**: confirm the current branch is the cycle branch (epic mode: the epic branch, in `.aire-docs/` when it is checked out there) and is up to date with origin (`git fetch origin && git status -sb`). If it is behind, run automatic `git pull --ff-only`.
-2. **Check for the expected test docs**: for every ticket/story in scope, look for `spec/test-plans/<TICKET-ID>-<title>/`. Also check for un-merged Verification Engineer branches/PRs targeting this cycle branch (`common/repo-host.md` RH-1 — open PRs with target `<cycle-branch>`; look for `ve/...` source branches).
-3. If any expected test folder is **missing**, or an ve PR into this branch is still **open**, warn and ask — do NOT archive silently:
+2. **Check for the expected test plans** (paths per `common/branching-strategy.md` Section 7.1, read per Section 7.3):
+   - **Epic mode**: every story's plan is on `origin/<base>` under the recorded Test Plan Folder, and no `[TEST]` PR of this cycle is still open (RH-1 by branch prefix `test-plans/<cycle>`).
+   - **Bug/enhancement mode**: the ticket's plan is in the Test Plan Folder on this cycle branch, and no `ve/…` PR into `<cycle-branch>` is still open (RH-1 — open PRs with target `<cycle-branch>`).
+3. If any expected plan is **missing**, or one of those PRs is still **open**, warn and ask — do NOT archive silently:
    ```
-    Verification Engineer artifacts look incomplete for this cycle:
-      • Missing spec/test-plans/ folder for: [list of tickets/stories]
-      • Open Verification Engineer PR(s) into <cycle-branch> not yet merged: [list with URLs]
+    Test plans look incomplete for this cycle:
+      • Missing test plan for: [list of tickets/stories]
+      • Open test-plan PR(s) not yet merged: [list with URLs]
 
-   Archiving now permanently omits these from the archive — the archive is one-shot and the
-   workspace reset that follows leaves nothing to re-capture. Recommended: merge the Verification Engineer PR(s),
-   `git pull --ff-only` on <cycle-branch>, then re-run archive-epic.
+   Closing now leaves these out of the cycle — the close is one-shot. Recommended: get the
+   PR(s) merged, `git pull --ff-only` on <cycle-branch>, then re-run archive-epic.
 
    Archive anyway? (yes — archive incomplete / no — stop so I can merge the Verification Engineer work)
    ```
    Block until answered. On **no**, STOP (nothing written). On **yes**, proceed and record the omission explicitly in runtime-artifacts/audit.md AND in the Step 5.4 `archive-manifest.md` as a `**Known Gaps**:` line naming exactly what was missing.
-4. Log the check — folders found, PRs inspected, and the user's raw answer — in runtime-artifacts/audit.md.
+4. Log the check — plans found, PRs inspected, and the user's raw answer — in runtime-artifacts/audit.md.
 
 ### Step 2.6:  ve COMPLETION Checkpoint — bug & enhancement cycles ONLY (typed `proceed` required)
 
@@ -157,7 +165,7 @@ Read all of these; the delta is assembled from them, never invented:
 |---|---|
 | `spec/plans/atlas-deep-dive.md` | The deep dive as it stands, so the delta can name areas and resolved findings **the way the document names them**. 🔴 It is NOT a patch target — `stitch-delta` refreshes it from the merged code. |
 | `spec/plans/architecture.md` — especially **Section 9 Delta from the Existing System** and Section 2 Component Inventory | The intended change, already approved |
-| Bug/enhancement mode: `git diff --name-status <cycle-base-sha>...HEAD` and `git log --oneline <cycle-base-sha>..HEAD`. **Epic mode**: the epic branch carries no code, so read every story PR of the resolved Story Tracker instead — its changed files (`common/repo-host.md` RH-6) and its merge commit into the Base Branch (RH-2); the commit range is `<cycle-base-sha>..<last story merge sha>` on `<base-branch>`, with the story PRs listed | What actually shipped — the **commit range** recorded in the ledger |
+| Bug/enhancement mode: `git diff --name-status <cycle-base-sha>...HEAD` and `git log --oneline <cycle-base-sha>..HEAD`. **Epic mode**: the epic branch carries no code, so read every story PR of the resolved Story Tracker instead — its changed files (`common/repo-host.md` RH-6) and its merge commit into the Base Branch (RH-2); the commit range is `<cycle-base-sha>..<last story merge sha>` on `<base-branch>`, with the story PRs listed. Only story PRs MERGED into the Base Branch contribute; each **Not on Base Branch** story (Step 2) gets a Notes line instead — `Not on Base Branch: Story <N.M> — <PR URL> (<open \| merged into <branch>>)` | What actually shipped — the **commit range** recorded in the ledger |
 | `reports/ticket-summary/` | Per-story summaries of what each bug fix / enhancement changed |
 | `spec/plans/requirements.md`, `stories.md` | Why it changed — the Summary's narrative |
 
@@ -265,6 +273,8 @@ ledger is only ever written by one run at a time.)
 - Confirm every Changed Surfaces row cites a path that actually exists in the merged tree — a claim with
   no evidence is fixed **now**, not discovered by `stitch-delta` on base. Epic mode: the merged tree is
   `origin/<base-branch>` (`git cat-file -e origin/<base-branch>:<path>`), not this docs-only branch.
+  A path missing there because its story is Not on Base Branch is not a Changed Surfaces row — its
+  story's Notes line covers it.
 - Announce: the delta path, the Changed Surfaces count, and the commit range.
 - Log all of it in `runtime-artifacts/audit.md` (still live at this point).
 
@@ -331,10 +341,12 @@ complete record on their own:
    [ -d runtime-artifacts ] && cp -R runtime-artifacts "$ARCH/runtime-artifacts"  # audit.md + aire-state.md
    ```
    Those copies carry **everything** the cycle was built from and produced:
-   - `spec/` — `architecture.md` (`spec/plans/architecture.md`) and all flat docs under `spec/plans/` (requirements, stories, personas, the design docs, `dependency-graph.yml`, `atlas-deep-dive.md` and the flat RE docs), **`spec/plans/delta/<CYCLE-ID>-<slug>/` (this cycle's Step 3 delta)**, `spec/spec-generation/`, `spec/test-plans/`
+   - `spec/` — `architecture.md` (`spec/plans/architecture.md`) and all flat docs under `spec/plans/` (requirements, stories, personas, the design docs, `dependency-graph.yml`, `atlas-deep-dive.md` and the flat RE docs), **`spec/plans/delta/<CYCLE-ID>-<slug>/` (this cycle's Step 3 delta)**, `spec/spec-generation/`
    - `reports/` — the generated outputs: `unit-test-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/` (mirrored only when the live `reports/` folder exists)
    - `runtime-artifacts/` — the cycle's `audit.md` and `aire-state.md` (mirrored only when the live folder exists)
    - `spec/context-project/existing-knowledge/` and `spec/context-project/new-references/` — the human-authored inputs: the notes describing the existing system, and the wireframes/specs/mockups that defined the target
+
+   🔴 **The test plans are not copied.** They live outside these trees, under `test-plans/` on the Base Branch, and stay there (`common/branching-strategy.md` Section 7.5). The manifest records their Test Plan Folder (Step 5.4).
 
    🔴 **Mirror each exactly — same folder name, same structure, same depth.** The archive contains `spec/`, and (when present) `reports/` and `runtime-artifacts/`, not a renamed or unpacked copy. Use `ls -a` to inspect it. Keeping the names identical is what makes the copy verifiable with a single diff and the restore path unambiguous.
 
@@ -343,7 +355,7 @@ complete record on their own:
    - 🔴 **GUARDRAIL — NEVER flatten**: do NOT copy any tree's *contents* into the archive folder root (never `cp -R spec/. "$ARCH/"` or `cp -R spec/* "$ARCH/"`). The archive folder must contain exactly `spec/`, `reports/` (when present), `runtime-artifacts/` (when present) and `archive-manifest.md` — never `requirements/`, `design/`, `aire-state.md` or `audit.md` sitting loose beside the manifest. Flattening instead of mirroring is the #1 cause of inconsistent archive layouts across cycles.
    - 🔴 **GUARDRAIL — ARCHIVE EVERYTHING, for EVERY cycle type**: a **complete, recursive, unfiltered** copy — every folder and every file at every depth, whatever it is named and whoever produced it. **The cycle type only changes the destination subfolder (`epics/` | `bugs/` | `enhancements/`), never WHAT gets copied**: a bug cycle archives the same full tree an epic cycle does. There are **NO exclusions** in this skill.
      - **NEVER** archive a hand-picked subset, whitelist, or "the folders this cycle touched".
-     - **NEVER** skip a folder for looking empty, unused, stale, irrelevant to this cycle type, produced by another role (ve's `test-plans/`), or authored by a human rather than the framework (`existing-knowledge/`, `new-references/`). If it is inside `spec/`, it goes into the archive.
+     - **NEVER** skip a folder for looking empty, unused, stale, irrelevant to this cycle type, produced by another role, or authored by a human rather than the framework (`existing-knowledge/`, `new-references/`). If it is inside `spec/`, it goes into the archive.
      - **NEVER** exclude dotfiles/dot-folders, hidden files, or files without a `.md` extension (logs, `.yml`, `.json`, coverage reports, images, binaries). Do not use extension- or name-based filters, and do not apply `.gitignore` rules — untracked and ignored files inside `spec/` are still archived. Use a plain recursive copy, never `git archive`, never a `find … -name '*.md'` loop.
      - **NEVER** move, delete, rewrite, truncate, reformat, summarize, or "tidy" anything while copying — the archive is a byte-for-byte snapshot, not a curated export.
 
@@ -355,12 +367,14 @@ complete record on their own:
    - **Stories**: [total] ([n] Closed, [n] other — list any not Closed; bug/enhancement mode: the ticket's status at archive time)
    - **Analyzed At Commit**: [SHA]
    - **Archived Files**: [N] files, [total size] (complete recursive mirror of `spec/` + `reports/` + `runtime-artifacts/`; verified equal to the live trees)
-   - **Contents**: spec/ docs · reports/ outputs [present/absent] · runtime-artifacts/ state [present/absent] · [N] story test plans ([list slugs]) · context-project [present/absent] · new-references [present/absent, [size]]
-   - **Verification Engineer Artifacts**: [test folders present: list |  Known Gaps: <what was missing / which Verification Engineer PR was still open> — user chose to archive anyway at Step 2.5]
+   - **Contents**: spec/ docs · reports/ outputs [present/absent] · runtime-artifacts/ state [present/absent] · context-project [present/absent] · new-references [present/absent, [size]]
+   - **Test Plans**: not archived — [N] story plan(s) ([list slugs]) stay on the Base Branch in `[Test Plan Folder]` (`common/branching-strategy.md` Section 7.5)
+   - **Verification Engineer Artifacts**: [plans present: list |  Known Gaps: <what was missing / which test-plan PR was still open> — user chose to archive anyway at Step 2.5]
+   - **Not on Base Branch**: [none | Story 2.1 — <PR URL> (open | merged into <branch>), …] — code the stitch cannot describe (Step 2)
    ```
 5. **Verify the copy** — check BOTH of the following before proceeding; do NOT proceed until both pass:
    - **Structural check (layout guardrail)**: list the archive folder's immediate children (`ls -a aire-archives/epics/<EPIC-ID>-<epic-name-slug>/`) — it MUST contain EXACTLY `spec/`, `archive-manifest.md`, and (when the corresponding live folder exists) `reports/` and `runtime-artifacts/`. If any OTHER entry appears at this level (e.g. `requirements/`, `design/`, `aire-state.md`, `audit.md`), the copy was flattened instead of mirrored — redo Step 5.3 before continuing.
-   - **Content check**: spot-check key files exist at their mirrored paths: `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md`, `spec/plans/architecture.md`, `spec/plans/atlas-deep-dive.md`, one `spec/test-plans/<TICKET-ID>-<title>/test-plan-summary.md`, and (when `reports/` was copied) one evidence file such as `reports/unit-test-evidence/<story-key>/evidence-manifest.md`.
+   - **Content check**: spot-check key files exist at their mirrored paths: `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md`, `spec/plans/architecture.md`, `spec/plans/atlas-deep-dive.md`, and (when `reports/` was copied) one evidence file such as `reports/unit-test-evidence/<story-key>/evidence-manifest.md`.
    - 🔴 **Completeness check (BLOCKING — same for every cycle type)**: prove nothing was dropped, by comparing each live tree against its archived copy — every diff MUST be **completely empty**:
      ```bash
      diff <(cd spec && find . | sort) \
@@ -383,7 +397,6 @@ aire-archives/epics/<EPIC-ID>-<epic-name-slug>/
 │   │   │                                 Stories/Personas, design docs, dependency-graph.yml
 │   │   └── delta/<CYCLE-ID>-<slug>/    ← this cycle's RE delta (Step 3) — stitched later on base
 │   ├── spec-generation/               ← *-generation.md plan/clarifying-question files
-│   ├── test-plans/                    ← Verification Engineer manual test plans
 │   ├── context-project/               ← human-curated inputs
 │   └── …                         ← EVERY other folder/file that exists under spec/, at every depth
 ├── reports/                       ← the ENTIRE reports/ tree (generated outputs), when it exists
@@ -428,6 +441,9 @@ git rm -r --quiet spec reports runtime-artifacts
   fails loudly on a path that is not tracked, rather than silently destroying untracked work.
 - `reports/` is legitimately absent on a cycle that produced none — omit any
   path that does not exist rather than letting the command fail on it.
+- 🔴 **Never add `test-plans/` to the removal.** The test plans stay on the Base Branch
+  (`common/branching-strategy.md` Section 7.5); on a bug or enhancement branch this cycle's plan rides
+  the cycle PR there.
 - **Untracked residue** (tool caches, an untracked evidence file) survives `git rm`. Clean only what is
   genuinely left inside those three roots:
   ```bash
@@ -449,8 +465,9 @@ proceed anyway:
 3. `git status` shows those roots as tracked paths about to be deleted — nothing outside them.
 
 🔴 **THERE ARE NO SURVIVORS — `spec/` is removed in FULL**, `plans/` (including `atlas-deep-dive.md` and
-this cycle's `plans/delta/`), `spec-generation/`, `test-plans/` and `context-project/` alike, together
-with `reports/` and `runtime-artifacts/`. 🔴 **Do NOT keep
+this cycle's `plans/delta/`), `spec-generation/` and `context-project/` alike, together
+with `reports/` and `runtime-artifacts/`. The one root that survives is `test-plans/`, which is not part
+of the reset. 🔴 **Do NOT keep
 `atlas-deep-dive.md` or `plans/delta/` back for the stitch** — `stitch-delta` reads the delta out of the
 archive, on base, after this PR merges. A shared, per-cycle-rewritten file left on base would make this
 flow conflict-prone.
@@ -527,7 +544,9 @@ either — it commits, pushes, and makes sure a PR exists, announcing each actio
 # Cycle Archive Complete
 
 - **Archive**: `aire-archives/<EPIC-ID>-<epic-name-slug>/`
-- **Contents**: `spec/` (all planning/design artifacts and every story's test plan) + `reports/` (generated outputs) + `runtime-artifacts/` (audit.md, aire-state.md)
+- **Contents**: `spec/` (all planning/design artifacts) + `reports/` (generated outputs) + `runtime-artifacts/` (audit.md, aire-state.md)
+- **Test plans**: stay on the Base Branch in `[Test Plan Folder]` — not archived
+- **Not on base**: [stories whose code is not on `<base-branch>` — named in the delta and manifest]
 - **Delta**: [N] changed surface(s), commit range [base-sha]..[head-sha] — archived at
   `aire-archives/<type>/<CYCLE-ID>-<slug>/spec/plans/delta/<CYCLE-ID>-<slug>/delta.md`
   ↳ pending until `/stitch-delta` publishes it (it has no ledger row yet — that IS the pending signal)
@@ -547,7 +566,7 @@ Type `/stitch-delta` EXACTLY as shown — the cycle is not closed until the delt
 ```
 
 **Rules for this message**:
-- Substitute every placeholder with real values (`<base-branch>` and the PR web URL from `## Branching` / `common/repo-host.md` RH-1) — never ship a placeholder to the user.
+- Substitute every placeholder with real values (`<base-branch>` and the PR web URL from `## Branching` / `common/repo-host.md` RH-1) — never ship a placeholder to the user. Drop the **Not on base** line when the manifest records `none`.
 - The push is automatic, so there is no "not pushed" variant of this message. If the push genuinely **failed** (Step 6.5 item 3 exhausted its one retry), do not print this completion block at all — report the exact git error and STOP, so the failure is not dressed up as a successful close.
 - **Local RE cycles**: if the archived `## Existing-System Context` records `Source: local-generation` or
   `local-re` (option B at the Helix gate), print `/stitch-delta-local` instead of `/stitch-delta` in

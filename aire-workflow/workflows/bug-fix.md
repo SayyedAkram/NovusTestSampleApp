@@ -97,6 +97,7 @@ workflow or by `bug-fix-implement`.**
      ## Branching
      - Base Branch: develop
      - Bug Branch: bug/PROJ-123-login-timeout
+     - Test Plan Folder: test-plans/PROJ-123-login-timeout/   (rides the [BUG] PR — `common/branching-strategy.md` Section 7)
      - Bug PR: (pending — raised by bug-fix-implement after code review approval)
      ```
    - **ALL work — docs and code — happens on this ONE branch.** No story branches are ever cut in the bug flow.
@@ -281,10 +282,12 @@ immediately below, once the last design stage completes (or all were skipped).
    `implementation/test-plans-checkpoint.md` (UI/UX mockups run first when that extension is enabled).
    These are the LAST design artifacts of the cycle and the last thing written before any code exists.
    For this one ticket:
-   - `spec/test-plans/<TICKET-ID>-<title>/` by **invoking the `ve-implement` skill in WORKFLOW MODE**
+   - `test-plans/<TICKET-ID>-<title>/` — the bug's Test Plan Folder on the bug branch
+     (`common/branching-strategy.md` Section 7.4) — by **invoking the `ve-implement` skill in WORKFLOW MODE**
      with this ticket (`agents/ve-implement-agent.md` Mode Detection — no story-picker, no `ve/…`
      branch, no approval checkpoint, no push/PR), including the case that reproduces the defect. Never
-     re-implement its steps inline. The generated files ride Step 9 Item 1's commit.
+     re-implement its steps inline. The generated files ride Step 9 Item 1's commit, and later the
+     `[BUG]` PR into the Base Branch.
    - **Blocking coverage check**: every acceptance criterion has ≥ 1 manual test case. A gap is fixed
      here, not deferred.
    - **Then present the standardized 2-option completion message and WAIT** for `Request Changes` /
@@ -300,7 +303,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 **This is a deliberate BREAK in the flow.** The analysis + design artifacts are everything the Verification Engineer needs, and the Verification Engineer must not have to wait for the fix. So before the fix is built:
 
-1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the bug branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (bug-brief, requirements, impact analysis, the single story, `architecture.md`, and Step 8.5 Item 3's `spec/test-plans/<TICKET-ID>-<title>/`), the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the bug branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[BUG]` PR here.
+1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the bug branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (bug-brief, requirements, impact analysis, the single story, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the bug branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[BUG]` PR here.
 2. Present the break message below and **block on its yes/no**.
 
 ```markdown
@@ -310,12 +313,12 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
  **Caused by**: [PROJ-102, PROJ-456 — linked/commented per the configured tracker / none resolvable]
  **Impact**: [N] files identified in spec/plans/impact-analysis.md
  Design stages: [list which ran vs were skipped]
- Manual test plan: `spec/test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
+ Manual test plan: `test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
    plan exists before a line of the code does.
  Branch: bug/[TICKET-ID]-[title] (cut from [base branch]) — analysis + design **committed and pushed** ([commit hash])
 
 > **<u>Verification Engineer — the manual test plan is already on the bug branch.</u>**
-> `spec/test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the fix
+> `test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the fix
 > is merged, deployed to DEV and the ticket is `Resolved`, retest it by executing this test plan, then
 > use `ve-list-work` to close the ticket or send it back to `Active`.
 
