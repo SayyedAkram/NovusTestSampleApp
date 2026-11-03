@@ -112,9 +112,10 @@ instance, a developer's machine, or a staging/production deployment.
    (STANDALONE only) to resolve where the plans are published. In WORKFLOW mode Step 3 is skipped,
    so this is read for context only — you write where the caller says regardless.
 
-STANDALONE on an epic cycle: when the main working tree holds no `spec/` (it is on the Base Branch or
-a story branch — the epic branch is checked out in the docs worktree), read items 1–5 and 7 through
-`.aire-docs/` (`common/branching-strategy.md` Section 4).
+STANDALONE: start on any branch, usually the Base Branch, and never switch it for these reads. Find
+the cycle on origin per `common/branching-strategy.md` Section 4 item 5 (a story or Tracker ID given
+→ the cycle whose state holds it; several open cycles → ask which), then read items 1–5 and 7 with
+`git show origin/<cycle-branch>:<path>`.
 
 ### Step 2: Resolve the Target Story
 
@@ -221,8 +222,9 @@ Wait for the user to select one story. **This table is shown ONLY when the track
 **Epic cycle** — publish with `common/branching-strategy.md` Section 7.2 items 4–6: stage only this
 story's folder under the Test Plan Folder in `.aire-test-plans/`; the `[TEST]` PR is created there, or
 the open one is updated (title, labels and body as item 5 defines — never `pr-generator`). The audit
-fragment never goes on the test-plan branch: commit it on the epic branch, through `.aire-docs/` when
-that worktree exists (Section 4 item 3). Then go to item 5. **Items 1–4 are the bug/enhancement path.**
+fragment never goes on the test-plan branch: commit it on the epic branch through `.aire-docs/` —
+open it per Section 4 item 1, commit and push per item 3, close it per item 6 (already open when the
+run started → use it and leave it open). Then go to item 5. **Items 1–4 are the bug/enhancement path.**
 
 1. Stage only this story's new/changed files under its folder in the Test Plan Folder
    (`test-plans/<TICKET-ID>-<title-kebab>/`), plus `runtime-artifacts/stories/ve-<TICKET-ID>/`.

@@ -91,12 +91,24 @@ names. Every tracker move and every live read goes through this map — never a 
 **ADO: statuses are board columns.** On ADO the board a team works from shows **columns**, and a
 column sits inside a work-item **state** — on the Agile process `Ready for Testing`, `In Testing` and
 `Bug fixing` are typically columns inside the `Active` state, and `System.State` stays `Active` while
-the card moves between them. So an ADO entry names the column, with its state:
-`<canonical>=<State>/<Column>` (e.g. `In Testing=Active/In Testing`). An entry with no `/` names a
-state that has no column of its own on the board. The board is recorded once, under the map:
+the card moves between them. Bugs work the same way: **`Active` and `In-Revision` are columns inside
+the `Active` state**. So an ADO entry names the column, with its state:
+`<canonical>=<State>/<Column>` (e.g. `In Testing=Active/In Testing`, `In-Revision=Active/In-Revision`).
+For example:
 
 ```markdown
-- ADO Board: team "<Team>" · board "<Stories>" · column field WEF_<id>_Kanban.Column
+- Bug: New=New/New · Active=Active/Active · In-Revision=Active/In-Revision · Resolved=Resolved/Resolved · Closed=Closed/Closed
+```
+
+🔴 **Columns only, on every board the items are on.** Every story and bug status is mapped to its
+column, and every move sets that column. A state alone would leave the column to Azure DevOps, which
+puts the card in the first column of that state — a bug claimed for `Active` can land in
+`In-Revision`. An entry with no `/` is allowed only for an item that is on no board (no column
+exists). The boards are recorded once, under the map — one line per board, with the work item type it
+shows:
+
+```markdown
+- ADO Board: team "<Team>" · board "<Stories>" · types User Story, Bug · column field WEF_<id>_Kanban.Column
 ```
 
 **Verification** (non-LOCAL, once, at Tracker Selection; re-run only when a move is rejected or a read
@@ -105,7 +117,7 @@ finds a name the map does not have):
 | Type | How the states are checked |
 |---|---|
 | JIRA | Checked at the **first move to each status** — `getTransitionsForJiraIssue` on the item; the target is the transition whose `to.name` equals the mapped name |
-| ADO | 1. **Team** — `az devops team list --org "<org-url>" --project "<project>"`; one team → use it; several → ask once, in chat, which team's board the pod works from. 2. **Board** — `az devops invoke --org "<org-url>" --area work --resource boards --route-parameters project="<project>" team="<team>" id="Stories" --api-version 7.1` (the requirement backlog's board — `Stories` on Agile, `Backlog items` on Scrum, `Requirements` on CMMI; fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/<team>/_apis/work/boards/<board>?api-version=7.1"`). Take `columns[].name`, each column's `stateMappings` (per work item type: `User Story`, `Bug`) and `fields.columnField.referenceName` (the `WEF_…_Kanban.Column` field). 3. **Map** — a canonical name that is a column → `<State>/<Column>`, its state from that column's `stateMappings` for the item's type; a canonical name that is only a state (`az devops invoke … --area wit --resource workItemTypeStates --route-parameters project="<project>" type="User Story"`, and `type="Bug"`) → `<State>`. Bugs not shown on that board (the team tracks bugs as tasks or off the board) → states only. |
+| ADO | 1. **Team** — `az devops team list --org "<org-url>" --project "<project>"`; one team → use it; several → ask once, in chat, which team's board the pod works from. 2. **Board** — `az devops invoke --org "<org-url>" --area work --resource boards --route-parameters project="<project>" team="<team>" id="Stories" --api-version 7.1` (the requirement backlog's board — `Stories` on Agile, `Backlog items` on Scrum, `Requirements` on CMMI; fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/<team>/_apis/work/boards/<board>?api-version=7.1"`). Take `columns[].name`, each column's `stateMappings` (per work item type: `User Story`, `Bug`) and `fields.columnField.referenceName` (the `WEF_…_Kanban.Column` field). No column on that board has a `Bug` state mapping → the bugs have their own board: list the team's boards (`az devops invoke … --area work --resource boards --route-parameters project="<project>" team="<team>" --api-version 7.1`), read each the same way, and take the one whose columns map `Bug`. 3. **Map** — every canonical status → `<State>/<Column>`: the column of that name, its state from that column's `stateMappings` for the item's type. No column of that name → show the board's columns for that type and ask which one it is. 🔴 Never map a status to a state alone while its item type is on a board. Bugs on no board at all (tracked as tasks or off the board) → states only (`az devops invoke … --area wit --resource workItemTypeStates --route-parameters project="<project>" type="Bug"`); `In-Revision` then needs a state of its own, asked as below. |
 | GITHUB | The status labels are created if missing: `gh label create "status:<slug>" --repo ORG/REPO --force` for every slug in `common/tracker-sync.md` Section 4 |
 | LOCAL | Nothing to check — the canonical names are used as-is |
 
@@ -114,7 +126,10 @@ columns and their states) and ask, in chat, which one to use for that canonical 
 answer in the map and log it. Never invent a state or column, and never fall back silently to a
 different one. 🔴 **Every name must map back to exactly one canonical status**: two canonical statuses
 on the same ADO state are allowed only when each has its own column — mapping `In Progress` and
-`In Testing` both to plain `Active` makes the live read ambiguous, so it is refused.
+`In Testing`, or a bug's `Active` and `In-Revision`, both to plain `Active` makes the live read
+ambiguous, so it is refused. A recorded map with a state-only entry for an item that is on a board
+(written by an earlier version) → re-run the board check before the next move, update the map and
+log it.
 
 ---
 

@@ -157,7 +157,7 @@ is always the `### Status Map` value for the canonical status — never a hardco
 | Type | Apply a move to `<mapped name>` | Verify |
 |---|---|---|
 | JIRA | `getTransitionsForJiraIssue` → pick the transition whose `to.name` is `<mapped name>` → `transitionJiraIssue` | `getJiraIssue` → `fields.status.name` |
-| ADO | Mapped `<State>/<Column>` (a board column — `common/status-model.md` Section 5): `az boards work-item update --id X --project "{PROJECT}" --state "<State>" --fields "<column field>=<Column>"`, where `<column field>` is the `WEF_…_Kanban.Column` recorded on `- ADO Board:` (add `"<column field>.Done=false"` when the board splits that column). Mapped `<State>` only: `az boards work-item update --id X --state "<State>" --project "{PROJECT}"` | Re-read both, as in "Reading a status live" below: the column must equal `<Column>` (when mapped) and `System.State` must equal `<State>` |
+| ADO | Mapped `<State>/<Column>` (a board column — `common/status-model.md` Section 5): `az boards work-item update --id X --project "{PROJECT}" --state "<State>" --fields "<column field>=<Column>"`, where `<column field>` is the `WEF_…_Kanban.Column` on the `- ADO Board:` line for the item's type (add `"<column field>.Done=false"` when the board splits that column). 🔴 The column is always set — a bug claimed for `Active` is moved to `--state "Active" --fields "<column field>=Active"`, never the state alone. Mapped `<State>` only (an item on no board): `az boards work-item update --id X --state "<State>" --project "{PROJECT}"` | Read the status live, as in "Reading a status live" below: it must map back to the target canonical status — the column equals `<Column>` and `System.State` equals `<State>`. A card in another column of the same state (`In-Revision` when the target was `Active`) is a failed move: set the column again once; still wrong → report it and stop for that item, never claim it |
 | GITHUB | Label swap, `gh issue edit N --repo ORG/REPO --remove-label "<every other status:* label>" --add-label "status:<slug>"`. Moving to `Closed` also runs `gh issue close N`; moving out of `Closed` runs `gh issue reopen N` | `gh issue view N --json labels,state` |
 | LOCAL | Update the Story Tracker `Status` cell only | — |
 
@@ -166,8 +166,8 @@ is always the `### Status Map` value for the canonical status — never a hardco
 
 **Reading a status live** (`common/status-model.md` Section 6): JIRA `getJiraIssue` →
 `fields.status.name`; ADO **the board column first, then the state** —
-`az boards work-item show --id X --project "{PROJECT}" -o json` → the recorded `<column field>`
-(fallback `System.BoardColumn`) and `System.State`; the status is the map entry whose column equals
+`az boards work-item show --id X --project "{PROJECT}" -o json` → the `<column field>` recorded for
+the item's type (fallback `System.BoardColumn`) and `System.State`; the status is the map entry whose column equals
 that column, else the state-only entry equal to `System.State` (an item not on the board has no
 column — use the state). 🔴 Never read `System.State` alone on ADO: a card in `In Testing` is still
 `Active`. A Status Map with no `- ADO Board:` line (recorded before columns were read) → run the board
