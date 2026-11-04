@@ -143,9 +143,9 @@ components are needed.
 
 **Who:** Intent Architect · **Type:** `Using AIRE, <epic reference>`
 
-1. **Open Claude Code in the repository** and check out the team's development branch — the branch
-   story pull requests merge into and whose CI/CD deploys to DEV (for example `develop`). This becomes
-   the recorded **base branch**.
+1. **Open Claude Code in the repository** and check out your **base branch** (for example, a
+   development branch such as `develop`): the branch story pull requests merge into and whose CI/CD
+   deploys to the DEV environment. AIRE records it as the base branch for the cycle.
 2. **Type one of:** to provide the Intent
 
    ```
@@ -164,9 +164,9 @@ components are needed.
    - **Epic capture:** The Epic is recorded as the Parent Epic and copied into `spec/plans/epic-brief.md`.
    - **Project Type Detection:** New (greenfield) or existing (brownfield) codebase.
    - **Deep dive check** (for existing codebases).
-   - **Base branch:** the branch you are on is announced as the development branch that story and bug
-     pull requests merge into (its CI/CD deploys to DEV). AIRE warns, without stopping, if it does not
-     require two approvals on a pull request.
+   - **Base branch:** the branch you are on becomes your base branch (for example, a development
+     branch). Story and bug pull requests merge into it. AIRE warns, without
+     stopping, if it does not require two approvals on a pull request.
    - **Epic branch:** `epic/<EPIC-ID>-<title>` is cut from the base branch. It holds only the cycle's
      documents (`spec/`, `runtime-artifacts/`, `reports/`); code is built on story branches.
    - **Context question:** Answer each part with a path or `no`:
@@ -447,7 +447,7 @@ At this point the Epic branch should also hold:
 - `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/` (in Figma mode, the
   screen inventory links to the cycle's Figma page instead), if you opted in to UI/UX mockups
 
-The `[TEST]` pull request into the development branch holds one test plan folder per story.
+The `[TEST]` pull request into the base branch (for example, a development branch) holds one test plan folder per story.
 
 ---
 
@@ -456,10 +456,8 @@ The `[TEST]` pull request into the development branch holds one test plan folder
 **Who:** Developer · **Type:** `dev-implement`
 
 1. **Developer gets the latest from origin** (`git fetch origin`). There is no need to check out the
-   Epic branch: each run opens it beside the code as a local worktree, `.aire-docs/`, and commits the
-   story's state, audit and evidence there. Once the pull request is raised and the documents are
-   pushed, the run closes the worktree; the next run opens it again. A run that stops part-way keeps
-   it for the resume.
+   Epic branch: each run commits the story's state, audit and evidence to it while the code goes on
+   the story branch.
 
 2. **Type** `dev-implement` exactly as shown, then name the story — its tracker key (`PROJ-102`) or its
    number (`1.2`).
@@ -467,9 +465,9 @@ The `[TEST]` pull request into the development branch holds one test plan folder
 
    | Stage | What happens |
    |---|---|
-   | Doability check | Every prerequisite story's pull request must be merged into the development branch. If not, the run stops and names what is outstanding — get it approved and merged, then type `dev-implement` again |
+   | Doability check | Every prerequisite story's pull request must be merged into the base branch. If not, the run stops and names what is outstanding — get it approved and merged, then type `dev-implement` again |
    | Tracker | The story moves to In Progress on both trackers and is assigned to you. The first story also moves the Epic to In Progress |
-   | Story branch | `story/N.M-<title>` is cut from the development branch |
+   | Story branch | `story/N.M-<title>` is cut from the base branch |
    | Baseline | The full test suite and the static evals run *before* any code, so old failures and findings are never blamed on this story |
    | Plan | Written to `spec/spec-generation/story-N.M-code-generation.md`.|
    | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/` |
@@ -478,7 +476,7 @@ The `[TEST]` pull request into the development branch holds one test plan folder
    | Judge score checkpoint | The J1 and J2 judge scores (0.85 minimum): J1 architecture against the rubric from `architecture.md`, J2 security against the OWASP Top 10 2025 rubric. A score below the minimum is fixed at the cited lines and scored again |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
    | Commit | Every evidence file must exist and agree with the scorecard (`eval.json` and `eval-summary.md` in `reports/eval-evidence/`), and the commit carries an `AIRE-Version` trailer |
-   | Pull request | A `[STORY]` pull request into the development branch with the test and review results in its description, then an automatic PR review. The story stays In Progress |
+   | Pull request | You are asked which branch the PR goes into (the base branch is the recommended option); a `[STORY]` pull request is raised into it with the test and review results in its description, then an automatic PR review. The story stays In Progress |
 
 > **Parallel development.** Every developer in the pod can run `dev-implement` on a different story at
 > the same time, following the dependency graph's suggested lanes. Stories that can run in parallel
@@ -495,14 +493,14 @@ The `[TEST]` pull request into the development branch holds one test plan folder
    review comment.
 2. **If changes are needed,** leave review comments, then the developer types `pr-fix <PR-NUMBER>`:
    - It reads every unresolved comment and sorts each into issue.
-   - It merges the latest development branch into the story branch, makes the fix,
+   - It merges the latest base branch into the story branch, makes the fix,
      re-runs every `dev-implement` check, pushes to the **same** pull request and replies to each comment.
    - It asks a question only when a comment would change an approved acceptance criterion or two
      reviewers disagree.
 3. **Approve and merge the pull request manually.** A story that depends on this one can start only after this merge.
-4. **After CI/CD deploys it to DEV,** the developer moves the story to **Ready for Testing** on the
+4. **After CI/CD deploys it to the DEV environment,** the developer moves the story to **Ready for Testing** on the
    board. AIRE never makes this move.
-5. **Stitch the story.** After the merge, pull the development branch and type `/stitch-delta-local`
+5. **Stitch the story.** After the merge, pull the base branch and type `/stitch-delta-local`
    (Way 1) or `/stitch-delta` (Way 2, with ATLAS); `dev-implement`'s closing message names the right
    one. It refreshes the existing-system documents against the merged code, so the next Epic, or one
    running in parallel, never designs against code they are missing. `/stitch-delta` only updates the
@@ -514,15 +512,15 @@ The `[TEST]` pull request into the development branch holds one test plan folder
 
 ### Step 13 — The Verification Engineer Track
 
-**Who:** Verification Engineer · **Works on:** starts from the base branch (for example the development branch); decisions are recorded on the Epic branch
+**Who:** Verification Engineer · **Works on:** starts from the base branch (for example, a development branch); decisions are recorded on the Epic branch
 
 The statuses, and who moves each one, are defined in `aire-workflow/common/status-model.md`.
 
-**After each story is deployed to DEV and moved to Ready for Testing — test it:**
+**After each story is deployed to the DEV environment and moved to Ready for Testing — test it:**
 1. Type `/ve-list-work` and choose **A** to list stories and bugs by their live status. It then asks
    whether to move any Ready for Testing story to **In Testing** — name the ones you are picking up.
-2. **Move the story to In Testing** (step 1, or on the board) and execute its test plan on DEV. The test plans are
-   on the development branch, under `test-plans/<EPIC-ID>-<title>/`.
+2. **Move the story to In Testing** (step 1, or on the board) and execute its test plan in the DEV environment. The test plans are
+   on the base branch, under `test-plans/<EPIC-ID>-<title>/`.
 3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, PROJ-103 reject`.
    - **Approve:** `ve-approved` label, story moves to **Closed**.
    - **Reject:** `ve-rejected` label, story moves to **Bug fixing**, and `/raise-defect` opens with the
@@ -530,7 +528,7 @@ The statuses, and who moves each one, are defined in `aire-workflow/common/statu
 4. Use **C** to add or adjust a manual test case. It edits the files only — commit and push them yourself.
 
 **Bugs:** the developer claims the bug (**Active**), fixes it with `epic-bugfix`, and after the merge
-and the DEV deploy moves the bug to **Resolved** and the story back to **Ready for Testing** on the
+and the deploy to the DEV environment moves the bug to **Resolved** and the story back to **Ready for Testing** on the
 board. Retest it, then record it with **B**: `approve` moves the bug to **Closed**; `reject` moves it
 back to **Active** with a comment. If the developer believes it is not a bug, they move it to
 **In-Revision** with a comment; with **B** you `approve` (not a bug — it closes) or `reject` (it is a
@@ -546,7 +544,7 @@ When every story is Closed, `ve-list-work` offers to move the Parent Epic to Clo
 **Who:** Developer or Intent Architect
 
 Changes that arrive mid Epic are delivered inside the Epic — specs on the Epic branch, code as a
-`[STORY]` pull request into the development branch — never as a separate cycle.
+`[STORY]` pull request into the base branch — never as a separate cycle.
 Pick the workflow by what changed:
 
 | Situation | Type | What you approve |
@@ -565,7 +563,7 @@ Pick the workflow by what changed:
 ### End of Build Checkpoint
 
 Before closing the cycle, confirm:
-- Every story pull request is **merged** into the development branch, and stitched (Step 12).
+- Every story pull request is **merged** into the base branch, and stitched (Step 12).
 - Every story, and every bug raised against the Epic, is **Closed** by the Verification Engineer.
 
 ---
@@ -579,11 +577,11 @@ Before closing the cycle, confirm:
    - Copies `spec/`, `reports/` and `runtime-artifacts/` into
      `aire-archives/epics/<EPIC-ID>-<name>/` and verifies the copy.
    - Removes the live `spec/`, `reports/` and `runtime-artifacts/`. The test plans are not archived:
-     they stay on the development branch. Before archiving, it checks that every story's test plan
+     they stay on the base branch. Before archiving, it checks that every story's test plan
      has merged there and that no `[TEST]` pull request of the Epic is still open.
-   - Commits and pushes, then raises the `[EPIC]` pull request into the development branch. It
+   - Commits and pushes, then raises the `[EPIC]` pull request into the base branch. It
      carries only the archive — the code already merged story by story.
-   - If you archive anyway while a story's pull request is not merged into the development branch,
+   - If you archive anyway while a story's pull request is not merged into the base branch,
      that story is recorded as "Not on Base Branch" in the delta and the archive manifest, and the
      stitch names it in its report.
 2. **Review and merge the Epic pull request manually.**
