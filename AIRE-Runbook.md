@@ -477,7 +477,7 @@ The `[TEST]` pull request into the development branch holds one test plan folder
    | Static evals | Lint, type check, security analysis, dependency vulnerabilities, secrets in the diff, complexity and licences, run as terminal commands with the project's own tools. New findings in changed files are fixed, never suppressed |
    | Judge score checkpoint | The J1 and J2 judge scores (0.85 minimum): J1 architecture against the rubric from `architecture.md`, J2 security against the OWASP Top 10 2025 rubric. A score below the minimum is fixed at the cited lines and scored again |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
-   | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
+   | Commit | Every evidence file must exist and agree with the scorecard (`eval.json` and `eval-summary.md` in `reports/eval-evidence/`), and the commit carries an `AIRE-Version` trailer |
    | Pull request | A `[STORY]` pull request into the development branch with the test and review results in its description, then an automatic PR review. The story stays In Progress |
 
 > **Parallel development.** Every developer in the pod can run `dev-implement` on a different story at

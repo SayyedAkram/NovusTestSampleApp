@@ -520,8 +520,9 @@ The framework writes only into these locations:
   `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the development branch, so it is
   the only folder here that outlives a cycle. Each cycle writes only inside its own folder, so epics
   running in parallel never touch each other's test plans.
-- `reports/` holds generated output only: `unit-test-evidence/` (which also holds each story's
-  `api-contract/` and `static-evals/` evidence), `reviews/`, `code-security-reviews/`,
+- `reports/` holds generated output only: `unit-test-evidence/`, `api-contract-test-evidence/`,
+  `eval-evidence/` (each story's `eval.json` and `eval-summary.md` scorecard, the static-eval output in
+  `static/` and the J1 and J2 scores in `judge/`), `reviews/`, `code-security-reviews/`,
   `ticket-summary/` and `pr-feedback/`.
 - `runtime-artifacts/` holds `audit.md`, `aire-state.md` and one folder per story under `stories/`.
 - `aire-archives/` holds one archived folder per completed cycle and the stitch ledger.
@@ -758,10 +759,11 @@ That is the only thing the run asks:
 13. Automated code review: It checks each acceptance criterion and covered requirement and runs a
     Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
     automatically.
-14. Commit and pull request: The evidence files are checked and the commit carries an `AIRE-Version`
-    trailer. `pr-generator` then opens the story pull request into the development branch, titled with a
-    `[STORY]` prefix, labelled `ai-generated` and `aire-v<version>`, with the test and review results
-    in its description. `pr-review` then posts an automatic review comment.
+14. Commit and pull request: Every required evidence file must exist, follow its format and agree with
+    the scorecard (`eval.json` and `eval-summary.md` in `reports/eval-evidence/`), and the commit
+    carries an `AIRE-Version` trailer. `pr-generator` then opens the story pull request into the
+    development branch, titled with a `[STORY]` prefix, labelled `ai-generated` and
+    `aire-v<version>`, with the scorecard and the review results in its description. `pr-review` then posts an automatic review comment.
 
 The story stays In Progress after its pull request is raised. The framework never moves it further.
 

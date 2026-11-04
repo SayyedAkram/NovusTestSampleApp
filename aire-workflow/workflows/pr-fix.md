@@ -439,7 +439,7 @@ These edits ride this round's commit.
 The full-regression gate diffs against a baseline, and that baseline must describe the target branch as
 it is now.
 
-- **Reuse** the story's existing `baseline-regression.log` and `static-evals/baseline/` (committed on the head branch under
+- **Reuse** the story's existing `baseline-regression.log` and `reports/eval-evidence/<story-key>/static/baseline/` (committed on the head branch under
   `reports/unit-test-evidence/<story-key>/`) **only if** Step 3 merged nothing **and**
   `git merge-base origin/<target> HEAD` equals the base SHA recorded in the original run's evidence
   manifest. Record `baseline: reused (<sha>)`.
@@ -452,7 +452,7 @@ it is now.
   1. Install the dependencies with the project's own install command and run the full test suite
      and the static eval baseline commands (`implementation/code-generation.md` Step 11c.5, item 1)
      there.
-  2. Write the results over the story's `baseline-regression.log` and `static-evals/baseline/`,
+  2. Write the results over the story's `baseline-regression.log` and `reports/eval-evidence/<story-key>/static/baseline/`,
      marking its evidence manifest `baseline recaptured by pr-fix round <R> at <BASE_SHA>`.
   3. Remove the worktree (`git worktree remove --force <path>`) on every exit path.
 - Baseline failures stay pre-existing debt: logged, never fixed here, never blocking.
@@ -495,7 +495,8 @@ same story.
 | Test-plan check (Step 11d) | — |
 
 Round-specific rules:
-- **Evidence** is refreshed in place under `reports/unit-test-evidence/<story-key>/`; the previous
+- **Evidence** is refreshed in place under `reports/unit-test-evidence/<story-key>/`,
+  `reports/api-contract-test-evidence/<story-key>/` and `reports/eval-evidence/<story-key>/` (scorecard included); the previous
   round's evidence stays in git history. Every evidence manifest records `pr-fix round <R>`.
 - **Every gate runs**, including ones that passed in the original run. "It passed last time" is not
   evidence for this head.

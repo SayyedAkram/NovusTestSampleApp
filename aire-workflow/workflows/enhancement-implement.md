@@ -321,8 +321,10 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 > ** <u>**DEV — continue with the implementation plan and code generation**</u>**
 > **Ready to implement now? (yes / no)**
 > **yes** → everything below runs automatically, with no further questions:
-> baseline regression → implementation plan (announced) → code + unit
-> tests (≥90% coverage) → test placement → FULL regression → auto code review, with any findings
+> baseline regression and static eval baseline → implementation plan (announced) → code + unit
+> tests (≥90% coverage) → API contract tests (when the enhancement changes an endpoint) → test
+> placement → FULL regression → static evals (D1–D7) → J1/J2 judge score checkpoint (≥0.85) → eval
+> scorecard → auto code review, with any findings
 > auto-remediated and re-reviewed until clean (max 3 rounds) → `[ENH]` PR to
 > [base branch] → auto PR review → then STOP (the cycle archive is MANUAL — you run
 > `archive-epic` while the `[ENH]` PR is still open, then the PR is approved and merged).
@@ -407,7 +409,7 @@ Execute the approved plan step by step on the enhancement branch, marking each c
 
 ## Step 13.2 — API Contract Tests (`implementation/code-generation.md` Step 11a.5)
 
-Execute Step 11a.5 in full for every endpoint the enhancement adds or changes, with the evidence in `reports/unit-test-evidence/enhancement-<TICKET-ID>/api-contract/`. `N/A` when it touches no endpoint. **This is SH-LOOP-8 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11a.5 in full for every endpoint the enhancement adds or changes, with the evidence in `reports/api-contract-test-evidence/enhancement-<TICKET-ID>/`. `N/A` when it touches no endpoint. **This is SH-LOOP-8 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 13.5 — Test Placement Check (`implementation/code-generation.md` Step 11b)
 
@@ -419,11 +421,11 @@ Re-run the **entire repo's test suite** (unit and API) and compare against the S
 
 ## Step 14.2 — Static Evals (`implementation/code-generation.md` Step 11c.5)
 
-Execute Step 11c.5 in full, diffed against the Step 10 static baseline, with the evidence in `reports/unit-test-evidence/enhancement-<TICKET-ID>/static-evals/`. **This is SH-LOOP-9 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11c.5 in full, diffed against the Step 10 static baseline, with the evidence in `reports/eval-evidence/enhancement-<TICKET-ID>/static/`. **This is SH-LOOP-9 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 14.3 — Judge Score Checkpoint (J1, J2) (`implementation/code-generation.md` Step 11c.6)
 
-Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at Step 8.5), with the evidence in `reports/unit-test-evidence/enhancement-<TICKET-ID>/judge/`. **This is SH-LOOP-10 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at Step 8.5), with the evidence in `reports/eval-evidence/enhancement-<TICKET-ID>/judge/`, then write the eval scorecard (Step 11c.7). **This is SH-LOOP-10 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 14.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 

@@ -20,7 +20,7 @@ writes goes anywhere else.
 | `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/` | Unit tests and API contract tests only, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
-| `reports/` | **Generated OUTPUTS** — unit test evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
+| `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
 
 Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit trail), **`aire-state.md`**
 (session/state) and the per-story fragments, alongside root-level tool caches (`.mypy_cache`,
@@ -105,6 +105,8 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │
 ├── reports/                               #   GENERATED OUTPUTS — evidence + review reports, never a spec
 │   ├── unit-test-evidence/               #    per story: unit tests, coverage, regression, test placement
+│   ├── api-contract-test-evidence/       #    per story: API contract test run, runner report, per-endpoint manifest
+│   ├── eval-evidence/                    #    per story: eval.json + eval-summary.md scorecard, static/ (D1–D7, baseline/), judge/ (J1, J2)
 │   ├── reviews/                          #    code-review reports (per story / all-stories)
 │   ├── code-security-reviews/            #    <story-key>-security-review-v<X>.md per story; dated only for the standalone full audit
 │   ├── pr-feedback/                      #    per story, per pr-fix round: feedback-ledger.md + resolution-summary.md
@@ -202,7 +204,8 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
    through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
    `tests/unit/`, never under `src/`.
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
-   top-level `reports/` root (`reports/unit-test-evidence/`, `reports/reviews/`,
+   top-level `reports/` root (`reports/unit-test-evidence/`, `reports/api-contract-test-evidence/`,
+   `reports/eval-evidence/`, `reports/reviews/`,
    `reports/code-security-reviews/`, `reports/pr-feedback/`, `reports/ticket-summary/`), never into
    `spec/` and never into a design or requirements document.
 6. **Never write outside these roots.** No stray files at the workspace root; no code in
