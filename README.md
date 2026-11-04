@@ -517,7 +517,7 @@ The framework writes only into these locations:
   - `context-project/`, documents you provide (see the next section).
 - `test-plans/` holds the manual test plans, one folder per cycle: an epic's folder,
   `test-plans/<EPIC-ID>-<title>/`, holds one sub-folder per story; a bug or enhancement's folder,
-  `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the development branch, so it is
+  `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the base branch (for example, a development branch), so it is
   the only folder here that outlives a cycle. Each cycle writes only inside its own folder, so epics
   running in parallel never touch each other's test plans.
 - `reports/` holds generated output only: `unit-test-evidence/`, `api-contract-test-evidence/`,
@@ -653,11 +653,10 @@ The workflow then:
      again, or let it generate the reverse engineering documents locally from the code.
 
    For a new project with no existing system, this step is skipped.
-4. Announces the branch you were on as the development branch (the base branch) that story and bug
-   pull requests merge into, and warns, without stopping, if that branch does not require two
-   approvals on a pull request. It then creates the Epic branch, `epic/<EPIC-KEY>-<title>`, from it
-   and records both. The Epic branch holds only the cycle's documents (`spec/`, `runtime-artifacts/`,
-   `reports/`); code is built on story branches cut from the development branch.
+4. Takes the branch you are on as your base branch (for example, a development branch). Story and
+   bug pull requests merge into it. It then cuts the Epic branch, `epic/<EPIC-KEY>-<title>`, from the
+   base branch and records both. The Epic branch holds only the cycle's documents (`spec/`,
+   `runtime-artifacts/`, `reports/`); code is built on story branches cut from the base branch.
 5. Asks once whether to push the artifacts it creates to Atlas through the Helix MCP. Yes: they are
    pushed to a team folder named after the cycle. No: they stay in the repository only. This is about
    what the framework sends to Atlas, while step 3 is about what it reads from Atlas. See
@@ -712,15 +711,12 @@ When design is done, the framework runs the design handoff checkpoint:
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
    one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
 4. It commits and pushes the design documents on the Epic branch. The test plans go to the
-   development branch instead, in their own `[TEST]` pull request that carries nothing else. Later
+   base branch instead, in their own `[TEST]` pull request that carries nothing else. Later
    test plan changes in the cycle go the same way.
 5. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
-From here, the developer types `dev-implement` once per story. Each run opens the Epic branch beside
-the code as a local worktree, `.aire-docs/`, so the story's state, audit and evidence are committed to
-the Epic branch while its code goes on the story branch. Once the run has raised its pull request and
-pushed its documents, it closes the worktree; the next run opens it again. A run that stops part-way
-keeps it, so it can resume.
+From here, the developer types `dev-implement` once per story. Each run commits the story's state,
+audit and evidence to the Epic branch while its code goes on the story branch.
 
 ### Step 5: build story using `dev-implement`
 
@@ -728,13 +724,13 @@ Type `dev-implement`, then give the story to build: its tracker key, or its stor
 That is the only thing the run asks:
 
 1. Doability checkpoint: Every prerequisite story must have its pull request merged into the
-   development branch. The framework never merges a pull request itself, not
+   base branch. The framework never merges a pull request itself, not
    even an approved one. If a prerequisite is not merged, the run stops and names it.
 2. The selected story moves to In Progress in the story tracker and in your tracker, and the tracker
    item is assigned to you. The first story to start also moves
    the Epic to In Progress.
-3. The development branch is refreshed, prerequisites are confirmed,
-   and the story branch `story/N.M-<title>` is cut from the development branch.
+3. The base branch is refreshed, prerequisites are confirmed,
+   and the story branch `story/N.M-<title>` is cut from the base branch.
 4. Before any code is written, the full test suite runs and the static evals take their baseline, so
    that failures and findings already present are never blamed on this story.
 5. The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`,
@@ -761,8 +757,8 @@ That is the only thing the run asks:
     automatically.
 14. Commit and pull request: Every required evidence file must exist, follow its format and agree with
     the scorecard (`eval.json` and `eval-summary.md` in `reports/eval-evidence/`), and the commit
-    carries an `AIRE-Version` trailer. `pr-generator` then opens the story pull request into the
-    development branch, titled with a `[STORY]` prefix, labelled `ai-generated` and
+    carries an `AIRE-Version` trailer. `pr-generator` then asks which branch the pull request goes into, with the
+    base branch as the recommended option, and opens the story pull request there, titled with a `[STORY]` prefix, labelled `ai-generated` and
     `aire-v<version>`, with the scorecard and the review results in its description. `pr-review` then posts an automatic review comment.
 
 The story stays In Progress after its pull request is raised. The framework never moves it further.
@@ -770,7 +766,7 @@ The story stays In Progress after its pull request is raised. The framework neve
 The story pull request is approved and merged manually, and the team's CI/CD deploys it to the DEV
 environment. The developer then moves the story to Ready for Testing on the board.
 
-After each story pull request merges, run `/stitch-delta` on the development branch
+After each story pull request merges, run `/stitch-delta` on the base branch
 (`/stitch-delta-local` when the team works without Atlas). It updates the existing-system documents
 with that story's code, so the next Epic, or one running in parallel, never designs against code the
 documents are missing. The run's closing message shows this step, with the right command. The same
@@ -784,20 +780,20 @@ Statuses and who moves each one are defined in `aire-workflow/common/status-mode
 |---|---|
 | ToDo | AIRE, when the story is pushed to your tracker |
 | In Progress | AIRE, automatically, when a developer picks the story with `dev-implement` |
-| Ready for Testing | The developer, on the board, after the merge and the DEV deploy |
+| Ready for Testing | The developer, on the board, after the merge and the deploy to the DEV environment |
 | In Testing | The Verification Engineer, when picking the story up: on the board, or by naming it when `/ve-list-work` Option A offers to move it |
 | Bug fixing | The Verification Engineer, through `/ve-list-work` (reject) or `/raise-defect` |
 | Closed | The Verification Engineer, through `/ve-list-work` (approve) |
 
 The Verification Engineer moves a story to In Testing (on the board, or with `/ve-list-work` Option A),
-runs its test plan on DEV and records the decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
+runs its test plan in the DEV environment and records the decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
 `/raise-defect` with the story linked. Once its bugs are Resolved, the developer moves the story back
 to Ready for Testing on the board and it is tested again.
 
 Bugs have their own statuses: New (raised by the Verification Engineer), Active (claimed automatically
 when the developer starts the fix), In-Revision (the developer believes it is not a bug and asks the
 Verification Engineer to double-check — approve agrees it is not a bug and closes it, reject sends it
-back to Active), Resolved (the developer, on the board, after the fix is merged and deployed to DEV)
+back to Active), Resolved (the developer, on the board, after the fix is merged and deployed to the DEV environment)
 and Closed (the Verification Engineer approves the retest; reject sends it back to Active). When the
 Verification Engineer approves a story's last open bug, `/ve-list-work` closes the story too.
 
@@ -812,15 +808,15 @@ by story, so the cycle close carries only the documents. That skill:
 3. Copies `spec/`, `reports/` and `runtime-artifacts/` into
    `aire-archives/epics/<EPIC-ID>-<name>/` and verifies the copy is complete.
 4. Removes the archived `spec/`, `reports/` and `runtime-artifacts/`. The test plans are not
-   archived: they are already on the development branch and stay there. Before archiving, the skill
-   checks that every story's test plan has reached the development branch and that no `[TEST]` pull
+   archived: they are already on the base branch and stay there. Before archiving, the skill
+   checks that every story's test plan has reached the base branch and that no `[TEST]` pull
    request of the cycle is still open.
-5. Commits and pushes, then raises the Epic pull request into the development branch. It carries
+5. Commits and pushes, then raises the Epic pull request into the base branch. It carries
    only the archive.
 
-If you choose to archive while a story's pull request is not merged into the development branch,
+If you choose to archive while a story's pull request is not merged into the base branch,
 that story is recorded as "Not on Base Branch" in the delta and the archive manifest. Its code is not
-on the development branch, so no stitch can describe it, and the stitch names it in its report.
+on the base branch, so no stitch can describe it, and the stitch names it in its report.
 
 Merge the Epic pull request manually.
 
@@ -875,7 +871,7 @@ as `BUG-LOCAL-1`.
 
 ### Part 1: analysis (`bug-fix`)
 
-All work happens on one branch, `bug/<TICKET-ID>-<title>`, cut from the base branch.
+All work happens on one branch, `bug/<TICKET-ID>-<title>`, cut from the base branch (for example, a development branch).
 
 1. Ticket capture: The ticket is copied into `spec/plans/bug-brief.md`, and the state records
    `Workflow Type: bug`. The bug is claimed automatically: it moves from New to Active and is
@@ -947,10 +943,10 @@ resume a run that was stopped.
    judge score checkpoint follow, as in `dev-implement`. Only new failures, new findings and scores
    below 0.85 block.
 6. Automated code review, with automatic fixes and re-review until the result is clean.
-7. The fix is committed on the bug branch, and `pr-generator` opens a `[BUG]` pull request into the
-   development branch, followed by an automatic review. The test plan was already committed on the
+7. The fix is committed on the bug branch, and `pr-generator` asks which branch the pull request goes into,
+   with the base branch as the recommended option, and opens a `[BUG]` pull request there, followed by an automatic review. The test plan was already committed on the
    bug branch in `test-plans/<TICKET-ID>-<title>/`, so it travels in the same pull request and stays
-   on the development branch after the archive.
+   on the base branch after the archive.
 8. The ticket stays Active. The framework never moves it to Resolved.
 
 ### Part 3: close, merge and retest
@@ -961,11 +957,11 @@ The order matters:
 2. You run `/archive-epic` on the bug branch, while the `[BUG]` pull request is still open. It archives
    into `aire-archives/bugs/<BUG-ID>-<name>/` and removes the live cycle folders, and its commit lands
    in the open pull request.
-3. The `[BUG]` pull request is approved and merged manually into the development branch; CI/CD
-   deploys it to DEV.
+3. The `[BUG]` pull request is approved and merged manually into the base branch; CI/CD
+   deploys it to the DEV environment.
 4. The developer moves the bug to Resolved on the board.
 5. On the base branch, you run `/stitch-delta` (or `/stitch-delta-local` if ATLAS is not being used). The cycle is not closed until it lands.
-6. The Verification Engineer retests on DEV and records the result with `/ve-list-work` Option B:
+6. The Verification Engineer retests in the DEV environment and records the result with `/ve-list-work` Option B:
    `approve` moves the bug to Closed; `reject` moves it back to Active with a comment, and the developer
    fixes it under the same bug.
 
@@ -980,7 +976,7 @@ warns you and suggests the bug flow.
 
 ### Phase A: analysis
 
-All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the base branch.
+All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the base branch (for example, a development branch).
 
 1. Ticket capture into `spec/plans/enhancement-brief.md`; the state records `Workflow Type:
    enhancement`.
@@ -1008,11 +1004,12 @@ All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the 
 5. The same checks as `dev-implement` follow, including the J1 and J2 judge score checkpoint. Only
    new failures, new findings and scores below 0.85 block.
 6. Automated code review, with automatic fixes until clean.
-7. An `[ENH]` pull request into the development branch, followed by an automatic review. The ticket
+7. An `[ENH]` pull request into the branch the developer chooses (the base branch is the recommended
+   option), followed by an automatic review. The ticket
    stays In Progress.
 
 Close, merge and testing follow the same order as the bug journey, with the archive written to
-`aire-archives/enhancements/<ENH-ID>-<name>/`. After the DEV deploy the developer moves the ticket to
+`aire-archives/enhancements/<ENH-ID>-<name>/`. After the deploy to the DEV environment the developer moves the ticket to
 Ready for Testing on the board, and the Verification Engineer tests it like a story (In Testing, then
 Closed or Bug fixing).
 
@@ -1022,7 +1019,7 @@ Closed or Bug fixing).
 
 Three workflows handle a change that arrives while an Epic cycle is still running. Each reuses the
 Epic's state and specifications from the Epic branch, and starts by checking that the Epic is still open and not archived, and that the working tree is clean.
-Any code change is delivered as a `[STORY]` pull request into the development branch, like any story.
+Any code change is delivered as a `[STORY]` pull request into the base branch (for example, a development branch), like any story.
 
 To start, open Claude Code in the repository and type the keyword that matches your requirement:
 
@@ -1097,10 +1094,10 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
 | `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status and move the ones you pick up to In Testing, approve or reject a story In Testing (Closed or Bug fixing), approve or reject a retested bug (Closed or Active) or an In-Revision bug (approve: not a bug, Closed), or edit a test plan. |
 | `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `defect`, `ai-generated`, `aire` and `aire-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
-| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it runs without asking. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch; from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
+| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |
-| `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the development branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |
+| `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the base branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |
 | `archive-epic` | Closes an Epic, bug or enhancement cycle: writes the change record, archives `spec/`, `reports/` and `runtime-artifacts/` into `aire-archives/epics/`, `bugs/` or `enhancements/`, then removes the live folders. For an Epic, run it once every story is Closed; it then raises the `[EPIC]` pull request, which carries only the archive. For bug and enhancement cycles, run it before their pull request merges. It never publishes to Atlas and never writes the stitch ledger. |
 | `stitch-delta` | Runs on the base branch after every story pull request merges and after a cycle's pull request has merged, and refreshes the whole Atlas deep dive against the merged code. After a story it only updates Atlas. After a cycle it also reads each unpublished change record from the archives and raises a `[STITCH]` pull request containing the ledger row. |
 | `stitch-delta-local` | The local counterpart of `stitch-delta`, for cycles that works without Atlas. Runs on the base branch after every story pull request merges and after the cycle pull (Epic/Bug/Enhancement) request has merged, and refreshes the local reverse-engineering documents in `aire-archives/local-re/spec/plans/` against the merged code, in a `[STITCH]` pull request. The next cycle restores them from there. |
