@@ -9,7 +9,8 @@ description: >
   it comments, it does not edit code. Standalone runs require explicit confirmation before
   posting and let the user pick the review event; when auto-invoked from an implement workflow it
   posts automatically as plain comments (no formal approve/request-changes or vote, no
-  confirmation prompt — the same identity raised the PR, so a formal review is impossible).
+  confirmation prompt — the same identity raised the PR, so a formal review is impossible), and
+  posts only Blocker and Issue findings — no Nit, Question or Praise comments.
 when_to_use: >
   Trigger when the user says: "review a PR", "review pull request", "PR review",
   "review this PR", "review PR #N", "check this pull request", "look over this PR",
@@ -42,7 +43,12 @@ automatic by design**.
     author's own vote is not an independent review (the minimum-reviewers policy does not count it
     by default) — so offering the option is pointless.
     Draft (Phase 4), show it as you post, and report the review URL.
-  - Everything else (Phases 1–4, 6, read-only rules) applies unchanged; in Phase 4's summary
+  - **Only findings of real value are posted: Blocker and Issue.** Nit, Question and Praise
+    comments are never drafted or posted in AUTO MODE. An Issue qualifies only when it names a
+    concrete defect risk — a wrong result, an unhandled error path, missing validation, a security
+    gap, an unmet acceptance criterion; anything that is style, naming, readability or preference is
+    dropped. When nothing qualifies, post the summary alone, with `Blockers: 0` and `Issues: 0`.
+  - Everything else (Phases 1–4, 6, read-only rules) applies with that filter; in Phase 4's summary
     the "Verdict" line stays advisory (it is a comment, not a formal review state or vote).
 
 ---
@@ -99,7 +105,8 @@ actually planned**, not just the raw diff.
 
 Go through the diff hunk by hunk. For each concern, decide **where** it belongs (an inline
 comment on the exact file+line) and **what severity** it is. Use these labels as a prefix
-on every comment so the author can triage at a glance:
+on every comment so the author can triage at a glance (AUTO MODE uses only Blocker and Issue —
+see Two Invocation Modes):
 
 - **Blocker** — must be fixed before merge: correctness bugs, security holes, data loss,
   broken acceptance criteria, missing tests for new logic, secrets committed.
@@ -151,8 +158,8 @@ A list of `path:line — <label> <comment>` entries you intend to post on specif
 ### Findings
 - Blockers: [count] — [one-line each]
 - Issues: [count] — [one-line each]
-- Nits: [count]
-- Questions: [count]
+- Nits: [count]        (STANDALONE only — omit this line in AUTO MODE)
+- Questions: [count]   (STANDALONE only — omit this line in AUTO MODE)
 
 ### Suggested for human review
 The 2–3 areas where human judgment matters most (design trade-offs, security-sensitive
@@ -203,5 +210,6 @@ If the user wants edits, revise and re-confirm.
    (no formal approve / request-changes verdict and no vote under any circumstance).
 4. **Never fabricate story/audit context** — if the spec docs have nothing for this PR, say so.
 5. **Always name the actual model** in the summary — never leave `[MODEL NAME]` unresolved.
-6. **Be specific and kind** — every finding names the line, the risk, and a fix; praise the
-   good parts honestly; keep nits clearly optional.
+6. **Be specific and kind** — every finding names the line, the risk, and a fix. In STANDALONE mode,
+   praise the good parts honestly and keep nits clearly optional; in AUTO MODE post only Blocker and
+   Issue findings.

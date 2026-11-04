@@ -77,7 +77,7 @@ a conflicting one is not.
 
 **Touch sets.** Every story carries a `**Touches**:` line in `stories.md` and a `touches` list in
 `dependency-graph.yml`: the repository paths it will create, modify, delete or rename — application
-code, its unit tests, and every shared file the change needs. A directory glob is allowed only when the
+code, its unit and API contract tests, and every shared file the change needs. A directory glob is allowed only when the
 story owns everything under it (e.g. a new module folder). Paths owned by one story by construction
 never count as overlaps: its fragment `runtime-artifacts/stories/<key>/`, its evidence under
 `reports/**/<key>…`, its plan `spec/spec-generation/story-<N.M>-…` and its test plan

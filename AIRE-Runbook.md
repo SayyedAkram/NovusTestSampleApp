@@ -380,6 +380,7 @@ from it.
 This step runs once for the whole Epic, in this order:
 
 1. **`spec/plans/architecture.md`** — assembled from the approved design documents and the existing-system documents. It always contains a System Context and a Component Architecture diagram.
+   Right after it, **`spec/plans/judge-rubrics.md`**: the architecture rubric derived from `architecture.md` (the J1 judge) and the security rubric from the OWASP Top 10 2025 (the J2 judge).
 2. **UI/UX mockups** (Optional). See
    [The UI/UX Mockups Stage](#the-uiux-mockups-stage) below.
 3. **Test plans for every story**, before any code exists:
@@ -442,7 +443,7 @@ standards to the real code.
 ### End of Design Checkpoint
 
 At this point the Epic branch should also hold:
-- The design documents that ran, and `architecture.md`
+- The design documents that ran, `architecture.md` and `judge-rubrics.md`
 - `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/` (in Figma mode, the
   screen inventory links to the cycle's Figma page instead), if you opted in to UI/UX mockups
 
@@ -469,10 +470,12 @@ The `[TEST]` pull request into the development branch holds one test plan folder
    | Doability check | Every prerequisite story's pull request must be merged into the development branch. If not, the run stops and names what is outstanding — get it approved and merged, then type `dev-implement` again |
    | Tracker | The story moves to In Progress on both trackers and is assigned to you. The first story also moves the Epic to In Progress |
    | Story branch | `story/N.M-<title>` is cut from the development branch |
-   | Baseline | The full unit test suite runs *before* any code, so old failures are never blamed on this story |
+   | Baseline | The full test suite and the static evals run *before* any code, so old failures and findings are never blamed on this story |
    | Plan | Written to `spec/spec-generation/story-N.M-code-generation.md`.|
-   | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/` |
-   | Tests | Unit tests with at least 90 percent coverage of the changed lines → the full unit test suite, compared with the baseline |
+   | Code | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/` |
+   | Tests | Unit tests with at least 90 percent coverage of the changed lines → API contract tests for every endpoint the story adds or changes (not applicable when it touches none) → test placement → the full test suite, compared with the baseline |
+   | Static evals | Lint, type check, security analysis, dependency vulnerabilities, secrets in the diff, complexity and licences, run as terminal commands with the project's own tools. New findings in changed files are fixed, never suppressed |
+   | Judge score checkpoint | The J1 and J2 judge scores (0.85 minimum): J1 architecture against the rubric from `architecture.md`, J2 security against the OWASP Top 10 2025 rubric. A score below the minimum is fixed at the cited lines and scored again |
    | Code review | Acceptance criteria and the 16-rule Security Baseline on the changed code. Findings are fixed and re-reviewed automatically |
    | Commit | The evidence files are checked, and the commit carries an `AIRE-Version` trailer |
    | Pull request | A `[STORY]` pull request into the development branch with the test and review results in its description, then an automatic PR review. The story stays In Progress |
@@ -511,13 +514,14 @@ The `[TEST]` pull request into the development branch holds one test plan folder
 
 ### Step 13 — The Verification Engineer Track
 
-**Who:** Verification Engineer · **Works on:** the Epic branch (documents only)
+**Who:** Verification Engineer · **Works on:** starts from the base branch (for example the development branch); decisions are recorded on the Epic branch
 
 The statuses, and who moves each one, are defined in `aire-workflow/common/status-model.md`.
 
 **After each story is deployed to DEV and moved to Ready for Testing — test it:**
-1. Type `/ve-list-work` and choose **A** to list stories and bugs by their live status.
-2. **Move the story to In Testing on the board** and execute its test plan on DEV. The test plans are
+1. Type `/ve-list-work` and choose **A** to list stories and bugs by their live status. It then asks
+   whether to move any Ready for Testing story to **In Testing** — name the ones you are picking up.
+2. **Move the story to In Testing** (step 1, or on the board) and execute its test plan on DEV. The test plans are
    on the development branch, under `test-plans/<EPIC-ID>-<title>/`.
 3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, PROJ-103 reject`.
    - **Approve:** `ve-approved` label, story moves to **Closed**.
@@ -527,10 +531,11 @@ The statuses, and who moves each one, are defined in `aire-workflow/common/statu
 
 **Bugs:** the developer claims the bug (**Active**), fixes it with `epic-bugfix`, and after the merge
 and the DEV deploy moves the bug to **Resolved** and the story back to **Ready for Testing** on the
-board. Retest it, then record it with **B**: a pass moves the bug to **Closed**; a fail moves it back
-to **Active** with a comment. If the developer believes it is not a bug, they move it to
-**In-Revision** with a comment; you either confirm it is valid (they move it back to Active) or close
-it with **B**.
+board. Retest it, then record it with **B**: `approve` moves the bug to **Closed**; `reject` moves it
+back to **Active** with a comment. If the developer believes it is not a bug, they move it to
+**In-Revision** with a comment; with **B** you `approve` (not a bug — it closes) or `reject` (it is a
+bug — they move it back to Active). When the bug you close is the story's last open bug, the same
+**B** moves the story to **Closed** too.
 
 When every story is Closed, `ve-list-work` offers to move the Parent Epic to Closed.
 

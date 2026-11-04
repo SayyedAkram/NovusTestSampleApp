@@ -12,8 +12,8 @@ Every one of those is forbidden:
    `PASS`, or `N/A` for a reason `implementation/code-generation.md` Step 11a allows. A gate that truly
    cannot run is an `ERROR` that HALTS the run. "Not run this session", "scope call" and "to keep the
    session moving" are forbidden.
-2. **Every gate passes before the commit** — unit tests + coverage, test placement, full regression and
-   a clean code review (security review included). Anything else means no commit and no PR: HALT with
+2. **Every gate passes before the commit** — unit tests + coverage, API contract tests, test placement,
+   full regression, static evals, the J1/J2 judge score checkpoint and a clean code review (security review included). Anything else means no commit and no PR: HALT with
    the Self-Heal Limit message.
 3. **The claim holds on the external tracker too, before any code.** For a non-LOCAL Tracker ID the
    ticket is `Active` and assigned to the operator (`common/status-model.md` B2; `common/tracker-sync.md`
@@ -110,8 +110,11 @@ this file that describes a loop as uncapped, unbounded, or repeating "until clea
 | ID | Loop | Defined in | Verification that must pass to exit the loop |
 |---|---|---|---|
 | **SH-LOOP-1** | Unit Test & Coverage | Step 6 | All unit tests green **and** coverage on new/changed lines ≥ 90% (`implementation/code-generation.md` Step 11a) |
+| **SH-LOOP-8** | API Contract Tests — only when the fix adds or changes an endpoint | Step 6.2 | Every API contract test passes (`implementation/code-generation.md` Step 11a.5) |
 | **SH-LOOP-2** | Test Placement | Step 6.5 | Zero misplaced test files |
 | **SH-LOOP-3** | Full Regression | Step 7 | Zero NEW failures versus the Step 3 baseline |
+| **SH-LOOP-9** | Static Evals | Step 7.2 | Zero NEW findings on changed files versus the Step 3 static baseline (`implementation/code-generation.md` Step 11c.5) |
+| **SH-LOOP-10** | Judge Score Checkpoint (J1, J2) | Step 7.3 | J1 and J2 each ≥ 0.85, or `N/A` (`implementation/code-generation.md` Step 11c.6) |
 | **SH-LOOP-4** | Auto-Remediate (code review + security findings) | Step 8c | Review verdict clean — zero 🔴 and zero 🟠 |
 | **SH-LOOP-7** | Figma Fidelity — only when an exact-match Figma design governs the fix | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
 
@@ -207,7 +210,7 @@ The ticket was claimed when the analysis started (`bug-fix` Step 1 item 5). With
 
 **Purpose**: know what was already broken so post-fix failures are attributed correctly — a fix must never be blamed for (or silently hide) pre-existing failures.
 
-1. Discover and run the **entire repo's unit test suite** (all modules) with no code changes made yet.
+1. Discover and run the **entire repo's test suite** (all modules, `tests/unit/` and `tests/api/`) with no code changes made yet. In the same moment, capture the static eval baseline (`implementation/code-generation.md` Step 11c.5, item 1).
 2. Save the raw runner output to `reports/unit-test-evidence/bug-<TICKET-ID>/baseline-regression.log` (`common/story-artifacts.md` E1), record the baseline SHA (`git rev-parse HEAD` — Step 6 measures changed-line coverage against it), and record the baseline in `reports/ticket-summary/bug-<TICKET-ID>-summary.md`:
    ```markdown
    ## Baseline Regression (pre-fix)
@@ -220,7 +223,7 @@ The ticket was claimed when the analysis started (`bug-fix` Step 1 item 5). With
 
 ## Step 4 — Fix Plan ( announced, not gated)
 
-1. Build the fix plan from `spec/plans/impact-analysis.md` + the design artifacts, using `code-generation.md`'s Part 1 planning format (checkboxed steps), including its Step 1.6 UI/UX design standards when UI/UX Mockups is enabled and the fix touches the interface, ending with the mandatory Unit Test & Coverage step, the Test Placement check (Step 6.5) and the Full Regression Gate (Step 7). ** TRACE THREAD (bug variant, `common/requirements-traceability.md` Rule 7)**: tag every plan step with the `spec/plans/bug-brief.md` expected-behavior statement(s) and `spec/plans/impact-analysis.md` entry it addresses, and self-check that every expected-behavior statement and every impact-analysis touch point appears in ≥1 step before presenting the plan.
+1. Build the fix plan from `spec/plans/impact-analysis.md` + the design artifacts, using `code-generation.md`'s Part 1 planning format (checkboxed steps), including its Step 1.6 UI/UX design standards when UI/UX Mockups is enabled and the fix touches the interface, ending with the mandatory Unit Test & Coverage step, the API Contract Tests (Step 6.2), the Test Placement check (Step 6.5), the Full Regression Gate (Step 7), the Static Evals (Step 7.2) and the Judge Score Checkpoint (Step 7.3). ** TRACE THREAD (bug variant, `common/requirements-traceability.md` Rule 7)**: tag every plan step with the `spec/plans/bug-brief.md` expected-behavior statement(s) and `spec/plans/impact-analysis.md` entry it addresses, and self-check that every expected-behavior statement and every impact-analysis touch point appears in ≥1 step before presenting the plan.
 2. **Re-validate the impact analysis against current code.** If the plan must touch files NOT in the impact analysis: add them to `spec/plans/impact-analysis.md` and **re-run the Defect Provenance Analyst (`agents/defect-provenance-analyst.md`, per bug-fix Step 5b) on the newly implicated defective lines** — same line-level procedure (trace each defective line to its introducing commit); if any is AI-generated and the ticket isn't labeled yet, apply the `ai-generated-defect` label automatically, exactly as bug-fix Step 5b does (positive evidence only, verified, announced, logged). Also run **bug-fix Step 5c** on any newly resolved originating ticket keys — create the "is caused by" link automatically (no confirmation), skipping keys already linked, verified and logged.
 3. ** Announce the plan and proceed — NO approval gate**:
    1. **Log the finalized plan** in `runtime-artifacts/audit.md` (ISO 8601 timestamp) under a **plain heading** — e.g. `## Fix Plan — Finalized (auto-approved, no gate) (Bug [JIRA-ID])` — with the plan path, the step count and the trace summary. **The word "GATE" must NOT appear in the heading.**
@@ -234,7 +237,7 @@ The ticket was claimed when the analysis started (`bug-fix` Step 1 item 5). With
 
 ## Step 5 — Generate the Fix
 
-Execute the announced plan step by step on the bug branch, marking each checkbox `[x]` in the same interaction it completes. ** All application code goes into `src/`** (or the recorded `## Code Root` — `common/directory-structure.md`) and nothing into `spec/`. 🔴 **UNIT TESTS GO IN THE REPO-ROOT `tests/unit/` TREE, mirroring `src/` — NEVER UNDER `src/` AND NEVER UNDER THE CODE ROOT.** The `## Code Root` remapping applies to **application code ONLY** — a brownfield repo whose code lives in `app/` or `packages/api/src` still writes its tests to the repo-root `tests/unit/`, never `app/tests/` or `packages/api/src/tests/`. ** PLAN FIDELITY**: implement EXACTLY the announced plan — no unplanned files, features, refactors, or scope drift; keep the fix consistent with the impact analysis and design docs the plan was grounded in. If mid-coding you discover the plan must change, **revise the plan document, announce the revision (what changed and why) in your output and in runtime-artifacts/audit.md, and continue** — never apply a deviation silently, and never ask for approval. Write code to the workspace root per the existing project structure. Log progress in runtime-artifacts/audit.md.
+Execute the announced plan step by step on the bug branch, marking each checkbox `[x]` in the same interaction it completes. ** All application code goes into `src/`** (or the recorded `## Code Root` — `common/directory-structure.md`) and nothing into `spec/`. 🔴 **UNIT TESTS GO IN THE REPO-ROOT `tests/unit/` TREE AND API CONTRACT TESTS IN `tests/api/`, both mirroring `src/` — NEVER UNDER `src/` AND NEVER UNDER THE CODE ROOT.** The `## Code Root` remapping applies to **application code ONLY** — a brownfield repo whose code lives in `app/` or `packages/api/src` still writes its tests to the repo-root `tests/`, never `app/tests/` or `packages/api/src/tests/`. ** PLAN FIDELITY**: implement EXACTLY the announced plan — no unplanned files, features, refactors, or scope drift; keep the fix consistent with the impact analysis and design docs the plan was grounded in. If mid-coding you discover the plan must change, **revise the plan document, announce the revision (what changed and why) in your output and in runtime-artifacts/audit.md, and continue** — never apply a deviation silently, and never ask for approval. Write code to the workspace root per the existing project structure. Log progress in runtime-artifacts/audit.md.
 
 ## Step 6 — Unit Tests + Coverage Gate (`implementation/code-generation.md` Step 11a)
 
@@ -242,13 +245,17 @@ Execute the announced plan step by step on the bug branch, marking each checkbox
 2. RUN them; fix failures; measure coverage on the new/changed lines against the Step 3 baseline SHA exactly as Step 11a defines; iterate in the SAME run until it is met. **This is SH-LOOP-1 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT, emit the Retry-Limit Report, and do NOT proceed below the threshold.**
 3. Capture the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/` exactly as `common/story-artifacts.md` E1 defines — `unit-test-run.log`, `coverage/` (the tool's machine-readable report plus `changed-lines-coverage.json`) and `evidence-manifest.md` — and record tests X/X passing + the measured changed-lines coverage in `bug-<TICKET-ID>-summary.md` and the audit trail.
 
+## Step 6.2 — API Contract Tests (`implementation/code-generation.md` Step 11a.5)
+
+Execute Step 11a.5 in full for every endpoint the fix adds or changes, with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/api-contract/`. When the defect is in an endpoint, at least one API contract test reproduces it. `N/A` when the fix touches no endpoint. **This is SH-LOOP-8 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+
 ## Step 6.5 — Test Placement Check (`implementation/code-generation.md` Step 11b)
 
-Run the test placement check over the files this fix added or changed (diff vs the Step 3 baseline SHA). A misplaced test file is moved to its mirrored path under `tests/unit/`, its imports fixed, and re-run. **This is SH-LOOP-2 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.** Save `test-placement-check.log` to `reports/unit-test-evidence/bug-<TICKET-ID>/`.
+Run the test placement check over the files this fix added or changed (diff vs the Step 3 baseline SHA). A misplaced test file is moved to its mirrored path under `tests/unit/` or `tests/api/`, its imports fixed, and re-run. **This is SH-LOOP-2 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.** Save `test-placement-check.log` to `reports/unit-test-evidence/bug-<TICKET-ID>/`.
 
 ## Step 7 — 🧪 FULL Regression Gate (after the fix)
 
-1. Re-run the **entire repo's unit test suite** (all existing tests + the new bug tests).
+1. Re-run the **entire repo's test suite** (all existing unit and API tests + the new bug tests).
 2. **Compare against the Step 3 baseline**:
    - **New failures** (passing at baseline, failing now) → caused by the fix. 🔴 BLOCKING: fix them and re-run until zero new failures.  **This is SH-LOOP-3 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
    - **Pre-existing failures** (already failing at baseline) → not blocking; list them as pre-existing.
@@ -263,6 +270,14 @@ Run the test placement check over the files this fix added or changed (diff vs t
    ```
 4. Log the full comparison in runtime-artifacts/audit.md. Do NOT proceed with new failures outstanding.
 
+## Step 7.2 — Static Evals (`implementation/code-generation.md` Step 11c.5)
+
+Execute Step 11c.5 in full, diffed against the Step 3 static baseline, with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/static-evals/`. **This is SH-LOOP-9 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+
+## Step 7.3 — Judge Score Checkpoint (J1, J2) (`implementation/code-generation.md` Step 11c.6)
+
+Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at `bug-fix.md` Step 8.5), with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/judge/`. **This is SH-LOOP-10 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+
 ## Step 7.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 
 `test-plans/<TICKET-ID>-<title>/` (the bug's Test Plan Folder, `common/branching-strategy.md` Section 7.4) was **already generated and approved** at `bug-fix.md` Step 8.5 Item 3 and is already committed on the bug branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** invoke the `ve-implement` skill with this ticket and **`mode: workflow`** — per `agents/ve-implement-agent.md` **Mode Detection** it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS fix's commit — and announce the backfill explicitly. 🔴 Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
@@ -273,7 +288,7 @@ Mirrors dev-implement Sections A–C, bug-scoped. The Code Review runs **automat
 
 ### 8a. AUTO Code Review (MANDATORY, automatic)
 1. **Log** in runtime-artifacts/audit.md that automated Code Review is starting for Bug [TICKET-ID] (ISO 8601 timestamp).
-2. Auto-run `workflows/code-review.md` scoped to this fix (read-only — it MUST NOT edit source) → versioned report `reports/reviews/bug-<TICKET-ID>-code-review-v[X].md`. Pass in the Step 6/6.5/7 evidence — the review MUST NOT re-run the tests or re-measure coverage; it cites the stored evidence.
+2. Auto-run `workflows/code-review.md` scoped to this fix (read-only — it MUST NOT edit source) → versioned report `reports/reviews/bug-<TICKET-ID>-code-review-v[X].md`. Pass in the Step 6/6.2/6.5/7/7.2/7.3 evidence — the review MUST NOT re-run the tests, re-measure coverage, re-run the static evals or re-score J1/J2; it cites the stored evidence.
 2.4. ** AUTOMATED SECURITY REVIEW (MANDATORY, automatic — inside this review pass)**: the review's **Phase 2.5** runs the `agents/code-security-review-agent.md` procedure against this fix's diff (all 16 Security Baseline rules, scoped to the changed files + the attack surface they reach) and writes `reports/code-security-reviews/bug-<TICKET-ID>-security-review-v[X].md` (keyed by this story and the review version — never the dated name, which parallel stories would collide on). Its **🔴/🟠 findings on the changed surface become real `SEC-ISS-XXX` findings** — routed by 8b and **auto-remediated by 8c (SH-LOOP-4) until clean, within its 3-round budget**, exactly like AC findings. 🟡/🔵 and pre-existing violations on untouched lines are **advisory only** (`/raise-defect` for those). 🔴 Never suppress instead of fixing; never widen the scan to the whole repo.
 3. **MANDATORY — audit the complete review log**: the `**TRACKER ITEM**:` field, report path, verdict, and the complete list of findings by severity (🔴 Blocker / 🟠 High). Do not summarize away findings.
 4. Proceed to **8b**.
@@ -296,7 +311,7 @@ The review's own verdict decides what happens next. **Do NOT present an A/B choi
 **Entered whenever the review verdict reports findings. Every round is automatic — no prompts at any point. The loop is bounded by the Self-Healing Retry Policy: one round = one attempt, maximum 3.**
 1. **Check the SH-LOOP-4 counter BEFORE starting a round.** If 3 attempts have already been spent, do not start another — go directly to step 7 (Exhaustion).
 2. **Log** in runtime-artifacts/audit.md that automatic remediation round `[n] of 3` is starting for Bug [TICKET-ID], naming the review report being remediated, the findings in scope, and the identified root cause of each (SH-3, SH-7).
-3. Run `workflows/remediate.md` scoped to that report (fix → unit test → green).  **Its scope-confirmation prompt is SKIPPED** — every 🔴/🟠 finding is in scope and nothing is deferred. **Re-run the FULL repo suite if the remediation touched non-test code**, comparing against the Step 3 baseline again — only NEW failures block, and they are fixed in the same round. Per SH-2, this re-entry **continues** the SH-LOOP-3 counter — it does not reset it.
+3. Run `workflows/remediate.md` scoped to that report (fix → unit test → green).  **Its scope-confirmation prompt is SKIPPED** — every 🔴/🟠 finding is in scope and nothing is deferred. **Re-run the FULL repo suite, the static evals (Step 7.2) and the judge score checkpoint (Step 7.3) if the remediation touched non-test code**, comparing against the Step 3 baselines again — only NEW failures and findings, and scores below the minimum, block, and they are fixed in the same round. Per SH-2, this re-entry **continues** the SH-LOOP-3, SH-LOOP-9 and SH-LOOP-10 counters — it does not reset them.
 4. **MANDATORY — audit the complete remediate log**: the round number (`[n] of 3`), which findings were fixed (by severity), files changed, unit-test evidence, regression comparison. Record the complete log, not a summary.
 5. **Re-review automatically**: return to **8a** (produces the next report version `v[X+1]`), then **8b** again.
 6. **Loop control**:

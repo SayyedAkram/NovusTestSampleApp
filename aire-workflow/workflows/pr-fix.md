@@ -19,7 +19,8 @@ this ONE keyword. The workflow:
    branch,
 4. **re-runs the COMPLETE gate chain of the workflow that originally built the story**
    (`dev-implement` / `bug-fix-implement` / `enhancement-implement`) — baseline, unit tests + coverage,
-   test placement, full regression, the test-plan check, automated Code Review with the Security
+   API contract tests, test placement, full regression, static evals, the J1/J2 judge score checkpoint, the
+   test-plan check, automated Code Review with the Security
    Baseline pass, auto-remediation,
 5. pushes the fix **to the same PR** (never a new PR, never a force-push), refreshes the PR's
    `## Tests & Review` section, replies to every comment it acted on, re-requests review, and hands back.
@@ -153,7 +154,7 @@ Resolve the rule details directory (`aire-workflow/`) and load:
   `workflows/bug-fix-implement.md` or `workflows/enhancement-implement.md`. Its gates are executed **by
   reference** at Step 11 and Step 13; its Self-Healing Retry Policy (SH-1 … SH-7) and its Retry-Limit
   Report bind this workflow too.
-- `implementation/code-generation.md` (Generation Phase Rules and the code gates, Steps 11a–11d),
+- `implementation/code-generation.md` (Generation Phase Rules, the code gates in Steps 11a–11d including 11a.5 and 11c.5, and the judge score checkpoint in Step 11c.6),
   `workflows/code-review.md` + `implementation/code-review.md`, `workflows/remediate.md` +
   `implementation/remediate.md`
 
@@ -168,7 +169,7 @@ with the Retry-Limit Report, a stall ends the budget early, no weakening of any 
 - **Counters are per pr-fix round.** A new `pr-fix` invocation on a PR starts a new round (Step 2.7)
   with fresh counters. **Resuming a halted round** continues that round's counters (SH-2), except the loop
   that halted: the developer's manual fix and hand-back (`pr-fix <n>` again) grants it a fresh budget.
-- The loops re-run here keep their owning-workflow IDs (SH-LOOP-1 … 4 and 6, Step 11 table), plus:
+- The loops re-run here keep their owning-workflow IDs (SH-LOOP-1 … 4, 6, 8, 9 and 10, Step 11 table), plus:
 
 | ID | Loop | Defined in | Verification that must pass to exit |
 |---|---|---|---|
@@ -438,7 +439,7 @@ These edits ride this round's commit.
 The full-regression gate diffs against a baseline, and that baseline must describe the target branch as
 it is now.
 
-- **Reuse** the story's existing `baseline-regression.log` (committed on the head branch under
+- **Reuse** the story's existing `baseline-regression.log` and `static-evals/baseline/` (committed on the head branch under
   `reports/unit-test-evidence/<story-key>/`) **only if** Step 3 merged nothing **and**
   `git merge-base origin/<target> HEAD` equals the base SHA recorded in the original run's evidence
   manifest. Record `baseline: reused (<sha>)`.
@@ -449,9 +450,10 @@ it is now.
   git worktree add "<scratchpad>/aire-pr-fix-baseline-<key>" "$BASE_SHA"
   ```
   1. Install the dependencies with the project's own install command and run the full test suite
+     and the static eval baseline commands (`implementation/code-generation.md` Step 11c.5, item 1)
      there.
-  2. Write the result over the story's `baseline-regression.log`, marking its evidence manifest
-     `baseline recaptured by pr-fix round <R> at <BASE_SHA>`.
+  2. Write the results over the story's `baseline-regression.log` and `static-evals/baseline/`,
+     marking its evidence manifest `baseline recaptured by pr-fix round <R> at <BASE_SHA>`.
   3. Remove the worktree (`git worktree remove --force <path>`) on every exit path.
 - Baseline failures stay pre-existing debt: logged, never fixed here, never blocking.
 
@@ -485,8 +487,11 @@ same story.
 | Gate (`implementation/code-generation.md`) | Loop |
 |---|---|
 | Unit Test & Coverage (Step 11a) | SH-LOOP-1 |
+| API Contract Tests, when the story adds or changes an endpoint (Step 11a.5) | SH-LOOP-8 |
 | Test Placement (Step 11b) | SH-LOOP-2 |
 | Full Regression vs the Step 8 baseline (Step 11c) | SH-LOOP-3 |
+| Static Evals vs the Step 8 static baseline (Step 11c.5) | SH-LOOP-9 |
+| Judge score checkpoint J1/J2, on the whole story's diff (Step 11c.6) | SH-LOOP-10 |
 | Test-plan check (Step 11d) | — |
 
 Round-specific rules:
@@ -528,8 +533,8 @@ unchanged, with these additions:
   (FB-ID → class → status → `file:line`), and a FIX-* item the review finds unresolved is a 🔴 finding.
 - The Phase 2.5 security pass stays **diff-scoped to the whole story**; its 🔴/🟠 findings become
   `SEC-ISS-XXX` findings.
-- Findings → the auto-remediate loop (SH-LOOP-4), max 3 rounds, re-running the unit-test and regression
-  gates the fix touches, then re-reviewing. The review runs inline and read-only by discipline
+- Findings → the auto-remediate loop (SH-LOOP-4), max 3 rounds, re-running the unit-test, regression,
+  static-eval steps and the judge score checkpoint the fix touches, then re-reviewing. The review runs inline and read-only by discipline
   (Single-Session Execution).
 
 ## Step 14 — Resolution summary, commit, push

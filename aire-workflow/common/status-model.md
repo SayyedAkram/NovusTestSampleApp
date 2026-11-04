@@ -33,12 +33,13 @@ Tracker (LOCAL `BUG-LOCAL-N`, an `epic-bugfix` bugfix story, a bug cycle's ticke
 | S2 | `ToDo` → `In Progress` | Developer, by picking the story with `dev-implement` | **Automatic claim** — verified and announced, never asked (`implementation/story-selection.md` Step 5) |
 | S3 | `In Progress` → PR → two approvals → merge into the development branch → CI/CD deploys to DEV | Developer, reviewers, the pipeline | AIRE raises the `[STORY]` PR and its comment-only auto review. 🔴 **AIRE never approves, merges or deploys.** The two approvals are enforced by the development branch's policy (`common/repo-host.md` RH-11). The story stays `In Progress` throughout |
 | S4 | `In Progress` → `Ready for Testing` | Developer, **manually on the board**, once the DEV deploy is done | **None.** AIRE never makes this move; it reads it live (Section 6) |
-| S5 | `Ready for Testing` → `In Testing` | Verification Engineer, **manually on the board**, when picking the story up | **None.** AIRE reads it live |
+| S5 | `Ready for Testing` → `In Testing` | Verification Engineer, when picking the story up — on the board, or by naming it when `ve-list-work` Option A offers the move | Made only for the stories named there (naming them is the decision), verified and announced. Otherwise AIRE reads it live |
 | S6 | `In Testing` → `Closed` | Verification Engineer, approving with `ve-list-work` Option B | Confirm-first. Refused while any linked bug is not `Closed` (the open bugs are named) |
-| S7 | `In Testing` → `Bug fixing` | Verification Engineer, rejecting with `ve-list-work` Option B — or `raise-defect` with this story as the Linked story | Confirm-first. A rejection hands straight to `raise-defect` with the story linked |
+| S7 | `In Testing` → `Bug fixing` | Verification Engineer, rejecting with `ve-list-work` Option B — or `raise-defect` with this story as the Linked story | `ve-list-work`: confirm-first, and a rejection hands straight to `raise-defect` with the story linked. `raise-defect`: automatic once the defect is approved (also from `Ready for Testing`), verified and announced |
 | S8 | `Bug fixing` → `Ready for Testing` | Developer, **manually on the board**, once every linked bug is `Resolved` (fixed, merged, deployed to DEV) | **None.** `ve-list-work` Option A flags a story whose linked bugs are all `Resolved` or `Closed` |
+| S9 | `Bug fixing`, `Ready for Testing` or `In Testing` → `Closed` | Verification Engineer, closing the story's **last open linked bug** with `ve-list-work` Option B — a passed retest (B8) or agreed not a bug (B5) | Made with the bug's move, in the same confirm-first plan — never asked separately — and only once the bug's `Closed` is verified and every other bug linked to the story is `Closed` |
 
-The Verification Engineer then moves it to `In Testing` again (S5) and retests the story and its
+Otherwise the Verification Engineer moves it to `In Testing` again (S5) and retests the story and its
 bugs together.
 
 ---
@@ -151,9 +152,10 @@ PR (`common/tracker-sync.md` Section 4.1).
 
 ## 7. Rules
 
-- 🔴 Only S1, S2, B1, B2, B4 and the Epic `In Progress` moves are automatic. S6, S7, B3, B5, B8, B9 and
-  Epic `Closed` are confirm-first. S4, S5, S8 and B7 are **manual on the board — AIRE never makes
-  them**, not even when asked inside a workflow run; it tells the person to move the item on the
+- 🔴 Only S1, S2, B1, B2, B4, `raise-defect`'s S7 and the Epic `In Progress` moves are automatic. S5
+  is made only for the stories the Verification Engineer names in `ve-list-work` Option A. S6,
+  `ve-list-work`'s S7, S9, B3, B5, B8, B9 and Epic `Closed` are confirm-first. S4, S8 and B7 are
+  **manual on the board — AIRE never makes them**, not even when asked inside a workflow run; it tells the person to move the item on the
   board. (LOCAL: the person edits the `Status` cell, or asks AIRE plainly to record the move — logged
   as a manual move.)
 - 🔴 No implement workflow ever moves a story past `In Progress` or a bug past `Active`.

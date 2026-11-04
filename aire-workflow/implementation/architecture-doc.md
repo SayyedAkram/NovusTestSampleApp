@@ -164,6 +164,7 @@ carry no such annotation.
 3. Record the change in `runtime-artifacts/audit.md` under `## Architecture Amended (<story-key>)`, with
    what changed and why.
 4. Announce it — every subsequent story is built and reviewed against the amended decision.
+5. Re-derive `spec/plans/judge-rubrics.md` (Section 6) in the same commit, with the new version.
 
 🔴 Amend it only when the *design decision itself* was wrong or has genuinely moved — never to make a
 review finding go away — and say so plainly in the audit entry, with the reason.
@@ -189,3 +190,64 @@ With the component layout now concrete, run the **STOP CHECKPOINT re-check** in
 `dependency-graph.yml`, the `Requires` column and `stories.md`. Announce the result
 (`R6 re-check: clean` or the edges added). It is automatic, asks nothing, and its changes ride the
 design commit.
+
+## 6. Judge rubrics — J1 and J2 (MANDATORY — right after the R6 re-check)
+
+The judge scores (`implementation/code-generation.md` Step 11c.6) grade each story's diff against two
+rubrics. They are derived here, from approved documents, so every score is measured against a bar a
+human already agreed to. Write both to **`spec/plans/judge-rubrics.md`**, with `Rubric version` equal
+to the `architecture.md` version. Automatic, asks nothing, rides the design commit.
+
+**J1 — Architecture conformance.** One criterion per enforceable rule that `architecture.md` states,
+taken from its Sections 3 (layering and boundaries), 4 (data ownership and transaction boundaries), 5
+(API and integration contracts), 6 (cross-cutting decisions: auth, error handling, logging and
+redaction, configuration and secrets) and 10 (explicitly out of scope). Same wording as the document,
+never a generic best practice. A rule that cannot be checked against a diff is left out and listed
+under the table with the reason.
+
+**J2 — Security.** One criterion per OWASP Top 10:2025 category the stack can exercise, each tied to
+the Security Baseline rule that governs it (`extensions/security/baseline/security-baseline.md`):
+
+| ID | OWASP 2025 category | Typical Security Baseline rules |
+|---|---|---|
+| A01 | Broken Access Control | SECURITY-08 |
+| A02 | Security Misconfiguration | SECURITY-04, SECURITY-09 |
+| A03 | Software Supply Chain Failures | SECURITY-10 |
+| A04 | Cryptographic Failures | SECURITY-01, SECURITY-16 |
+| A05 | Injection | SECURITY-05 |
+| A06 | Insecure Design | SECURITY-11 |
+| A07 | Authentication Failures | SECURITY-12 |
+| A08 | Software or Data Integrity Failures | SECURITY-13 |
+| A09 | Security Logging and Alerting Failures | SECURITY-03, SECURITY-14 |
+| A10 | Mishandling of Exceptional Conditions | SECURITY-15 |
+
+A category the stack cannot exercise (for example A05 on a service with no data store, query or shell
+call) is left out, with the reason.
+
+**Format** of `spec/plans/judge-rubrics.md` — one table per rubric:
+
+```markdown
+# Judge Rubrics
+> Rubric version: <architecture.md version> · Derived: <ISO 8601> · AIRE: v<N>
+
+## J1 — Architecture conformance
+| ID | Criterion | Scores 0 when the diff shows | Weight | Source |
+|---|---|---|---|---|
+| J1-01 | Controllers never query the database | a repository or ORM call in a controller or route handler | 0.25 | architecture.md Section 3 |
+
+## J2 — Security (OWASP Top 10:2025)
+| ID | Criterion | Scores 0 when the diff shows | Weight | Source |
+|---|---|---|---|---|
+| J2-A01 | Every new endpoint enforces authorization | a route added without the project's auth guard | 0.20 | OWASP A01 · SECURITY-08 |
+```
+
+- Every criterion is binary and citable: its "Scores 0 when" column names a code pattern a reviewer can
+  point at in a diff. No aesthetic judgements.
+- Weights in each table sum to 1.0, biased toward what this system is most exposed to.
+- **Never hand-edit the rubric to change a score.** It changes only when `architecture.md` changes
+  (Section 3 above): re-derive it in the same commit and give it the new version. The stack or the
+  security context changing re-derives J2 the same way.
+- No `architecture.md` and no existing-system documents to derive J1 from → write the J1 table empty
+  with `J1: N/A — no architecture document`. J2 is always derivable.
+
+Announce it (` Judge rubrics written — J1: <n> criteria · J2: <n> criteria · v<version>`) and log it.

@@ -126,7 +126,7 @@ after.
 | (c) | `spec/plans/stories.md` | New story entries + annotated AC amendments (old text struck through, never deleted) + the rebuilt coverage matrix. |
 | (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges. |
 | (e) | `test-plans/<cycle>/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. Written in the test-plan worktree and published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md` Section 7.2), never on the epic branch. |
-| (f) | `spec/plans/architecture.md` | Only when the CR changes a design decision. |
+| (f) | `spec/plans/architecture.md`, and `spec/plans/judge-rubrics.md` re-derived with it | Only when the CR changes a design decision (`implementation/architecture-doc.md` Sections 3 and 6). |
 | (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph`, `## Change Request Additions`, audit entries. |
 
 `src/**`, `tests/**` and `reports/**` are never written by a Change Request: the build is

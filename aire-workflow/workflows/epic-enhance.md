@@ -33,8 +33,8 @@ Bugs found in work the epic already built have their own flow: `epic-bugfix`
 **Cut**: requirements Q&A, design-stage documents, the STOP checkpoint, a separate code-generation plan
 file, a separate Verification Engineer test-plan PR, a separate archive, and every clarifying question.
 
-**Never cut**: the baseline, every gate of `workflows/dev-implement.md` (unit tests + coverage, test
-placement, full regression, the test-plan check, Code Review with the Security Baseline pass,
+**Never cut**: the baseline, every gate of `workflows/dev-implement.md` (unit tests + coverage, API
+contract tests, test placement, full regression, static evals, the J1/J2 judge score checkpoint, the test-plan check, Code Review with the Security Baseline pass,
 auto-remediation), the 3-attempt retry cap, and the rule that a test is never weakened to go green.
 
 The one addition over `dev-implement` is the **Test Change Authorization** discipline (Steps 5.4 and
@@ -420,8 +420,10 @@ else changed:
 
 ## Step 11 — The COMPLETE gate chain
 
-Execute `workflows/dev-implement.md` **Steps 6 through 6.3** for Story <N.M> — Unit Test & Coverage,
-Test Placement, Full Regression and the test-plan check. Gate semantics with authorised changes:
+Execute `workflows/dev-implement.md` **Steps 6 through 6.6** for Story <N.M> — Unit Test & Coverage,
+API Contract Tests, Test Placement, Full Regression, Static Evals, the J1/J2 Judge Score Checkpoint and the
+test-plan check. Gate
+semantics with authorised changes:
 
 - In the full regression, a test green at baseline and red now is a **regression to fix in the
   application code** — unless it is on the Test Change Authorization list, in which case it must already

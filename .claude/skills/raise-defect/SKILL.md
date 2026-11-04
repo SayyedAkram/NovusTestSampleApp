@@ -8,8 +8,8 @@ description: >
   uploads the attachments where the tracker allows it, sets the iteration and links the story,
   tagged with "bug", "defect", "ai-generated", "aire" and "aire-v[N]" labels/tags (the framework version
   read live from CLAUDE.md), or records it in the local Story Tracker for Local. The bug is created in
-  the New status; when the linked story is In Testing (or Ready for Testing) it offers to move that story
-  to Bug fixing. Confirm-first: nothing is written to the tracker until the Verification Engineer
+  the New status; when the linked story is In Testing (or Ready for Testing) it moves that story to Bug
+  fixing automatically once the defect is approved. Confirm-first: nothing is written to the tracker until the Verification Engineer
   reviews and approves the drafted ticket.
 when_to_use: >
   Trigger when the user (Verification Engineer) says: "raise a defect", "raise a bug", "log a defect",
@@ -171,9 +171,10 @@ Then plan the creation per `## Tracker` → `Type`:
   item 5).
 
 **Linked story → Bug fixing** (only when a Linked story was given): when its live status is
-`In Testing` or `Ready for Testing`, plan the move to `Bug fixing` (`aire-workflow/common/status-model.md`
-S7). Already `Bug fixing` → nothing to do. Any other status (`ToDo`, `In Progress`, `Closed`) → leave it
-and say so in the draft; the bug is still raised and linked.
+`In Testing` or `Ready for Testing`, the story moves to `Bug fixing` automatically once the defect is
+created (`aire-workflow/common/status-model.md` S7, Phase 4 step 2a) — show it in the draft, never ask
+it as a separate question. Already `Bug fixing` → nothing to do. Any other status (`ToDo`,
+`In Progress`, `Closed`) → leave it and say so in the draft; the bug is still raised and linked.
 
 **Show the full drafted ticket to the tester**: project, type, title, the description body, labels/tags,
 severity and iteration as they will be set, the status (`New`), the attachments and how each will be
@@ -188,9 +189,8 @@ Ask explicitly: **"Create this defect in [Jira project / ADO project / GitHub re
 details above — yes/no?"** (for LOCAL: **"Record this defect locally as <BUG-LOCAL-N> — yes/no?"**)
 Do not proceed without an explicit yes. If the tester wants edits, revise and re-confirm.
 
-When a move of the linked story is planned, ask it as its own confirm-first question in the same
-message: **"Story <Tracker ID> is <In Testing / Ready for Testing>. Move it to \"Bug fixing\"? (yes/skip)"**.
-A skip leaves the story's status unchanged and is noted in the report and the audit.
+The yes also covers the linked story's move to `Bug fixing` shown in the draft — it is never asked
+separately.
 
 ---
 
@@ -208,10 +208,12 @@ A skip leaves the story's status unchanged and is noted in the report and the au
    - **GITHUB**: already in the body (`Related story: #<n>`).
    - **LOCAL**: already in the entry.
    Read the bug back and confirm the link is present.
-2a. **Move the linked story to Bug fixing** (only when the Phase 3 answer was yes): apply the move per
-   `aire-workflow/common/tracker-sync.md` Section 4 (LOCAL: the Story Tracker `Status` cell), verify it
-   landed, and update the story's Story Tracker row with a new `Recorded` (both sides, never one).
-   Add a comment on the story naming the bug (`Moved to Bug fixing — defect <bug link> raised.`).
+2a. **Move the linked story to Bug fixing (AUTOMATIC — no question)**, when Phase 2 planned it: apply
+   the move per `aire-workflow/common/tracker-sync.md` Section 4 (LOCAL: the Story Tracker `Status`
+   cell), verify it landed, and update the story's Story Tracker row with a new `Recorded` (both sides,
+   never one). Add a comment on the story naming the bug (`Moved to Bug fixing — defect <bug link>
+   raised.`) and announce it: ` Story PROJ-102 — In Testing → Bug fixing (verified).` A rejected move →
+   report it honestly; the defect stays raised and linked.
 3. **Attach the files** (each local file; links are already in the Evidence section):
    - **JIRA** — the Atlassian MCP has no attachment upload. When `JIRA_EMAIL` and `JIRA_API_TOKEN` are
      set: `curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "X-Atlassian-Token: no-check" -F "file=@<path>"
@@ -244,7 +246,7 @@ A skip leaves the story's status unchanged and is noted in the report and the au
    **Iteration**: [iteration — set on the issue / description only]
    **Attachments**: [uploaded: … · attach by hand: … · links: …]  (or none)
    **Status**: New — verified
-   **Linked story**: [Tracker ID] — [moved to Bug fixing, verified / left <status> / move skipped]  (or none)
+   **Linked story**: [Tracker ID] — [moved to Bug fixing, verified / left <status> / move failed — <reason>]  (or none)
    **Raised by**: [Verification Engineer user]
 
    ---
@@ -282,5 +284,6 @@ A skip leaves the story's status unchanged and is noted in the report and the au
    local ID).
 8. **Resolve `[MODEL NAME]`** to the actual session model and **`[N]`** to the framework version read
    live from `CLAUDE.md` — never leave either placeholder unresolved.
-9. **The only status moves this skill makes** are the new bug's `New` and the confirm-first move of
-   the linked story to `Bug fixing` (`aire-workflow/common/status-model.md` B1, S7).
+9. **The only status moves this skill makes** are the new bug's `New` and the automatic move of the
+   linked story to `Bug fixing` once the defect is approved (`aire-workflow/common/status-model.md` B1,
+   S7).

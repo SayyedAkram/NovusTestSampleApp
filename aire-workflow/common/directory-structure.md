@@ -17,7 +17,7 @@ writes goes anywhere else.
 | Root         | Holds                                                                                                                                    | Rule                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `src/`     | **ALL application source code**| Greenfield AND brownfield. Never code outside it.          |
-| `tests/`   | All test code: `tests/unit/`, mirroring `src/` | Unit tests only, at the repository root. |
+| `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/` | Unit tests and API contract tests only, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
 | `reports/` | **Generated OUTPUTS** — unit test evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
@@ -37,18 +37,22 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   └── [stack-idiomatic structure]       #    layout per code-generation.md; NEVER outside src/
 │
 ├── tests/                                 #   ALL TEST CODE — never under spec/
-│   └── unit/                              #    ALL unit tests — MIRRORS src/ layout. HARD RULE:
-│       │                                 #    every unit test (incl. UI/component tests — RTL, jsdom,
-│       │                                 #    Enzyme, etc.) lives here, never in a sibling top-level
-│       │                                 #    folder like tests/components/. Grouped/baseline suites
-│       │                                 #    that cover several src/ modules together still nest
-│       │                                 #    under the mirrored path of the area they cover (e.g. a
-│       │                                 #    components baseline suite → tests/unit/components/) —
-│       │                                 #    "mirrors src/" governs the PARENT path, it does not
-│       │                                 #    require one file per source file.
-│       └── <mirror-of-src>/               #    e.g. src/auth/login.ts → tests/unit/auth/login.test.ts
-│                                         #    one test module per src module (jest / pytest /
-│                                         #    go test / JUnit); feeds the unit test evidence
+│   ├── unit/                              #    ALL unit tests — MIRRORS src/ layout. HARD RULE:
+│   │   │                                 #    every unit test (incl. UI/component tests — RTL, jsdom,
+│   │   │                                 #    Enzyme, etc.) lives here, never in a sibling top-level
+│   │   │                                 #    folder like tests/components/. Grouped/baseline suites
+│   │   │                                 #    that cover several src/ modules together still nest
+│   │   │                                 #    under the mirrored path of the area they cover (e.g. a
+│   │   │                                 #    components baseline suite → tests/unit/components/) —
+│   │   │                                 #    "mirrors src/" governs the PARENT path, it does not
+│   │   │                                 #    require one file per source file.
+│   │   └── <mirror-of-src>/               #    e.g. src/auth/login.ts → tests/unit/auth/login.test.ts
+│   │                                     #    one test module per src module (jest / pytest /
+│   │                                     #    go test / JUnit); feeds the unit test evidence
+│   └── api/                               #    API contract tests (code-generation.md Step 11a.5) —
+│       └── <mirror-of-src>/               #    MIRRORS src/, e.g. src/orders/orders.controller.ts →
+│                                         #    tests/api/orders/orders.api.test.ts; only for stories
+│                                         #    that add or change an endpoint
 │
 ├── spec/                                #   SPECS + DOCUMENTATION — never code
 │   ├── plans/                            #    ALL planning + design DOCS, as FLAT files:
@@ -66,6 +70,7 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   │   ├── functional-design.md          #     consolidated design docs (one per stage)
 │   │   ├── nfr.md                        #     nfr-requirements + nfr-design, merged
 │   │   ├── infrastructure-design.md
+│   │   ├── judge-rubrics.md              #     J1/J2 rubrics, derived from architecture.md (architecture-doc.md Section 6)
 │   │   ├── application-design.md         #     components / methods / services / dependency, merged
 │   │   ├── bug-brief.md                  #     ticket-implement (bug-fix): fetched/captured ticket brief
 │   │   ├── enhancement-brief.md          #     ticket-implement (enhancement): fetched/captured brief
@@ -189,10 +194,13 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
    the mirrored path for the area it covers, not exempted into a new root-level folder for being
    grouped. There is no ambiguity to resolve here at generation time: if it is a unit test, it goes in
    `tests/unit/`.
-   4b. 🔴 **Rule 4a is checked on every story, not merely narrated.** The Test Placement check
+   4b. 🔴 **Rule 4a (and 4c below) is checked on every story, not merely narrated.** The Test Placement check
    (`implementation/code-generation.md` Step 11b, SH-LOOP-2) checks the story's diff on every
    implement run and writes `test-placement-check.log`. A misplaced test file is a gate failure,
    capped at 3 self-healing attempts, never a silent drift left for a later cleanup.
+   4c. **API contract tests live under `tests/api/<mirror-of-src>/`** — a test that calls an endpoint
+   through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
+   `tests/unit/`, never under `src/`.
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
    top-level `reports/` root (`reports/unit-test-evidence/`, `reports/reviews/`,
    `reports/code-security-reviews/`, `reports/pr-feedback/`, `reports/ticket-summary/`), never into

@@ -72,7 +72,7 @@ Iterate the backlog in severity order (🔴 → 🟠). For EACH issue:
 - [ ] **Mark the issue resolved in the report** (append a Resolution block — never delete original text)
 
 ## Step 4.5 — Full Regression (once, after the whole backlog)
-- [ ] Re-run the ENTIRE repo test suite and diff it against the story's `baseline-regression.log`, exactly as the Full Regression gate does (`implementation/code-generation.md` Step 11c) — zero NEW failures. In automatic mode the invoking workflow's remediate loop performs this re-run; in standalone mode run it here. Refresh `full-regression.log` and the changed-line coverage figure in the story's `evidence-manifest.md`.
+- [ ] Re-run the ENTIRE repo test suite and diff it against the story's `baseline-regression.log`, exactly as the Full Regression gate does (`implementation/code-generation.md` Step 11c) — zero NEW failures — then re-run the static evals against their baseline (Step 11c.5) — zero NEW findings. In automatic mode the invoking workflow's remediate loop performs these re-runs; in standalone mode run them here. Refresh `full-regression.log`, `static-evals/` and the changed-line coverage figure in the story's `evidence-manifest.md`.
 
 ## Step 5 — Annotate the Source Report (in place)
 - [ ] **Stamp the top-of-report status banner** (template below): ` Resolved` if all in-scope issues fixed, else `🟡 Partially Remediated (X/Y)`

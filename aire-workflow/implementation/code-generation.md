@@ -4,7 +4,7 @@
 Code Generation is **per-story** and is triggered ONLY by the **`dev-implement`** keyword (orchestrated by `workflows/dev-implement.md`). It runs after the system-level design stages and the  STOP CHECKPOINT. It has two parts, preceded by Story Selection:
 - **Step 0 - Story Selection (MANDATORY)**: identify WHICH story to implement (by Tracker ID or Story ID), run the Doability Gate, move it from `ToDo` to `In Progress`
 - **Part 1 - Planning**: Create detailed code generation plan — implementation steps per layer, ending with the mandatory **Unit Test & Coverage** step
-- **Part 2 - Generation**: Execute the announced plan to generate code and artifacts, then — all in the same run, before Code Review — generate + RUN unit tests until changed-line coverage is ≥90% (Step 11a), verify test placement (Step 11b), run the FULL repo regression suite and diff it against the pre-change baseline (Step 11c), and confirm the story's manual test plan exists (Step 11d).
+- **Part 2 - Generation**: Execute the announced plan to generate code and artifacts, then — all in the same run, before Code Review — generate + RUN unit tests until changed-line coverage is ≥90% (Step 11a), generate + RUN API contract tests when the story adds or changes an endpoint (Step 11a.5), verify test placement (Step 11b), run the FULL repo regression suite and diff it against the pre-change baseline (Step 11c), run the static evals and diff them against their baseline (Step 11c.5), score J1 architecture and J2 security (Step 11c.6), and confirm the story's manual test plan exists (Step 11d).
 
 **Extensions**: test-mandating extensions (e.g., Property-Based Testing) apply — their required tests are included in the Unit Test & Coverage step per the extension's scope.
 
@@ -174,8 +174,11 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
   - Frontend Components Summary (if applicable)
   - Database Migration Scripts (if data models exist)
   - **Unit Test & Coverage** — generate unit tests for ALL new/changed code, run them, and iterate until changed-line coverage is ≥90% (Step 11a — always the step after implementation)
-  - **Test Placement** — every new/changed unit test sits under `tests/unit/<mirror-of-src>/` (Step 11b)
+  - **API Contract Tests** — for every endpoint this story adds or changes, generate the contract tests under `tests/api/<mirror-of-src>/`, run them, and iterate until they pass (Step 11a.5 — `N/A` when the story touches no endpoint)
+  - **Test Placement** — every new/changed unit test sits under `tests/unit/<mirror-of-src>/` and every API contract test under `tests/api/<mirror-of-src>/` (Step 11b)
   - **Full Regression vs Baseline** — re-run the ENTIRE repo test suite and diff against the baseline captured at the Story Branch checkpoint; any NEW failure is fixed in the same run (Step 11c)
+  - **Static Evals** — run the static checks as terminal commands and diff them against the static baseline; any NEW finding on a changed file is fixed in the same run (Step 11c.5)
+  - **Judge Score Checkpoint** — score the diff for J1 architecture conformance and J2 security against `spec/plans/judge-rubrics.md`; each must reach 0.85 (Step 11c.6)
   - **Test Plan Check** — the story's manual test plan exists under `test-plans/` (Step 11d)
   - Documentation Generation (API docs, README updates)
   - Deployment Artifacts Generation
@@ -249,6 +252,9 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
     covers many `src/` modules at once — goes under `tests/unit/`. Never create a sibling top-level folder
     (e.g. `tests/components/`). The `tests/` tree is ALWAYS at the repository root, never nested under
     `src/` and never under a brownfield `## Code Root`; the Code Root remapping is for application code only.
+  - **API contract tests (Step 11a.5)**: **repo-root** `tests/api/`, mirroring the area of `src/` that
+    holds the endpoint (e.g. `src/orders/orders.controller.ts` → `tests/api/orders/orders.api.test.ts`).
+    Never under `tests/unit/`, never under `src/`.
   - **Documentation / specs**: `spec/` (markdown only)
   - **Generated evidence**: `reports/` (never under `spec/`)
   - **Build/Config Files**: workspace root (they belong there by tooling convention)
@@ -284,22 +290,78 @@ Run each command from the project root that owns it (the folder holding its buil
   - `evidence-manifest.md` — exact command(s), runner + coverage tool, tests passing (X/X), changed-line coverage %, gate status, and a link to each artifact
 - [ ] Every X/X-passing and coverage figure reported downstream (completion message, Code Review, PR, tracker comment) MUST match these artifacts.
 
-## Step 11b: Test Placement (MANDATORY — after Step 11a, same run) — SH-LOOP-2
+## Step 11a.5: API Contract Tests (MANDATORY WHEN APPLICABLE — after Step 11a, same run) — SH-LOOP-8
+
+This step is the single home of the API contract test rules; every other rule file refers here. Unit
+tests prove the code paths run. These tests prove each endpoint honours its contract when called from
+outside: status codes, authorization, request validation and response shape.
+
+**Applicability** (decided per story, never asked):
+- **Applies** when the story adds or changes an endpoint that clients call — a route, controller,
+  handler or resolver (REST, GraphQL or RPC). In the plan, that is an API Layer Generation step.
+- **`N/A`** otherwise. Record `API contract tests: N/A — no endpoint added or changed` in the plan and
+  in `evidence-manifest.md`, then continue to Step 11b.
+
+**How they are written** — the same way as the unit tests:
+- Location: repo-root `tests/api/<mirror-of-src>/` (Step 11), with the stack's usual test-file naming.
+- Runner: the project's existing test runner, plus the stack's standard in-process HTTP client —
+  supertest, httpx / FastAPI `TestClient`, MockMvc or RestAssured, `net/http/httptest`,
+  `WebApplicationFactory`. When the repo has no such client, use the runner's own standard one; do not
+  add a new test framework.
+- Isolation: no deployed environment and no external network. External services are stubbed the same
+  way the unit tests stub them.
+- Contract source, in order: `spec/plans/architecture.md` Section 5, an API spec under
+  `## Context Project` New References, the OpenAPI document or DTO/schema types in the code. When none
+  declares the endpoint, the acceptance criteria and the story's own request/response types are the
+  contract. Record which source was used in the manifest.
+- Scope: the provider-side contract of this service's own API. Consumer-driven contract testing
+  across services (for example Pact) is included only when the repo already uses it.
+
+**The checklist** — for every endpoint the story adds or changes, one or more tests per item, or an `N/A`
+with a one-line reason:
+
+| # | Item | What the tests assert |
+|---|---|---|
+| C1 | Success | the documented status code and body for each acceptance criterion |
+| C2 | Status codes | every documented failure path returns its documented code (4xx, 5xx), not only the success code |
+| C3 | Authorization | no credentials → 401, an authenticated caller without the right role → 403, the right role → success. `N/A` only for a public endpoint |
+| C4 | Request contract | a missing required field, a wrong type and an out-of-range or invalid enum value are each rejected with the documented validation error. `N/A` only when the endpoint takes no body or parameters |
+| C5 | Response contract | the body matches the declared schema: required fields present, correct types, enum values inside the declared set |
+| C6 | Error contract | every error response uses the project's standard error envelope and error code |
+
+**Running and fixing:**
+- [ ] RUN the API tests with a machine-readable report: jest `--json --outputFile=<file>`, pytest
+  `--junitxml=<file>`, the Surefire or Gradle `TEST-*.xml`, `go test -json`, dotnet
+  `--logger "trx;LogFileName=<file>"`, or the stack's equivalent. A log alone is not evidence.
+- [ ] A failing test exposes a defect in the endpoint: fix the implementation, never the assertion.
+  Iterate in this same run. Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit
+  message.
+- [ ] These tests do not count toward the Step 11a changed-line coverage figure, which stays a
+  unit-test measure.
+- [ ] Record the gate status with the Step 11a vocabulary (`PASS`, `FAIL`, `ERROR`, `N/A`).
+- [ ] **Capture proof** in `reports/unit-test-evidence/<story-key>/api-contract/`:
+  `api-contract-test-run.log` (raw output of the final passing run), the runner's report file, and
+  the per-endpoint checklist (endpoint and method, C1–C6 each `Pass` or `N/A` with its reason, tests
+  passing X/X) in `evidence-manifest.md`.
+- [ ] This gate does not replace the Verification Engineer's manual API and contract test plans.
+
+## Step 11b: Test Placement (MANDATORY — after Step 11a and Step 11a.5, same run) — SH-LOOP-2
 
 A deterministic check of WHERE this story's tests went (`common/directory-structure.md`).
 
 - [ ] **Diff scope**: `git diff --name-only --diff-filter=ACMR <baseline-sha>...HEAD` — only files this story added or modified.
-- [ ] Classify each changed path as `application`, `unit-test` or `other` by filename pattern (`*.test.*`, `*.spec.*`, `test_*.py`, `*_test.py`, `*Test.java`, `*Tests.cs`, `*_test.go`) and flag a **violation** when:
-  1. A `unit-test` file lives under the resolved code root (`src/` or `## Code Root`) — unless the stack's own co-location convention applies (Go `_test.go`, Rust `#[cfg(test)]`).
+- [ ] Classify each changed path as `application`, `unit-test`, `api-test` or `other`. A test file is recognised by filename pattern (`*.test.*`, `*.spec.*`, `test_*.py`, `*_test.py`, `*Test.java`, `*Tests.cs`, `*_test.go`). It is an `api-test` when it calls an endpoint through an HTTP or in-process client (Step 11a.5), and a `unit-test` otherwise. Flag a **violation** when:
+  1. A `unit-test` or `api-test` file lives under the resolved code root (`src/` or `## Code Root`) — unless the stack's own co-location convention applies (Go `_test.go`, Rust `#[cfg(test)]`).
   2. A `unit-test` file lives under `tests/` but **outside** `tests/unit/` (e.g. a new top-level `tests/components/`, or a file directly at `tests/` root).
-  3. `tests/unit/` gained a new **top-level** subfolder with no corresponding top-level folder under `src/` — a warning that needs a one-line justification in `evidence-manifest.md` tracing it to a real `src/` area.
+  3. An `api-test` file lives outside `tests/api/`.
+  4. `tests/unit/` or `tests/api/` gained a new **top-level** subfolder with no corresponding top-level folder under `src/` — a warning that needs a one-line justification in `evidence-manifest.md` tracing it to a real `src/` area.
 - [ ] **Zero violations required.** On a violation: move the file to its correct mirrored path, fix its relative imports, re-run it, and re-check. Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit message. Never relax the rules to pass.
 - [ ] **Capture proof**: `reports/unit-test-evidence/<story-key>/test-placement-check.log` (files scanned, classification, verdict) and the result + any moved files in `evidence-manifest.md`.
 - [ ] **N/A** only when this story changed no test files at all — stated explicitly.
 
 ## Step 11c: Full Regression (MANDATORY — after Step 11b, same run) — SH-LOOP-3
 Step 11a is scoped to the story's new/changed code. It cannot detect assertions this story invalidated in **pre-existing test files** — that is what this step is for.
-- [ ] **Re-run the ENTIRE repo test suite** (all pre-existing tests + this story's new tests) and save the raw output to `reports/unit-test-evidence/<story-key>/full-regression.log`
+- [ ] **Re-run the ENTIRE repo test suite** (all pre-existing tests + this story's new tests, unit and API contract alike — `tests/unit/` and `tests/api/`) and save the raw output to `reports/unit-test-evidence/<story-key>/full-regression.log`
 - [ ] **Diff against `baseline-regression.log`**, captured on the story branch by the invoking workflow before any code was generated
 - [ ] **NEW failures (green at baseline, red now)** — **this story broke them, so this story fixes them**, within THIS SAME run (no user prompt), re-running and re-diffing until the diff is clean. Fix each according to what actually broke:
   - **Obsolete expectation** — behaviour legitimately changed, the assertion encodes the old contract → **update the assertion** (keep the test; it still guards real behaviour)
@@ -309,6 +371,131 @@ Step 11a is scoped to the story's new/changed code. It cannot detect assertions 
 - [ ] **Failures already red at baseline** → not this story's doing; they are logged in `baseline-regression.log`. Do not block or fix on them.
 - [ ] Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit message.
 - [ ] **Record in `evidence-manifest.md`**: baseline vs post-change pass/fail counts, and each NEW failure with what broke and how it was fixed
+
+## Step 11c.5: Static Evals (MANDATORY — after Step 11c, same run) — SH-LOOP-9
+
+This step is the single home of the static eval rules; every other rule file refers here. The test
+gates prove the code behaves. These checks prove it lints, type-checks, carries no new security or
+dependency findings and leaks no secret — deterministically, against a baseline taken before the change.
+
+**Terminal commands only.** Every check is a command run directly in the terminal, invoking the tool
+the project already has. AIRE never writes, generates or commits a script, wrapper or configuration
+file for this gate, and never adds a tool or dependency to the project to satisfy it. A command the
+project already defines (a `package.json` script, a Makefile target, a pre-commit hook, a step of the
+project's CI workflow) may be run as-is.
+
+**The checks:**
+
+| # | Check | A NEW finding is | Examples, use whichever the repo already has |
+|---|---|---|---|
+| SE-1 | Lint | a lint error or warning absent at baseline | `npx eslint <changed files>`, `ruff check`, `flake8`, `pylint`, `golangci-lint run`, `go vet ./...`, `mvn -q checkstyle:check`, `dotnet format --verify-no-changes` |
+| SE-2 | Type check / compile | a type or compiler error or warning absent at baseline | `npx tsc --noEmit`, `mypy`, `pyright`, `go build ./...`, `mvn -q compile`, `dotnet build` |
+| SE-3 | Security static analysis | a rule hit absent at baseline | `semgrep --config auto`, `bandit -r src`, `gosec ./...`, SpotBugs with find-sec-bugs |
+| SE-4 | Dependency vulnerabilities | a High or Critical advisory absent at baseline | `npm audit --json`, `pip-audit`, `govulncheck ./...`, `dotnet list package --vulnerable --include-transitive`, the OWASP dependency-check plugin |
+| SE-5 | Secrets in the diff | a credential on a line this story added | `gitleaks detect --no-git --source <changed files>`; otherwise the `git diff` command below |
+| SE-6 | Complexity | a function this story added or changed above 15 cyclomatic complexity, or above the repo's own configured limit | `lizard`, `radon cc`, `gocyclo`, the eslint `complexity` rule |
+| SE-7 | Licences | a dependency this story added whose licence is AGPL, GPL, SSPL or unknown, unless the repo's own licence already permits it | `npm view <pkg> license`, `pip show <pkg>`, the package's published metadata |
+
+SE-5 without gitleaks, run from the repo root:
+
+```bash
+git diff -U0 <baseline-sha> | grep -E '^\+' | grep -inE -e 'AKIA[0-9A-Z]{16}' -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -e "(api[_-]?key|secret|passw(or)?d|token)[[:space:]]*[:=][[:space:]]*[\"'][^\"']{8,}"
+```
+
+Every match is read. One that is not a credential (a variable reference, a documented placeholder) is
+recorded with its line in the summary; any other match is a NEW finding.
+
+**Resolving the tool** for each check, in order: the command the project already defines, then a tool
+already installed for the project (its dev dependencies, lockfile or environment), then the stack's
+built-in. No tool after that search → the check is `N/A`, with every tool looked for recorded in the
+manifest. SE-5 is never `N/A` — `git diff` and `grep` are always available. When every check except
+SE-5 is `N/A`, say so in the completion message.
+
+**Running it:**
+1. **Baseline** — captured by the invoking workflow at the same moment as `baseline-regression.log`,
+   on the freshly cut branch and before any code is written: run SE-1 to SE-4 and SE-6 with the exact
+   commands and arguments the post-change run will use, saving each output to
+   `reports/unit-test-evidence/<story-key>/static-evals/baseline/<check>.log`. SE-5 and SE-7 read the
+   diff and need no baseline.
+2. **Post-change** — after Step 11c, re-run every applicable check with the same commands, saving
+   `static-evals/<check>.log`.
+3. **Diff** — a finding counts as NEW when it is absent at baseline and sits in a file this story added
+   or changed (SE-4 and SE-7: a dependency this story added or upgraded). Compare findings by tool rule
+   ID, file and message, not by line number, since lines shift. Baseline findings and findings in files
+   the story did not touch are pre-existing debt: logged, never fixed here, never blocking.
+4. **Fix** every NEW finding in the code, in this same run, then re-run and re-diff. A vulnerable
+   dependency is fixed by choosing a non-vulnerable version or another package. Capped at 3 attempts
+   (SH-1); on exhaustion HALT with the Self-Heal Limit message.
+5. **Never suppress a finding to pass.** Inline disables (`eslint-disable`, `# noqa`, `# nosec`,
+   `# type: ignore`, `@SuppressWarnings`), ignore-list or baseline-file entries, tool-configuration
+   changes that relax a rule, and excluding paths are all forbidden (SH-6).
+6. Any later change to non-test code in the same run (the auto-remediate loop, a pr-fix round) re-runs
+   this step, continuing the SH-LOOP-9 counter (SH-2).
+
+**Gate status**: `PASS` when every check is `PASS` or `N/A`; the Step 11a vocabulary otherwise.
+**Capture proof** in `reports/unit-test-evidence/<story-key>/static-evals/`: `baseline/`, one log per
+check, and `static-evals-summary.md` — one row per check: tool and command, baseline count, post-change
+count, NEW findings on changed files, verdict. Every command goes into the manifest's "Commands run"
+table.
+
+## Step 11c.6: Judge Score Checkpoint — J1 Architecture and J2 Security (MANDATORY — after Step 11c.5, same run) — SH-LOOP-10
+
+This step is the single home of the judge score checkpoint; every other rule file refers here. The
+deterministic checks cannot see a design violation such as a query in a controller, a transaction split
+across two calls, a token written to a log, or an endpoint added without its auth guard. These two
+scores grade the story's diff against the rubrics in `spec/plans/judge-rubrics.md`
+(`implementation/architecture-doc.md` Section 6).
+
+| Score | Rubric | Minimum |
+|---|---|---|
+| **J1** Architecture conformance | the J1 table | 0.85 |
+| **J2** Security, OWASP Top 10:2025 | the J2 table | 0.85 |
+
+**The rubric:**
+1. Read `spec/plans/judge-rubrics.md`. Its `Rubric version` must equal the current `architecture.md`
+   version.
+2. **Missing or out of date** (a cycle that predates this step, or an amendment that did not re-derive
+   it) → derive it for this run with the rules of `architecture-doc.md` Section 6, from `architecture.md`.
+   If there is no `architecture.md`, derive J1 from `spec/plans/atlas-deep-dive.md` and the flat RE docs.
+   Save the derived copy as `judge/rubric-used.md` in this story's evidence, never over the shared
+   file, and record `rubric: derived in this run` in the manifest.
+3. Nothing to derive J1 from → J1 is `N/A` with that reason, and does not block. J2 is never `N/A`
+   unless the story changed no source code at all.
+
+**Scoring** — inline, read-only, in this session:
+1. Score each criterion independently against the story's diff (`git diff <baseline-sha>...HEAD`,
+   source files only), from `1.0` (fully holds) to `0.0` (violated).
+2. **Score only what the diff shows.** A criterion the diff cannot exercise is `N/A`; it is left out
+   and the remaining weights are renormalised to 1.0. Code the story did not touch is never marked down.
+3. **Every criterion below `1.0` cites `file:line` and states the violation.** A low score without a
+   citation is a defect of the scoring pass: score that criterion again.
+4. The score is the weighted sum. Score once per pass: re-scoring an unchanged diff to get a better
+   number is forbidden.
+5. Record the model that scored and the rubric version with every score. A score without both cannot
+   be compared across runs.
+
+**Below the minimum** → fix the code so the cited criteria hold, worst weighted loss first, in this same
+run. Re-run the steps the fix touches (Steps 11a, 11a.5, 11c and 11c.5, each continuing its own
+counter), then score again. Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit
+message, naming each failing criterion, its weight and its citation.
+
+**Never clear this checkpoint by changing the bar**: editing `architecture.md` or `judge-rubrics.md` to weaken
+or delete a criterion, lowering a minimum, marking an applicable criterion `N/A`, or re-scoring until a
+pass appears are all forbidden (SH-6). `architecture.md` changes only when the design decision changed
+(`architecture-doc.md` Section 3).
+
+Any later change to non-test code in the same run (the auto-remediate loop, a pr-fix round) scores
+again, continuing the SH-LOOP-10 counter (SH-2).
+
+**Checkpoint status**: `PASS` when J1 and J2 are each at or above 0.85 or `N/A`; the Step 11a vocabulary
+otherwise. **Capture proof** in `reports/unit-test-evidence/<story-key>/judge/`:
+`architecture-score.json` and `security-score.json`, each with the model, the rubric version, the
+score, the minimum, the status, and one entry per criterion (ID, weight, score or `N/A`, citation,
+violation). The manifest records both scores; the PR body quotes them.
+
+This checkpoint sits alongside the Code Review's Security Baseline pass (`implementation/code-review.md`
+Phase 2.5) and replaces neither: the review lists findings, the judge grades the story against its
+approved rubric.
 
 ## Step 11d: Test Plan Check (MANDATORY — after Step 11c, before Code Review, same run)
 The story ships with its own manual test plan, so the Verification Engineer executes it once the code lands instead of having to write it first.
@@ -384,7 +571,7 @@ Full layout: `common/directory-structure.md`. The four roots and what belongs in
 | Root | Contents |
 |---|---|
 | **`src/`** | ALL application code — greenfield AND brownfield |
-| **`tests/`** | `unit/` only |
+| **`tests/`** | `unit/` (unit tests) and `api/` (API contract tests), both mirroring `src/` |
 | **`spec/`** | Specs + docs ONLY. 🔴 Never a source file. |
 | **`reports/`** | Generated evidence ONLY (unit-test evidence, reviews, security reviews, ticket summaries, PR feedback) |
 
@@ -426,7 +613,7 @@ Full layout: `common/directory-structure.md`. The four roots and what belongs in
 - 🔴 **ANGULAR/JS ASYNC SCOPE GUARDRAIL**: when generating Angular (or any JS/TS) code with async callbacks, always use arrow functions for `.subscribe()`, `.then()`, `.pipe()` operator, and other async callbacks inside a class, so `this` correctly resolves to the enclosing component/service/directive instance — never a plain `function() {...}` callback in that position. Always unsubscribe from long-lived Observables in `ngOnDestroy` (`Subscription.unsubscribe()`, `takeUntil(this.destroy$)`, or the `async` pipe) so a callback never fires against a destroyed component instance. Never shadow an outer-scope variable name inside a nested/chained API-call callback — give inner-scope variables from chained calls distinct names.
 
 ### Testing Rules (MANDATORY — every story)
-- 🔴 **TESTS AFTER IMPLEMENTATION, SAME RUN**: once the story's implementation is complete, ALWAYS execute Steps 11a–11d before the story is announced complete. The coverage minimum, its measurement, the status vocabulary and the evidence are defined once, in Step 11a.
+- 🔴 **TESTS AFTER IMPLEMENTATION, SAME RUN**: once the story's implementation is complete, ALWAYS execute Steps 11a, 11a.5, 11b, 11c, 11c.5, 11c.6 and 11d, in that order, before the story is announced complete. The coverage minimum, its measurement, the status vocabulary and the evidence are defined once, in Step 11a; the API contract tests once, in Step 11a.5; the static evals once, in Step 11c.5; the judge score checkpoint once, in Step 11c.6.
 - 🔴 **Proof is the actual tool output**, never a hand-written claim; every figure reported downstream matches the saved artifacts.
 - 🔴 **The story's manual test plan is checked for EVERY story** (Step 11d). `ve-implement` is a real Claude skill (unlike `code-review`/`remediate`, which are rule files and must never be invoked as skills); it is invoked in WORKFLOW MODE only to backfill a genuinely absent plan.
 
@@ -443,7 +630,10 @@ When generating UI code (web, mobile, desktop), ensure elements are automation-f
 - All steps in the code generation plan marked [x]
 - The selected story implemented according to plan
 - Unit Test & Coverage gate passed (Step 11a): changed-line coverage ≥ 90%, all tests passing, proof saved to `reports/unit-test-evidence/<story-key>/`
+- API contract tests passing for every endpoint the story added or changed, or `N/A` (Step 11a.5)
 - Test placement verified (Step 11b) and full regression clean against the baseline (Step 11c)
+- Static evals clean: zero NEW findings on changed files against the static baseline (Step 11c.5)
+- Judge score checkpoint: J1 and J2 each at or above 0.85, or `N/A` with the reason (Step 11c.6)
 - The story's manual test plan exists in its test-plan folder under `test-plans/` (Step 11d)
 - Post-implementation Story Tracker update applied (status + timestamps)
 - Deployment artifacts generated
