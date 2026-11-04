@@ -16,17 +16,20 @@ checklist; Section 4 is the check each workflow runs before it commits.
 
 | File | Content |
 |---|---|
-| `baseline-regression.log` | the whole unit suite on the freshly cut branch, before any change |
+| `baseline-regression.log` | the whole test suite (`tests/unit/` and `tests/api/`) on the freshly cut branch, before any change |
 | `unit-test-run.log` | raw output of the final passing unit-test run |
 | `coverage/` | the coverage tool's own output: the **machine-readable report** (`lcov.info`, `coverage.xml`, `jacoco.xml`, `coverage.out` …), its summary, and the HTML report when the tool emits one |
 | `coverage/changed-lines-coverage.json` | 🔴 **the gate metric**: coverage of the lines this story added or changed (Section 2.1) |
-| `full-regression.log` | the whole unit suite after the change, diffed against the baseline |
+| `api-contract/` | when the story adds or changes an endpoint: `api-contract-test-run.log` and the runner's machine-readable report (`implementation/code-generation.md` Step 11a.5) |
+| `full-regression.log` | the whole test suite after the change, diffed against the baseline |
+| `static-evals/` | always: `baseline/`, one log per check, and `static-evals-summary.md` (`implementation/code-generation.md` Step 11c.5) |
+| `judge/` | always: `architecture-score.json` (J1) and `security-score.json` (J2), plus `rubric-used.md` when the rubric was derived in the run (`implementation/code-generation.md` Step 11c.6) |
 | `test-placement-check.log` | whenever the story changed any test file (Section 2.2) |
 | `test-impact-reconciliation.md` | change and bugfix stories (`epic-enhance` / `epic-bugfix` / `epic-change-request`) |
 | `evidence-manifest.md` | Section 2 format |
 
-The rules for the coverage gate itself (threshold, how it is measured, when it is `N/A`) live in
-`implementation/code-generation.md` Step 11a.
+The rules for each gate live in `implementation/code-generation.md`: coverage in Step 11a, API contract
+tests in Step 11a.5, static evals in Step 11c.5, judge scores in Step 11c.6.
 
 ### E2 — Code review — `reports/reviews/<story-key>-code-review-v<X>.md` — **always**, every version kept
 
@@ -43,7 +46,7 @@ full-repository `code-security-review` skill.
 
 ### 1.1 Where the test code goes
 
-Unit tests live in `tests/unit/<mirror-of-src>/` (`common/directory-structure.md`). The manual test plan
+Unit tests live in `tests/unit/<mirror-of-src>/` and API contract tests in `tests/api/<mirror-of-src>/` (`common/directory-structure.md`). The manual test plan
 lives in the story's folder under `test-plans/` on the Base Branch (`common/branching-strategy.md` Section 7.1).
 
 ---
@@ -71,8 +74,10 @@ lives in the story's folder under `test-plans/` on the Base Branch (`common/bran
 
 ## Result
 Tests passed (X/X) · Changed lines covered (x/y, %) · Threshold (90%) · Whole-file coverage (for
-transparency, not the gate metric) · Baseline pass/fail · Post-change pass/fail · New failures (each with
-what broke and how it was fixed) · Test placement verdict
+transparency, not the gate metric) · API contract tests (X/X, per-endpoint checklist C1–C6, or `N/A` with
+the reason) · Baseline pass/fail · Post-change pass/fail · New failures (each with what broke and how it
+was fixed) · Test placement verdict · Static evals (verdict per check SE-1 to SE-7, NEW findings fixed) ·
+Judge scores (J1 and J2 with minimum 0.85, rubric version, scoring model)
 
 ## Artifacts
 | File | What it is |
@@ -102,7 +107,7 @@ stack's equivalent). This is the number the coverage gate, the review report and
 
 The run applies the placement rules (`common/directory-structure.md`, `implementation/code-generation.md`
 Step 11b) to `git diff --name-only --diff-filter=ACMR <base>...HEAD` and writes every changed test path, its
-classification (`unit-test` / `other`), the rule it was checked against, and the verdict.
+classification (`unit-test` / `api-test` / `other`), the rule it was checked against, and the verdict.
 
 ---
 
@@ -115,7 +120,8 @@ classification (`unit-test` / `other`), the rule it was checked against, and the
 | State / audit fragments | `common/parallel-work-state.md` Section 3 |
 
 The files must agree:
-1. The manifest's figures (tests passed, changed-line coverage, new regression failures) equal
+1. The manifest's figures (tests passed, changed-line coverage, API contract tests, new regression
+   failures, NEW static-eval findings, J1 and J2 scores) equal
    `changed-lines-coverage.json` and every figure later quoted in the review report, the PR body and the
    tracker comment.
 2. The latest code-review report names the security report of the **same version**

@@ -504,12 +504,13 @@ The framework writes only into these locations:
 - `src/` holds all application code. In an existing repository whose code lives elsewhere, that
   location is recorded once in `runtime-artifacts/aire-state.md` under `## Code Root` and treated as
   `src/`. Existing code is never moved automatically.
-- `tests/` holds `unit/`, the unit tests, mirroring the layout of `src/`.
+- `tests/` holds `unit/`, the unit tests, and `api/`, the API contract tests, each mirroring the
+  layout of `src/`.
 - `spec/` holds specifications and documentation, never source code:
   - `plans/`, every planning and design document: `epic-brief.md`, `requirements.md`,
     `stories.md`, `personas.md`, `dependency-graph.yml`, `executions.md`, `application-design.md`,
     `functional-design.md`, `nfr.md`, `infrastructure-design.md`, `architecture.md`,
-    `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in; in Figma mode, links to the Figma page),
+    `judge-rubrics.md`, `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in; in Figma mode, links to the Figma page),
     `atlas-deep-dive.md` and the other existing-system documents, plus `delta/<CYCLE-ID>-<slug>/`,
     written when the cycle closes.
   - `spec-generation/`, the question files and generation plans.
@@ -519,8 +520,9 @@ The framework writes only into these locations:
   `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the development branch, so it is
   the only folder here that outlives a cycle. Each cycle writes only inside its own folder, so epics
   running in parallel never touch each other's test plans.
-- `reports/` holds generated output only: `unit-test-evidence/`, `reviews/`,
-  `code-security-reviews/`, `ticket-summary/` and `pr-feedback/`.
+- `reports/` holds generated output only: `unit-test-evidence/` (which also holds each story's
+  `api-contract/` and `static-evals/` evidence), `reviews/`, `code-security-reviews/`,
+  `ticket-summary/` and `pr-feedback/`.
 - `runtime-artifacts/` holds `audit.md`, `aire-state.md` and one folder per story under `stories/`.
 - `aire-archives/` holds one archived folder per completed cycle and the stitch ledger.
 
@@ -695,7 +697,9 @@ questions, writes its document and requires Human approval.
 When design is done, the framework runs the design handoff checkpoint:
 
 1. It writes `spec/plans/architecture.md` from the approved design documents and the Atlas
-   description of the existing system.
+   description of the existing system. It then derives the rubrics in `spec/plans/judge-rubrics.md`:
+   the architecture rubric from `architecture.md` and a security rubric based on the OWASP Top 10
+   (2025). These are what the J1 and J2 judge score checkpoint scores every story against.
 2. If you opted in to UI/UX mockups, it builds an HTML mockup of every screen the stories touch,
    using Claude Design's design guidance when available (or, if you chose Figma, designs them on a new
    page for this cycle in your project's Figma file),
@@ -730,19 +734,31 @@ That is the only thing the run asks:
    the Epic to In Progress.
 3. The development branch is refreshed, prerequisites are confirmed,
    and the story branch `story/N.M-<title>` is cut from the development branch.
-4. Before any code is written, the full unit test suite runs, so that failures already present are
-   never blamed on this story.
+4. Before any code is written, the full test suite runs and the static evals take their baseline, so
+   that failures and findings already present are never blamed on this story.
 5. The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`,
    with every step tagged to the requirements and acceptance criteria it serves.
-6. Application code goes into `src/` and unit tests into `tests/unit/`.
+6. Application code goes into `src/`, unit tests into `tests/unit/` and API contract tests into
+   `tests/api/`.
 7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The raw output and a
    machine-readable coverage report are saved as evidence.
-8. Full unit test suite: The whole unit test suite runs again and is compared with the baseline. Any
-   new failure was caused by this story and is fixed in the same run.
-9. Automated code review: It checks each acceptance criterion and covered requirement and runs a
-   Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
-   automatically.
-10. Commit and pull request: The evidence files are checked and the commit carries an `AIRE-Version`
+8. API contract tests: When the story adds or changes an endpoint, every such endpoint is tested for
+   its success response, status codes, authorization (401 and 403), request validation, response
+   schema and error format. A story that touches no endpoint records this check as not applicable.
+9. Test placement: Every new test must sit in its mirrored folder under `tests/unit/` or `tests/api/`.
+10. Full test suite: The whole suite, unit and API tests, runs again and is compared with the
+    baseline. Any new failure was caused by this story and is fixed in the same run.
+11. Static evals: Lint, type check, security analysis, dependency vulnerabilities, secrets in the
+    diff, complexity and licences, each run as a terminal command with the tools the project already
+    has. Any new finding in a file this story changed is fixed in the same run, never suppressed.
+12. Judge score checkpoint: The story's changed code is scored on two judge checks: J1 (architecture,
+    against the rubric from `architecture.md`) and J2 (security, against the OWASP rubric). Both must
+    reach 0.85. A score below the minimum is fixed at the lines it cites and scored again, for up to
+    three attempts. J1 is not applicable, and passes, only when there is no architecture document.
+13. Automated code review: It checks each acceptance criterion and covered requirement and runs a
+    Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
+    automatically.
+14. Commit and pull request: The evidence files are checked and the commit carries an `AIRE-Version`
     trailer. `pr-generator` then opens the story pull request into the development branch, titled with a
     `[STORY]` prefix, labelled `ai-generated` and `aire-v<version>`, with the test and review results
     in its description. `pr-review` then posts an automatic review comment.
@@ -767,20 +783,21 @@ Statuses and who moves each one are defined in `aire-workflow/common/status-mode
 | ToDo | AIRE, when the story is pushed to your tracker |
 | In Progress | AIRE, automatically, when a developer picks the story with `dev-implement` |
 | Ready for Testing | The developer, on the board, after the merge and the DEV deploy |
-| In Testing | The Verification Engineer, on the board, when picking the story up |
+| In Testing | The Verification Engineer, when picking the story up: on the board, or by naming it when `/ve-list-work` Option A offers to move it |
 | Bug fixing | The Verification Engineer, through `/ve-list-work` (reject) or `/raise-defect` |
 | Closed | The Verification Engineer, through `/ve-list-work` (approve) |
 
-The Verification Engineer moves a story to In Testing, runs its test plan on DEV and records the
-decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
+The Verification Engineer moves a story to In Testing (on the board, or with `/ve-list-work` Option A),
+runs its test plan on DEV and records the decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
 `/raise-defect` with the story linked. Once its bugs are Resolved, the developer moves the story back
 to Ready for Testing on the board and it is tested again.
 
 Bugs have their own statuses: New (raised by the Verification Engineer), Active (claimed automatically
 when the developer starts the fix), In-Revision (the developer believes it is not a bug and asks the
-Verification Engineer to double-check — valid sends it back to Active, invalid closes it), Resolved
-(the developer, on the board, after the fix is merged and deployed to DEV) and Closed (the
-Verification Engineer, after the retest passes; a failed retest sends it back to Active).
+Verification Engineer to double-check — approve agrees it is not a bug and closes it, reject sends it
+back to Active), Resolved (the developer, on the board, after the fix is merged and deployed to DEV)
+and Closed (the Verification Engineer approves the retest; reject sends it back to Active). When the
+Verification Engineer approves a story's last open bug, `/ve-list-work` closes the story too.
 
 ### Step 7: close the cycle with `archive-epic`
 
@@ -920,12 +937,13 @@ This runs straight after the yes answer, on the same bug branch. Type `bug-fix-i
 resume a run that was stopped.
 
 1. The ticket is confirmed Active (moved there if it is not), receives the `aire-v<version>` label, and the implementation plan is written.
-2. The baseline runs before any change: the full unit test suite.
+2. The baselines run before any change: the full test suite and the static evals.
 3. The fix plan is written and announced. It is not an approval step.
 4. The fix is written, with unit tests that reproduce the defect and coverage of the changed lines of
-   at least 90 percent.
-5. The full unit test suite runs again and is compared with the baseline, as in `dev-implement`.
-   Only new failures block.
+   at least 90 percent, and API contract tests when the fix changes an endpoint.
+5. Test placement, the full test suite compared with the baseline, the static evals and the J1 and J2
+   judge score checkpoint follow, as in `dev-implement`. Only new failures, new findings and scores
+   below 0.85 block.
 6. Automated code review, with automatic fixes and re-review until the result is clean.
 7. The fix is committed on the bug branch, and `pr-generator` opens a `[BUG]` pull request into the
    development branch, followed by an automatic review. The test plan was already committed on the
@@ -945,9 +963,9 @@ The order matters:
    deploys it to DEV.
 4. The developer moves the bug to Resolved on the board.
 5. On the base branch, you run `/stitch-delta` (or `/stitch-delta-local` if ATLAS is not being used). The cycle is not closed until it lands.
-6. The Verification Engineer retests on DEV and records the result with `/ve-list-work` Option B: a
-   pass moves the bug to Closed; a fail moves it back to Active with a comment, and the developer fixes
-   it under the same bug.
+6. The Verification Engineer retests on DEV and records the result with `/ve-list-work` Option B:
+   `approve` moves the bug to Closed; `reject` moves it back to Active with a comment, and the developer
+   fixes it under the same bug.
 
 ---
 
@@ -981,10 +999,12 @@ All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the 
 ### Phase B: implementation
 
 1. The ticket moves to In Progress, is assigned to the developer, and receives the version label.
-2. The unit test baseline runs before any change.
+2. The baselines run before any change: the full test suite and the static evals.
 3. The implementation plan is written.
-4. The code is written with unit tests that reach 90 percent coverage of the changed lines.
-5. The same checks as `dev-implement` follow, and only new failures block.
+4. The code is written with unit tests that reach 90 percent coverage of the changed lines, and API
+   contract tests when the enhancement changes an endpoint.
+5. The same checks as `dev-implement` follow, including the J1 and J2 judge score checkpoint. Only
+   new failures, new findings and scores below 0.85 block.
 6. Automated code review, with automatic fixes until clean.
 7. An `[ENH]` pull request into the development branch, followed by an automatic review. The ticket
    stays In Progress.
@@ -1073,10 +1093,10 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `intent-refinement` | Fetches an Epic, runs focused question batches until it is verifiable (measurable criteria with thresholds, scope, constraints, domain model, risks), then updates the Epic and adds the `intake-refined` label. |
 | `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. Works with every tracker, including Local. |
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
-| `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status, close or reject a story In Testing (Closed or Bug fixing), close or reopen a retested bug (Closed or Active), close an In-Revision bug that is not a bug, or edit a test plan. |
-| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `defect`, `ai-generated`, `aire` and `aire-v<version>`, in the New status. When the linked story is In Testing, it offers to move that story to Bug fixing. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
+| `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status and move the ones you pick up to In Testing, approve or reject a story In Testing (Closed or Bug fixing), approve or reject a retested bug (Closed or Active) or an In-Revision bug (approve: not a bug, Closed), or edit a test plan. |
+| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `defect`, `ai-generated`, `aire` and `aire-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
 | `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it runs without asking. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch; from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
-| `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically; on its own it confirms first and lets you choose the review type. |
+| `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |
 | `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the development branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |
 | `archive-epic` | Closes an Epic, bug or enhancement cycle: writes the change record, archives `spec/`, `reports/` and `runtime-artifacts/` into `aire-archives/epics/`, `bugs/` or `enhancements/`, then removes the live folders. For an Epic, run it once every story is Closed; it then raises the `[EPIC]` pull request, which carries only the archive. For bug and enhancement cycles, run it before their pull request merges. It never publishes to Atlas and never writes the stitch ledger. |

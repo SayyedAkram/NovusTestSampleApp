@@ -213,7 +213,10 @@ Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][PROJ-102] Session t
 ## Tests & Review
 [Copy each value from the story's evidence — never retype or estimate a number:
 - Unit tests: X/X passing · changed-line coverage NN% (minimum 90%) — `reports/unit-test-evidence/<story-key>/evidence-manifest.md`
+- API contract tests: X/X passing, or N/A with the reason — same manifest
 - Full regression: N new failures vs baseline (must be 0) — same manifest
+- Static evals: verdict, NEW findings on changed files (must be 0) — `reports/unit-test-evidence/<story-key>/static-evals/static-evals-summary.md`
+- Judge scores: J1 architecture and J2 security, each against the 0.85 minimum, with the rubric version — `reports/unit-test-evidence/<story-key>/judge/`
 - Code review: verdict + version — `reports/reviews/<story-key>-code-review-v<X>.md`
 - Security review: findings by severity (Critical / High / Medium / Low) — `reports/code-security-reviews/<story-key>-security-review-v<X>.md`
 If the invoking workflow passed no story key, write exactly:

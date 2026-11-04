@@ -803,7 +803,7 @@ application code. New tests may always be added.
 ## 6. Implementation plan
 The plan `dev-implement` builds from — checkboxes marked `[x]` as steps complete.
 - [ ] Step 1 — … (REQ-F-03@v2, AC-1)
-- [ ] Step N — Unit tests to the coverage minimum (`implementation/code-generation.md` Step 11a)
+- [ ] Step N — Unit tests to the coverage minimum (`implementation/code-generation.md` Step 11a), then the remaining code gates and the judge score checkpoint in their order: API contract tests when an endpoint changes (11a.5), test placement (11b), full regression (11c), static evals (11c.5), the J1/J2 judge score checkpoint (11c.6), test-plan check (11d)
 **Trace check**: every CR story AC and every AMENDED/SUPERSEDED AC appears in ≥1 step
 (`common/requirements-traceability.md` Rule 5).
 

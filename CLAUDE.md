@@ -277,8 +277,8 @@ Active → In-Revision → Resolved → Closed. Whenever a status changes, dispa
 - **EXCEPTION — the claim is automatic**: picking a story (`dev-implement`) moves it to In Progress, and
   starting a bug moves it to Active — both sides, without asking, verified, announced.
 - 🔴 **Manual on the board — AIRE never makes these moves**: Ready for Testing (after the PR's two
-  approvals, merge into the development branch and the DEV deploy), In Testing (the Verification
-  Engineer picks it up) and a bug's Resolved. AIRE reads them live.
+  approvals, merge into the development branch and the DEV deploy) and a bug's Resolved. AIRE reads
+  them live. In Testing too, unless the Verification Engineer names the story in `ve-list-work` Option A.
 
 **Epic Status Sync** (skip silently when `Parent Epic: none` or `Type: LOCAL`): first story claimed →
 Epic In Progress (automatic, verified, logged); every story Closed → Epic Closed (**confirm-first**).
@@ -349,13 +349,13 @@ requirements/natural-language description). Log the transition.
    code is generated**, reviewed in one pass. The implement workflows then READ them — never author them.
 4. **MANDATORY STOP** — the workflow HALTS and waits. Code Generation NEVER starts on its own.
 5. **Development Handoff** — announce the ready stories; the user drives each one with **`dev-implement`**.
-6. **Code Generation** (per-**story**, via the **`dev-implement`** keyword only) — fully defined in
-   `workflows/dev-implement.md`: Doability Gate (never merges a PR), story branch cut from the base
-   branch, baseline regression, plan, code into `src/` and unit tests into `tests/unit/`, the Unit Test
-   & Coverage gate (≥ 90% on changed lines, `implementation/code-generation.md` Step 11a), test
-   placement, full regression, then the automated Code Review with the Security Baseline review, every
-   self-healing loop capped at 3, then commit, PR and auto PR review. Naming the story and the PR's
-   target branch are the only user inputs; the story stays `In Progress` until the developer moves it on the board after the DEV deploy.
+6. **Code Generation** (per-**story**, via **`dev-implement`** only) — `workflows/dev-implement.md`:
+   Doability Gate (never merges a PR), story branch from the base branch, baselines, plan, code into
+   `src/`, then the gates of `implementation/code-generation.md` Steps 11a–11d (unit tests ≥ 90% on
+   changed lines, API contract tests in `tests/api/`, test placement, full regression, static evals),
+   automated Code Review with the Security Baseline review, each self-healing loop capped at 3, then
+   commit, PR and auto PR review. The only user inputs are the story and the PR's target branch; the
+   story stays `In Progress` until the developer moves it on the board after the DEV deploy.
 7. **Code Review & Remediate** — `workflows/code-review.md` and `workflows/remediate.md`: ACs,
    requirements and the diff-scoped Security Baseline review. Automatic inside every implement
    workflow; also invokable standalone, confirm-first.
@@ -497,7 +497,7 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
 - **`src/`** — ALL application code, greenfield AND brownfield. If a brownfield repo keeps code
   elsewhere, record that root ONCE as `## Code Root` in `runtime-artifacts/aire-state.md` and treat it
   as `src/`. 🔴 Never a second code location; never mass-move an existing tree.
-- **`tests/`** — `unit/` only, mirroring `src/`
+- **`tests/`** — `unit/` and `api/` only, each mirroring `src/`
 - **`spec/`** — specs/docs ONLY, 🔴 never a source file. Subfolders: **`plans/`** — flat
   planning/design docs (`architecture.md`, `atlas-deep-dive.md` + the flat RE docs, `requirements.md`,
   `stories.md`, `personas.md`, `epic-brief.md`, `dependency-graph.yml`, the design docs, and

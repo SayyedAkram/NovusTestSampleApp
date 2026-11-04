@@ -63,7 +63,7 @@ flowchart TD
     NFR_D --> INFRA["<b>Infrastructure Design</b> (Conditional)<br/>Environments, hosting, storage, messaging, networking and monitoring,<br/>written to infrastructure-design.md and approved by the user"]
 
     %% Design handoff checkpoint
-    INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs."]
+    INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
     ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>test-plans/&lt;epic-id&gt;-&lt;title&gt;/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The user reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
@@ -76,20 +76,29 @@ flowchart TD
     SS -->|"A prerequisite story is not merged"| BLOCK["The run stops and names each unmerged prerequisite stories<br/>and its pull request state."]
     BLOCK -.-> SS
     SS -->|"Every prerequisite is merged"| INDEV["<b>The story moves to In Progress</b> (automatic)<br/>on the Story Tracker and is assigned<br/>to the developer automatically.<br/>The first story to start also moves the Epic to In Progress."]
-    INDEV --> SBR["<b>Story branch checkpoint</b><br/>The development branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the development branch.<br/>It carries code and unit tests only; the story's state, audit and evidence<br/>are committed to the Epic branch through .aire-docs/."]
-    SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this story."]
+    INDEV --> SBR["<b>Story branch checkpoint</b><br/>The development branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the development branch.<br/>It carries code and tests only; the story's state, audit and evidence<br/>are committed to the Epic branch through .aire-docs/."]
+    SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full test suite runs and the static evals take their baseline,<br/>so failures and findings already there are never blamed on this story."]
     BASE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the development branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -110,7 +119,7 @@ flowchart TD
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the development branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached DEV."]
 
     MERGE_STORY -.->|"Each story deployed to DEV, in parallel while the developer picks the next story"| SIGNOFF
-    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b> on the Epic branch,<br/>story by story as each one reaches DEV.<br/>The Verification Engineer moves the story to In Testing on the board, runs its<br/>test steps on DEV, and records one decision per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the DEV deploy; the retest closes the bug or reopens it (Active).<br/>When every story is Closed, it offers to move the Epic to Closed."]
+    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example the development branch), story by story as each one reaches DEV.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps on DEV, and records one decision<br/>per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the DEV deploy. The Verification Engineer retests the bug and records<br/>one decision, for example PROJ-140 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
 
     %% Cycle close
     SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>It writes the cycle's change record (delta.md), copies spec/, reports/<br/>and runtime-artifacts/ into aire-archives/epics/,<br/>and removes the archived folders from the Epic branch.<br/>The test plans are not archived: they stay on the development branch."]
@@ -140,12 +149,12 @@ flowchart TD
     class IDEA,INTAKE,REFINE,EPIC_READY intent
     class TRIGGER trigger
     class WD,BRANCH,RA,RA_FOLLOW,RA_GEN,RA_COMMIT,US_GEN,PUSH_TRK,DG,WP planning
-    class ATLAS_SYNC,CTX,RA_Q,RA_APPROVE,STORY_CP,SS,COV,REG,RDG,MORE checkpoint
+    class ATLAS_SYNC,CTX,RA_Q,RA_APPROVE,STORY_CP,SS,COV,API,REG,STAT,JUDGE,RDG,MORE checkpoint
     class AD,FD,NFR_R,NFR_D,INFRA design
     class ARCHDOC,UIUX,SPECSET,DESIGN_PUSH handoff
     class STOP,BLOCK stop
     class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
-    class COV_FIX,REG_FIX heal
+    class COV_FIX,API_FIX,REG_FIX,STAT_FIX,JUDGE_FIX heal
     class ACR,REM,PR_REV review
     class STORY_PR,MERGE_STORY,STITCH_STORY pr
     class PR_HUMAN checkpoint
@@ -205,7 +214,7 @@ flowchart TD
     WP --> AD["<b>Application Design</b> (Conditional)<br/>Components, methods, services and their dependencies,<br/>written to application-design.md and approved by the user."]
 
     AD --> DESIGN["<b>System-level design stages</b> (Conditional)<br/>Functional design, non-functional requirements, non-functional design<br/>and infrastructure design. The existing architecture from ATLAS is the<br/>starting point, and each document records the change from it.<br/>Each stage is written to its document and approved by the user."]
-    DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS."]
+    DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
     ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>Request Changes or Continue to Next Stage."}
@@ -218,20 +227,29 @@ flowchart TD
     SS -->|"A prerequisite story is not merged"| BLOCK["The run stops and names each unmerged prerequisite stories<br/>and its pull request state."]
     BLOCK -.-> SS
     SS -->|"Every prerequisite is merged"| INDEV["<b>The story moves to In Progress</b> (automatic)<br/>on the Story Tracker and is assigned<br/>to the developer automatically.<br/>The first story to start also moves the Epic to In Progress."]
-    INDEV --> SBR["<b>Story branch checkpoint</b><br/>The development branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the development branch.<br/>It carries code and unit tests only; the story's state, audit and evidence<br/>are committed to the Epic branch through .aire-docs/."]
-    SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this story."]
+    INDEV --> SBR["<b>Story branch checkpoint</b><br/>The development branch is refreshed. <br/>The branch <b>story/&lt;N.M&gt;-&lt;story-title&gt;</b> is cut from the development branch.<br/>It carries code and tests only; the story's state, audit and evidence<br/>are committed to the Epic branch through .aire-docs/."]
+    SBR --> BASE["<b>Baseline</b> (before any code is written)<br/>The full test suite runs and the static evals take their baseline,<br/>so failures and findings already there are never blamed on this story."]
     BASE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the development branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -252,7 +270,7 @@ flowchart TD
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the development branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached DEV."]
 
     MERGE_STORY -.->|"Each story deployed to DEV, in parallel while the developer picks the next story"| SIGNOFF
-    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b> on the Epic branch,<br/>story by story as each one reaches DEV.<br/>The Verification Engineer moves the story to In Testing on the board, runs its<br/>test steps on DEV, and records one decision per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the DEV deploy; the retest closes the bug or reopens it (Active).<br/>When every story is Closed, it offers to move the Epic to Closed."]
+    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example the development branch), story by story as each one reaches DEV.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps on DEV, and records one decision<br/>per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the DEV deploy. The Verification Engineer retests the bug and records<br/>one decision, for example PROJ-140 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
 
     SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>Change record, archive into aire-archives/epics/,<br/>and removal of the live cycle folders."]
     EPIC_PR --> ARCHIVE["<b>archive-epic raises the [EPIC] pull request</b><br/>into the development branch, carrying only the archive."]
@@ -282,13 +300,13 @@ flowchart TD
     class IDEA,INTAKE,REFINE,EPIC_READY intent
     class TRIGGER trigger
     class WD,BRANCH,RA,RA_FOLLOW,RA_GEN,RA_COMMIT,US_GEN,PUSH_TRK,DG,WP planning
-    class ATLAS_SYNC,ATLAS,CONNECT,CTX,RA_Q,RA_APPROVE,STORY_CP,SS,COV,REG,RDG,MORE checkpoint
+    class ATLAS_SYNC,ATLAS,CONNECT,CTX,RA_Q,RA_APPROVE,STORY_CP,SS,COV,API,REG,STAT,JUDGE,RDG,MORE checkpoint
     class REUSE,PULL,RE ATLAS
     class AD,DESIGN design
     class ARCHDOC,UIUX,SPECSET,DESIGN_PUSH handoff
     class STOP,BLOCK,HALT_A stop
     class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
-    class COV_FIX,REG_FIX heal
+    class COV_FIX,API_FIX,REG_FIX,STAT_FIX,JUDGE_FIX heal
     class ACR,REM,PR_REV review
     class STORY_PR,MERGE_STORY,STITCH_STORY pr
     class PR_HUMAN checkpoint
@@ -326,7 +344,7 @@ flowchart TD
     LINK --> STORY1{"<b>One story</b> is written from the ticket<br/>and no dependency graph."}
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the fix needs, each written to its document<br/>and approved by the user."]
-    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket."]
+    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket,<br/>with the J1 and J2 judge rubrics."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
@@ -337,19 +355,28 @@ flowchart TD
 
     %% Fix (bug-fix-implement)
     BREAK -->|"yes: same session"| INDEV["<b>The bug is Active</b><br/>It was claimed automatically (New to Active) when the analysis started,<br/>and is assigned to the developer. If the analysis had shown it is not a bug,<br/>the developer could have moved it to In-Revision instead (confirm-first)."]
-    INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this fix."]
+    INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full test suite runs and the static evals take their baseline,<br/>so failures and findings already there are never blamed on this fix."]
     BASELINE --> PLAN["<b>Plan</b><br/>The fix plan is written, each step tagged with<br/>the expected behaviour and impact entries it serves.<br/>Any newly implicated lines go through AI-origin detection as well."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/."]
 
     GEN --> FIX{"<b>Unit tests and coverage</b><br/>Tests reproduce the defect, and coverage of the changed lines<br/>must reach 90 percent."}
     FIX -->|"A test fails or coverage is short"| FIX_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     FIX_HEAL --> FIX
-    FIX -->|"Pass"| REGRESSION{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    FIX -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REGRESSION{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REGRESSION -->|"A new failure"| REG_HEAL["This fix caused it, so this fix repairs it,<br/>never by deleting or weakening the test."]
     REG_HEAL --> REGRESSION
-    REGRESSION -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REGRESSION -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again."]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[BUG][ticket-id] on the bug branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> BUG_PR["<b>Bug pull request</b> (through pr-generator)<br/>The bug branch is pushed and a [BUG] pull request is opened<br/>into the base branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -368,7 +395,7 @@ flowchart TD
     PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the bug branch and pushes it,<br/>so it travels in the [BUG] pull request."]
     SIGNOFF --> ARCHIVE["<b>The user runs /archive-epic on the bug branch</b><br/>before the [BUG] pull request merges. It archives spec/, reports/<br/>and runtime-artifacts/ into aire-archives/bugs/,<br/>removes the live folders, and commits into the open pull request."]
     ARCHIVE --> MERGE["<b>The user merges the [BUG] pull request</b> into the development branch.<br/>CI/CD deploys it to DEV, and the developer moves the bug<br/>to <b>Resolved</b> on the board."]
-    MERGE --> RETEST["<b>Verification Engineer retest with /ve-list-work</b> Option B, on DEV<br/>Pass: the bug moves to Closed.<br/>Fail: it moves back to Active with a comment,<br/>and the developer fixes it under the same bug."]
+    MERGE --> RETEST["<b>Verification Engineer retest with /ve-list-work</b> Option B, on DEV<br/>One decision, for example PROJ-123 approve.<br/>Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment,<br/>and the developer fixes it under the same bug."]
     RETEST --> STITCH["<b>On the base branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/><b>stitch-delta:</b> the whole ATLAS deep dive is refreshed against the merged code.<br/><b>stitch-delta-local:</b> the local documents in aire-archives/local-re/ are refreshed.<br/>A ledger row is added and a [STITCH] pull request is raised."]
     STITCH --> DONE(["<b>BUG FIX COMPLETE</b>"])
 
@@ -391,13 +418,13 @@ flowchart TD
 
     class TRIGGER trigger
     class TICKET,BRANCH,RA,IMPACT,WP planning
-    class ATLAS_SYNC,RE,RA_APPROVE,ORIGIN_Q,STORY1,BREAK,FIX,REGRESSION,RDG,PR_HUMAN checkpoint
+    class ATLAS_SYNC,RE,RA_APPROVE,ORIGIN_Q,STORY1,BREAK,FIX,API,REGRESSION,STAT,JUDGE,RDG,PR_HUMAN checkpoint
     class ORIGIN,LABEL,LINK origin
     class DESIGN design
     class BOOT,UIUX,SPECSET,PUSH handoff
     class HALT stop
     class INDEV,BASELINE,PLAN,GEN,COMMIT,STAYS build
-    class FIX_HEAL,REG_HEAL heal
+    class FIX_HEAL,API_FIX,REG_HEAL,STAT_FIX,JUDGE_FIX heal
     class ACR,REM,PR_REV review
     class PF_READ,PF_FIX,PF_UPDATE prfix
     class BUG_PR pr
@@ -429,7 +456,7 @@ flowchart TD
     IMPACT --> STORY1{"<b>One story is created</b> covering every requirement of this cycle.<br/>The user approves it."}
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the change needs, each written to its document<br/>and approved by the user."]
-    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement."]
+    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement,<br/>with the J1 and J2 judge rubrics."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
@@ -440,19 +467,28 @@ flowchart TD
 
     %% Phase B: implementation
     READY -->|"yes"| INDEV["<b>The ticket moves to In Progress</b> (automatic)<br/>It is assigned to the developer."]
-    INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full unit test suite runs, so failures that were already there<br/>are never blamed on this change."]
+    INDEV --> BASELINE["<b>Baseline</b> (before any code is written)<br/>The full test suite runs and the static evals take their baseline,<br/>so failures and findings already there are never blamed on this change."]
     BASELINE --> PLAN["<b>Plan</b><br/>The implementation plan is written, each step tagged with<br/>the requirements and acceptance criteria it serves.<br/>The impact analysis is checked again against the current code."]
-    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/ and unit tests into tests/unit/."]
+    PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/."]
 
     GEN --> CODE{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     CODE -->|"A test fails or coverage is short"| CODE_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     CODE_HEAL --> CODE
-    CODE -->|"Pass"| REGRESSION{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    CODE -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REGRESSION{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REGRESSION -->|"A new failure"| REG_HEAL["This change caused it, so this change repairs it,<br/>never by deleting or weakening the test."]
     REG_HEAL --> REGRESSION
-    REGRESSION -->|"No new failures"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
+    REGRESSION -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> DECIDE{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests<br/>and the full unit test suite again, and reviews again."]
+    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again."]
     REM --> ACR
     DECIDE -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[ENH][ticket-id] on the enhancement branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> ENH_PR["<b>Enhancement pull request</b> (through pr-generator)<br/>The enhancement branch is pushed and an [ENH] pull request is opened<br/>into the base branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -471,7 +507,7 @@ flowchart TD
     PR_HUMAN -->|"Approved"| SIGNOFF["<b>Test plan check</b><br/>If a test plan needs a change, the Verification Engineer uses<br/>/ve-list-work Option C on the enhancement branch and pushes it,<br/>so it travels in the [ENH] pull request."]
     SIGNOFF --> ARCHIVE["<b>The user runs /archive-epic on the enhancement branch</b><br/>before the [ENH] pull request merges. It archives into<br/>aire-archives/enhancements/ and commits into the open pull request."]
     ARCHIVE --> MERGE["<b>The user merges the [ENH] pull request</b> into the development branch.<br/>CI/CD deploys it to DEV, and the developer moves the ticket<br/>to <b>Ready for Testing</b> on the board."]
-    MERGE --> RETEST["<b>Verification Engineer testing with /ve-list-work</b> Option B, on DEV<br/>after moving the ticket to In Testing on the board.<br/>Approve: Closed. Reject: Bug fixing, and the bug is raised with /raise-defect."]
+    MERGE --> RETEST["<b>Verification Engineer testing with /ve-list-work</b> Option B, on DEV<br/>after moving the ticket to In Testing (on the board, or with Option A).<br/>Approve: Closed. Reject: Bug fixing, and the bug is raised with /raise-defect."]
     RETEST --> STITCH["<b>On the base branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/><b>stitch-delta:</b> the whole ATLAS deep dive is refreshed against the merged code.<br/><b>stitch-delta-local:</b> the local documents in aire-archives/local-re/ are refreshed.<br/>A ledger row is added and a [STITCH] pull request is raised."]
     STITCH --> DONE(["<b>ENHANCEMENT COMPLETE</b>"])
 
@@ -493,12 +529,12 @@ flowchart TD
 
     class TRIGGER trigger
     class TICKET,BRANCH,RA,IMPACT,WP planning
-    class ATLAS_SYNC,RE,RA_APPROVE,STORY1,READY,CODE,REGRESSION,DECIDE,PR_HUMAN checkpoint
+    class ATLAS_SYNC,RE,RA_APPROVE,STORY1,READY,CODE,API,REGRESSION,STAT,JUDGE,DECIDE,PR_HUMAN checkpoint
     class DESIGN design
     class BOOT,UIUX,SPECSET,PUSH handoff
     class HALT stop
     class INDEV,BASELINE,PLAN,GEN,COMMIT,STAYS build
-    class CODE_HEAL,REG_HEAL heal
+    class CODE_HEAL,API_FIX,REG_HEAL,STAT_FIX,JUDGE_FIX heal
     class ACR,REM,PR_REV review
     class PF_READ,PF_FIX,PF_UPDATE prfix
     class ENH_PR pr
@@ -526,16 +562,25 @@ flowchart TD
     DOC --> APPROVE{"<b>The only question: approve the plan</b><br/>A) Request Changes<br/>B) Approve and Build"}
     APPROVE -->|"A: overrule any decision"| DOC
     APPROVE -->|"B) Approve and Build"| CLAIM["<b>After approval</b><br/>If none of the affected stories has started yet, only their specifications<br/>and tracker items are updated and pushed on the Epic branch, and their test plans<br/>go in the Epic's [TEST] pull request,<br/>and the run ends here; dev-implement builds those stories later.<br/>Otherwise the framework creates a story (or uses the ticket), links it<br/>to the Parent Epic, adds it to the Story Tracker and claims it In Progress.<br/>Affected stories get a tracker comment, and the Epic is reopened<br/>only if it had already been Closed."]
-    CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;tracker-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the development branch.<br/>Full unit test baseline, before any edit."]
+    CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;tracker-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the development branch.<br/>Full test suite and static eval baselines, before any edit."]
     BRANCH --> SPECS["<b>Specification edits on the Epic branch</b> (through .aire-docs/)<br/>stories.md with the new story and marked amendments, requirements.md,<br/>the dependency graph, and architecture.md only if a design decision changed.<br/>Test plans go through ve-implement into the Epic's [TEST] pull request."]
     SPECS --> BUILD["<b>Build</b><br/>First the application change, then the authorised test updates,<br/>then new tests. The document's plan section is the plan."]
     BUILD --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| TIR
+    REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>The changes to tests and specifications match the authorization list exactly,<br/>and every new or amended acceptance criterion has a test case."}
     TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The change story's acceptance criteria plus every amended criterion<br/>of the affected stories and the Security Baseline,<br/>with automatic remediation."]
@@ -552,11 +597,11 @@ flowchart TD
     classDef done fill:#A5D6A7,stroke:#2E7D32,stroke-width:3px,color:#1F1F1F
 
     class TRIGGER start
-    class ROUTE,APPROVE,TIR,COV,REG checkpoint
+    class ROUTE,APPROVE,TIR,COV,API,REG,STAT,JUDGE checkpoint
     class CAP,IMPACT,TIA,SPECONLY step
     class DOC doc
     class CLAIM,BRANCH,SPECS,BUILD,REVIEW,PR build
-    class COV_FIX,REG_FIX heal
+    class COV_FIX,API_FIX,REG_FIX,STAT_FIX,JUDGE_FIX heal
     class BLOCK stop
     class HANDOFF done
 ```
@@ -584,22 +629,31 @@ flowchart TD
     DOC --> APPROVE{"<b>The only question: approve the plan</b><br/>A) Request Changes<br/>B) Approve and Fix"}
     APPROVE -->|"A: overrule any decision"| DOC
     APPROVE -->|"B) Approve and Fix"| CLAIM["<b>After approval</b><br/>The bug is linked to the Parent Epic, or created and then labelled and linked.<br/>It is added to the Story Tracker and claimed: the bug moves to Active.<br/>The originating story's status is left as it is."]
-    CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;bug-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the development branch,<br/>and the unit test baseline."]
+    CLAIM --> BRANCH["<b>Story branch and baseline</b><br/>story/&lt;bug-id&gt;-&lt;N.M&gt;-&lt;title&gt;, cut from the development branch,<br/>and the test suite and static eval baselines."]
     BRANCH --> REPRO2{"<b>Reproduction on the branch</b><br/>The reproduction test must fail on the baseline."}
     REPRO2 -->|"It passes: cannot be reproduced"| FIXED(["The run stops: nothing to fix.<br/>The developer can move the bug to In-Revision<br/>with a comment to the Verification Engineer (confirm-first)."])
     REPRO2 -->|"It fails as documented"| FIX["<b>Specification edits, then the fix</b><br/>Test plans through ve-implement, the fix, and the reproduction and missed-case tests.<br/>Any lines changed beyond the defective ranges get their own provenance check."]
     FIX --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
     COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test."]
     COV_FIX --> COV
-    COV -->|"Pass"| REG{"<b>Full unit test suite</b><br/>The whole unit test suite runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
+    COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion."]
+    API_FIX --> API
+    API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
     REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test."]
     REG_FIX --> REG
-    REG -->|"No new failures"| TIR
+    REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding."]
+    STAT_FIX --> STAT
+    STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>J1: architecture, against the rubric from architecture.md<br/>J2: security, against the OWASP Top 10 (2025) rubric<br/>Both must reach 0.85. A not-applicable J1 passes."}
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again."]
+    JUDGE_FIX --> JUDGE
+    JUDGE -->|"Both at 0.85 or above"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>Only authorised test changes. The reproduction test failed on the baseline,<br/>passes now, and is committed to the suite."}
     TIR -->|"A mismatch"| COV
     TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The bugfix acceptance criteria plus the criterion that was broken,<br/>and the Security Baseline, with automatic remediation."]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the development branch</b><br/>The description carries the test and review results and the defect provenance,<br/>and the automatic pr review follows."]
-    PR --> HANDOFF(["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the development branch.<br/>After the DEV deploy, the developer moves the bug to Resolved and the originating<br/>story back to Ready for Testing on the board. The Verification Engineer retests with ve-list-work:<br/>the bug moves to Closed or back to Active, and the story to Closed."])
+    PR --> HANDOFF(["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the development branch.<br/>After the DEV deploy, the developer moves the bug to Resolved and the originating<br/>story back to Ready for Testing on the board. The Verification Engineer retests with ve-list-work<br/>and approves the bug (Closed, and the story too when it was its last open bug)<br/>or rejects it (back to Active)."])
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
@@ -614,13 +668,13 @@ flowchart TD
 
     classDef bigstart fill:#CE93D8,stroke:#6A1B9A,stroke-width:4px,color:#1F1F1F
     class TRIGGER bigstart
-    class MARK,ROUTE,APPROVE,REPRO2,TIR,COV,REG checkpoint
+    class MARK,ROUTE,APPROVE,REPRO2,TIR,COV,API,REG,STAT,JUDGE checkpoint
     class CAP,LOCATE,TIMPACT step
     class PROV,AILAB,LINK origin
     class HUMAN neutral
     class DOC doc
     class CLAIM,BRANCH,FIX,REVIEW,PR build
-    class COV_FIX,REG_FIX heal
+    class COV_FIX,API_FIX,REG_FIX,STAT_FIX,JUDGE_FIX heal
     class BLOCK,FIXED stop
     class HANDOFF done
 ```
@@ -686,15 +740,15 @@ flowchart TD
     RD --> RD_DRAFT["<b>The framework drafts the defect</b><br/>Issue type Bug, labelled bug, defect, ai-generated<br/>and the AIRE version."]
     RD_DRAFT --> RD_CP{"<b>Approval checkpoint</b><br/>Does the Verification Engineer<br/>approve the draft?"}
     RD_CP -->|"Edits needed"| RD
-    RD_CP -->|"Approved"| RD_CREATE["<b>The defect is created in New</b> in the chosen tracker<br/>(or recorded locally as BUG-LOCAL-N), checked, and logged with its link.<br/>A linked story that is In Testing can be moved to Bug fixing (confirm-first)."]
+    RD_CP -->|"Approved"| RD_CREATE["<b>The defect is created in New</b> in the chosen tracker<br/>(or recorded locally as BUG-LOCAL-N), checked, and logged with its link.<br/>A linked story that is In Testing or Ready for Testing moves to Bug fixing automatically."]
     RD_CREATE --> TRK_BUG[("The tracker now holds<br/>the bug ticket, in New.")]
 
     TRK_BUG --> DEV_TRIGGER(["The developer types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>A) Bug fix</b>."])
     DEV_TRIGGER --> ANALYSIS["<b>bug-fix: analysis and design</b><br/>Ticket capture, bug branch, existing-system truth, requirements,<br/>impact analysis with AI-origin detection, one story, design stages,<br/>and the bug's test plan, approved before any code.<br/>Everything is pushed on the bug branch, then the developer is asked<br/>whether to continue with the fix."]
     ANALYSIS -->|"The developer believes it is not a bug"| INREV["<b>In-Revision</b> (confirm-first)<br/>A comment explains why, with the evidence.<br/>The run halts; no fix, no pull request."]
     INREV --> QA_CHECK{"<b>The Verification Engineer double-checks</b>"}
-    QA_CHECK -->|"Not a bug"| CLOSED_INVALID["The Verification Engineer closes it<br/>with /ve-list-work Option B: <b>Closed</b>."]
-    QA_CHECK -->|"Valid"| DEV_TRIGGER
+    QA_CHECK -->|"Not a bug"| CLOSED_INVALID["The Verification Engineer approves it as not a bug<br/>with /ve-list-work Option B: <b>Closed</b>."]
+    QA_CHECK -->|"A bug: rejected"| DEV_TRIGGER
     ANALYSIS --> FIXFLOW["<b>bug-fix-implement: the fix</b><br/>The bug is <b>Active</b> (claimed when the analysis started), baselines, fix plan announced,<br/>fix with unit tests, every check, automated review with automatic<br/>remediation, commit, then a [BUG] pull request into the development branch<br/>and an automatic review."]
     FIXFLOW --> STAYS["<b>The bug stays Active</b><br/>The [BUG] pull request is approved and merged manually; pr-fix handles requested changes."]
 

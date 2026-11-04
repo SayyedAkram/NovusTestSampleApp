@@ -5,19 +5,21 @@ description: >
   (aire-workflow/common/status-model.md), on whichever tracker is configured (Jira, Azure DevOps,
   GitHub, or Local): a story In Testing is approved → Closed or rejected → Bug fixing (then handed
   straight to /raise-defect with the story linked); a Resolved bug passes its retest → Closed or fails
-  → back to Active; an In-Revision bug is confirmed not a bug → Closed, or confirmed valid (a comment —
+  → back to Active; an In-Revision bug is confirmed not a bug → Closed (either way a bug closed here
+  closes its linked story too when it was the story's last open bug), or confirmed valid (a comment —
   the developer moves it back to Active). Starts on any branch, usually the Base Branch, and never
   switches it: finds the cycle on origin, reads it from there, and records decisions on the cycle's
   docs branch through a .aire-docs/ worktree opened for the write — never on the Base Branch; an epic cycle's
   test plans are read from, and Option C changes published to, the Base Branch through the cycle's
   [TEST] PR (aire-workflow/common/branching-strategy.md Section 7). Asks the Verification Engineer to
   pick one of three actions: A) List — stories and bugs by LIVE status, with what needs attention;
-  B) Decide — one prompt, one decision per item (e.g. `1.1 approve`, `PROJ-140 fail`), confirmed before
+  B) Decide — one prompt, approve or reject per item (e.g. `1.1 approve`, `PROJ-140 reject`), confirmed before
   anything moves, every move verified; C) Request changes to a story's `/ve-implement` test plan,
   without touching code, branches or status. Every move is tracker + local Story Tracker together
-  (LOCAL: the Story Tracker only). The moves made on the board — Ready for Testing, In Testing,
-  Resolved — are never made here. Options B and C close with a confirm-first Approve/Request-Changes
-  gate; Option A writes nothing.
+  (LOCAL: the Story Tracker only). After Option A's list it offers to move Ready for Testing stories to
+  In Testing — only the ones the Verification Engineer names. Ready for Testing and Resolved are never
+  made here. Options B and C close with a confirm-first Approve/Request-Changes gate; Option A writes
+  nothing unless a story is moved to In Testing.
 when_to_use: >
   Trigger when the user says: "ve-list-work", "Verification Engineer list work",
   "ve-signoff", "Verification Engineer sign off", "Verification Engineer signoff",
@@ -39,18 +41,20 @@ allowed-tools: Read Grep Glob Edit Write Bash
 
 | Item, live status | Decision | Move | Status-model row |
 |---|---|---|---|
+| Story `Ready for Testing` | named when Option A offers it (Step 3a) | → `In Testing` | S5 |
 | Story `In Testing` | `approve` | → `Closed` (refused while a linked bug is not `Closed`) | S6 |
 | Story `In Testing` | `reject` | → `Bug fixing`, then straight to `/raise-defect` with the story linked | S7 |
-| Bug `Resolved` | `pass` | → `Closed` | B8 |
-| Bug `Resolved` | `fail` | → `Active`, with a mandatory comment saying what still fails | B9 |
-| Bug `In-Revision` | `invalid` | → `Closed` (agreed: not a bug) | B5 |
-| Bug `In-Revision` | `valid` | no move — a comment confirming the bug; the developer's re-run moves it to `Active` | B4 |
+| Bug `Resolved` | `approve` (retest passed) | → `Closed`, and its linked story → `Closed` when this was the story's last open bug | B8, S9 |
+| Bug `Resolved` | `reject` (retest failed) | → `Active`, with a mandatory comment saying what still fails | B9 |
+| Bug `In-Revision` | `approve` (agree it is not a bug) | → `Closed`, and its linked story → `Closed` when this was the story's last open bug | B5, S9 |
+| Bug `In-Revision` | `reject` (it is a bug) | no move — a comment confirming the bug; the developer's re-run moves it to `Active` | B4 |
 | Parent Epic | (asked) | → `Closed`, once every story is `Closed` | Section 4 |
 
 🔴 **Never offered, never made here**: `Ready for Testing` (the developer, on the board, after the DEV
-deploy), `In Testing` (the Verification Engineer, on the board, when picking a story up), `Resolved`
-(the developer, on the board) and every developer claim. When a decision needs one of those first, say
-which board move is missing. Every move goes through `common/tracker-sync.md` Section 4 and the
+deploy), `Resolved` (the developer, on the board) and every developer claim. `In Testing` is made only
+for the stories the Verification Engineer names in Step 3a; they can still move it on the board
+instead. When a decision needs one of those first, say which move is missing. Every move goes through
+`common/tracker-sync.md` Section 4 and the
 `### Status Map` — never a hardcoded state name.
 
 **Who runs this**: the Verification Engineer, after testing on the **DEV environment** — the
@@ -75,13 +79,15 @@ the session; nothing is committed.
 **🔴 The Verification Engineer picks ONE of three actions (Step 2) — the only menu in this skill:**
 
 ```markdown
-A) List stories and bugs by live status  (read-only)
-B) Record decisions after testing — approve / reject a story, pass / fail / valid / invalid a bug
+A) List stories and bugs by live status  (and move Ready for Testing stories to In Testing, if you want)
+B) Record decisions after testing — approve or reject a story or a bug
 C) Request changes to a story's test plan (generated by /ve-implement)
 ```
 
 **🔴 File-writing boundary:**
-- **Option A**: writes NOTHING.
+- **Option A**: writes NOTHING, unless the Verification Engineer names stories to move to
+  `In Testing` in Step 3a — then the moved stories' rows and one audit entry, the way Option B writes
+  them.
 - **Option B**: on an epic cycle, rewrites the decided rows of the shared `## Story Tracker` in
   `runtime-artifacts/aire-state.md` and appends one entry to `runtime-artifacts/audit.md`, then commits
   and pushes them through `.aire-docs/` (a docs-branch writer — `common/parallel-work-state.md`
@@ -167,8 +173,8 @@ Ask which action the Verification Engineer wants (skip if their request already 
 ```markdown
  What do you want to do on `<docs-branch>`?
 
-   A) List stories and bugs by live status  (read-only)
-   B) Record decisions after testing — approve / reject a story, pass / fail / valid / invalid a bug
+   A) List stories and bugs by live status  (and move Ready for Testing stories to In Testing, if you want)
+   B) Record decisions after testing — approve or reject a story or a bug
    C) Request changes to a story's test plan (generated by `/ve-implement`)
 
 [Answer]:
@@ -178,7 +184,8 @@ Accept `A`/`B`/`C`, `1`/`2`/`3`, or unambiguous wording — "what can I test" / 
 **A**; "story 1.1 approve", "the retest passed", "PROJ-140 is still broken", "not a bug" → **B**;
 "add a test case to...", "change the test plan for..." → **C**.
 
-- **A** → **Step 3**, print the tables, then **Step 10**. **Skip Step 9** — nothing changed.
+- **A** → **Step 3**, print the tables, then **Step 3a**, then **Step 10** (and **Step 11** when
+  Step 3a moved a story). **Skip Step 9** — the stories named in Step 3a are the decision.
 - **B** → **Step 3**, then **Step 4 → Step 5 → Step 6 → Step 7 → Step 9 → Step 10 → Step 11**.
 - **C** → skip Steps 3–7, go straight to **Step 8**.
 
@@ -243,11 +250,12 @@ writes it into the full resolved row; Option A only reports it — `common/track
 
 ## Needs your attention
 - Story 1.1 is In Testing — decide it with **B** (`approve` / `reject`).
-- Story 1.2 is Ready for Testing — move it to **In Testing** on the board when you pick it up.
-- Bug PROJ-140 is Resolved — retest it on DEV, then **B** (`pass` / `fail`).
-- Bug PROJ-141 is In-Revision — the developer believes it is not a bug; decide with **B** (`valid` / `invalid`).
-- Story 1.3 is in Bug fixing and all its bugs are Resolved or Closed — the developer can move it to
-  Ready for Testing on the board.
+- Story 1.2 is Ready for Testing — move it to **In Testing** when you pick it up (asked below).
+- Bug PROJ-140 is Resolved — retest it on DEV, then **B** (`approve` / `reject`).
+- Bug PROJ-141 is In-Revision — the developer believes it is not a bug; decide with **B** (`approve` =
+  not a bug / `reject` = it is a bug).
+- Story 1.3 is in Bug fixing and all its bugs are Resolved or Closed — retest them with **B**
+  (`approve` / `reject`); approving the last one closes the story too.
 ```
 
 Rows are ordered by lifecycle (`common/status-model.md` Section 1), `Closed` last. On a LOCAL tracker
@@ -257,42 +265,76 @@ cycle there is a single row. **Nothing else goes in this output** — no comment
 
 ---
 
+## Step 3a: Offer to Start Testing  *(Option A only)*
+
+Only when at least one story reads `Ready for Testing` live; otherwise go to Step 10. Ask once:
+
+```markdown
+ Ready for Testing: Story 1.2 (PROJ-102), Story 2.3 (PROJ-108).
+ Do you want me to move any of them to In Testing on the board? Name them (e.g. `1.2`, `PROJ-108`,
+ or `all`), or say `no`.
+
+[Answer]:
+```
+
+- **`no`** (or nothing named) → Step 10. Nothing moves.
+- **Stories named** → naming them is the decision; ask nothing more. For each, in order: **move →
+  verify → Story Tracker**, through `common/tracker-sync.md` Section 4 with the Status Map name (on
+  ADO the `In Testing` column — `common/status-model.md` Section 5); verify by reading the status back
+  live. No comment and no label. A rejected move → report it and leave that story. A name that is not
+  `Ready for Testing` live → refuse it with its live status and continue with the rest.
+- **Story Tracker** (epic cycle): write each moved story's full resolved row — Status `In Testing`,
+  Recorded now — the way Step 5 does, through `.aire-docs/`; LOCAL: the Story Tracker `Status` cell is
+  the move. An archived enhancement ticket gets the tracker side only.
+- Announce each in one line: ` Story 1.2 (PROJ-102) — Ready for Testing → In Testing (verified).`
+
+Then commit and push like Option B (Step 10), with the Step 11 entry.
+
+---
+
 ## Step 4: Ask for the Decisions  *(Option B only)*
 
 **One question, covering every item you have finished with:**
 
 ```markdown
-> **Give one decision per item you have tested:**
->   story In Testing   →  approve  |  reject
->   bug Resolved       →  pass     |  fail
->   bug In-Revision    →  invalid  |  valid
+> **Approve or reject each item you have tested:**
+>   story In Testing   →  approve (works)            |  reject (found a problem)
+>   bug Resolved       →  approve (retest passed)    |  reject (still failing)
+>   bug In-Revision    →  approve (not a bug)        |  reject (it is a bug)
 > One per line or comma-separated, by Story ID or Tracker ID — e.g.:
 > 1.1 approve
-> PROJ-140 fail
-> PROJ-141 invalid
+> PROJ-140 reject
+> PROJ-141 approve
 ```
 
 Rules for interpreting the answer:
 - 🔴 **The decision must fit the item's live status** (the first table in this skill). Otherwise
   refuse that item, say what has to happen first, and process the rest:
-  - a story `Ready for Testing` → `move it to In Testing on the board first`;
+  - a story `Ready for Testing` → `move it to In Testing first — on the board, or run this skill and pick A`;
   - a story `In Progress` → `not on DEV yet — the developer moves it to Ready for Testing after the merge and DEV deploy`;
   - a story `Bug fixing` → `its bugs are being fixed — it comes back as Ready for Testing`;
   - a bug `New` / `Active` → `not fixed yet — it comes back as Resolved`;
   - anything `Closed` → `already closed`;
-  - a story given `pass`/`fail`, or a bug given `approve`/`reject` → name the right words.
+  - a word other than `approve` / `reject` → ask for one of the two (`pass`, `fail`, `valid` and
+    `invalid` are not used).
 - **Every decision names its item explicitly.** An item left out is not actioned this run; never guess a
   decision, never act on an item that was not named, never offer "while we're here".
 - **One decision per item.** The same item named twice with different decisions → stop and ask which
   one was meant.
 - **`approve` is refused while any bug linked to that story is not `Closed`** — name the open bugs
   (`PROJ-140 — Resolved`) and leave the story `In Testing`.
+- **A bug's `approve` also closes its linked story** (S9) when the story is `Bug fixing`,
+  `Ready for Testing` or `In Testing` and every other bug linked to it is `Closed` — read live, counting
+  this run's own bug approvals. The story's move is added to the plan below and covered
+  by the same **yes** — never asked separately. Another linked bug still open → the story stays where
+  it is; name the open bugs in the plan. A bug with no linked story, or a story already `Closed`, adds
+  nothing.
 - If nothing actionable remains, skip to Step 9.
 
 **Collect the comments before confirming:**
-- each `reject` — `What did you find wrong with Story [N.M] ([TICKET-ID])? (steps / expected vs actual — or skip)`;
-- each `fail` — `What still fails on [BUG-ID]?` — 🔴 **mandatory**, `skip` is not accepted (B9);
-- each `valid` / `invalid` — `Your reasoning for [BUG-ID]? (or skip)`.
+- each story `reject` — `What did you find wrong with Story [N.M] ([TICKET-ID])? (steps / expected vs actual — or skip)`;
+- each `reject` of a `Resolved` bug — `What still fails on [BUG-ID]?` — 🔴 **mandatory**, `skip` is not accepted (B9);
+- each decision on an `In-Revision` bug — `Your reasoning for [BUG-ID]? (or skip)`.
 
 **Confirm-first — show every planned move and wait:**
 
@@ -301,6 +343,8 @@ These changes will be made (tracker + local Story Tracker):
   • Story 1.1 (PROJ-101)   In Testing  → Closed        comment + ve-approved
   • Bug PROJ-140           Resolved    → Active        comment ("<what still fails>") + ve-rejected
   • Bug PROJ-141           In-Revision → Closed        comment
+  • Bug PROJ-139           Resolved    → Closed        comment + ve-approved
+  • Story 1.3 (PROJ-103)   Bug fixing  → Closed        comment + ve-approved  (its last open bug, PROJ-139, approved)
 Apply them? (yes / change)
 ```
 
@@ -310,7 +354,8 @@ On **change**, take the corrections and show the list again. Nothing moves befor
 
 ## Step 5: Apply Each Decision  *(Option B only)*
 
-For every confirmed item, in this order: **comment → label → move → verify → Story Tracker**. The
+For every confirmed item, in this order: **comment → label → move → verify → Story Tracker** — bugs
+first, then the stories their `approve` closes (S9), each only after its last open bug's move verified. The
 move dispatches through `common/tracker-sync.md` Section 4 with the Status Map name; **verify** by
 re-reading the item. A rejected move → list the states it can move to, report it honestly, and stop for
 that item — never pick another state, never claim a move that did not land. LOCAL: no comment, label or
@@ -329,10 +374,11 @@ move — the Story Tracker row is the whole change.
 |---|---|---|---|
 | story `approve` | `Verification Engineer approved the story.` | `ve-approved` | → `Closed` |
 | story `reject` | `Verification Engineer rejected the story.` + the finding | `ve-rejected` | → `Bug fixing` |
-| bug `pass` | `Verification Engineer retested the bug — passed.` | `ve-approved` | → `Closed` |
-| bug `fail` | `Verification Engineer retested the bug — still failing.` + what still fails | `ve-rejected` | → `Active` |
-| bug `invalid` | `Verification Engineer agrees this is not a bug.` + reasoning | — | → `Closed` |
-| bug `valid` | `Verification Engineer confirms this is a valid bug — please move it back to Active by re-running the fix.` + reasoning | — | none (stays `In-Revision`) |
+| bug `Resolved` `approve` | `Verification Engineer retested the bug — passed.` | `ve-approved` | → `Closed` |
+| its linked story (S9) | `Verification Engineer approved the story — its last open bug <bug link> is closed (passed retest / agreed not a bug).` | `ve-approved` | → `Closed` |
+| bug `Resolved` `reject` | `Verification Engineer retested the bug — still failing.` + what still fails | `ve-rejected` | → `Active` |
+| bug `In-Revision` `approve` | `Verification Engineer agrees this is not a bug.` + reasoning | — | → `Closed` |
+| bug `In-Revision` `reject` | `Verification Engineer confirms this is a valid bug — please move it back to Active by re-running the fix.` + reasoning | — | none (stays `In-Revision`) |
 
 **Story Tracker** (epic cycle — a docs-branch writer, `common/parallel-work-state.md` Section 6): open
 `.aire-docs/` on the epic branch now (`common/branching-strategy.md` Section 4 item 1 — already open
@@ -348,6 +394,10 @@ tracker side only.
 Announce each item in one plain line, e.g.
 ` Story 1.1 (PROJ-101) — approved → Closed (comment + ve-approved, verified).`
 ` Bug PROJ-140 — retest failed → back to Active (comment + ve-rejected, verified).`
+` Story 1.3 (PROJ-103) — last open bug PROJ-139 passed → Closed (comment + ve-approved, verified).`
+
+A story's S9 move is made only when its bug's move verified; a bug move that did not land leaves the
+story where it is, and says so.
 
 ---
 
@@ -448,9 +498,15 @@ in the Test Plan Folder) — never code or status, and no branch or PR beyond an
 
 ## Step 10: Close the Run
 
-**Option A** — the Step 3 tables ARE the output. Add only this footer and stop:
+**Option A** — the Step 3 tables ARE the output. When Step 3a moved stories, first commit and push
+their rows and the Step 11 entry inside `.aire-docs/`, then close it — exactly as Option B does below
+— and print the Step 3a lines. Add only this footer and stop:
 ```markdown
-Run this skill again and pick **B** once you have tested, or **C** to adjust a test plan.
+**Next, once you have tested on DEV:**
+   1.  Run /ve-list-work again and choose **B** to approve or reject a story or a bug.
+   2.  To log a bug against a story, use the skill /raise-defect and link it to the story — rejecting
+       a story with **B** opens /raise-defect for you, with the story already linked.
+   •   Choose **C** instead to change a story's test plan.
 ```
 
 **Option B** — first, on an epic cycle, **commit and push** the Story Tracker and audit changes inside
@@ -463,7 +519,7 @@ Then:
 ```markdown
 # Verification Engineer decisions recorded
 
-**Stories closed**: [Story 1.1 (PROJ-101), … — or "none this run"]
+**Stories closed**: [Story 1.1 (PROJ-101), Story 1.3 (PROJ-103) — last bug passed, … — or "none this run"]
 **Stories sent to Bug fixing**: [Story 1.3 (PROJ-103) → defect PROJ-142 raised, … — or "none"]
 **Bugs closed**: [PROJ-141 (not a bug), PROJ-139 (retest passed), … — or "none"]
 **Bugs back to Active**: [PROJ-140, … — or "none"]
@@ -526,17 +582,18 @@ Say nothing after the applicable block above.
 Append (never rewrite) one entry to `runtime-artifacts/audit.md` on the docs branch — for Option B
 before the Step 10 commit, so it rides it. **Archived ticket**: the archive is never edited, so print
 this entry in the session output instead and say so; the tracker comments are the durable record.
-Option A logs nothing to a file.
+Option A logs nothing to a file unless Step 3a moved a story — then one entry, `Mode: A — moved to
+In Testing`, with each story moved in `Decisions`.
 
 ```markdown
 ## Verification Engineer Decisions (ve-list-work)
 **Timestamp**: [ISO 8601 — real clock]
 **User Email**: [current session email — read live from the session context]
 **User Input**: "[complete raw user input]"
-**Mode**: "[B — decisions | C — test-plan edit]"
+**Mode**: "[A — moved to In Testing | B — decisions | C — test-plan edit]"
 **Cycle / Branch**: "[epic | bug | enhancement] — <docs-branch> | archived ticket (read from origin/<base-branch>)"
 **TRACKER ITEM**: "[each item involved — [PROJ-XXX](<site>/browse/PROJ-XXX) or local ID]"
-**Decisions**: "[Story 1.1 (PROJ-101) approve → Closed, verified; PROJ-140 fail → Active, verified, comment: '<text>'; … or n/a]"
+**Decisions**: "[Story 1.1 (PROJ-101) approve → Closed, verified; PROJ-140 reject → Active, verified, comment: '<text>'; … or n/a]"
 **Refused**: "[item — reason / board move needed, … or none]"
 **Defects raised (Step 6)**: "[PROJ-142 for Story 1.3 | skipped | none]"
 **Tracker labels/tags applied**: "[ve-approved → PROJ-101 | ve-rejected → PROJ-140 | none / n/a for LOCAL]"
@@ -557,15 +614,18 @@ for JIRA, the direct URL for ADO/GITHUB), never bare text. Use the local ID for 
 
 ## Critical Rules
 
-- 🔴 **Only the Verification Engineer's moves** (S6, S7, B5, B8, B9 and the Epic `Closed`, plus the B4
-  comment) — `common/status-model.md`. Never make `Ready for Testing`, `In Testing` or `Resolved`;
-  when a decision needs one of them first, refuse that item and name the board move.
-- 🔴 **A decision must fit the item's live status** — `approve`/`reject` for a story `In Testing`,
-  `pass`/`fail` for a bug `Resolved`, `valid`/`invalid` for a bug `In-Revision`.
+- 🔴 **Only the Verification Engineer's moves** (S5, S6, S7, S9, B5, B8, B9 and the Epic `Closed`, plus the B4
+  comment) — `common/status-model.md`. Never make `Ready for Testing` or `Resolved`; make
+  `In Testing` only for the stories named in Step 3a. When a decision needs one of them first, refuse
+  that item and name the move.
+- 🔴 **Every decision is `approve` or `reject`, and the item must be in a status that takes one** — a
+  story `In Testing`, a bug `Resolved` (the retest) or a bug `In-Revision` (is it a bug?).
 - 🔴 **Confirm-first, then verify**: show every planned move (Step 4), wait for yes, apply, re-read
   each item. Never claim an unverified move.
 - 🔴 **`approve` is refused while a linked bug is not `Closed`**; a failed retest needs a comment saying
   what still fails; a rejected story goes straight to `/raise-defect` with the story linked.
+- 🔴 **A bug's `approve` closes its linked story too** when it was the story's last open bug (S9) — in the
+  same confirmed plan, never a separate question, and only after the bug's move verified.
 - 🔴 **Status is read LIVE** for every non-LOCAL item and mapped through the Status Map; the local
   column is a lagging copy. LOCAL: the Story Tracker is the board.
 - 🔴 **Start on any branch, switch nothing** — the cycle is found and read on origin
@@ -582,7 +642,8 @@ for JIRA, the direct URL for ADO/GITHUB), never bare text. Use the local ID for 
 - 🔴 **NEVER guess merge state** — read PRs live (`common/repo-host.md` RH-2).
 - 🔴 **Runs NO build and NO tests.** The Verification Engineer tests on DEV, using the steps in the
   story's test-plan folder (`common/branching-strategy.md` Section 7.1).
-- 🔴 **Option A prints the Step 3 tables and nothing else**, and writes nothing.
+- 🔴 **Option A prints the Step 3 tables and nothing else**, then asks the one Step 3a question when a
+  story is `Ready for Testing`. It writes nothing unless stories are named there.
 - 🔴 **Option C only edits `/ve-implement` test-plan artifacts**, in the `TC-[PLAN]-[nn]` format with AC
   traceability (`aire-workflow/implementation/test-plan.md`).
 - 🔴 **Options B and C close through the Step 9 gate**; Option A never does.

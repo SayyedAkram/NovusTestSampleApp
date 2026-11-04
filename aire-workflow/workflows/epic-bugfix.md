@@ -38,7 +38,8 @@ a separate plan file, a separate Verification Engineer test-plan PR, a separate 
 clarifying question.
 
 **Never cut**: the reproduction proof, the baseline, every gate of `workflows/dev-implement.md` (unit
-tests + coverage, test placement, full regression, the test-plan check, Code Review with the Security
+tests + coverage, API contract tests, test placement, full regression, static evals, the J1/J2 judge
+score checkpoint, the test-plan check, Code Review with the Security
 Baseline pass, auto-remediation), the 3-attempt retry cap, and the rule that a test is never weakened
 to go green.
 
@@ -447,7 +448,7 @@ verified, announced) and is appended to `## Defect Provenance Log`.
 
 ## Step 13 — The COMPLETE gate chain
 
-`workflows/dev-implement.md` **Steps 6 through 6.3** for Story <N.M>, with `workflows/epic-enhance.md`
+`workflows/dev-implement.md` **Steps 6 through 6.6** for Story <N.M>, with `workflows/epic-enhance.md`
 **Step 11**'s semantics for authorised test changes, plus: **the reproduction test must pass**. Every
 gate keeps its SH-LOOP and 3-attempt budget; exhaustion → SH-4 HALT.
 

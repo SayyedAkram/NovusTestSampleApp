@@ -277,7 +277,8 @@ immediately below, once the last design stage completes (or all were skipped).
 2. **`spec/plans/architecture.md`** — if absent, write it per `implementation/architecture-doc.md`,
    consolidating whichever Step 8 design stages ran (most bugs skip most of them — say so explicitly,
    never invent a decision) plus the reverse-engineering/Atlas artifacts as the existing-system
-   baseline. Version it and log it in audit.md.
+   baseline. Version it and log it in audit.md. Then write `spec/plans/judge-rubrics.md` when it is
+   absent or its version differs (`implementation/architecture-doc.md` Section 6).
 3. **THE FIX'S MANUAL TEST PLAN (MANDATORY — ONE approval, before any code)** per
    `implementation/test-plans-checkpoint.md` (UI/UX mockups run first when that extension is enabled).
    These are the LAST design artifacts of the cycle and the last thing written before any code exists.
