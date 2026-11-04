@@ -247,7 +247,7 @@ Execute the announced plan step by step on the bug branch, marking each checkbox
 
 ## Step 6.2 — API Contract Tests (`implementation/code-generation.md` Step 11a.5)
 
-Execute Step 11a.5 in full for every endpoint the fix adds or changes, with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/api-contract/`. When the defect is in an endpoint, at least one API contract test reproduces it. `N/A` when the fix touches no endpoint. **This is SH-LOOP-8 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11a.5 in full for every endpoint the fix adds or changes, with the evidence in `reports/api-contract-test-evidence/bug-<TICKET-ID>/`. When the defect is in an endpoint, at least one API contract test reproduces it. `N/A` when the fix touches no endpoint. **This is SH-LOOP-8 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 6.5 — Test Placement Check (`implementation/code-generation.md` Step 11b)
 
@@ -272,11 +272,11 @@ Run the test placement check over the files this fix added or changed (diff vs t
 
 ## Step 7.2 — Static Evals (`implementation/code-generation.md` Step 11c.5)
 
-Execute Step 11c.5 in full, diffed against the Step 3 static baseline, with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/static-evals/`. **This is SH-LOOP-9 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11c.5 in full, diffed against the Step 3 static baseline, with the evidence in `reports/eval-evidence/bug-<TICKET-ID>/static/`. **This is SH-LOOP-9 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 7.3 — Judge Score Checkpoint (J1, J2) (`implementation/code-generation.md` Step 11c.6)
 
-Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at `bug-fix.md` Step 8.5), with the evidence in `reports/unit-test-evidence/bug-<TICKET-ID>/judge/`. **This is SH-LOOP-10 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
+Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at `bug-fix.md` Step 8.5), with the evidence in `reports/eval-evidence/bug-<TICKET-ID>/judge/`, then write the eval scorecard (Step 11c.7). **This is SH-LOOP-10 — capped at 3 remediation attempts (SH-1). On exhaustion apply SH-4: HALT and emit the Retry-Limit Report.**
 
 ## Step 7.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 

@@ -351,9 +351,10 @@ requirements/natural-language description). Log the transition.
 5. **Development Handoff** — announce the ready stories; the user drives each one with **`dev-implement`**.
 6. **Code Generation** (per-**story**, via **`dev-implement`** only) — `workflows/dev-implement.md`:
    Doability Gate (never merges a PR), story branch from the base branch, baselines, plan, code into
-   `src/`, then the gates of `implementation/code-generation.md` Steps 11a–11d (unit tests ≥ 90% on
-   changed lines, API contract tests in `tests/api/`, test placement, full regression, static evals),
-   automated Code Review with the Security Baseline review, each self-healing loop capped at 3, then
+   `src/`, then the checks of `implementation/code-generation.md` Steps 11a–11d (unit tests ≥ 90% on
+   changed lines, API contract tests in `tests/api/`, test placement, full regression, static evals, J1/J2
+   judge score checkpoint, eval scorecard), automated Code Review with the Security Baseline review,
+   each self-healing loop capped at 3, then
    commit, PR and auto PR review. The only user inputs are the story and the PR's target branch; the
    story stays `In Progress` until the developer moves it on the board after the DEV deploy.
 7. **Code Review & Remediate** — `workflows/code-review.md` and `workflows/remediate.md`: ACs,
@@ -510,8 +511,8 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
   Atlas deep dive against the merged code. Base carries no `spec/` between cycles.
 - **`test-plans/`** — the manual test plans (STOP CHECKPOINT Step 1.2): one folder per cycle on the
   base branch, never archived, so parallel epics never conflict (`common/branching-strategy.md` Section 7).
-- **`reports/`** — generated OUTPUTS ONLY: `unit-test-evidence/`, `reviews/`,
-  `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`.
+- **`reports/`** — OUTPUTS ONLY: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`,
+  `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`.
 - Structure inside `src/`: see `implementation/code-generation.md` for patterns by project type
 
 **Full canonical layout**: `common/directory-structure.md` — load on demand to place an artifact whose

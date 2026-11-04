@@ -151,8 +151,13 @@ Then plan the creation per `## Tracker` → `Type`:
 - **Iteration path**: resolve the answer against `az boards iteration project list --org "<org>"
   --project "<project>" --depth 5 -o json` (match the node name or its trailing number). More than one
   match, or none → show the candidates and let the tester pick.
-- **Status**: the mapped `New` — the Bug type's initial state; if the created item reads otherwise,
-  move it per `aire-workflow/common/tracker-sync.md` Section 4.
+- **Status**: the mapped `New` — on a board that is a column (`New=New/New`,
+  `aire-workflow/common/status-model.md` Section 5). Azure DevOps sets only the initial state on
+  create, so 🔴 read the created bug back the full way — **the board column first, then the state**
+  (`aire-workflow/common/tracker-sync.md` Section 4, "Reading a status live"), never `System.State`
+  alone. Not in the mapped `New` column (or state) → move it there per Section 4, which sets the column,
+  and verify again. A Status Map with no `- ADO Board:` line for `Bug` → run the board check first
+  (status-model Section 5).
 
 **GITHUB**:
 - `gh issue create --repo <org>/<repo> --title "<Title>" --body-file <body file> --label "bug" --label
@@ -245,7 +250,7 @@ separately.
    **Severity**: [Low/Medium/High/Critical]
    **Iteration**: [iteration — set on the issue / description only]
    **Attachments**: [uploaded: … · attach by hand: … · links: …]  (or none)
-   **Status**: New — verified
+   **Status**: New — verified (ADO: state and board column)
    **Linked story**: [Tracker ID] — [moved to Bug fixing, verified / left <status> / move failed — <reason>]  (or none)
    **Raised by**: [Verification Engineer user]
 

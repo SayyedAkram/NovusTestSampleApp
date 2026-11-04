@@ -342,7 +342,7 @@ complete record on their own:
    ```
    Those copies carry **everything** the cycle was built from and produced:
    - `spec/` — `architecture.md` (`spec/plans/architecture.md`) and all flat docs under `spec/plans/` (requirements, stories, personas, the design docs, `dependency-graph.yml`, `atlas-deep-dive.md` and the flat RE docs), **`spec/plans/delta/<CYCLE-ID>-<slug>/` (this cycle's Step 3 delta)**, `spec/spec-generation/`
-   - `reports/` — the generated outputs: `unit-test-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/` (mirrored only when the live `reports/` folder exists)
+   - `reports/` — the generated outputs: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/` (mirrored only when the live `reports/` folder exists)
    - `runtime-artifacts/` — the cycle's `audit.md` and `aire-state.md` (mirrored only when the live folder exists)
    - `spec/context-project/existing-knowledge/` and `spec/context-project/new-references/` — the human-authored inputs: the notes describing the existing system, and the wireframes/specs/mockups that defined the target
 

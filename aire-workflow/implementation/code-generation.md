@@ -4,7 +4,7 @@
 Code Generation is **per-story** and is triggered ONLY by the **`dev-implement`** keyword (orchestrated by `workflows/dev-implement.md`). It runs after the system-level design stages and the  STOP CHECKPOINT. It has two parts, preceded by Story Selection:
 - **Step 0 - Story Selection (MANDATORY)**: identify WHICH story to implement (by Tracker ID or Story ID), run the Doability Gate, move it from `ToDo` to `In Progress`
 - **Part 1 - Planning**: Create detailed code generation plan — implementation steps per layer, ending with the mandatory **Unit Test & Coverage** step
-- **Part 2 - Generation**: Execute the announced plan to generate code and artifacts, then — all in the same run, before Code Review — generate + RUN unit tests until changed-line coverage is ≥90% (Step 11a), generate + RUN API contract tests when the story adds or changes an endpoint (Step 11a.5), verify test placement (Step 11b), run the FULL repo regression suite and diff it against the pre-change baseline (Step 11c), run the static evals and diff them against their baseline (Step 11c.5), score J1 architecture and J2 security (Step 11c.6), and confirm the story's manual test plan exists (Step 11d).
+- **Part 2 - Generation**: Execute the announced plan to generate code and artifacts, then — all in the same run, before Code Review — generate + RUN unit tests until changed-line coverage is ≥90% (Step 11a), generate + RUN API contract tests when the story adds or changes an endpoint (Step 11a.5), verify test placement (Step 11b), run the FULL repo regression suite and diff it against the pre-change baseline (Step 11c), run the static evals and diff them against their baseline (Step 11c.5), score J1 architecture and J2 security (Step 11c.6), write the eval scorecard (Step 11c.7), and confirm the story's manual test plan exists (Step 11d).
 
 **Extensions**: test-mandating extensions (e.g., Property-Based Testing) apply — their required tests are included in the Unit Test & Coverage step per the extension's scope.
 
@@ -179,6 +179,7 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
   - **Full Regression vs Baseline** — re-run the ENTIRE repo test suite and diff against the baseline captured at the Story Branch checkpoint; any NEW failure is fixed in the same run (Step 11c)
   - **Static Evals** — run the static checks as terminal commands and diff them against the static baseline; any NEW finding on a changed file is fixed in the same run (Step 11c.5)
   - **Judge Score Checkpoint** — score the diff for J1 architecture conformance and J2 security against `spec/plans/judge-rubrics.md`; each must reach 0.85 (Step 11c.6)
+  - **Eval Scorecard** — write `eval.json` and `eval-summary.md` under `reports/eval-evidence/<story-key>/` (Step 11c.7)
   - **Test Plan Check** — the story's manual test plan exists under `test-plans/` (Step 11d)
   - Documentation Generation (API docs, README updates)
   - Deployment Artifacts Generation
@@ -339,10 +340,11 @@ with a one-line reason:
 - [ ] These tests do not count toward the Step 11a changed-line coverage figure, which stays a
   unit-test measure.
 - [ ] Record the gate status with the Step 11a vocabulary (`PASS`, `FAIL`, `ERROR`, `N/A`).
-- [ ] **Capture proof** in `reports/unit-test-evidence/<story-key>/api-contract/`:
-  `api-contract-test-run.log` (raw output of the final passing run), the runner's report file, and
-  the per-endpoint checklist (endpoint and method, C1–C6 each `Pass` or `N/A` with its reason, tests
-  passing X/X) in `evidence-manifest.md`.
+- [ ] **Capture proof** in `reports/api-contract-test-evidence/<story-key>/` (`common/story-artifacts.md`
+  E6): `api-contract-test-run.log` (raw output of the final passing run), `api-contract-test-report.*`
+  (the runner's report file from the same run), and `evidence-manifest.md` with the per-endpoint
+  checklist (endpoint and method, C1–C6 each `Pass` or `N/A` with its reason, tests passing X/X). When
+  the step is `N/A`, the folder holds only the manifest, stating the reason.
 - [ ] This gate does not replace the Verification Engineer's manual API and contract test plans.
 
 ## Step 11b: Test Placement (MANDATORY — after Step 11a and Step 11a.5, same run) — SH-LOOP-2
@@ -388,39 +390,39 @@ project's CI workflow) may be run as-is.
 
 | # | Check | A NEW finding is | Examples, use whichever the repo already has |
 |---|---|---|---|
-| SE-1 | Lint | a lint error or warning absent at baseline | `npx eslint <changed files>`, `ruff check`, `flake8`, `pylint`, `golangci-lint run`, `go vet ./...`, `mvn -q checkstyle:check`, `dotnet format --verify-no-changes` |
-| SE-2 | Type check / compile | a type or compiler error or warning absent at baseline | `npx tsc --noEmit`, `mypy`, `pyright`, `go build ./...`, `mvn -q compile`, `dotnet build` |
-| SE-3 | Security static analysis | a rule hit absent at baseline | `semgrep --config auto`, `bandit -r src`, `gosec ./...`, SpotBugs with find-sec-bugs |
-| SE-4 | Dependency vulnerabilities | a High or Critical advisory absent at baseline | `npm audit --json`, `pip-audit`, `govulncheck ./...`, `dotnet list package --vulnerable --include-transitive`, the OWASP dependency-check plugin |
-| SE-5 | Secrets in the diff | a credential on a line this story added | `gitleaks detect --no-git --source <changed files>`; otherwise the `git diff` command below |
-| SE-6 | Complexity | a function this story added or changed above 15 cyclomatic complexity, or above the repo's own configured limit | `lizard`, `radon cc`, `gocyclo`, the eslint `complexity` rule |
-| SE-7 | Licences | a dependency this story added whose licence is AGPL, GPL, SSPL or unknown, unless the repo's own licence already permits it | `npm view <pkg> license`, `pip show <pkg>`, the package's published metadata |
+| D1 | Lint | a lint error or warning absent at baseline | `npx eslint <changed files>`, `ruff check`, `flake8`, `pylint`, `golangci-lint run`, `go vet ./...`, `mvn -q checkstyle:check`, `dotnet format --verify-no-changes` |
+| D2 | Type check / compile | a type or compiler error or warning absent at baseline | `npx tsc --noEmit`, `mypy`, `pyright`, `go build ./...`, `mvn -q compile`, `dotnet build` |
+| D3 | Static security (SAST) | a rule hit absent at baseline | `semgrep --config auto`, `bandit -r src`, `gosec ./...`, SpotBugs with find-sec-bugs |
+| D4 | Dependency vulnerabilities | a High or Critical advisory absent at baseline | `npm audit --json`, `pip-audit`, `govulncheck ./...`, `dotnet list package --vulnerable --include-transitive`, the OWASP dependency-check plugin |
+| D5 | Licences | a dependency this story added whose licence is AGPL, GPL, SSPL or unknown, unless the repo's own licence already permits it | `npm view <pkg> license`, `pip show <pkg>`, the package's published metadata |
+| D6 | Complexity | a function this story added or changed above 15 cyclomatic complexity, or above the repo's own configured limit | `lizard`, `radon cc`, `gocyclo`, the eslint `complexity` rule |
+| D7 | Secrets in the diff | a credential on a line this story added | `gitleaks detect --no-git --source <changed files>`; otherwise the `git diff` command below |
 
-SE-5 without gitleaks, run from the repo root:
+D7 without gitleaks, run from the repo root:
 
 ```bash
 git diff -U0 <baseline-sha> | grep -E '^\+' | grep -inE -e 'AKIA[0-9A-Z]{16}' -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -e "(api[_-]?key|secret|passw(or)?d|token)[[:space:]]*[:=][[:space:]]*[\"'][^\"']{8,}"
 ```
 
 Every match is read. One that is not a credential (a variable reference, a documented placeholder) is
-recorded with its line in the summary; any other match is a NEW finding.
+recorded with its line in the scorecard; any other match is a NEW finding.
 
 **Resolving the tool** for each check, in order: the command the project already defines, then a tool
 already installed for the project (its dev dependencies, lockfile or environment), then the stack's
 built-in. No tool after that search → the check is `N/A`, with every tool looked for recorded in the
-manifest. SE-5 is never `N/A` — `git diff` and `grep` are always available. When every check except
-SE-5 is `N/A`, say so in the completion message.
+scorecard. D7 is never `N/A` — `git diff` and `grep` are always available. When every check except
+D7 is `N/A`, say so in the completion message.
 
 **Running it:**
 1. **Baseline** — captured by the invoking workflow at the same moment as `baseline-regression.log`,
-   on the freshly cut branch and before any code is written: run SE-1 to SE-4 and SE-6 with the exact
+   on the freshly cut branch and before any code is written: run D1 to D4 and D6 with the exact
    commands and arguments the post-change run will use, saving each output to
-   `reports/unit-test-evidence/<story-key>/static-evals/baseline/<check>.log`. SE-5 and SE-7 read the
-   diff and need no baseline.
+   `reports/eval-evidence/<story-key>/static/baseline/<check>.log` (`common/story-artifacts.md` E7).
+   D5 and D7 read the diff and need no baseline.
 2. **Post-change** — after Step 11c, re-run every applicable check with the same commands, saving
-   `static-evals/<check>.log`.
+   `reports/eval-evidence/<story-key>/static/<check>.log`.
 3. **Diff** — a finding counts as NEW when it is absent at baseline and sits in a file this story added
-   or changed (SE-4 and SE-7: a dependency this story added or upgraded). Compare findings by tool rule
+   or changed (D4 and D5: a dependency this story added or upgraded). Compare findings by tool rule
    ID, file and message, not by line number, since lines shift. Baseline findings and findings in files
    the story did not touch are pre-existing debt: logged, never fixed here, never blocking.
 4. **Fix** every NEW finding in the code, in this same run, then re-run and re-diff. A vulnerable
@@ -433,10 +435,9 @@ SE-5 is `N/A`, say so in the completion message.
    this step, continuing the SH-LOOP-9 counter (SH-2).
 
 **Gate status**: `PASS` when every check is `PASS` or `N/A`; the Step 11a vocabulary otherwise.
-**Capture proof** in `reports/unit-test-evidence/<story-key>/static-evals/`: `baseline/`, one log per
-check, and `static-evals-summary.md` — one row per check: tool and command, baseline count, post-change
-count, NEW findings on changed files, verdict. Every command goes into the manifest's "Commands run"
-table.
+**Capture proof** in `reports/eval-evidence/<story-key>/static/`: `baseline/` and one log per check.
+Each check's result (tool and command, baseline count, post-change count, NEW findings on changed
+files, status) goes into the scorecard (Step 11c.7).
 
 ## Step 11c.6: Judge Score Checkpoint — J1 Architecture and J2 Security (MANDATORY — after Step 11c.5, same run) — SH-LOOP-10
 
@@ -457,8 +458,8 @@ scores grade the story's diff against the rubrics in `spec/plans/judge-rubrics.m
 2. **Missing or out of date** (a cycle that predates this step, or an amendment that did not re-derive
    it) → derive it for this run with the rules of `architecture-doc.md` Section 6, from `architecture.md`.
    If there is no `architecture.md`, derive J1 from `spec/plans/atlas-deep-dive.md` and the flat RE docs.
-   Save the derived copy as `judge/rubric-used.md` in this story's evidence, never over the shared
-   file, and record `rubric: derived in this run` in the manifest.
+   Save the derived copy as `reports/eval-evidence/<story-key>/judge/rubric-used.md`, never over the
+   shared file, and record `rubric: derived in this run` in the scorecard.
 3. Nothing to derive J1 from → J1 is `N/A` with that reason, and does not block. J2 is never `N/A`
    unless the story changed no source code at all.
 
@@ -488,14 +489,25 @@ Any later change to non-test code in the same run (the auto-remediate loop, a pr
 again, continuing the SH-LOOP-10 counter (SH-2).
 
 **Checkpoint status**: `PASS` when J1 and J2 are each at or above 0.85 or `N/A`; the Step 11a vocabulary
-otherwise. **Capture proof** in `reports/unit-test-evidence/<story-key>/judge/`:
+otherwise. **Capture proof** in `reports/eval-evidence/<story-key>/judge/`:
 `architecture-score.json` and `security-score.json`, each with the model, the rubric version, the
 score, the minimum, the status, and one entry per criterion (ID, weight, score or `N/A`, citation,
-violation). The manifest records both scores; the PR body quotes them.
+violation). Both scores go into the scorecard (Step 11c.7).
 
 This checkpoint sits alongside the Code Review's Security Baseline pass (`implementation/code-review.md`
 Phase 2.5) and replaces neither: the review lists findings, the judge grades the story against its
 approved rubric.
+
+## Step 11c.7: Eval Scorecard (MANDATORY — after Step 11c.6, same run)
+
+Write `reports/eval-evidence/<story-key>/eval.json` and `eval-summary.md` in the format of
+`common/story-artifacts.md` E7, from the evidence Steps 11a to 11c.6 saved: one entry per result (D1–D7,
+unit coverage, API contract, regression, J1, J2), each copied from its own artifact, never retyped or
+estimated. The `verdict` is `PASS` only when every entry is `PASS` or `N/A`.
+
+Rewrite both files whenever a later step changes a result in the same run (the auto-remediate loop, a
+pr-fix round). The completion message, the Code Review report, the PR body and the tracker comment quote
+`eval-summary.md`; every figure they state must match it.
 
 ## Step 11d: Test Plan Check (MANDATORY — after Step 11c, before Code Review, same run)
 The story ships with its own manual test plan, so the Verification Engineer executes it once the code lands instead of having to write it first.
@@ -613,7 +625,7 @@ Full layout: `common/directory-structure.md`. The four roots and what belongs in
 - 🔴 **ANGULAR/JS ASYNC SCOPE GUARDRAIL**: when generating Angular (or any JS/TS) code with async callbacks, always use arrow functions for `.subscribe()`, `.then()`, `.pipe()` operator, and other async callbacks inside a class, so `this` correctly resolves to the enclosing component/service/directive instance — never a plain `function() {...}` callback in that position. Always unsubscribe from long-lived Observables in `ngOnDestroy` (`Subscription.unsubscribe()`, `takeUntil(this.destroy$)`, or the `async` pipe) so a callback never fires against a destroyed component instance. Never shadow an outer-scope variable name inside a nested/chained API-call callback — give inner-scope variables from chained calls distinct names.
 
 ### Testing Rules (MANDATORY — every story)
-- 🔴 **TESTS AFTER IMPLEMENTATION, SAME RUN**: once the story's implementation is complete, ALWAYS execute Steps 11a, 11a.5, 11b, 11c, 11c.5, 11c.6 and 11d, in that order, before the story is announced complete. The coverage minimum, its measurement, the status vocabulary and the evidence are defined once, in Step 11a; the API contract tests once, in Step 11a.5; the static evals once, in Step 11c.5; the judge score checkpoint once, in Step 11c.6.
+- 🔴 **TESTS AFTER IMPLEMENTATION, SAME RUN**: once the story's implementation is complete, ALWAYS execute Steps 11a, 11a.5, 11b, 11c, 11c.5, 11c.6, 11c.7 and 11d, in that order, before the story is announced complete. The coverage minimum, its measurement, the status vocabulary and the evidence are defined once, in Step 11a; the API contract tests once, in Step 11a.5; the static evals once, in Step 11c.5; the judge score checkpoint once, in Step 11c.6; the scorecard once, in Step 11c.7.
 - 🔴 **Proof is the actual tool output**, never a hand-written claim; every figure reported downstream matches the saved artifacts.
 - 🔴 **The story's manual test plan is checked for EVERY story** (Step 11d). `ve-implement` is a real Claude skill (unlike `code-review`/`remediate`, which are rule files and must never be invoked as skills); it is invoked in WORKFLOW MODE only to backfill a genuinely absent plan.
 
@@ -634,6 +646,7 @@ When generating UI code (web, mobile, desktop), ensure elements are automation-f
 - Test placement verified (Step 11b) and full regression clean against the baseline (Step 11c)
 - Static evals clean: zero NEW findings on changed files against the static baseline (Step 11c.5)
 - Judge score checkpoint: J1 and J2 each at or above 0.85, or `N/A` with the reason (Step 11c.6)
+- Eval scorecard written, verdict `PASS` (Step 11c.7)
 - The story's manual test plan exists in its test-plan folder under `test-plans/` (Step 11d)
 - Post-implementation Story Tracker update applied (status + timestamps)
 - Deployment artifacts generated

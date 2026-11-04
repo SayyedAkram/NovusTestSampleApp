@@ -325,9 +325,11 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 > ** <u>**DEV — continue to the fix implementation**</u>**
 > **Continue to bug fix implementation now? (yes / no)**
-> **yes** → everything below runs automatically, with no further questions: baseline regression →
-> fix plan (announced) → fix + unit tests (≥90% coverage) → test placement → FULL regression → auto code
-> review, with any findings auto-remediated and re-reviewed until clean → `[BUG]` PR to [base branch]
+> **yes** → everything below runs automatically, with no further questions: baseline regression and
+> static eval baseline → fix plan (announced) → fix + unit tests (≥90% coverage) → API contract tests
+> (when the fix changes an endpoint) → test placement → FULL regression → static evals (D1–D7) →
+> J1/J2 judge score checkpoint (≥0.85) → eval scorecard → auto code review, with any findings
+> auto-remediated and re-reviewed until clean → `[BUG]` PR to [base branch]
 > → auto PR review → then STOP (the cycle archive is MANUAL — you run `archive-epic` while the
 > `[BUG]` PR is still open, then the PR is approved and merged).
 > **no**→ I halt here; the state is saved. Resume any time with `ticket-implement [TICKET-ID]`
