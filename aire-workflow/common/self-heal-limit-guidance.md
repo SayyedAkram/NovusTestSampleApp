@@ -25,7 +25,7 @@ disclosed.
 
 When SH-4 fires, before emitting the message:
 
-- **Nothing is committed, pushed or raised**, no tracker status changes, the story stays
+- **Nothing is committed, pushed or raised on the story branch**, no tracker status changes, the story stays
   `In Progress` (a bug: `Active`) on its branch.
 - **The 3 attempted fixes stay in the working tree** — the developer inspects them with `git diff`.
 - **Record the halt** in the story's state (`runtime-artifacts/stories/<story-key>/state.md`
@@ -37,6 +37,10 @@ When SH-4 fires, before emitting the message:
   ```
 - Log the full message in the story's audit trail under
   `## Self-Healing Retry Limit Reached — <SH-LOOP-ID> (<story>)`.
+- **On an epic cycle, close the docs worktree**: the story's state (with the `HALTED —` record),
+  audit and evidence so far are committed and pushed to the epic branch, and `.aire-docs/` is closed
+  (`common/branching-strategy.md` Section 4 item 6). The code fixes above stay uncommitted on the
+  story branch.
 
 ---
 
@@ -132,7 +136,8 @@ starting fresh.
    ```
    Skip selection, branch creation and the baseline — the baseline from the original run still holds.
    (If `origin/<base>` — the branch the PR targets — has moved on and the branch is behind, merge it in
-   first — no rebase — and recapture the baseline, saying so. On an epic cycle, also pull `.aire-docs/`.)
+   first — no rebase — and recapture the baseline, saying so. On an epic cycle, the docs worktree is
+   opened fresh from origin first, `common/branching-strategy.md` Section 4 item 1.)
 2. **See what changed** since the halt: `git status --porcelain` plus `git diff <head-at-halt>` (and
    any commits the developer made on the branch).
    - **Nothing changed** → say `Nothing has changed since the stop — the gate would fail the same way.`,

@@ -624,8 +624,9 @@ framework output, so later rounds exclude it at Step 4.3.
 
 ## Step 18 — Handoff (MANDATORY — the last thing the run outputs)
 
-Emit this block verbatim, placeholders substituted, choosing the one NEXT line that matches the story
-type. Say nothing after it.
+For a `[STORY]` PR, first close the docs worktree (`common/branching-strategy.md` Section 4 item 6),
+once Step 17's fragment is pushed. Then emit this block verbatim, placeholders substituted, choosing
+the one NEXT line that matches the story type. Say nothing after it.
 
 ```
  PR UPDATED — review feedback round <R> addressed. <Story N.M | ENH-ID stays In Progress | BUG-ID stays Active>.

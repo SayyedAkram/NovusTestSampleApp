@@ -183,7 +183,8 @@ cycle's documents stay on the epic branch, checked out at `.aire-docs/`
   tree.
 - Documents are committed and pushed in the worktree (Section 4 item 3) — after the claim (Story
   Selection Step 6), at Section D Step 3 and Step 7, and at Section F. They never change the PR's head.
-- Once the PR is raised, Section F closes the worktree (Section 4 item 6); the next run adds it again.
+- Every run closes the worktree when it ends (Section 4 item 6): Section F once the PR is raised, and
+  any halt or early stop before it. The next run, or the resume, adds it again.
 - Every story-branch commit first passes the **Docs Isolation Check** (Section 4 item 4).
 
 ---
@@ -238,8 +239,8 @@ pushing documents to the same epic branch. So that they never conflict on the fr
 ## Step 1 — Keyword Behavior (on invocation)
 
 0. **Open the docs worktree FIRST — before anything else reads a document**: execute
-   `common/branching-strategy.md` Section 4 item 1 (create `.aire-docs/` on the epic branch, or pull it
-   when it already exists). From here on every document path resolves into `.aire-docs/` (see "Docs
+   `common/branching-strategy.md` Section 4 item 1 (add `.aire-docs/` on the epic branch; one still
+   present from an earlier run is removed automatically first). From here on every document path resolves into `.aire-docs/` (see "Docs
    Worktree" above).
 1. **Read `## Branching`** from `.aire-docs/runtime-artifacts/aire-state.md` (Base Branch + Epic Branch). If missing, run `common/branching-strategy.md` Section 1 now (create the epic branch) before proceeding.
 1.5. **No bulk status reconciliation**: dev-implement never moves any story past `In Progress` and never merges a PR. Dependency readiness is verified **live, per prerequisite**, inside the **Doability Gate** (Step 2 → `implementation/story-selection.md` Step 4) when a story with `requires` is picked:

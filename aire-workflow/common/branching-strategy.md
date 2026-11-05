@@ -106,16 +106,25 @@ writes its own state, audit and evidence — but none of them may enter the stor
 into the development branch.
 
 1. **Open it at the start of every story run, before Story Selection** — selection already reads
-   `stories.md`, the dependency graph and the Story Tracker. A run that raised its PR closed it
-   (item 6), so normally it is added fresh; it is still there only when a run halted:
+   `stories.md`, the dependency graph and the Story Tracker. Every run closes it when it ends
+   (item 6), so it is always added fresh:
    ```bash
    git fetch origin
    grep -qxF '.aire-docs/' .git/info/exclude || echo '.aire-docs/' >> .git/info/exclude
    git checkout <base>                               # only if the main tree is on the epic branch
-   git worktree add .aire-docs <epic-branch>         # not present
-   git -C .aire-docs pull --ff-only                  # left open by a halted run
+   git worktree add .aire-docs <epic-branch>
    ```
-   Present but holding another branch (an earlier epic) → close it per item 6, then add it.
+   **Already present** (left by a run that ended without closing it, for example a closed session),
+   on any branch: remove it automatically, without asking, then add it as above:
+   ```bash
+   git -C .aire-docs status --porcelain               # record what is uncommitted, if anything
+   git worktree remove --force .aire-docs
+   git worktree prune
+   ```
+   Every committed document is already on origin, so only files nothing committed are lost. Log the
+   branch it held and each uncommitted path in the run's audit entry, and say it in one line:
+   `Removed a leftover .aire-docs/ on <branch> (<n> uncommitted files discarded, listed in the audit).`
+   **Never move, rename or copy `.aire-docs/`**, and never create a second docs folder beside it.
    The exclude is local to the clone — nothing is committed to ignore it. Git allows a branch in one
    worktree only, so the main tree leaves the epic branch first (planning ends there; the working tree
    must be clean). The main tree then holds the Base Branch or a story branch, never the epic branch.
@@ -153,23 +162,31 @@ into the development branch.
      no checkout. Test plans are read per Section 7.3.
    - **Write through the worktree.** Only when the skill writes to the epic branch (Story Tracker
      rows, audit, a LOCAL bug record, its own audit fragment): open `.aire-docs/` on it per item 1,
-     write and commit per item 3, then close it per item 6. Already open in this clone when the skill
-     started → use it and leave it open.
+     write and commit per item 3, then close it per item 6.
    - A bug or enhancement cycle branch also carries the fix's code; the skill's own rule says when it
      checks that branch out (always confirm-first, never with uncommitted changes).
 
    `archive-epic` runs on the epic branch: it uses `.aire-docs/` when it exists in the clone, and
    otherwise checks the epic branch out.
-6. **Close it once the run has raised its PR** — after the PR exists, the auto PR review has run and
-   the run's last docs commit is pushed (dev-implement Section F, epic-enhance Step 14, epic-bugfix
-   Step 16):
+6. **Close it whenever the run ends**: after the PR is raised and the auto PR review has run
+   (dev-implement Section F, epic-enhance Step 14, epic-bugfix Step 16, pr-fix Step 18), and equally
+   when the run halts or stops early (a self-heal limit, a Doability or R6 stop, a "no" at a
+   checkpoint). First commit and push everything the run wrote there per item 3; on a halt that
+   includes its `HALTED —` record, so the resume finds it on origin. Then:
    ```bash
    git -C .aire-docs status --porcelain               # must print nothing
    git worktree remove .aire-docs
+   git worktree prune
+   git worktree list                                  # .aire-docs must not be listed
+   test ! -e .aire-docs                               # the folder must be gone
    ```
-   Nothing is lost: every document is on `origin/<epic-branch>`, and the next run adds it again
-   (item 1). 🔴 Never `--force`: anything uncommitted is committed and pushed first (item 3). A run
-   that halts keeps the worktree, so its resume continues where it stopped.
+   Nothing is lost: every document is on `origin/<epic-branch>`, and the next run, or the resume,
+   adds it again (item 1). 🔴 Never `--force` on the run's own files: they are committed first.
+   - Files still listed after the run's own commit → they are not this run's: log each path, then
+     `git worktree remove --force .aire-docs`, as item 1 does.
+   - The folder still there after the remove (on Windows, usually a file held open by another
+     program) → tell the user to close that program and delete `.aire-docs/`, and log it. Never end
+     the run with the folder silently left behind.
 
 ## 5. Story PR (dev-implement Section D)
 

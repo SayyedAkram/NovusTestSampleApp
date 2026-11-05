@@ -144,7 +144,8 @@ records decisions on the epic branch. So that none of them conflict on the frame
   (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
   `runtime-artifacts/` and `reports/` path below). Test-plan edits are published through the cycle's
   `[TEST]` PR into the Base Branch (Section 7.2 — its path rule applies to every `test-plans/` path
-  below). The story branch carries code and unit tests only.
+  below). The story branch carries code and unit tests only. Every run closes the docs worktree
+  when it ends, including a halt or an early stop (Section 4 item 6).
   **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
   code commit** (branching-strategy Section 4 item 4).
 - The automatic tracker actions of Step 5 (label, causation link, comments) are external calls — they

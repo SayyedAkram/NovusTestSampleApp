@@ -142,7 +142,8 @@ records decisions on the epic branch. So that none of them conflict on the frame
   (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
   `runtime-artifacts/` and `reports/` path below). Test-plan edits are published through the cycle's
   `[TEST]` PR into the Base Branch (Section 7.2 — its path rule applies to every `test-plans/` path
-  below). The story branch carries code and unit tests only.
+  below). The story branch carries code and unit tests only. Every run closes the docs worktree
+  when it ends, including a halt or an early stop (Section 4 item 6).
   **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
   code commit** (branching-strategy Section 4 item 4).
 - **The spec-only path is a docs-branch writer** — it commits on the epic branch itself (through
@@ -169,7 +170,7 @@ that step's message (substituting `epic-enhance`), change nothing.
 2. The keyword carries a ticket ID or a description. Otherwise → stop with the usage line.
 3. The working tree is clean (`git status --porcelain` empty). Otherwise → stop:
    `Commit or stash your local changes, then re-run epic-enhance.` Never stash or discard for the user.
-4. Open or refresh the docs worktree `.aire-docs/` on the epic branch (`common/branching-strategy.md`
+4. Open the docs worktree `.aire-docs/` on the epic branch (`common/branching-strategy.md`
    Section 4 item 1); the main working tree holds the Base Branch.
 5. **The cycle is still open**: `spec/`, `spec/plans/stories.md` and the Story Tracker are present, and
    `aire-archives/epics/<EPIC-ID>-*/` does not exist. Archived → stop: the change belongs to a

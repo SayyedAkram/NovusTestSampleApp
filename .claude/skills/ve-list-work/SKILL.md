@@ -381,8 +381,7 @@ move — the Story Tracker row is the whole change.
 | bug `In-Revision` `reject` | `Verification Engineer confirms this is a valid bug — please move it back to Active by re-running the fix.` + reasoning | — | none (stays `In-Revision`) |
 
 **Story Tracker** (epic cycle — a docs-branch writer, `common/parallel-work-state.md` Section 6): open
-`.aire-docs/` on the epic branch now (`common/branching-strategy.md` Section 4 item 1 — already open
-in this clone → use it, after `git -C .aire-docs pull --ff-only`), and write in
+`.aire-docs/` on the epic branch now (`common/branching-strategy.md` Section 4 item 1), and write in
 `.aire-docs/runtime-artifacts/aire-state.md`. For
 every decided item that has a row, write its **full resolved row** into the shared table — every column
 from the resolved view, the live status from Step 3, then the change: **Status** → the new status;
@@ -513,7 +512,7 @@ their rows and the Step 11 entry inside `.aire-docs/`, then close it — exactly
 `.aire-docs/` (`git -C .aire-docs pull --rebase` → commit with the `AIRE-Version: [N]` trailer →
 `git -C .aire-docs push`). A rejected push → pull again and redo the edit on the fresh file, never a
 hand merge (`common/parallel-work-state.md` Section 6). Then close the worktree
-(`common/branching-strategy.md` Section 4 item 6) — unless it was already open when the run started.
+(`common/branching-strategy.md` Section 4 item 6).
 Then:
 
 ```markdown

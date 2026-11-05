@@ -223,8 +223,7 @@ Wait for the user to select one story. **This table is shown ONLY when the track
 story's folder under the Test Plan Folder in `.aire-test-plans/`; the `[TEST]` PR is created there, or
 the open one is updated (title, labels and body as item 5 defines — never `pr-generator`). The audit
 fragment never goes on the test-plan branch: commit it on the epic branch through `.aire-docs/` —
-open it per Section 4 item 1, commit and push per item 3, close it per item 6 (already open when the
-run started → use it and leave it open). Then go to item 5. **Items 1–4 are the bug/enhancement path.**
+open it per Section 4 item 1, commit and push per item 3, close it per item 6. Then go to item 5. **Items 1–4 are the bug/enhancement path.**
 
 1. Stage only this story's new/changed files under its folder in the Test Plan Folder
    (`test-plans/<TICKET-ID>-<title-kebab>/`), plus `runtime-artifacts/stories/ve-<TICKET-ID>/`.
