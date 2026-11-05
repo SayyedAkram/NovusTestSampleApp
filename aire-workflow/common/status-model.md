@@ -16,7 +16,7 @@ tracker's own UI (Jira board, ADO board, GitHub project, or — for LOCAL — th
 
 | Item | Statuses, in lifecycle order |
 |---|---|
-| **Story** (epic stories, `epic-enhance` / `epic-change-request` change stories, enhancement tickets) | `ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` → `Closed` |
+| **Story** (epic stories, `epic-enhancement` / `epic-change-request` change stories, enhancement tickets) | `ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` → `Closed` |
 | **Bug** (every defect: `raise-defect` bugs, `epic-bugfix` bugs, bug tickets) | `New` → `Active` → `In-Revision` → `Resolved` → `Closed` |
 | **Parent Epic** | The story statuses — only `In Progress` and `Closed` are ever set by AIRE |
 
@@ -67,7 +67,7 @@ bugs together.
 - **Every story `Closed`** (read live) → Epic `Closed` — **confirm-first**, asked by `ve-list-work`
   after the approval that closes the last story. Any story not `Closed` → the Epic is not moved; list
   the stories still open.
-- **Mid-epic work on a `Closed` Epic** (`epic-enhance`, `epic-bugfix`, `epic-change-request`) → Epic
+- **Mid-epic work on a `Closed` Epic** (`epic-enhancement`, `epic-bugfix`, `epic-change-request`) → Epic
   back to `In Progress`, authorised by that workflow's own approval, verified, logged. A `Closed`
   story is never reopened — the new change or bugfix story carries the retest.
 - AIRE sets no other Epic status. Skip silently when `Parent Epic: none` or `Type: LOCAL`.
@@ -95,6 +95,14 @@ column sits inside a work-item **state** — on the Agile process `Ready for Tes
 the card moves between them. Bugs work the same way: **`Active` and `In-Revision` are columns inside
 the `Active` state**. So an ADO entry names the column, with its state:
 `<canonical>=<State>/<Column>` (e.g. `In Testing=Active/In Testing`, `In-Revision=Active/In-Revision`).
+
+🔴 **The column has the same name as the status — the column is the priority.** On ADO every status
+is the board column of that same name: a bug in `New` sits in the `New` column, a story in
+`In Testing` in the `In Testing` column. Names are compared ignoring case, spaces and hyphens (`To Do`
+is `ToDo`, `In Revision` is `In-Revision`); nothing else counts as the same name. The state is
+whatever state that column maps the item's type to. A column with a different name (`To Do` for a
+bug's `New`) is never used, never offered and never accepted as a substitute.
+
 For example:
 
 ```markdown
@@ -118,14 +126,16 @@ finds a name the map does not have):
 | Type | How the states are checked |
 |---|---|
 | JIRA | Checked at the **first move to each status** — `getTransitionsForJiraIssue` on the item; the target is the transition whose `to.name` equals the mapped name |
-| ADO | 1. **Team** — `az devops team list --org "<org-url>" --project "<project>"`; one team → use it; several → ask once, in chat, which team's board the pod works from. 2. **Board** — `az devops invoke --org "<org-url>" --area work --resource boards --route-parameters project="<project>" team="<team>" id="Stories" --api-version 7.1` (the requirement backlog's board — `Stories` on Agile, `Backlog items` on Scrum, `Requirements` on CMMI; fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/<team>/_apis/work/boards/<board>?api-version=7.1"`). Take `columns[].name`, each column's `stateMappings` (per work item type: `User Story`, `Bug`) and `fields.columnField.referenceName` (the `WEF_…_Kanban.Column` field). No column on that board has a `Bug` state mapping → the bugs have their own board: list the team's boards (`az devops invoke … --area work --resource boards --route-parameters project="<project>" team="<team>" --api-version 7.1`), read each the same way, and take the one whose columns map `Bug`. 3. **Map** — every canonical status → `<State>/<Column>`: the column of that name, its state from that column's `stateMappings` for the item's type. No column of that name → show the board's columns for that type and ask which one it is. 🔴 Never map a status to a state alone while its item type is on a board. Bugs on no board at all (tracked as tasks or off the board) → states only (`az devops invoke … --area wit --resource workItemTypeStates --route-parameters project="<project>" type="Bug"`); `In-Revision` then needs a state of its own, asked as below. |
+| ADO | 1. **Team** — `az devops team list --org "<org-url>" --project "<project>"`; one team → use it; several → ask once, in chat, which team's board the pod works from. 2. **Board** — `az devops invoke --org "<org-url>" --area work --resource boards --route-parameters project="<project>" team="<team>" id="Stories" --api-version 7.1` (the requirement backlog's board — `Stories` on Agile, `Backlog items` on Scrum, `Requirements` on CMMI; fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/<team>/_apis/work/boards/<board>?api-version=7.1"`). Take `columns[].name`, each column's `stateMappings` (per work item type: `User Story`, `Bug`) and `fields.columnField.referenceName` (the `WEF_…_Kanban.Column` field). That board is the item type's board only when it has a column **named after each of that type's statuses** (story: `ToDo` … `Closed`; bug: `New` … `Closed`). Otherwise — for bugs typically, when the Stories board shows them in story-named columns such as `To Do` — list the team's boards (`az devops invoke … --area work --resource boards --route-parameters project="<project>" team="<team>" --api-version 7.1`), read each the same way, and take the one whose columns for that type carry the status names. 3. **Map** — every canonical status → `<State>/<Column>`: the column with **the same name as the status** on that board, its state from that column's `stateMappings` for the item's type. 🔴 No column of that name on any of the team's boards → **stop** and name the missing columns and the board: `Board "<board>" has no column named "<status>" for <type>. Add the column on the board (Board settings → Columns), then continue.` Wait for the person to add it, re-read the board and continue. Never map the status to a differently named column, and never ask which other column to use. 🔴 Never map a status to a state alone while its item type is on a board. Bugs on no board at all (tracked as tasks or off the board) → states only (`az devops invoke … --area wit --resource workItemTypeStates --route-parameters project="<project>" type="Bug"`); `In-Revision` then needs a state of its own, asked as below. |
 | GITHUB | The status labels are created if missing: `gh label create "status:<slug>" --repo ORG/REPO --force` for every slug in `common/tracker-sync.md` Section 4 |
 | LOCAL | Nothing to check — the canonical names are used as-is |
 
-A mapped name the tracker does not have → show the person the tracker's real states (ADO: the board's
-columns and their states) and ask, in chat, which one to use for that canonical status; record the
-answer in the map and log it. Never invent a state or column, and never fall back silently to a
-different one. 🔴 **Every name must map back to exactly one canonical status**: two canonical statuses
+A mapped name the tracker does not have → JIRA: show the person the tracker's real states and ask, in
+chat, which one to use for that canonical status; record the answer in the map and log it. ADO: the
+column is never substituted — stop as in step 3 of the ADO check until a column of that name exists.
+Never invent a state or column, and never fall back silently to a different one. A recorded ADO entry
+whose column name is not the status name (written by an earlier version, e.g. `New=New/To Do`) → re-run
+the board check before the next move, update the map and log it. 🔴 **Every name must map back to exactly one canonical status**: two canonical statuses
 on the same ADO state are allowed only when each has its own column — mapping `In Progress` and
 `In Testing`, or a bug's `Active` and `In-Revision`, both to plain `Active` makes the live read
 ambiguous, so it is refused. A recorded map with a state-only entry for an item that is on a board

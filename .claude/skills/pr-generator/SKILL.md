@@ -16,7 +16,7 @@ description: >
   Every PR raised by this skill is tagged with an
   "ai-generated" label and its description names the model that generated it.
   In STANDALONE mode it requires explicit user confirmation before pushing the branch or
-  opening the PR; in WORKFLOW mode (invoked as a step by dev-implement, epic-enhance,
+  opening the PR; in WORKFLOW mode (invoked as a step by dev-implement, epic-enhancement,
   epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis,
   remediate or archive-epic) the push and PR are
   AUTOMATIC — the invoking workflow's own gate already authorized them.
@@ -59,7 +59,7 @@ means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it f
 
 ## Mode Detection (do this FIRST — decides which procedure runs)
 
-- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
+- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
 - **Standalone mode** — invoked directly by the user via a trigger phrase ("raise a PR", "open a PR", etc.). **Read `## Branching` from `runtime-artifacts/aire-state.md` FIRST** (silently — do not show it) to determine whether the target can be auto-resolved from the current branch, THEN decide whether to ask:
 
   **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded **Epic Branch / Bug Branch / Enhancement Branch**. The proposed target is the recorded **Base Branch**; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the **FULL procedure (Phases 1–7)** exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
@@ -81,7 +81,7 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 2. **Safety only** (no AIRE lookups): `git status` + `git branch --show-current`; if there are uncommitted changes, ask commit/stash/proceed. If the current branch IS the target, stop. `git fetch origin <target-branch>`. Run the host access check for `## Repo Host` → `Type` (`aire-workflow/common/repo-host.md` Section 2; if `## Repo Host` is absent, detect the host from `origin` per its Section 1 for this run only — the Fast Path never creates or writes `runtime-artifacts/aire-state.md`) — if it fails, stop.
 3. **Diff** the current branch against `origin/<target-branch>` (Phase 2) to build the summary.
 4. **Draft** a PR title + body from the diff ONLY (no state/audit context). Prefix: skip the `## Branching` inference — if the type isn't obvious from the branch name, ask the user once "[EPIC] / [STORY] / [BUG] / [ENH]?" or omit if they don't care.
-5. **Confirm** with the user (Phase 5 gate — always required), then **push + create the PR** with BOTH canonical labels `ai-generated` and `aire-v[N]` (Phase 6). Report the PR URL.
+5. **Confirm** with the user (Phase 5 gate — always required), then **push + create the PR** with BOTH canonical labels `ai-generated` and `aire-anx-v[N]` (Phase 6). Report the PR URL.
 6. **STOP.** Do NOT evaluate or run Phase 7 (archive) in this mode.
 
 > Phases 1–7 below are the **FULL procedure** — used by workflow mode and by a standalone **cycle-close** PR. An ordinary standalone PR uses only the Fast Path steps referenced above.
@@ -98,7 +98,7 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 2. **Resolve the target branch — never assume (`main` or any other branch)**:
    - **A PR is already open for this branch** (RH-1, once the step 5 access check passes): its target
      stands — do not ask; Phase 6 step 6 updates that PR.
-   - **Invoked by a workflow not named in the next bullet** (`epic-enhance`, `epic-bugfix`, `epic-change-request`,
+   - **Invoked by a workflow not named in the next bullet** (`epic-enhancement`, `epic-bugfix`, `epic-change-request`,
      `remediate`, `archive-epic`, the requirements flow): use the target it passed — those runs
      promise no further questions.
    - **Invoked by `dev-implement`, `bug-fix-implement` or `enhancement-implement`, or a standalone
@@ -184,7 +184,7 @@ Phase 5 confirmation.)
 ### Title
 
 **MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
-- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhance` / `epic-bugfix` / `epic-change-request` change stories).
+- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhancement` / `epic-bugfix` / `epic-change-request` change stories).
 - **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the cycle-close PR that carries the archive).
 - **`[BUG]`** — the current branch is the recorded **Bug Branch** and the target is the recorded **Base Branch** (the bug-fix-implement flow).
 - **`[ENH]`** — the current branch is the recorded **Enhancement Branch** and the target is the recorded **Base Branch** (the enhancement-implement flow).
@@ -229,14 +229,14 @@ If the invoking workflow passed no story key, write exactly:
 Determine `[MODEL NAME]` from the current session (e.g., "Claude Sonnet 5", "Claude Opus 4.8") —
 never leave this as a placeholder in the final PR.
 
-The framework version is read **at runtime** from the "AIRE Framework Version" line in `CLAUDE.md` (footer `v[N]`, label `aire-v[N]`) — the same convention as every other file. Never hardcode it.
+The framework version is read **at runtime** from the "AIRE Framework Version" line in `CLAUDE.md` (footer `v[N]`, label `aire-anx-v[N]`) — the same convention as every other file. Never hardcode it.
 
 ---
 
 ## Phase 5: User Confirmation (STANDALONE MODE ONLY)
 
 > 🔴 **WORKFLOW MODE — SKIP THIS PHASE ENTIRELY.** When this skill was invoked as a step by
-> dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic, the
+> dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic, the
 > user has ALREADY authorized the push and the PR by invoking that workflow (those workflows have no
 > approval gates; the requirements flow's authorization is its requirements.md approval). Asking again is the same decision twice. Announce instead — print the
 > target branch, the push that is about to happen, the Phase 4 draft and the labels — then go
@@ -248,7 +248,7 @@ Present to the user:
 1. The target branch and current branch.
 2. Whether the branch will be pushed (and with `-u` if it has no upstream yet).
 3. The full PR title and body draft from Phase 4.
-4. The labels that will be applied: `ai-generated` and `aire-v[N]` (`[N]` read live from `CLAUDE.md`).
+4. The labels that will be applied: `ai-generated` and `aire-anx-v[N]` (`[N]` read live from `CLAUDE.md`).
 
 Ask explicitly: **"Push this branch and open this PR with these contents — yes/no?"**
 Do not proceed to Phase 6 without an explicit yes. If the user asks for edits, revise the draft
@@ -268,7 +268,7 @@ and re-confirm.
 2. **GUARDRAIL — always apply OUR canonical labels, regardless of any pre-existing similar labels.**
    The two labels this skill applies are EXACTLY (never a variant, never a substitute):
    - **`ai-generated`** (exact name shown)
-   - **`aire-v[N]`** — the FULL framework version including the minor, read live from `CLAUDE.md` (never the major only, never `aire-v1`).
+   - **`aire-anx-v[N]`** — the FULL framework version including the minor, read live from `CLAUDE.md` (never the major only, never `aire-anx-v1`).
 
    A repo may already carry a *similar but different* label — e.g. `AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or one auto-added by another tool. **That does NOT satisfy this skill's requirement.** Do NOT reuse, rename, or substitute such a label, and do NOT let it cause you to skip creating ours. Always ensure our two exact labels exist and are the ones applied to the PR.
 
@@ -283,15 +283,15 @@ and re-confirm.
    4,000-character description cap and the flags AIRE never passes.
 4. 🔴 **VERIFY THE LABELS LANDED — do not assume passing labels at creation was honored.** Immediately
    after creation, read the PR's labels back (RH-2). If either exact label (`ai-generated`,
-   `aire-v[N]`) is missing, apply it now (RH-5), then re-verify. **Never
-   report the PR as done, and never write "labels applied: ai-generated, aire-v[N]" into
+   `aire-anx-v[N]`) is missing, apply it now (RH-5), then re-verify. **Never
+   report the PR as done, and never write "labels applied: ai-generated, aire-anx-v[N]" into
    `runtime-artifacts/audit.md`, on the basis of having passed label flags** — record only what
    reading the PR's actual labels back showed. A claim in the audit trail that does not match the PR is
    a defect in the audit trail ("VERIFY IT LANDED — do not assume").
 5. Report the PR's web URL (RH-2 / `repo-host.md` Section 3) back to the user.
 6. **If a PR for this branch ALREADY EXISTS** (found with RH-1 — see Execution Rule 7): do not create a duplicate. Push any new commits (the open PR tracks the branch and updates automatically) and, if the summary changed, update the PR body with RH-4 (append — never wipe the existing description). **Standalone mode**: get the user's confirmation first. **Workflow mode**: do it automatically, announcing what was pushed/updated.
-   - **🔴 Re-sync the version label to the current framework version (`aire-v[N]`).** An already-open PR may carry a stale `aire-v*` label (e.g. `aire-v1` from when it was first raised). Ensure the exact label `aire-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-v` that is NOT `aire-v[N]`.
-     Only touch `aire-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. Announce the relabel (e.g. ` Updated version label: aire-v1 → aire-v[N]`).
+   - **🔴 Re-sync the version label to the current framework version (`aire-anx-v[N]`).** An already-open PR may carry a stale `aire-anx-v*` label (e.g. `aire-anx-v1` from when it was first raised). Ensure the exact label `aire-anx-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-anx-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-anx-v` that is NOT `aire-anx-v[N]`.
+     Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. Announce the relabel (e.g. ` Updated version label: aire-anx-v0.9 → aire-anx-v[N]`).
    - Report the existing PR URL. **This path counts as a successful Phase 6** — it flows into Phase 7 exactly like a fresh creation.
 7. **Do NOT end the turn here.** Proceed IMMEDIATELY to Phase 7 — its evaluation is mandatory whether a new PR was just created OR an existing PR for this branch was found/updated, with no exceptions.
 
@@ -303,8 +303,8 @@ and re-confirm.
 
 **This phase MUST be executed after every Phase 6 run — whether a NEW PR was created or an EXISTING open PR for this branch was found/updated.** An already-open Epic → Base PR triggers the archive the same way a fresh one does (if archive-epic already ran for this cycle — e.g., the archive folder already exists — archive-epic's own idempotency/collision checks handle that; still invoke it). Skipping the *trigger* is allowed when conditions fail; skipping the *evaluation* is NEVER allowed. You must show the evaluation to the user so a miss is visible, not silent.
 
-**🔴 Step 0 — Re-sync the version label to the current framework version (`aire-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels with RH-5 — identical to Phase 6 Step 6's re-sync: add `aire-v[N]` and `ai-generated`; remove every OTHER `^aire-v` label that is NOT `aire-v[N]`.
-Only touch `aire-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. If the label was already current, this is a no-op; if it changed, announce it (e.g. ` Updated version label: aire-v1 → aire-v[N]`).
+**🔴 Step 0 — Re-sync the version label to the current framework version (`aire-anx-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-anx-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels with RH-5 — identical to Phase 6 Step 6's re-sync: add `aire-anx-v[N]` and `ai-generated`; remove every OTHER `^aire-anx-v` label that is NOT `aire-anx-v[N]`.
+Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. If the label was already current, this is a no-op; if it changed, announce it (e.g. ` Updated version label: aire-anx-v0.9 → aire-anx-v[N]`).
 
 **Evaluate and PRINT this checklist** (fill in actual values) immediately after reporting the PR URL:
 
@@ -386,7 +386,7 @@ This reminder is the ONE exception to the "no next step" rule below — it exist
    found/updated), the archive auto-trigger checklist MUST be evaluated and printed before
    the turn ends. Ending the turn after Phase 6 without the Phase 7 checklist is an incomplete
    run of this skill.
-10. **Always apply our exact canonical labels (`ai-generated` and `aire-v[N]`)** — a pre-existing
+10. **Always apply our exact canonical labels (`ai-generated` and `aire-anx-v[N]`)** — a pre-existing
     similar label (`AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or any tool-added variant) is
     NOT a substitute and MUST NOT cause label creation to be skipped. Decide existence by EXACT name
     match (`repo-host.md` RH-3), create ours if the exact name is absent, and

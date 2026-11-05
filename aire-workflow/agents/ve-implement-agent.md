@@ -223,8 +223,7 @@ Wait for the user to select one story. **This table is shown ONLY when the track
 story's folder under the Test Plan Folder in `.aire-test-plans/`; the `[TEST]` PR is created there, or
 the open one is updated (title, labels and body as item 5 defines — never `pr-generator`). The audit
 fragment never goes on the test-plan branch: commit it on the epic branch through `.aire-docs/` —
-open it per Section 4 item 1, commit and push per item 3, close it per item 6 (already open when the
-run started → use it and leave it open). Then go to item 5. **Items 1–4 are the bug/enhancement path.**
+open it per Section 4 item 1, commit and push per item 3, close it per item 6. Then go to item 5. **Items 1–4 are the bug/enhancement path.**
 
 1. Stage only this story's new/changed files under its folder in the Test Plan Folder
    (`test-plans/<TICKET-ID>-<title-kebab>/`), plus `runtime-artifacts/stories/ve-<TICKET-ID>/`.
@@ -243,12 +242,12 @@ run started → use it and leave it open). Then go to item 5. **Items 1–4 are 
    ** Labels — apply BOTH canonical labels, exactly as `pr-generator` does** (never a variant,
    never a substitute):
    - **`ai-generated`**
-   - **`aire-v[N]`** — the FULL framework version including the minor (e.g. `1.0` → `aire-v1.0`;
-     never the major only, never `aire-v1`). `[N]` is read **at runtime** from the
+   - **`aire-anx-v[N]`** — the FULL framework version including the minor (e.g. `1.0` → `aire-anx-v1.0`;
+     never the major only, never `aire-anx-v1`). `[N]` is read **at runtime** from the
      "AIRE Framework Version" line in `CLAUDE.md` — never hardcoded here.
 
    A repo may already carry a *similar but different* label (`AI Generated`, `ai_generated`, `bot`,
-   an older `aire-v1`…) — that does NOT satisfy this requirement. Match by **EXACT name** and create
+   an older `aire-anx-v1`…) — that does NOT satisfy this requirement. Match by **EXACT name** and create
    only what is genuinely absent — `common/repo-host.md` RH-3 owns the label setup for each host
    (GitHub needs the repo labels created first; Azure Repos creates a label when it is first applied).
 
@@ -260,15 +259,15 @@ run started → use it and leave it open). Then go to item 5. **Items 1–4 are 
    with RH-2 and add any that did not land with RH-5.
 
    If the PR for this branch already exists (a refresh run, found with RH-1), re-sync the labels
-   instead of failing: add `ai-generated` and `aire-v[N]` with RH-5, and remove (RH-5) any OTHER
-   `aire-v*` label on that PR that differs from the current version (announce the change, e.g.
-   ` Updated version label: aire-v0.9 → aire-v1.0`). Only ever touch `aire-v*` /
+   instead of failing: add `ai-generated` and `aire-anx-v[N]` with RH-5, and remove (RH-5) any OTHER
+   `aire-anx-v*` label on that PR that differs from the current version (announce the change, e.g.
+   ` Updated version label: aire-anx-v0.9 → aire-anx-v1.0`). Only ever touch `aire-anx-v*` /
    `ai-generated` — never strip unrelated labels.
 
    🔴 Do NOT invoke the `pr-generator` skill for this — it is scoped to dev/epic PRs and its
    branch-pattern inference doesn't recognize `ve/…` branches. This step deliberately mirrors its
    labeling convention by hand.
-5. Record the returned PR URL **and the labels applied** (`ai-generated` + `aire-v[N]`) in the same
+5. Record the returned PR URL **and the labels applied** (`ai-generated` + `aire-anx-v[N]`) in the same
    fragment audit entry (`runtime-artifacts/stories/ve-<TICKET-ID>/audit.md`, never the shared file) as
    this story's **ve PR** — on an epic cycle, the `[TEST]` PR. Bug/enhancement: it rides the ve
    branch's next push; until then readers resolve the ve PR live (`common/repo-host.md` RH-1 — source
@@ -355,10 +354,10 @@ not reach `<integration-branch>`.` Drop line step 3 when no story remains.
    the only branch/PR activity this agent ever performs.
    🔴 **In WORKFLOW mode there is NO branch and NO PR**: you write the files where the caller says and
    let the caller publish them. Cutting a branch mid-run would orphan the caller's uncommitted work.
-6b. **Every ve PR carries BOTH canonical labels** — `ai-generated` AND `aire-v[N]` (full version
+6b. **Every ve PR carries BOTH canonical labels** — `ai-generated` AND `aire-anx-v[N]` (full version
    incl. minor, read live from the "AIRE Framework Version" line in `CLAUDE.md`, never hardcoded),
    exactly as `pr-generator` labels dev PRs. Match label existence by exact name; on a refresh run
-   re-sync the labels and drop any stale `aire-v*`. The commit also carries the
+   re-sync the labels and drop any stale `aire-anx-v*`. The commit also carries the
    `AIRE-Version: [N]` trailer (Step 5.2) and the PR body ends with `AIRE Framework: v[N]`.
 7. **One story per run**, into its own folder under the cycle's Test Plan Folder
    (`common/branching-strategy.md` Section 7.1; Story ID if the story has no Tracker ID). Never

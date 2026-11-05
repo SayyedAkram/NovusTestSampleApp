@@ -29,13 +29,13 @@ If `runtime-artifacts/aire-state.md` exists, read it before anything else:
   ```
    An epic cycle is open in this workspace (<EPIC-ID>, branch <epic-branch>).
      A) Deliver [TICKET-ID] inside the epic — a change story of the epic
-        (runs epic-bugfix / epic-enhance: one change document, earlier stories' tests updated, [STORY] PR
+        (runs epic-bugfix / epic-enhancement: one change document, earlier stories' tests updated, [STORY] PR
         into <base-branch>)
      B) Keep it separate — a base-branch bug/enhancement cycle. Run ticket-implement from a SEPARATE
         clone of the repo; nothing is changed here.
   [Answer]:
   ```
-  **A** → ask this router's Step 3 question (bug fix vs enhancement) only if the ticket type is unclear, then read `workflows/epic-bugfix.md` (bug fix) or `workflows/epic-enhance.md` (enhancement) and follow it with this ticket, as if the user had typed `epic-bugfix <TICKET-ID>` / `epic-enhance <TICKET-ID>`. **B** → stop with that instruction. Log the prompt and the raw answer.
+  **A** → ask this router's Step 3 question (bug fix vs enhancement) only if the ticket type is unclear, then read `workflows/epic-bugfix.md` (bug fix) or `workflows/epic-enhancement.md` (enhancement) and follow it with this ticket, as if the user had typed `epic-bugfix <TICKET-ID>` / `epic-enhancement <TICKET-ID>`. **B** → stop with that instruction. Log the prompt and the raw answer.
   🔴 **Exception — the ticket changes a REQUIREMENT, not just behaviour** (it amends, adds or withdraws text in `spec/plans/requirements.md`): that is neither a bug fix nor an enhancement. Do NOT ask Step 3's question; stop with the pointer `This ticket changes a requirement — run: epic-change-request <TICKET-ID>` (`workflows/epic-change-request.md`), which versions the requirement and routes every story that covered it. Log the pointer.
 - If it records a DIFFERENT ticket/epic, ask the user which to keep — NEVER silently overwrite.
 - If no state exists, continue to Step 2.
@@ -49,7 +49,7 @@ Dispatch on `## Tracker` → `Type`, per `common/tracker-sync.md` Section 8:
 
 ## Step 3 — Ask What the Ticket Is About ( blocking question)
 
-Present a short ticket summary, then ask with a **recommendation derived from the ticket** (issue type Bug, `bug`/`defect` labels, or defect-style wording → recommend A; issue type Story/Task describing new/changed behavior → recommend B). The recommendation is a suggestion only — **the user's answer decides**.
+Present a short ticket summary, then ask with a **recommendation derived from the ticket** (issue type Bug, a `bug` label, or defect-style wording → recommend A; issue type Story/Task describing new/changed behavior → recommend B). The recommendation is a suggestion only — **the user's answer decides**.
 
 ** GUARDRAIL — exactly TWO options, inline in the terminal, nothing else**:
 - Print the question **inline in the chat/terminal** as plain markdown — NEVER via an interactive picker/menu tool, and NEVER in a question file.

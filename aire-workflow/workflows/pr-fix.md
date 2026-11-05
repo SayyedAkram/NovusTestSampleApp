@@ -501,11 +501,11 @@ Round-specific rules:
 - **Every gate runs**, including ones that passed in the original run. "It passed last time" is not
   evidence for this head.
 - **Change, bugfix and Change Request stories** (a `[STORY]` PR whose story has
-  `spec/plans/change-story-<N.M>.md` or `spec/plans/bugfix-story-<N.M>.md`, raised by `epic-enhance` /
+  `spec/plans/change-story-<N.M>.md` or `spec/plans/bugfix-story-<N.M>.md`, raised by `epic-enhancement` /
   `epic-bugfix`, **or** whose `**Change Request**:` field names a bundle
   `spec/plans/change-requests/CR-<n>/`, raised by `epic-change-request`): also honour that
   document's **Test Change Authorization list** in the regression gate and run
-  `workflows/epic-enhance.md` **Step 12 (Test Impact Reconciliation, SH-LOOP-6)** after the chain —
+  `workflows/epic-enhancement.md` **Step 12 (Test Impact Reconciliation, SH-LOOP-6)** after the chain —
   for a bugfix story including its reproduction check (`workflows/epic-bugfix.md` Step 14), and for a
   Change Request story including its stale-trace check (`common/change-request-rules.md` CR5: every
   amended requirement has a story tracing to its new version). A reviewer comment that needs an earlier
@@ -576,7 +576,7 @@ unchanged, with these additions:
    answered / declined / deferred counts, link to `resolution-summary.md`). Write it back with
    RH-4 (Azure Repos: mind the 4,000-character description cap), then **read it back and confirm both sections landed** — record
    only what the read-back shows.
-2. **Labels**: confirm `ai-generated` and `aire-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
+2. **Labels**: confirm `ai-generated` and `aire-anx-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
 3. **Reply to every ledger item except those still open**, each reply starting with the marker line:
    ```
    <!-- aire:pr-fix round=<R> item=FB-NN replies-to=<comment-id> -->
@@ -624,8 +624,9 @@ framework output, so later rounds exclude it at Step 4.3.
 
 ## Step 18 — Handoff (MANDATORY — the last thing the run outputs)
 
-Emit this block verbatim, placeholders substituted, choosing the one NEXT line that matches the story
-type. Say nothing after it.
+For a `[STORY]` PR, first close the docs worktree (`common/branching-strategy.md` Section 4 item 6),
+once Step 17's fragment is pushed. Then emit this block verbatim, placeholders substituted, choosing
+the one NEXT line that matches the story type. Say nothing after it.
 
 ```
  PR UPDATED — review feedback round <R> addressed. <Story N.M | ENH-ID stays In Progress | BUG-ID stays Active>.
@@ -654,6 +655,9 @@ Log which variant was shown.
 
 ## Critical Rules
 
+- 🔴 **APPROVED PACKAGE VERSIONS ONLY.** A fix that installs a package follows
+  `implementation/package-dependencies-doc.md` Section 6: an approved row at its exact version, or an
+  unlisted package looked up live, installed exact, recorded and announced.
 - 🔴 **ONE QUESTION IN A NORMAL RUN — WHICH PR.** Step 6 (AMEND-AC / CONFLICT) and Step 2.6 (archived
   cycle) are the only other questions, and only when their condition holds. Never ask to approve the
   plan, the review, the push, the PR update or the replies.

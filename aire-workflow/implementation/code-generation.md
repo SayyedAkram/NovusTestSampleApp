@@ -164,6 +164,7 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
 - [ ] Document exact paths (never spec/)
 - [ ] Create explicit steps for implementing this story:
   - Project Structure Setup (greenfield only)
+  - **Package Installs** — only the approved rows of `spec/plans/package-dependencies.md`, at their exact versions (`implementation/package-dependencies-doc.md` Section 6); list every package this story adds
   - Business Logic Generation
   - Business Logic Summary
   - API Layer Generation
@@ -242,6 +243,7 @@ Figma exact match: applied — <n> frames from <file link>, fidelity check after
 - [ ] Verify target directory from plan — code goes to the resolved code root, never to `spec/`
 - [ ] **Brownfield only**: Check if target file exists
 - [ ] If this step is the **Unit Test & Coverage** step, execute Step 11a in full — tests are generated, RUN, and iterated to the coverage minimum in this same run, never deferred to the Verification Engineer or a later session.
+- [ ] **Installing a package?** Install only an approved row of `spec/plans/package-dependencies.md` at its exact version, saved exact, lockfile committed with the change. A package not in the file: look up its latest stable version live, install it exact, record it as `added during code generation` and announce it (`implementation/package-dependencies-doc.md` Section 6). Never `@latest`, never a range, never an unapproved upgrade of an existing package.
 - [ ] Generate exactly what the current step describes:
   - **If file exists**: Modify it in-place (never create `ClassName_modified.java`, `ClassName_new.java`, etc.)
   - **If file doesn't exist**: Create new file
@@ -621,6 +623,7 @@ Full layout: `common/directory-structure.md`. The four roots and what belongs in
 - **UPDATE CHECKBOXES**: Mark [x] immediately after completing each step
 - **STORY TRACEABILITY**: Mark the story's plan steps [x] when functionality is implemented
 - **RESPECT DEPENDENCIES**: Only implement when every `requires` dependency's PR is merged (Doability Gate)
+- 🔴 **APPROVED PACKAGE VERSIONS ONLY**: every install follows `implementation/package-dependencies-doc.md` Section 6 — approved rows at exact versions; an unlisted package is looked up live, installed exact, recorded and announced
 - 🔴 **SQL RESERVED-WORD GUARDRAIL**: when generating any SQL (queries, migrations, stored procedures), never use a target-dialect reserved keyword (e.g., in T-SQL: `key`, `order`, `date`, `user`, `identity`, `year`, `percent`, `session`, `open`, `close`) as an unquoted column/table alias or identifier. Always bracket/quote any alias that could collide (`AS [Order]` in T-SQL, backticks in MySQL, double quotes in Postgres), or simply pick a non-colliding alias name.
 - 🔴 **ANGULAR/JS ASYNC SCOPE GUARDRAIL**: when generating Angular (or any JS/TS) code with async callbacks, always use arrow functions for `.subscribe()`, `.then()`, `.pipe()` operator, and other async callbacks inside a class, so `this` correctly resolves to the enclosing component/service/directive instance — never a plain `function() {...}` callback in that position. Always unsubscribe from long-lived Observables in `ngOnDestroy` (`Subscription.unsubscribe()`, `takeUntil(this.destroy$)`, or the `async` pipe) so a callback never fires against a destroyed component instance. Never shadow an outer-scope variable name inside a nested/chained API-call callback — give inner-scope variables from chained calls distinct names.
 

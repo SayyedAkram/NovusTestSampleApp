@@ -103,7 +103,7 @@ Runs once per approved story, immediately after the Story Set Approval. **LOCAL 
   issueType: Story
   summary: [story title]
   description: [story narrative + acceptance criteria + persona]
-  labels: [aire, aire-v[N]]
+  labels: [aire-anx-v[N]]
   Component: default | Organization: All Orgs | Severity: Low
 ```
 Then: transition to the mapped `ToDo` status (`getTransitionsForJiraIssue` → `transitionJiraIssue`, Section 4), verify; link to Parent Epic (`editJiraIssue` parent/Epic Link, or `createIssueLink`), verify.
@@ -116,14 +116,14 @@ STORY_WI_ID=$(az boards work-item create \
   --description "<story narrative + AC as HTML>" \
   --project "{PROJECT}" \
   --fields "Microsoft.VSTS.Common.AcceptanceCriteria=<AC as HTML checklist>" \
-           "System.Tags=ai-generated;aire;aire-v[N]" \
+           "System.Tags=ai-generated;aire-anx-v[N]" \
   --query "id" -o tsv)
 
 az boards work-item relation add --id "$STORY_WI_ID" \
   --relation-type "System.LinkTypes.Hierarchy-Reverse" --target-id "$EPIC_WI_ID"
 
-# move to the mapped ToDo per Section 4 — a board column when the map names one
-az boards work-item update --id "$STORY_WI_ID" --state "<ToDo state>" [--fields "<column field>=<ToDo column>"] --project "{PROJECT}"
+# move to ToDo per Section 4 — state AND the column named ToDo (status-model Section 5)
+az boards work-item update --id "$STORY_WI_ID" --state "<ToDo state>" --fields "<column field>=<ToDo column>" --project "{PROJECT}"
 ```
 Verify creation (`az boards work-item show --id "$STORY_WI_ID"`) and the parent link before continuing. `$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.
 
@@ -138,7 +138,7 @@ gh issue create --repo "ORG/REPO" \
 [story narrative + acceptance criteria + persona]
 EOF
 )" \
-  --label "story" --label "ai-generated" --label "aire-v[N]" --label "status:todo" \
+  --label "story" --label "ai-generated" --label "aire-anx-v[N]" --label "status:todo" \
   --milestone "Epic N: <Epic Name>"
 ```
 Verify: exit code 0 AND captured output matches `^https://github\.com/[^/]+/[^/]+/issues/\d+$` → extract `ISSUE_NUMBER`. Content-parity check: `gh issue view ISSUE_NUMBER --repo "ORG/REPO" --json body --jq '.body | contains(...)'`. The Milestone (created once per Epic via `gh api repos/ORG/REPO/milestones --method POST`) IS the Parent Epic link — no separate linking step. **Status starts as the `status:todo` label** (see Section 4 — GitHub issues have no native custom-state field, so status is always represented as a label, and the issue itself stays `open` for the story's whole lifecycle).
@@ -157,7 +157,7 @@ is always the `### Status Map` value for the canonical status — never a hardco
 | Type | Apply a move to `<mapped name>` | Verify |
 |---|---|---|
 | JIRA | `getTransitionsForJiraIssue` → pick the transition whose `to.name` is `<mapped name>` → `transitionJiraIssue` | `getJiraIssue` → `fields.status.name` |
-| ADO | Mapped `<State>/<Column>` (a board column — `common/status-model.md` Section 5): `az boards work-item update --id X --project "{PROJECT}" --state "<State>" --fields "<column field>=<Column>"`, where `<column field>` is the `WEF_…_Kanban.Column` on the `- ADO Board:` line for the item's type (add `"<column field>.Done=false"` when the board splits that column). 🔴 The column is always set — a bug claimed for `Active` is moved to `--state "Active" --fields "<column field>=Active"`, never the state alone. Mapped `<State>` only (an item on no board): `az boards work-item update --id X --state "<State>" --project "{PROJECT}"` | Read the status live, as in "Reading a status live" below: it must map back to the target canonical status — the column equals `<Column>` and `System.State` equals `<State>`. A card in another column of the same state (`In-Revision` when the target was `Active`) is a failed move: set the column again once; still wrong → report it and stop for that item, never claim it |
+| ADO | Mapped `<State>/<Column>` (a board column — `common/status-model.md` Section 5): `az boards work-item update --id X --project "{PROJECT}" --state "<State>" --fields "<column field>=<Column>"`, where `<column field>` is the `WEF_…_Kanban.Column` on the `- ADO Board:` line for the item's type (add `"<column field>.Done=false"` when the board splits that column). 🔴 The column is always set, and it is **the column with the same name as the status** (`common/status-model.md` Section 5) — a bug claimed for `Active` is moved to `--state "Active" --fields "<column field>=Active"`, never the state alone and never a differently named column. A map entry whose `<Column>` is not the status name → re-run the board check before the move. Mapped `<State>` only (an item on no board): `az boards work-item update --id X --state "<State>" --project "{PROJECT}"` | Read the status live, as in "Reading a status live" below: it must map back to the target canonical status — the column equals `<Column>` and `System.State` equals `<State>`. A card in another column of the same state (`In-Revision` when the target was `Active`) is a failed move: set the column again once; still wrong → report it and stop for that item, never claim it |
 | GITHUB | Label swap, `gh issue edit N --repo ORG/REPO --remove-label "<every other status:* label>" --add-label "status:<slug>"`. Moving to `Closed` also runs `gh issue close N`; moving out of `Closed` runs `gh issue reopen N` | `gh issue view N --json labels,state` |
 | LOCAL | Update the Story Tracker `Status` cell only | — |
 
@@ -270,9 +270,9 @@ Everywhere the framework says `<JIRA-ID>` in a keyword (`bug-fix <JIRA-ID>`, `ti
 
 | Type | `ai-generated` marker | Framework version marker |
 |---|---|---|
-| JIRA | label `aire` | label `aire-v[N]` (full minor version, e.g. `aire-v1.0`) |
-| ADO | tag `ai-generated` in `System.Tags` | tag `aire-v[N]` in `System.Tags` |
-| GITHUB | label `ai-generated` | label `aire-v[N]` |
+| JIRA | none — the `aire-anx-v[N]` label is the marker | label `aire-anx-v[N]` (full minor version, e.g. `aire-anx-v1.0`) |
+| ADO | tag `ai-generated` in `System.Tags` | tag `aire-anx-v[N]` in `System.Tags` |
+| GITHUB | label `ai-generated` | label `aire-anx-v[N]` |
 | LOCAL | N/A (no external object to label) | Record the version in the local story/ticket file's header line instead (unchanged — every framework artifact already does this for commits/PRs) |
 
 `[N]` is always read live from the "AIRE Framework Version" line in `CLAUDE.md` — never hardcoded, regardless of tracker.

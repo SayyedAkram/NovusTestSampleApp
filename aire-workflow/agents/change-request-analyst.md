@@ -14,7 +14,7 @@ would miss a requirement that no story has implemented yet, which is exactly the
 ## Input
 
 From the invoking workflow:
-- the resolved **Entry Mode** (A description · B ticket · C drift · D spec file) and its
+- the change-request story (fetched from the tracker) and its
   `snapshot-from` → `snapshot-to` pair for `spec/plans/requirements.md`;
 - the epic branch and its SHA;
 - the resolved Story Tracker view (shared `aire-state.md` + `runtime-artifacts/stories/*/state.md`
@@ -58,9 +58,8 @@ For each requirement, emit exactly one classification per `common/requirement-ve
 Record the paragraph-level delta (before/after) for every AMENDED requirement. An ID that cannot be
 resolved is **reported as unresolved**, never guessed at — it fails predicate CR3 and the workflow halts.
 
-> **Entry Mode note.** In Mode A (description) and Mode D (spec file) the `snapshot-to` is a *hypothetical*
-> amendment constructed in memory — the analyst states plainly that the requirement text does not yet
-> exist on disk. In Mode C the `snapshot-to` is the operator's real working-tree edit.
+> **Snapshot note.** The `snapshot-to` is a *hypothetical* amendment built in memory from the
+> change-request story — the analyst states plainly that the requirement text does not yet exist on disk.
 
 ### Step 2 — REQ → stories (the primary walk)
 

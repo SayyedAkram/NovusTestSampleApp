@@ -57,6 +57,7 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 ├── spec/                                #   SPECS + DOCUMENTATION — never code
 │   ├── plans/                            #    ALL planning + design DOCS, as FLAT files:
 │   │   ├── architecture.md               #     ONCE per cycle — system design + inline Mermaid diagrams
+│   │   ├── package-dependencies.md       #     approved package + runtime versions (package-dependencies-doc.md)
 │   │   ├── atlas-deep-dive.md            #     current-system architecture, from Atlas via Helix MCP
 │   │   ├── business-overview.md          #     + the flat RE docs (from Atlas): code-structure.md,
 │   │   │                                 #     api-documentation.md, component-inventory.md,
@@ -75,8 +76,8 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 │   │   ├── bug-brief.md                  #     ticket-implement (bug-fix): fetched/captured ticket brief
 │   │   ├── enhancement-brief.md          #     ticket-implement (enhancement): fetched/captured brief
 │   │   ├── impact-analysis.md            #     bug-fix / enhancement-implement: affected files + root cause
-│   │   ├── change-story-<N.M>.md         #     epic-enhance: the ONE change document per change story
-│   │   ├── change-spec-<X.Y>.md          #     epic-enhance: spec-only amendments (no code yet)
+│   │   ├── change-story-<N.M>.md         #     epic-enhancement: the ONE change document per change story
+│   │   ├── change-spec-<X.Y>.md          #     epic-enhancement: spec-only amendments (no code yet)
 │   │   ├── bugfix-story-<N.M>.md         #     epic-bugfix: the ONE bugfix document per bugfix story
 │   │   ├── change-requests/CR-<n>/       #     epic-change-request: the CR bundle
 │   │   ├── ui-ux-design.md               #     UI/UX Mockups (opt-in): screen inventory, decisions, review history

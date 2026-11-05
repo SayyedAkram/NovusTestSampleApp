@@ -46,6 +46,6 @@ Read that file completely and follow every step defined in it.
   while a `stitch-delta-local/*` PR is open). Cycles only copy the home into their own `spec/`, which they
   remove at archive time.
 - 🔴 **Never commits to base directly.** It uses a `stitch-delta-local/<name>` branch and a `[STITCH]` PR
-  with the `ai-generated` and `aire-v[N]` labels, and an `AIRE-Version: [N]` trailer read live from
+  with the `ai-generated` and `aire-anx-v[N]` labels, and an `AIRE-Version: [N]` trailer read live from
   `CLAUDE.md`.
 - **Nothing pending is a normal outcome**: report it and stop.

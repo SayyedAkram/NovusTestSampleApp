@@ -6,7 +6,7 @@ description: >
   Actual result, Severity (Low / Medium / High / Critical), Iteration #, Attachments (screenshots,
   videos, files) and the Linked story when known. Creates the bug via the tracker-appropriate mechanism,
   uploads the attachments where the tracker allows it, sets the iteration and links the story,
-  tagged with "bug", "defect", "ai-generated", "aire" and "aire-v[N]" labels/tags (the framework version
+  tagged with "bug", "ai-generated" and "aire-anx-v[N]" labels/tags (the framework version
   read live from CLAUDE.md), or records it in the local Story Tracker for Local. The bug is created in
   the New status; when the linked story is In Testing (or Ready for Testing) it moves that story to Bug
   fixing automatically once the defect is approved. Confirm-first: nothing is written to the tracker until the Verification Engineer
@@ -132,7 +132,7 @@ Then plan the creation per `## Tracker` → `Type`:
   with `getJiraProjectIssueTypesMetadata` and confirm the chosen type with the tester).
 - **summary**: the Title. **description**: the body above, in **real Markdown** — the Atlassian MCP
   converts Markdown to Jira's ADF automatically. Never use Jira wiki markup (`h3.`, `*`, `#`).
-- **labels**: `bug`, `defect`, `ai-generated`, `aire`, `aire-v[N]`, `severity:<low|medium|high|critical>`.
+- **labels**: `bug`, `ai-generated`, `aire-anx-v[N]`, `severity:<low|medium|high|critical>`.
 - **Severity field**: if the Bug type exposes a Severity field (`getJiraIssueTypeMetaWithFields`), set the
   option matching the answer; when its options do not map one-to-one to Low/Medium/High/Critical, show
   them and let the tester pick.
@@ -147,21 +147,24 @@ Then plan the creation per `## Tracker` → `Type`:
 - `az boards work-item create --org "<org>" --project "<project>" --type "Bug" --title "<Title>"
   --description "<body as HTML>" --iteration "<iteration path>" --fields
   "Microsoft.VSTS.TCM.ReproSteps=<body as HTML>" "Microsoft.VSTS.Common.Severity=<1 - Critical|2 - High|3 - Medium|4 - Low>"
-  "System.Tags=ai-generated; aire; aire-v[N]; bug; defect; severity:<low|medium|high|critical>"`.
+  "System.Tags=ai-generated; aire-anx-v[N]; bug; severity:<low|medium|high|critical>"`.
 - **Iteration path**: resolve the answer against `az boards iteration project list --org "<org>"
   --project "<project>" --depth 5 -o json` (match the node name or its trailing number). More than one
   match, or none → show the candidates and let the tester pick.
-- **Status**: the mapped `New` — on a board that is a column (`New=New/New`,
-  `aire-workflow/common/status-model.md` Section 5). Azure DevOps sets only the initial state on
-  create, so 🔴 read the created bug back the full way — **the board column first, then the state**
-  (`aire-workflow/common/tracker-sync.md` Section 4, "Reading a status live"), never `System.State`
-  alone. Not in the mapped `New` column (or state) → move it there per Section 4, which sets the column,
-  and verify again. A Status Map with no `- ADO Board:` line for `Bug` → run the board check first
-  (status-model Section 5).
+- **Status**: `New` — state **and the `New` column** (`New=New/New`,
+  `aire-workflow/common/status-model.md` Section 5: the column has the same name as the status). Azure
+  DevOps sets only the initial state on create and drops the card in that state's first column, which
+  can be another name (`To Do`), so 🔴 **right after creating, always set the `New` column** with the
+  move in `aire-workflow/common/tracker-sync.md` Section 4 (state and column together), then read the
+  bug back the full way — **the board column first, then the state** ("Reading a status live"), never
+  `System.State` alone — and confirm the column is `New`. Before creating: a Status Map with no
+  `- ADO Board:` line for `Bug`, or a Bug `New` entry whose column is not named `New` → run the board
+  check first (status-model Section 5). The draft shows the column and board the bug will land in
+  (`Status: New — column "New" on board "<board>"`).
 
 **GITHUB**:
 - `gh issue create --repo <org>/<repo> --title "<Title>" --body-file <body file> --label "bug" --label
-  "defect" --label "ai-generated" --label "aire" --label "aire-v[N]" --label
+  "ai-generated" --label "aire-anx-v[N]" --label
   "severity:<low|medium|high|critical>" --label "iteration:<iteration>" --label "status:new"` (create any
   missing label first, matching by exact name per `aire-workflow/common/tracker-sync.md` Sections 4 and 9).
 - A linked story is referenced in the body as `Related story: #<n>` — GitHub cross-links it.
@@ -238,28 +241,21 @@ separately.
 4. **Build the issue URL**: `<site-base-url>/browse/<ISSUE-KEY>` for JIRA (site base URL from
    `getAccessibleAtlassianResources`), the work-item/issue URL directly for ADO/GITHUB. LOCAL has no URL —
    use the local ID.
-5. **Log in `runtime-artifacts/audit.md`** — append at the end with a shell append (`>>`), never rewrite
-   the file:
-   ```markdown
-   ## Defect Raised (Verification Engineer)
-   **Timestamp**: [ISO timestamp from the real clock]
-   **User Email**: [current session email — read live from the session context]
-   **AIRE VERSION**: [N]
-   **Defect**: [<ISSUE-KEY>](<issue URL>) — [title]  (or the local BUG-LOCAL-N ID)
-   **Project**: [project key / org+project / org/repo]
-   **Severity**: [Low/Medium/High/Critical]
-   **Iteration**: [iteration — set on the issue / description only]
-   **Attachments**: [uploaded: … · attach by hand: … · links: …]  (or none)
-   **Status**: New — verified (ADO: state and board column)
-   **Linked story**: [Tracker ID] — [moved to Bug fixing, verified / left <status> / move failed — <reason>]  (or none)
-   **Raised by**: [Verification Engineer user]
-
-   ---
-   ```
-6. **LOCAL / docs-branch commit**: when this run wrote `aire-state.md` (LOCAL record, or a Story Tracker
-   row change), commit the change and the audit entry on the docs branch and push — `git pull --rebase`
-   immediately before editing, push immediately after (`aire-workflow/common/parallel-work-state.md`
-   Section 6), with the `AIRE-Version: [N]` trailer.
+5. **No audit entry.** This skill writes nothing to `runtime-artifacts/audit.md` or to any story's
+   audit fragment — the tracker issue, its comments and the report back (step 7) are the record.
+6. **Docs-branch commit** — only when this run changed `aire-state.md` (a LOCAL record, or the linked
+   story's Story Tracker row): make the change in `.aire-docs/` on the cycle's docs branch
+   (`aire-workflow/common/branching-strategy.md` Section 4 item 1), commit and push it —
+   `git pull --rebase` immediately before editing, push immediately after
+   (`aire-workflow/common/parallel-work-state.md` Section 6), with the `AIRE-Version: [N]` trailer.
+6a. **🔴 Remove `.aire-docs/` once the bug is raised** — the last repository action of every run that
+   has the worktree in the clone, whether this run opened it or found it open, and also when the run
+   stops early. Follow `aire-workflow/common/branching-strategy.md` Section 4 item 6 exactly: commit and
+   push this run's change first (step 6), then remove the worktree, prune, and confirm `.aire-docs/` is
+   gone (`git worktree list`, `test ! -e .aire-docs`). Uncommitted files that are not this run's are
+   named in the report (this skill writes no audit) before item 6's forced removal.
+   **Exception**: when `ve-list-work` invoked this skill (its Step 6), leave `.aire-docs/` for
+   `ve-list-work`, which commits its own rows and removes the worktree at the end of its run.
 7. **Report back** the created **defect ID as a clickable link** (or the local ID for LOCAL), its status
    (`New`), the iteration and story link as set, the linked story's status, and any `attach by hand`
    files.
@@ -275,7 +271,7 @@ separately.
    Attachments and Linked story are optional.
 3. **The project is always shown and confirmed** (field 1) — proposed from `## Tracker` when recorded,
    never silently assumed.
-4. **Always tag `bug`, `defect`, `ai-generated`, `aire`, and `aire-v[N]` labels/tags** (JIRA/ADO/GITHUB)
+4. **Always tag `bug`, `ai-generated` and `aire-anx-v[N]` labels/tags** (JIRA/ADO/GITHUB)
    and set issueType to the project's bug/defect type. `[N]` is the framework version read live at
    runtime from the "AIRE Framework Version" line in the project's `CLAUDE.md` — never hardcode, never a
    placeholder. A pre-existing similar label (`AI Generated`, `ai_generated`, `bot`, etc.) is NOT a
@@ -285,8 +281,8 @@ separately.
    upload (non-LOCAL); capture the real issue key/ID; never report a guessed key or an upload that did
    not land.
 6. **A failed attachment never blocks the defect** — report it as `attach by hand`.
-7. **Always log the raised defect in `runtime-artifacts/audit.md`** with the full tracker hyperlink (or
-   local ID).
+7. **Never write an audit entry** — not to `runtime-artifacts/audit.md`, not to a story fragment.
+   **Always remove `.aire-docs/` after the bug is raised** (Phase 4 step 6a).
 8. **Resolve `[MODEL NAME]`** to the actual session model and **`[N]`** to the framework version read
    live from `CLAUDE.md` — never leave either placeholder unresolved.
 9. **The only status moves this skill makes** are the new bug's `New` and the automatic move of the

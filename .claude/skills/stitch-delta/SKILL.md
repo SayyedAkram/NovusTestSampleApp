@@ -80,7 +80,7 @@ Read that file completely and follow every step defined in it.
 - 🔴 **HALT if Helix/Atlas is unreachable or no deep-dive document exists** — nothing is written and the
   deltas stay safe in their archives, so the run repeats as-is once Helix is connected.
 - 🔴 **Never commits or pushes directly to base.** A run that appends a ledger row always uses a
-  `stitch-delta/<name>` branch + PR, carrying `ai-generated` and `aire-v[N]` labels and an
+  `stitch-delta/<name>` branch + PR, carrying `ai-generated` and `aire-anx-v[N]` labels and an
   `AIRE-Version: [N]` commit trailer — read **live** from `CLAUDE.md`, never hardcoded. A story-only run
   changes nothing on base.
 - **Touches no `spec/`, `src/` or `tests/` path.** The repo diff is the ledger row plus the archived

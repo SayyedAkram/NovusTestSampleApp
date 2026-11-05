@@ -26,7 +26,7 @@ rule's meaning inline.
 | Priority | Rule | Description |
 |---|---|---|
 | 🔴 CRITICAL | **CR1** | **Draft, never auto-apply.** Every requirement amendment, spec edit, story creation and tracker action is a proposal until the operator approves it at the single gate. Nothing outside the in-memory staging exists before that answer. |
-| 🟡 REQUIRED | **CR2** | **Working-tree precondition is entry-mode dependent.** Modes A/B/D require a clean tree. Mode C (drift) *requires* the user's uncommitted `requirements.md` edit, so there the rule narrows to "`spec/plans/requirements.md` is the only modified path", and an entirely clean tree stops the run (there is no drift to analyse). 🔴 Never stash or discard on the user's behalf. |
+| 🟡 REQUIRED | **CR2** | **Clean working tree.** The run starts only when `git status --porcelain` is empty; anything modified stops it, listing the files. 🔴 Never stash or discard on the user's behalf. |
 | 🔴 CRITICAL | **CR3** | **Anchor by REQ-ID.** The requirement diff matches on the stable ID assigned by `common/requirements-traceability.md` Rule 1 — never by line number, never by position, never by semantic similarity alone. A requirement whose ID cannot be resolved is reported, not guessed at. |
 | 🟡 REQUIRED | **CR4** | **Version on amendment only.** Per `common/requirement-versioning.md`: AMENDED → `@v<N+1>` with prior text retained; ADDED → new unversioned ID; SUPERSEDED → retained and marked, never deleted; UNCHANGED → byte-identical. IDs are never renumbered or reused. |
 | 🟡 REQUIRED | **CR5** | **Stories trace to the version they implement.** Every story covering an amended requirement is re-pointed to the new version or routed as blocked. A `Covers` naming an older version while a newer exists is a **stale trace** — a blocking gap. |
@@ -122,7 +122,7 @@ after.
 | # | Bucket | Notes |
 |---|---|---|
 | (a) | `spec/plans/change-requests/CR-<n>/**` | The CR bundle. CR17: only `epic-change-request` writes here. |
-| (b) | `spec/plans/requirements.md` | 🔴 **In Entry Mode C** the user already edited it and their working tree is the source of truth — only the version annotations are written. |
+| (b) | `spec/plans/requirements.md` | The version annotations and the amended requirement text. |
 | (c) | `spec/plans/stories.md` | New story entries + annotated AC amendments (old text struck through, never deleted) + the rebuilt coverage matrix. |
 | (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges. |
 | (e) | `test-plans/<cycle>/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. Written in the test-plan worktree and published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md` Section 7.2), never on the epic branch. |

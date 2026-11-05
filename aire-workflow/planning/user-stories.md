@@ -433,9 +433,9 @@ source of truth for the actual per-tracker commands, not re-derived here.
 
 ## Step 26: Create Issues (dispatch per Tracker Type)
 - [ ] For each story, create an issue using the mechanism for the configured type, per `common/tracker-sync.md` Section 3:
-  - **JIRA**: `createJiraIssue` (Atlassian MCP) — issueType Story, summary = story title, description = story narrative + acceptance criteria + persona (Markdown with REAL line breaks, never literal `\n` escapes; Rovo converts Markdown → ADF), ending with a footer line `---` then `Built with AIRE v[N]` ([N] read live from CLAUDE.md). Labels: `[aire, aire-v[N]]`. **Mandatory fixed fields** — always set, never asked, never varied per story: Component = `default`, Organization = `All Orgs`, Severity = `Low`. These may be custom fields — if `createJiraIssue` rejects them by name, call `getJiraIssueTypeMetaWithFields` to resolve their field IDs and retry. Never skip them.
-  - **ADO**: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field and `System.Tags` including `ai-generated;aire;aire-v[N]`, per `common/tracker-sync.md` Section 3.
-  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-v[N]`, `status:todo`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
+  - **JIRA**: `createJiraIssue` (Atlassian MCP) — issueType Story, summary = story title, description = story narrative + acceptance criteria + persona (Markdown with REAL line breaks, never literal `\n` escapes; Rovo converts Markdown → ADF), ending with a footer line `---` then `Built with AIRE v[N]` ([N] read live from CLAUDE.md). Labels: `[aire-anx-v[N]]`. **Mandatory fixed fields** — always set, never asked, never varied per story: Component = `default`, Organization = `All Orgs`, Severity = `Low`. These may be custom fields — if `createJiraIssue` rejects them by name, call `getJiraIssueTypeMetaWithFields` to resolve their field IDs and retry. Never skip them.
+  - **ADO**: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field and `System.Tags` including `ai-generated;aire-anx-v[N]`, per `common/tracker-sync.md` Section 3.
+  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-anx-v[N]`, `status:todo`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
   - **LOCAL**: not reached — Part 3 already stopped at Step 24.
 - [ ] **VERIFY** each creation succeeded; capture the returned issue key/number/ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
@@ -443,7 +443,7 @@ source of truth for the actual per-tracker commands, not re-derived here.
 ## Step 26a: Move Each Story to `ToDo` (MANDATORY)
 - [ ] New issues start in the tracker's default initial state (e.g., Backlog / New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5), using `common/tracker-sync.md` Section 4:
   - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to the transition whose `to.name` is the mapped `ToDo` (skip when the issue is already in it).
-  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state, plus its board column when the map names one.
+  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state and the column of the same name, always set together.
   - **GITHUB**: ensure the `status:todo` label is present (already applied at creation in Step 26; verify it landed).
 - [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
 - [ ] Log each transition (issue key, from → to status) in `runtime-artifacts/audit.md` with timestamp.

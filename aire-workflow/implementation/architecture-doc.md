@@ -10,7 +10,8 @@ reads the relevant section of this one. One source, no copies, nothing to drift.
 **Location**: `spec/plans/architecture.md`
 
 **When**: STOP CHECKPOINT Step 1.1 — after Infrastructure Design completes (or after the design
-stages are skipped), before the test plans and the design commit.
+stages are skipped), right after `package-dependencies.md` (Step 1.0), before the test plans and the
+design commit.
 
 **Load this file when**: writing or updating `architecture.md`.
 
@@ -29,6 +30,8 @@ new architecture. Its inputs, in precedence order:
 5. `spec/plans/application-design.md`
 6. `## Design References` registered in `runtime-artifacts/aire-state.md`, and the `### Reconciliations` table (a point
    already decided there is settled — never reopen it)
+7. `spec/plans/package-dependencies.md` — the approved package and runtime versions. Wherever this
+   document names a technology it uses the approved version, never a different one.
 
 **If a design stage was skipped**, the corresponding section says so explicitly and states what the
 system does by default instead. 🔴 Never leave a section silently empty, and never invent a decision

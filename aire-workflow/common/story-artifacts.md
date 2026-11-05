@@ -1,7 +1,7 @@
 # Story Artifacts — the Evidence Every Implement Run Must Leave Behind
 
 **Purpose**: every `dev-implement`, `bug-fix-implement` and `enhancement-implement` run (and, through them,
-`epic-enhance`, `epic-bugfix` and `pr-fix`) leaves the **same complete set of evidence files, in the same
+`epic-enhancement`, `epic-bugfix` and `pr-fix`) leaves the **same complete set of evidence files, in the same
 layout and format**, so reviewers and the Verification Engineer can rely on them. This file is the single
 checklist; Section 4 is the check each workflow runs before it commits.
 
@@ -22,7 +22,7 @@ checklist; Section 4 is the check each workflow runs before it commits.
 | `coverage/changed-lines-coverage.json` | 🔴 **the gate metric**: coverage of the lines this story added or changed (Section 2.1) |
 | `full-regression.log` | the whole test suite after the change, diffed against the baseline |
 | `test-placement-check.log` | whenever the story changed any test file (Section 2.2) |
-| `test-impact-reconciliation.md` | change and bugfix stories (`epic-enhance` / `epic-bugfix` / `epic-change-request`) |
+| `test-impact-reconciliation.md` | change and bugfix stories (`epic-enhancement` / `epic-bugfix` / `epic-change-request`) |
 | `evidence-manifest.md` | Section 2 format |
 
 The rules for each step live in `implementation/code-generation.md`: coverage in Step 11a, API contract

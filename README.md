@@ -509,8 +509,8 @@ The framework writes only into these locations:
 - `spec/` holds specifications and documentation, never source code:
   - `plans/`, every planning and design document: `epic-brief.md`, `requirements.md`,
     `stories.md`, `personas.md`, `dependency-graph.yml`, `executions.md`, `application-design.md`,
-    `functional-design.md`, `nfr.md`, `infrastructure-design.md`, `architecture.md`,
-    `judge-rubrics.md`, `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in; in Figma mode, links to the Figma page),
+    `functional-design.md`, `nfr.md`, `infrastructure-design.md`, `package-dependencies.md`,
+    `architecture.md`, `judge-rubrics.md`, `ui-ux-design.md` and the `ui-ux/` HTML mockups (when you opt in; in Figma mode, links to the Figma page),
     `atlas-deep-dive.md` and the other existing-system documents, plus `delta/<CYCLE-ID>-<slug>/`,
     written when the cycle closes.
   - `spec-generation/`, the question files and generation plans.
@@ -617,6 +617,31 @@ audit trail and state.
 
 This is the full path for a new piece of work, from idea to merged Epic.
 
+> **Note:** in the Epic journey the whole pod (Intent Architect, Architect, Verification Engineer and
+> Developers) sits together from the start of the framework until the development handoff. The pod
+> starts the framework as a group and freezes the requirements, stories, design and test plans
+> together.
+
+> **Note:** `intent-intake` and `intent-refinement` can be run by the Intent Architect alone, without
+> the pod, before the framework starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Capture and refine the intent (`intent-intake`, `intent-refinement`) | Intent Architect | 
+| Start the framework (`Using AIRE, <epic reference>`) | Intent Architect | 
+| Requirements Analysis: answer the questions, approve `requirements.md` | Intent Architect |
+| User Stories: pod size and Story Approval | Intent Architect | 
+| Application Design and the system-level design stages | Architect | 
+| Design handoff: package versions and `architecture.md` | Architect |
+| UI/UX mockups (when opted in) | Intent Architect | 
+| Test plans for every story | Verification Engineer | 
+| Build each story (`dev-implement`), fix rejected pull requests (`pr-fix`) | Developer | 
+| Review and merge story pull requests | Developer and Verification Engineer | 
+| Test each story and record decisions (`ve-list-work`, `raise-defect`) | Verification Engineer |
+| Close the cycle (`archive-epic`) and refresh Atlas (`stitch-delta` or `stitch-delta-local`) | Intent Architect |
+
 ### Step 1 (optional): capture the idea with `intent-intake`
 
 Run `/intent-intake` when you have an idea but no Epic yet. The skill asks whether you have a document
@@ -625,13 +650,20 @@ then collects six baseline fields: the outcome, how success is measured, the suc
 out of scope, known constraints, and your confidence with the open unknowns. After you confirm, it
 creates an Epic in Jira, Azure DevOps or GitHub, labelled `intent-intake`.
 
+It first asks what to create. Pick **Enhancement story**
+(labelled `intent-intake` and `enhancement`) or **Change request story** (labelled `intent-intake` and
+`change-request`): either is created as a story, never as an Epic. A change request story is linked to
+the Epic you name; an enhancement story stands alone. Build an enhancement story with
+`ticket-implement <KEY>`, and apply a change request story with `epic-change-request <KEY>`.
+
 ### Step 2 (optional): deepen it with `intent-refinement`
 
 Run `/intent-refinement` and give the reference epic created using `intent-intake`. The skill fetches the Epic, shows what is present
 and what is missing, and works through focused question batches: measurable success criteria with
 thresholds, scope and exclusions, constraints, the domain model, quality expectations and risks. After
 you confirm, it updates the same Epic with the refined content and adds the label `intake-refined`. It
-ends by telling you how to start AIRE.
+ends by telling you how to start AIRE. It refines an Enhancement or Change request story the same way and
+ends with the keyword that builds or applies it.
 
 ### Step 3: start the workflow
 
@@ -696,24 +728,29 @@ questions, writes its document and requires Human approval.
 
 When design is done, the framework runs the design handoff checkpoint:
 
-1. It writes `spec/plans/architecture.md` from the approved design documents and the Atlas
+1. It writes `spec/plans/package-dependencies.md`: every package and runtime the code will use, at
+   the latest stable version looked up live from its registry (existing packages keep their installed
+   version, with the latest shown beside it). You approve the versions or ask for changes. Code
+   generation, in every flow, installs only these versions; a package it needs that was missed is
+   added at its latest stable version and named in the pull request.
+2. It writes `spec/plans/architecture.md` from the approved design documents and the Atlas
    description of the existing system. It then derives the rubrics in `spec/plans/judge-rubrics.md`:
    the architecture rubric from `architecture.md` and a security rubric based on the OWASP Top 10
    (2025). These are what the J1 and J2 judge score checkpoint scores every story against.
-2. If you opted in to UI/UX mockups, it builds an HTML mockup of every screen the stories touch,
+3. If you opted in to UI/UX mockups, it builds an HTML mockup of every screen the stories touch,
    using Claude Design's design guidance when available (or, if you chose Figma, designs them on a new
    page for this cycle in your project's Figma file),
    following its accessibility (WCAG 2.2 AA minimum), responsive and design standards, opens them in
    your browser, and revises them until you approve. It first asks a few design questions (screen
    sizes, accessibility level, navigation and similar) when the requirements and design leave them
    open. Code generation follows them.
-3. For every story, before any code exists, it writes the manual test plan in
+4. For every story, before any code exists, it writes the manual test plan in
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
    one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
-4. It commits and pushes the design documents on the Epic branch. The test plans go to the
+5. It commits and pushes the design documents on the Epic branch. The test plans go to the
    base branch instead, in their own `[TEST]` pull request that carries nothing else. Later
    test plan changes in the cycle go the same way.
-5. It shows the Development Handoff message and stops. Code generation never starts on its own.
+6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run commits the story's state,
 audit and evidence to the Epic branch while its code goes on the story branch.
@@ -759,7 +796,7 @@ That is the only thing the run asks:
     the scorecard (`eval.json` and `eval-summary.md` in `reports/eval-evidence/`), and the commit
     carries an `AIRE-Version` trailer. `pr-generator` then asks which branch the pull request goes into, with the
     base branch as the recommended option, and opens the story pull request there, titled with a `[STORY]` prefix, labelled `ai-generated` and
-    `aire-v<version>`, with the scorecard and the review results in its description. `pr-review` then posts an automatic review comment.
+    `aire-anx-v<version>`, with the scorecard and the review results in its description. `pr-review` then posts an automatic review comment.
 
 The story stays In Progress after its pull request is raised. The framework never moves it further.
 
@@ -770,7 +807,7 @@ After each story pull request merges, run `/stitch-delta` on the base branch
 (`/stitch-delta-local` when the team works without Atlas). It updates the existing-system documents
 with that story's code, so the next Epic, or one running in parallel, never designs against code the
 documents are missing. The run's closing message shows this step, with the right command. The same
-applies to the `[STORY]` pull requests raised by `epic-enhance` and `epic-bugfix`.
+applies to the `[STORY]` pull requests raised by `epic-enhancement` and `epic-bugfix`.
 
 ### Step 6: verify each story
 
@@ -934,7 +971,7 @@ note.
 This runs straight after the yes answer, on the same bug branch. Type `bug-fix-implement` only to
 resume a run that was stopped.
 
-1. The ticket is confirmed Active (moved there if it is not), receives the `aire-v<version>` label, and the implementation plan is written.
+1. The ticket is confirmed Active (moved there if it is not), receives the `aire-anx-v<version>` label, and the implementation plan is written.
 2. The baselines run before any change: the full test suite and the static evals.
 3. The fix plan is written and announced. It is not an approval step.
 4. The fix is written, with unit tests that reproduce the defect and coverage of the changed lines of
@@ -1025,12 +1062,12 @@ To start, open Claude Code in the repository and type the keyword that matches y
 
 | Situation | Workflow |
 |-----------|----------|
-| "Make it do X": Small enhancement | `epic-enhance <TICKET-ID or description>` |
+| "Make it do X": Small enhancement | `epic-enhancement <TICKET-ID or description>` |
 | "X is broken": a defect in work the Epic already built | `epic-bugfix <TICKET-ID or description>` |
-| "We agreed X, now we agree Y": the requirement itself has changed | `epic-change-request <TICKET-ID, description, or path to a PRD>` |
+| "We agreed X, now we agree Y": the requirement itself has changed | `epic-change-request <TICKET-ID>` |
 
-Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. For a change request you
-can also give the path to a PRD or another document that describes the new requirement. 
+Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. A change request
+takes only the ID of its change request story. 
 
 ---
 
@@ -1070,9 +1107,9 @@ Type these in the chat. Each one loads its own rules and can resume from the sta
 |---------|------------|
 | `dev-implement` | Building one story of an Epic. It asks which story; everything after that is automatic. |
 | `ticket-implement <TICKET-ID>` | Any existing ticket, bug or enhancement. Omit the ID for Local and describe the work instead. |
-| `epic-enhance <TICKET-ID or description>` | New or changed behaviour while an Epic is open |
+| `epic-enhancement <TICKET-ID or description>` | New or changed behaviour while an Epic is open |
 | `epic-bugfix <TICKET-ID or description>` | A defect in work an open Epic already built |
-| `epic-change-request <TICKET-ID, description, or  <path> to a prd>` | A changed requirement while an Epic is open |
+| `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
 | `pr-fix [PR-NUMBER]` | Fixing a rejected `[STORY]`, `[BUG]` or `[ENH]` pull request |
 | `code-review` | A read-only review of one story or all stories |
 | `remediate` | Fixing the findings in a review report. When run on its own, it asks you to confirm the scope first. |
@@ -1088,13 +1125,13 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 
 | Skill | What it does |
 |-------|--------------|
-| `intent-intake` | Turns an idea or a document into a six-field baseline intent and creates an Epic in Jira, Azure DevOps or GitHub, labelled `intent-intake`. It writes no local files. |
-| `intent-refinement` | Fetches an Epic, runs focused question batches until it is verifiable (measurable criteria with thresholds, scope, constraints, domain model, risks), then updates the Epic and adds the `intake-refined` label. |
+| `intent-intake` | Asks whether to create an Epic, an Enhancement story or a Change request story, turns an idea or a document into a six-field baseline intent, and creates it in Jira, Azure DevOps or GitHub, labelled `intent-intake` (stories also `enhancement` or `change-request`). It writes no local files. |
+| `intent-refinement` | Fetches an Epic, Enhancement story or Change request story, runs focused question batches until it is verifiable (measurable criteria with thresholds, scope, constraints, domain model, risks), then updates the same item and adds the `intake-refined` label. |
 | `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. Works with every tracker, including Local. |
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
 | `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status and move the ones you pick up to In Testing, approve or reject a story In Testing (Closed or Bug fixing), approve or reject a retested bug (Closed or Active) or an In-Revision bug (approve: not a bug, Closed), or edit a test plan. |
-| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `defect`, `ai-generated`, `aire` and `aire-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
-| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
+| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `ai-generated` and `aire-anx-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
+| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-anx-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |
 | `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the base branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |

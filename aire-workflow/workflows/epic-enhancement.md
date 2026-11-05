@@ -1,4 +1,4 @@
-# WORKFLOW: `epic-enhance <TICKET-ID | description>` (Mid-Epic Enhancement — a Story of the Open Epic)
+# WORKFLOW: `epic-enhancement <TICKET-ID | description>` (Mid-Epic Enhancement — a Story of the Open Epic)
 
 > **READ FIRST.** The non-negotiables at the top of `workflows/dev-implement.md` bind this workflow
 > too: every gate runs (no scope calls), the claim (In Progress + assignee) is made on the external
@@ -17,7 +17,7 @@ The change story follows the story lifecycle (`common/status-model.md` Section 2
 Bugs found in work the epic already built have their own flow: `epic-bugfix`
 (`workflows/epic-bugfix.md`).
 
-| | `ticket-implement` → enhancement cycle | **`epic-enhance` (this workflow)** |
+| | `ticket-implement` → enhancement cycle | **`epic-enhancement` (this workflow)** |
 |---|---|---|
 | Branch | `enhancement/…` from **base** (docs + code) | `story/…` from **base** (code only); documents on the **epic branch** through `.aire-docs/`; test plans through the cycle's `[TEST]` PR into base |
 | PR | `[ENH]` → base | **`[STORY]` → base** |
@@ -49,9 +49,9 @@ must stay green by fixing code.
 **The run asks exactly one thing: approve the change document (Step 7).** It never asks a clarifying
 question, never offers a menu of options, and never asks for a decision mid-run.
 
-- **Input comes with the keyword.** `epic-enhance PROJ-240` or
-  `epic-enhance "let managers export the order list as CSV"`. A bare `epic-enhance` stops with one usage
-  line — `Usage: epic-enhance <TICKET-ID | "description of the change">` — and asks nothing.
+- **Input comes with the keyword.** `epic-enhancement PROJ-240` or
+  `epic-enhancement "let managers export the order list as CSV"`. A bare `epic-enhancement` stops with one usage
+  line — `Usage: epic-enhancement <TICKET-ID | "description of the change">` — and asks nothing.
 - **Where a decision is needed, the framework decides, and the document says so.** Every such decision
   is written into the document's **Section 9 — Decisions & assumptions** with its reason and the
   alternative it rejected (defaults in the Edge cases table). The user overrules any of them with
@@ -98,8 +98,8 @@ counters, logged root cause per attempt, exhaustion HALTS with the Retry-Limit R
 budget early, no weakening).
 
 At SH-4 the run emits the **Self-Heal Limit message** (`common/self-heal-limit-guidance.md` Section 2)
-with **resume keyword = `epic-enhance`**, and records `HALTED —` in the story fragment's `## Progress`.
-Typing `epic-enhance` again is a hand-back: the run finds the halted change story and follows the resume
+with **resume keyword = `epic-enhancement`**, and records `HALTED —` in the story fragment's `## Progress`.
+Typing `epic-enhancement` again is a hand-back: the run finds the halted change story and follows the resume
 protocol (Section 4) instead of starting a new change — the plan approval is not asked again.
 
 The loops keep their `dev-implement` IDs, plus:
@@ -142,7 +142,8 @@ records decisions on the epic branch. So that none of them conflict on the frame
   (`common/branching-strategy.md` Section 4 — its path rule applies to every `spec/`,
   `runtime-artifacts/` and `reports/` path below). Test-plan edits are published through the cycle's
   `[TEST]` PR into the Base Branch (Section 7.2 — its path rule applies to every `test-plans/` path
-  below). The story branch carries code and unit tests only.
+  below). The story branch carries code and unit tests only. Every run closes the docs worktree
+  when it ends, including a halt or an early stop (Section 4 item 6).
   **State Isolation Check before every docs commit** (Section 5.5), **Docs Isolation Check before every
   code commit** (branching-strategy Section 4 item 4).
 - **The spec-only path is a docs-branch writer** — it commits on the epic branch itself (through
@@ -154,7 +155,7 @@ records decisions on the epic branch. So that none of them conflict on the frame
 ## Step 0 — 🔴 Single-Session Check
 
 Exactly `workflows/dev-implement.md` Step 1.7's fork check. Inside a fork or subagent → HALT with
-that step's message (substituting `epic-enhance`), change nothing.
+that step's message (substituting `epic-enhancement`), change nothing.
 
 ## Step 1 — Preconditions: is there an open epic cycle to change?
 
@@ -168,8 +169,8 @@ that step's message (substituting `epic-enhance`), change nothing.
    `No open epic cycle here — use ticket-implement <TICKET-ID> for a base-branch enhancement cycle.`
 2. The keyword carries a ticket ID or a description. Otherwise → stop with the usage line.
 3. The working tree is clean (`git status --porcelain` empty). Otherwise → stop:
-   `Commit or stash your local changes, then re-run epic-enhance.` Never stash or discard for the user.
-4. Open or refresh the docs worktree `.aire-docs/` on the epic branch (`common/branching-strategy.md`
+   `Commit or stash your local changes, then re-run epic-enhancement.` Never stash or discard for the user.
+4. Open the docs worktree `.aire-docs/` on the epic branch (`common/branching-strategy.md`
    Section 4 item 1); the main working tree holds the Base Branch.
 5. **The cycle is still open**: `spec/`, `spec/plans/stories.md` and the Story Tracker are present, and
    `aire-archives/epics/<EPIC-ID>-*/` does not exist. Archived → stop: the change belongs to a
@@ -354,7 +355,7 @@ story branch name needs the tracker ID. Only the claim is committed here.
 3. **Story Tracker row + claim** — in the fragment `runtime-artifacts/stories/story-<N.M>/state.md`,
    never the shared table: add Story <N.M> and claim it in the same step — `ToDo` → `In Progress`
    (`common/status-model.md` S2), `Start` and `Recorded` set, tracker moved and verified, assignee = the
-   operator, `aire-v[N]` label (`common/tracker-sync.md` Sections 4, 5, 9) — exactly as `dev-implement`
+   operator, `aire-anx-v[N]` label (`common/tracker-sync.md` Sections 4, 5, 9) — exactly as `dev-implement`
    Story Selection does, including its docs commit and push of the claim. `Requires` = document
    Section 4.
 4. **Epic sync**: Parent Epic already `Closed` → move it back to `In Progress` (authorised by the
@@ -417,6 +418,9 @@ else changed:
   write-the-plan-to-disk step); mark its checkboxes as steps complete. No separate plan file.
 - **Generation order**: application change → the authorised test changes from Section 5b (update
   obsolete assertions, delete dead tests, each traced to its AC) → new tests (Section 5c).
+- **Packages**: the epic's approved `spec/plans/package-dependencies.md` governs every install
+  (`implementation/package-dependencies-doc.md` Section 6). The document's Section 6 (implementation
+  plan) lists any new package, so the plan approval covers it.
 
 ## Step 11 — The COMPLETE gate chain
 
@@ -535,7 +539,7 @@ Log which variant was shown.
 | E16 | The capture is ambiguous (a limit, a rule, a message text) | **Default**: the reading most consistent with approved ACs, requirements, architecture and existing code; Section 9 records the assumption |
 | E17 | A test outside the authorization list goes red | Regression — fix the code; it joins the list only if it asserts an AMENDED/SUPERSEDED AC (announced, revision-logged) |
 | E18 | Another story merges into the base branch during the run | `dev-implement` Section D Step 4 merges it in before the push; one that merges after the push shows on the PR, and `pr-fix` brings it in and re-runs every gate |
-| E19 | `ticket-implement` typed while this epic is open | The router offers `epic-enhance` / `epic-bugfix` instead (`workflows/ticket-implement.md` Step 1) |
+| E19 | `ticket-implement` typed while this epic is open | The router offers `epic-enhancement` / `epic-bugfix` instead (`workflows/ticket-implement.md` Step 1) |
 | E20 | Change story PR rejected | `pr-fix <PR>` — it detects the change document and also re-runs Step 12 |
 | E21 | It is really a defect, not a change | Out of this flow — `epic-bugfix` (it adds reproduction proof and AI-origin detection); the run stops with that pointer before writing anything |
 | E22 | The change amends, adds or withdraws a **requirement** in `spec/plans/requirements.md` (not just behaviour) | Out of this flow — `epic-change-request` (it versions the requirement, re-points every covering story's `Covers`, and rebuilds the coverage matrix); the run stops with that pointer before writing anything |

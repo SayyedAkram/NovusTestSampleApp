@@ -338,7 +338,7 @@ story-only run has no base diff** — no branch, no commit, no PR; skip this ste
    AIRE-Version: [N]
    ```
 4. **Push and raise the PR** into base — title `[STITCH] <CYCLE-ID(s)> — Atlas deep dive refreshed`,
-   labels **`ai-generated`** and **`aire-v[N]`**. The body states the `document_id`, the new `version`,
+   labels **`ai-generated`** and **`aire-anx-v[N]`**. The body states the `document_id`, the new `version`,
    how many sections were refreshed versus kept, the commit range, the archive(s) read, any story
    merges included, and any story named `Not on Base Branch` (Step 2.3 item 6).
 5. **On a race-rejected push**: fetch, rebase the stitch branch onto base, re-read the ledger, drop any
@@ -354,9 +354,8 @@ story-only run has no base diff** — no branch, no commit, no PR; skip this ste
 entry in its own fragment, `runtime-artifacts/stories/<story-key>/audit.md` on its epic branch: find the
 branch whose fragment records the PR URL
 (`git grep -l "<PR URL>" <each origin/epic/* ref> -- runtime-artifacts/stories/`), open it as the docs
-worktree (`common/branching-strategy.md` Section 4 item 1 — reused, and left open, when `.aire-docs/`
-already holds that branch), append, commit and push (item 3), and close it if this run added it
-(item 6). A story whose cycle is already archived → that archive's `audit.md`, in the stitch PR.
+worktree (`common/branching-strategy.md` Section 4 item 1), append, commit and push (item 3), and
+close it (item 6). A story whose cycle is already archived → that archive's `audit.md`, in the stitch PR.
 Every entry carries
 `**User Email**:`, an ISO 8601 timestamp from a real clock, and: the sections refreshed / kept /
 resolved with the reason per section, the grounding commands run, the `document_id` and resulting

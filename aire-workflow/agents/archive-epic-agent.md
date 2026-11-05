@@ -32,7 +32,7 @@ Atlas truth, and contributes back only **additions** under its own unique
 `spec/plans/delta/` behind for the stitch** — a shared, per-cycle-rewritten file on base is the one
 merge collision this flow must never have. The delta in the archive is what the stitch reads.
 
-**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (epic mode: stories or bugs not yet `Closed`, or story PRs not yet merged into the Base Branch), Step 2.5 (a test plan missing, or a Verification Engineer or `[TEST]` PR still open), Step 2.6 (the typed `proceed` on bug/enhancement cycles) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
+**Where this skill stops to ask, and where it does not.** The gates are all **upstream**, about whether the cycle is ready to be captured: Step 2 (epic mode: stories or bugs not yet `Closed`, or story PRs not yet merged into the Base Branch), Step 2.5 (a test plan missing, or a Verification Engineer or `[TEST]` PR still open) and Step 5's same-name archive collision. 🔴 **Everything downstream of a verified archive is AUTOMATIC and asks nothing** — the removal of the live trees (Step 6), the commit, the push and the PR (Step 6.5). The archive's byte-for-byte verification IS the safety gate; a confirmation prompt on top of a proven copy adds no safety and stalls the close. NEVER delete anything before the archive copy is verified.
 
 ---
 
@@ -118,29 +118,6 @@ bug/enhancement archives are manual).
    ```
    Block until answered. On **no**, STOP (nothing written). On **yes**, proceed and record the omission explicitly in runtime-artifacts/audit.md AND in the Step 5.4 `archive-manifest.md` as a `**Known Gaps**:` line naming exactly what was missing.
 4. Log the check — plans found, PRs inspected, and the user's raw answer — in runtime-artifacts/audit.md.
-
-### Step 2.6:  ve COMPLETION Checkpoint — bug & enhancement cycles ONLY (typed `proceed` required)
-
-🔴 **In bug or enhancement mode this checkpoint is MANDATORY and ALWAYS runs**, even if Step 2.5 found no problems and even if the user just typed `archive-epic` deliberately. It exists because those cycles are archived manually precisely so the operator can confirm the Verification Engineer's test-plan work is finished. **Skip this checkpoint in epic mode only** (Step 2 already requires every story `Closed` there).
-
-Present this message VERBATIM (substituting real values) and then **HALT — do not read, write, copy, or delete anything until the user replies**:
-
-```
-Before I archive this [bug | enhancement] cycle: has ALL the Verification Engineer work for
-[TICKET-ID] been MERGED and COMPLETED on `<cycle-branch>`?
-
-    NOT complete → do NOT proceed. Merge/finish the outstanding Verification Engineer work into
-      `<cycle-branch>`, then `git pull --ff-only` on it, then run `archive-epic` again.
-    Complete     → type **proceed**
-
-[Answer]:
-```
-
-**Rules for this checkpoint**:
-- 🔴 **"Complete" means the Verification Engineer's test-plan work is on the branch** — the plans written, any `/ve-implement` rework PR merged, any Option C amendment pushed. Testing the fix is NOT part of it: that happens on DEV after the `[BUG]`/`[ENH]` PR merges, and its decision is recorded on the tracker with `ve-list-work`, never in this archive.
-- **Only  `proceed`**opens the checkpoint. Anything else — "yes", "ok", "go ahead", silence, a question — is NOT consent: restate the checkpoint once and keep waiting. Never infer consent from the fact that the user invoked the skill.
-- On anything indicating incompleteness, **STOP the whole skill** with nothing written, and tell the user exactly what to merge first.
-- Log the checkpoint prompt and the user's complete raw answer in runtime-artifacts/audit.md before continuing.
 
 ---
 
@@ -282,7 +259,7 @@ ledger is only ever written by one run at a time.)
 
 ## Step 4: Fold the Story State and Audit Fragments (MANDATORY — before the archive copy)
 
-Story runs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`,
+Story runs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`,
 `enhancement-implement` Phase B, `ve-implement` standalone) never write the shared bookkeeping files —
 they write `runtime-artifacts/stories/<story-key>/audit.md` and `state.md`
 (`common/parallel-work-state.md`). Fold them now so the archived `aire-state.md` and `audit.md` are the
@@ -522,7 +499,7 @@ either — it commits, pushes, and makes sure a PR exists, announcing each actio
      skill),
      passing **target branch = the Base Branch** recorded in `## Branching` — workflow mode skips its
      Phase 5 confirmation, so the push and PR happen automatically. It applies the correct
-     `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-v[N]` labels itself. 🔴 Never
+     `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-anx-v[N]` labels itself. 🔴 Never
      hand-roll a PR create here — pr-generator owns PR mechanics.
 5. **Update the PR description** so reviewers aren't surprised by the cycle-close diff: fetch the current
    body (`common/repo-host.md` RH-2) and append (via RH-4, never replacing the existing content; on
