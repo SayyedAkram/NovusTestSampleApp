@@ -162,7 +162,9 @@ into the development branch.
      no checkout. Test plans are read per Section 7.3.
    - **Write through the worktree.** Only when the skill writes to the epic branch (Story Tracker
      rows, audit, a LOCAL bug record, its own audit fragment): open `.aire-docs/` on it per item 1,
-     write and commit per item 3, then close it per item 6.
+     write and commit per item 3, then close it per item 6. `raise-defect` writes no audit at all, and
+     removes `.aire-docs/` after every bug it raises, even one it found already open (its Phase 4
+     step 6a).
    - A bug or enhancement cycle branch also carries the fix's code; the skill's own rule says when it
      checks that branch out (always confirm-first, never with uncommitted changes).
 
