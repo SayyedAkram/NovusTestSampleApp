@@ -50,7 +50,7 @@ are **remediated automatically and re-reviewed until clean**.
 The approvals inside THIS file (requirements at Step 4, the single story at Step 6) are
 **stage approvals, NOT numbered gates**. **Impact Analysis (Step 5) and Workflow Planning (Step 7)
 are NOT gated at all** — they are announced and the flow proceeds automatically. The Step 8.5
-test-plan approval is the STOP CHECKPOINT's standard 2-option stage approval, and the Step 9 yes/no
+package and test-plan approvals are the STOP CHECKPOINT's standard 2-option stage approvals, and the Step 9 yes/no
 is deliberately unnumbered flow control. 🔴 **Never put "GATE" in any audit heading written by this
 workflow or by `bug-fix-implement`.**
 
@@ -264,16 +264,22 @@ Execute `planning/workflow-planning.md`: determine which Implementation design s
 
 Run the system-level design stages the plan selected (Functional Design → NFR Requirements → NFR Design → Infrastructure Design), each per its rule file with its standardized 2-option completion message and approval gate. Scope each to the bug-brief + impact analysis.
 
-`architecture.md` and the fix's manual test plan are written at Step 8.5 (STOP CHECKPOINT),
+`package-dependencies.md`, `architecture.md` and the fix's manual test plan are written at Step 8.5 (STOP CHECKPOINT),
 immediately below, once the last design stage completes (or all were skipped).
 
-## Step 8.5 — STOP CHECKPOINT: `architecture.md` + the fix's manual test plan
+## Step 8.5 — STOP CHECKPOINT: `package-dependencies.md` + `architecture.md` + the fix's manual test plan
 
 **Purpose**: this bug fix gets the SAME design checkpoint the epic flow gets at its own STOP CHECKPOINT
-(CLAUDE.md) — scoped to ONE fix instead of a whole epic. Load `implementation/architecture-doc.md` and
+(CLAUDE.md) — scoped to ONE fix instead of a whole epic. Load
+`implementation/package-dependencies-doc.md`, `implementation/architecture-doc.md` and
 `implementation/test-plans-checkpoint.md`.
 
 1. **MANDATORY**: Log reaching this checkpoint in audit.md.
+1.5. **`spec/plans/package-dependencies.md`** (ONE approval, before `architecture.md`) — write it per
+   `implementation/package-dependencies-doc.md`, scoped to this ticket: the packages it adds or
+   upgrades at exact versions looked up live, and the existing ones kept as they are. Present its
+   2-option approval and WAIT — or, with nothing new to install, announce that and continue. Log the
+   prompt and the complete raw response.
 2. **`spec/plans/architecture.md`** — if absent, write it per `implementation/architecture-doc.md`,
    consolidating whichever Step 8 design stages ran (most bugs skip most of them — say so explicitly,
    never invent a decision) plus the reverse-engineering/Atlas artifacts as the existing-system
@@ -304,7 +310,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 **This is a deliberate BREAK in the flow.** The analysis + design artifacts are everything the Verification Engineer needs, and the Verification Engineer must not have to wait for the fix. So before the fix is built:
 
-1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the bug branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (bug-brief, requirements, impact analysis, the single story, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the bug branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[BUG]` PR here.
+1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the bug branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (bug-brief, requirements, impact analysis, the single story, `package-dependencies.md`, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the bug branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[BUG]` PR here.
 2. Present the break message below and **block on its yes/no**.
 
 ```markdown
@@ -349,7 +355,7 @@ Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) w
 
 ## Critical Rules
 - 🔴 EVERY audit entry carries the `**TRACKER ITEM**:` field.
-- 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-fix cycle the SAME design checkpoint the epic flow gets: `architecture.md` and the fix's manual test plan, approved once, before any code. Never skip Step 8.5 on the reasoning that "this is only a bug fix."
+- 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-fix cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the fix's manual test plan, approved before any code. Never skip Step 8.5 on the reasoning that "this is only a bug fix."
 - 🔴 Step 9 is a **BREAK, not a stop-and-wait-for-a-keyword**: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the bug branch FIRST (the Verification Engineer's `/ve-implement` needs them on origin), present the handoff, then ask the yes/no. On **yes** continuation into `bug-fix-implement` happens in the same session — no second keyword. On **no**, halt with state saved. The yes/no is **flow control, deliberately unnumbered** — never write "GATE" into its audit heading. It is the LAST question of the entire bug cycle: `bug-fix-implement` has no gates.
 - 🔴 The Step 9 break NEVER blocks the Verification Engineer on the dev: their `/ve-implement [JIRA-ID]` run is independent of the yes/no answer and of the fix existing at all.
 - 🔴 This workflow owns **NO numbered gate**, and neither does `bug-fix-implement`. Its own approvals (requirements, story) are stage approvals; NEVER write "GATE" into an audit heading from this file.

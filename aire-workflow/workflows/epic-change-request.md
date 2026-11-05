@@ -1,4 +1,4 @@
-# WORKFLOW: `epic-change-request <TICKET-ID | description | --from-requirements | --from-spec <path>>` (Mid-Epic Change Request — into the Epic Branch)
+# WORKFLOW: `epic-change-request <TICKET-ID>` (Mid-Epic Change Request — into the Epic Branch)
 
 > **READ FIRST.** 🔴 **This workflow amends specifications. It never generates code.** It cuts no story
 > branch, runs no gate chain and raises no PR — those are `dev-implement`'s, and this run ends by
@@ -18,12 +18,12 @@ It is the **third mid-epic workflow**, a peer of the other two — not a variant
 
 | | trigger | its question |
 |---|---|---|
-| `epic-enhance` | **behaviour** | "make it do X" |
+| `epic-enhancement` | **behaviour** | "make it do X" |
 | `epic-bugfix` | **defect** | "it does X but shouldn't" |
 | **`epic-change-request` (this)** | **requirement** | "we agreed X; now we agree Y" |
 
 🔴 **This workflow is fully self-contained.** It stands on `workflows/dev-implement.md` and the shared
-`common/*.md` contracts only. It never reads, cites or delegates to `epic-enhance.md` or
+`common/*.md` contracts only. It never reads, cites or delegates to `epic-enhancement.md` or
 `epic-bugfix.md`, and deleting either of those files leaves this workflow fully executable.
 
 | | `ticket-implement` → enhancement/bug cycle | **`epic-change-request` (this workflow)** |
@@ -45,10 +45,8 @@ It is the **third mid-epic workflow**, a peer of the other two — not a variant
    yet** — precisely the case a Change Request exists to catch.
 2. **It versions requirements.** `REQ-F-03` becomes `REQ-F-03@v2`, prior text retained
    (`common/requirement-versioning.md`). Nothing else in the framework mints a version.
-3. **It can be triggered by a document edit.** Entry Mode C diffs the operator's own uncommitted
-   `requirements.md` edit against the epic branch — drift detection no other workflow performs.
-4. **One gate, everything staged.** Nothing reaches disk until the operator answers Phase 9 (CR16).
-5. **It stops at the contract.** It amends requirements, stories and manual test plans, then hands
+3. **One gate, everything staged.** Nothing reaches disk until the operator answers Phase 9 (CR16).
+4. **It stops at the contract.** It amends requirements, stories and manual test plans, then hands
    off — no branch, no code, no gate chain, no PR. The build is `dev-implement`'s job, and keeping it
    there means code and the tests that assert it change together, under one set of gates.
 
@@ -67,13 +65,12 @@ sample output blocks in each phase show the required shape, not fixed wording.
 **The run asks exactly one thing: approve the staged Change Request.** It never asks a clarifying
 question, never offers a menu of options, and never asks for a decision mid-run.
 
-- **Input usually comes with the keyword** — `epic-change-request "<change>"`, a ticket ID,
-  `--from-requirements` or `--from-spec <path>`. When it does, the entry mode is already known and the
-  run goes **straight to analysis**: the gate stays the only question.
-- **A bare `epic-change-request` gets a front door instead of a usage line** (Phase 0.5): a short
-  picker for *how you want to describe the change*. That is a **routing question**, not a clarifying
-  one — it asks which input the user has, never what the change means. It is the only question that can
-  precede the gate, it is asked **once**, and passing input with the keyword skips it entirely.
+- **The input is a change-request story** — `epic-change-request <TICKET-ID>`, usually the story
+  `intent-intake` created with the `change-request` label. With the ID on the keyword the run goes
+  **straight to analysis**: the gate stays the only question.
+- **A bare `epic-change-request` gets one question first** (Phase 0.5): which change-request story. It
+  asks for the story's ID, never what the change means. It is the only question that can precede the
+  gate, it is asked **once**, and passing the ID with the keyword skips it entirely.
 - **Where a decision is needed, the framework decides, and the bundle says so.** Every such decision is
   written into `change-request.md` Section 9 with its reason **and the alternative it rejected** (V4).
   The operator overrules any of them with **Request Changes** — that is the only channel, and it is enough.
@@ -131,7 +128,7 @@ A halted build of a CR story is handed back to `dev-implement`, never to this wo
 `AIRE VERSION`, `AI Response`, `Context`) **plus** one field on every entry:
 
 ```markdown
-**CHANGE REQUEST**: "CR-<n> — <entry mode> — spec/plans/change-requests/CR-<n>/"
+**CHANGE REQUEST**: "CR-<n> — <change-request story ID> — spec/plans/change-requests/CR-<n>/"
 ```
 
 Append only; timestamps from one real clock command. 🔴 **V9 — audit parity**: what the operator saw is
@@ -202,34 +199,15 @@ time, and only a halt when something blocks. The findings surface once, at Phase
 2. `runtime-artifacts/aire-state.md` exists with `## Branching` → `Epic Branch` recorded and no
    `Workflow Type: bug` / `Workflow Type: enhancement` in `## Tracker`. Otherwise → stop:
    `No open epic cycle here — a requirement change outside an epic cycle belongs to a base-branch cycle (ticket-implement).`
-3. The entry mode is known — from the keyword (a ticket ID, a description, `--from-requirements` or
-   `--from-spec <path>`), or from Phase 0.5, which runs at this point when the keyword carried no input.
-4. **Working tree (CR2)** — modes A/B/D require `git status --porcelain` empty. **Mode C requires the
-   operator's uncommitted `requirements.md` edit**, so there the rule narrows to: **`spec/plans/requirements.md`
-   is the only modified path** (`git status --porcelain` lists it and nothing else). Anything else modified
-   → stop, listing exactly which files, and say that Mode C analyses a requirements edit alone. Nothing
-   modified at all → stop: `No uncommitted change to spec/plans/requirements.md — edit it first, or use
-   epic-change-request "<description>".` 🔴 Never stash or discard for the operator.
+3. The change-request story is known — from the keyword's `<TICKET-ID>`, or from Phase 0.5, which runs
+   at this point when the keyword carried no ID.
+4. **Working tree (CR2)** — `git status --porcelain` must be empty. Anything modified → stop, listing
+   exactly which files. 🔴 Never stash or discard for the operator.
    **After the STOP CHECKPOINT the epic branch lives in the docs worktree** `.aire-docs/`
    (`common/branching-strategy.md` Section 4 item 5): when it exists in this clone, items 4–5 and every
-   later git step of this run operate there (`git -C .aire-docs …`), and Mode C's edit is
-   `.aire-docs/spec/plans/requirements.md`.
+   later git step of this run operate there (`git -C .aire-docs …`).
 5. `git fetch origin && git checkout <epic-branch> && git pull --ff-only` (with the docs worktree:
    `git -C .aire-docs pull --ff-only`).
-   **Mode C** carries the operator's uncommitted edit through this step — it is the input, and git
-   preserves it. 🔴 **But the pull FAILS (and the branch stays stale) when the incoming commits also
-   touched `spec/plans/requirements.md`** — git aborts with *"Your local changes would be overwritten"*
-   rather than losing the edit. Detect it by checking the exit status of the pull, and **HALT** with:
-   ```
-   Cannot refresh <epic-branch>: incoming commits also changed spec/plans/requirements.md,
-   and you have an uncommitted edit to it. Your edit has NOT been touched.
-     1. Save your edit:        git stash push spec/plans/requirements.md
-     2. Refresh the branch:    git pull --ff-only
-     3. Re-apply and resolve:  git stash pop      (fix any conflict markers)
-     4. Re-run:                epic-change-request --from-requirements
-   ```
-   🔴 Never run the diff against a stale branch — the requirement delta would be measured from the wrong
-   baseline, which is worse than not running at all.
 6. **The cycle is still open**: `spec/`, `spec/plans/requirements.md`, `spec/plans/stories.md` and the
    Story Tracker are present, and `aire-archives/epics/<EPIC-ID>-*/` does not exist. Archived → stop: the
    change belongs to a base-branch cycle after the Epic PR merges, or the operator reverts the archive
@@ -242,79 +220,37 @@ exact command to fix it.
 
 ---
 
-## Phase 0.5 — Entry picker (ONLY when the keyword carried no input)
+## Phase 0.5 — Story ID (ONLY when the keyword carried no ID)
 
-🔴 **Skip this phase entirely when the keyword carried a ticket ID, a description,
-`--from-requirements` or `--from-spec <path>`** — the mode is already known, and Phase 0 goes straight
-on to item 4. This is a **routing** question (which input do you have), never a clarifying one (what does
-your change mean); it is asked once and never re-asked.
+🔴 **Skip this phase entirely when the keyword carried a `<TICKET-ID>`** — Phase 0 goes straight on to
+item 4. It asks which story, never what the change means; it is asked once and never re-asked.
 
 ```
-  How do you want to describe the change?
-
-  [1] Describe it in plain English
-      -> "orders over 5000 need supervisor approval"
-      -> I find which requirements and stories that affects.
-
-  [2] I already edited spec/plans/requirements.md
-      -> I diff your uncommitted edit against the epic branch
-         and show you what it breaks. I will NOT rewrite your wording.
-
-  [3] Point me at a separate spec or document
-      -> I analyse it as a proposed amendment, without touching
-         requirements.md yet.
-
-  [4] It came from a ticket
-      -> Give me the ID; I fetch it and use it as the change.
-
-  [5] Exit -- do nothing.
-
-  Type 1, 2, 3, 4 or 5:
+  Which change-request story? (<the configured tracker>'s ID or URL)
 ```
 
-Branch on the answer, then continue with Phase 0 item 4 with the mode resolved:
+Fetch it per `common/tracker-sync.md` Section 8. An ID that does not resolve → say so and re-ask once,
+then exit with `Nothing was analysed and nothing was written.`
+**LOCAL** (no tracker IDs): ask `Describe the change-request story — its title, what changed in the
+agreement, and its acceptance criteria:` and use the answer as the story.
 
-| Answer | Next | Resolves to |
-|---|---|---|
-| **1** | `What's the change? Describe it in your own words.` — take the reply verbatim as the change statement | Mode A |
-| **2** | continue immediately | Mode C |
-| **3** | `Path to the spec or document? (relative to the project root)` — read it; if the path does not exist, say so and re-ask once, then exit | Mode D |
-| **4** | `Which ticket? (<the configured tracker>'s ID)` — fetch it per `common/tracker-sync.md` Section 8 | Mode B |
-| **5** | Exit with `Nothing was analysed and nothing was written.` | — |
-
-🔴 **Answer 2 with a clean tree** is the one case worth catching early: say
-`spec/plans/requirements.md has no uncommitted change — edit it first, or pick [1] to describe the
-change instead.` and exit.
-
-Log the picker and the raw answer.
+Log the question and the raw answer.
 
 ---
 
-## Phase 1 — Entry Mode resolution
+## Phase 1 — Read the change-request story
 
-Resolve the mode from the argument shape. **Record which mode was resolved and why** (V4).
+Fetch the story per `common/tracker-sync.md` Section 8 — summary, description, acceptance criteria,
+labels, links. The snapshot pair is current `requirements.md` → the amendment the story describes,
+**constructed in memory and never written to `requirements.md` before the gate**; the analyst states
+plainly that the text does not yet exist on disk.
 
-| Mode | Invocation | `snapshot-from` → `snapshot-to` |
-|---|---|---|
-| **A — Description** | `epic-change-request "orders over 5k need supervisor approval"` | current `requirements.md` → in-memory hypothetical amendment |
-| **B — Ticket** | `epic-change-request PROJ-240` | ticket fetched per `common/tracker-sync.md` Section 8 (summary, description, ACs, labels, links); same as A thereafter |
-| **C — Drift** | `epic-change-request --from-requirements` | `git show origin/<epic-branch>:spec/plans/requirements.md` → the working-tree file |
-| **D — Spec file** | `epic-change-request --from-spec <path>` | current `requirements.md` → current + grafted content from `<path>` |
-
-**Mode C is the only mode that reads an edit the operator already made.** Its consequence is recorded
-once here and honoured at Phase 10: 🔴 **the workflow never rewrites the operator's requirement prose in
-Mode C** — their working tree is the source of truth. It writes only the version annotations
-(`common/change-request-rules.md` Section 4 bucket (b)).
-
-In Modes A/B/D the amendment is **constructed in memory and never written to `requirements.md` before
-the gate**; the analyst states plainly that the text does not yet exist on disk.
-
-Where the capture leaves something open (a limit, a rule, a message text), **do not ask**: choose the
+Where the story leaves something open (a limit, a rule, a message text), **do not ask**: choose the
 reading most consistent with the approved ACs, `requirements.md`, `architecture.md` and the existing
 code, and record it as an assumption in `change-request.md` Section 9 **with the alternative not taken**.
 
-Log the invocation and the capture verbatim. **Emits nothing** (V1) — the resolved mode, its reason and
-the snapshot pair appear in the report header.
+Log the invocation and the story verbatim. **Emits nothing** (V1) — the story and the snapshot pair
+appear in the report header.
 
 ---
 
@@ -482,7 +418,6 @@ write nothing. Cycles elsewhere are reported and do not block.
 ### 7.4 Staged spec edits
 
 - **`spec/plans/requirements.md`** — the version annotations (Section 3 of the versioning file).
-  🔴 **In Entry Mode C** the operator's prose is kept; only annotations are applied.
 - **`spec/plans/stories.md`** — the CR story appended in the same format as every other story
   (`**Tracker ID**:`, `**Covers**:`, `**Requires**:`, `**Change Request**: spec/plans/change-requests/CR-<n>/`);
   every AMENDED / SUPERSEDED AC of earlier stories annotated **in place** —
@@ -552,7 +487,7 @@ and is **cited, never pasted** (V2/V3/V5). The report fits on roughly one screen
 
   <one-line summary of the change, in the user's own words>
 
-  Entry mode  : <A description | B ticket <ID> | C your requirements.md edit | D spec file>
+  Story       : <TICKET-ID> <title>
   Epic branch : <epic-branch> @ <sha>          Tracker: <TYPE>
   Bundle      : spec/plans/change-requests/CR-<n>/     (staged, not written)
   Collision   : <none | appending to CR-<m>>           Pre-emission: 8/8 PASS
@@ -635,7 +570,12 @@ Runs before the spec writes, so the CR story's `**Tracker ID**:` is known when `
 3. **Comment on every affected story's tracker item**:
    `Requirement amended by CR-<n>: <REQ-IDs@vN>. Delivered by Story <N.M>.` (spec-only: `Acceptance
    criteria amended by CR-<n>: <AC list>.`, with the AC text updated on the item).
-4. **Epic sync**: Parent Epic already `Closed` → move it back to `In Progress` (authorised by the gate),
+4. **Comment on the change-request story** (non-LOCAL): `Applied by CR-<n>: <REQ-IDs@vN>. Delivered by
+   Story <N.M> (<Tracker ID>).` (spec-only: `Applied by CR-<n>: <REQ-IDs@vN>. Stories <X.Y, …> amended
+   in place; nothing to build.`), and link the CR story to it as related (JIRA `createIssueLink`
+   "Relates", ADO `System.LinkTypes.Related`, GITHUB a `Related to #<n>` line in the CR story's body).
+   Verify.
+5. **Epic sync**: Parent Epic already `Closed` → move it back to `In Progress` (authorised by the gate),
    verify, log.
 
 ### 10.3 Write the bundle and the approved spec edits
@@ -643,8 +583,7 @@ Runs before the spec writes, so the CR story's `**Tracker ID**:` is known when `
 In this order, each re-asserting the snapshot status immediately before it:
 
 1. **The CR bundle** → `spec/plans/change-requests/CR-<n>/` (3 files).
-2. **`spec/plans/requirements.md`** — version annotations. 🔴 **Mode C: annotations only**; the
-   operator's prose is not rewritten.
+2. **`spec/plans/requirements.md`** — version annotations.
 3. **`spec/plans/stories.md`** — the CR story appended; every AMENDED / SUPERSEDED AC annotated in
    place, old text struck through, never deleted; the `## Requirements Coverage Matrix` rebuilt.
 4. **Test plans** — the `ve-implement` skill in **WORKFLOW MODE** (never re-implemented), once for the
@@ -764,13 +703,13 @@ evidence (CR6); the text is fact-only (CR14); `[N]` is read live from `CLAUDE.md
 ```markdown
 # CR-<n> — <one-line summary>
 
-Mode: CHANGE REQUEST · Entry: <A description | B ticket <TICKET-ID> | C drift | D spec file <path>>
+Mode: CHANGE REQUEST · Story: <TICKET-ID>
 Epic: <EPIC-ID> (<epic link>) · Epic branch: <branch> @ <sha>
 Written: <ISO timestamp> · AIRE v[N] · Produced by: epic-change-request (CR17)
 
 ## 1. The change
 <What changed in the agreement and what it now requires, in two to five sentences.>
-**Source**: <ticket link | "inline description" | "operator edit to spec/plans/requirements.md" | spec file path>
+**Source**: <change-request story link | "local change-request story">
 
 ## 2. Requirements — delta and versions
 | REQ-ID | Class | Version | Before → After |
@@ -808,8 +747,9 @@ The plan `dev-implement` builds from — checkboxes marked `[x]` as steps comple
 (`common/requirements-traceability.md` Rule 5).
 
 ## 7. Tracker, state and dependency actions on approval
-Tracker story created · linked to Parent Epic · comments on affected stories · Epic reopened (only if
-already Closed) · dependency edges added · Story Tracker row.
+Tracker story created · linked to Parent Epic · comments on affected stories · comment and related
+link on the change-request story · Epic reopened (only if already Closed) · dependency edges added ·
+Story Tracker row.
 
 ## 8. Warnings
 Concurrent in-flight stories on the change surface · an open `[TEST]` PR on affected test-plan folders ·
@@ -826,7 +766,7 @@ architecture impact · anything the analysis could not resolve. `(none)` if empt
 
 ```markdown
 # CR-<n> — Requirements Delta
-Epic: <EPIC-ID> · Written: <ISO timestamp> · AIRE v[N] · Entry mode: <A | B | C | D>
+Epic: <EPIC-ID> · Written: <ISO timestamp> · AIRE v[N] · Story: <TICKET-ID>
 
 ## Summary
 | Class | Count | REQ-IDs |
@@ -854,9 +794,6 @@ superseded; test case retired> · excluded from the gap-A check, recorded `N/A` 
 ## Version self-check
 | # | Predicate (RV-1 … RV-7) | Computed result |
 ```
-
-In **Entry Mode C** this file is the audit record of a change that already exists in the operator's
-working tree: it records the delta and the annotations applied, never a rewrite of their prose.
 
 ### Format 3 — `impact-ledger.md`
 
@@ -900,18 +837,16 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 | E8 | A changed requirement has NO covering story | **New story** (CR9). This is the case only a requirement-first walk finds; it is reported, never silently dropped |
 | E9 | The amendment would violate the Security Baseline | **Default**: the CR story is shaped to comply (adds the missing authorisation / validation); Section 9 records what was reshaped and why |
 | E10 | Requirement SUPERSEDED (behaviour withdrawn) | ACs marked superseded (kept); test cases retired; dead tests listed on the authorization list for deletion by the build; requirement retained and marked, never deleted |
-| E11 | Mode C: operator edited a requirement the epic has no story for | Classified ADDED; routes to a new story (E8) |
-| E12 | Mode C: operator also modified files outside the watched sources | **Stop** listing them (CR2) — never stash or discard their work |
-| E13 | Two clones mint the same `CR-<n>` or story number | Re-read from `origin/<epic-branch>` right before assignment and again before the push; on collision renumber and announce (CR12b) |
-| E14 | Story already belongs to an open CR | **Append** to that CR (CR11), never a parallel bundle |
-| E15 | Dependency cycle among affected/proposed stories | **ABORT** (CR12), print the SCC, write nothing |
-| E16 | LOCAL tracker | Everything stays in `stories.md` and the Story Tracker; no external calls |
-| E17 | During the build, a test outside the authorization list goes red | Regression — `dev-implement` fixes the code; a test joins the list only if it asserts an AMENDED/SUPERSEDED AC |
-| E18 | Another story merges into the base branch during the run | Phase 10.1 re-asserts routing with live merge state; Phase 10.4 pulls the epic branch immediately before the commit |
-| E19 | The capture is ambiguous (a limit, a rule, a message text) | **Default**: the reading most consistent with approved ACs, requirements, architecture and existing code; Section 9 records the assumption and the alternative |
-| E20 | CR story PR rejected | `pr-fix <PR>` — it detects the bundle through the story's `**Change Request**:` field and re-runs Test Impact Reconciliation with the stale-trace check |
-| E21 | It is not a requirement change at all — behaviour or a defect | Out of this flow: new/changed behaviour with no requirement change is `epic-enhance`; a defect is `epic-bugfix`. The run stops with that pointer **before writing anything** |
-| E22 | An unversioned `Covers` after its requirement reached `@v2` | **Stale trace** — a blocking gap (CR5); the story is re-pointed or routed |
+| E11 | Two clones mint the same `CR-<n>` or story number | Re-read from `origin/<epic-branch>` right before assignment and again before the push; on collision renumber and announce (CR12b) |
+| E12 | Story already belongs to an open CR | **Append** to that CR (CR11), never a parallel bundle |
+| E13 | Dependency cycle among affected/proposed stories | **ABORT** (CR12), print the SCC, write nothing |
+| E14 | LOCAL tracker | Everything stays in `stories.md` and the Story Tracker; no external calls |
+| E15 | During the build, a test outside the authorization list goes red | Regression — `dev-implement` fixes the code; a test joins the list only if it asserts an AMENDED/SUPERSEDED AC |
+| E16 | Another story merges into the base branch during the run | Phase 10.1 re-asserts routing with live merge state; Phase 10.4 pulls the epic branch immediately before the commit |
+| E17 | The story is ambiguous (a limit, a rule, a message text) | **Default**: the reading most consistent with approved ACs, requirements, architecture and existing code; Section 9 records the assumption and the alternative |
+| E18 | CR story PR rejected | `pr-fix <PR>` — it detects the bundle through the story's `**Change Request**:` field and re-runs Test Impact Reconciliation with the stale-trace check |
+| E19 | It is not a requirement change at all — behaviour or a defect | Out of this flow: new/changed behaviour with no requirement change is `epic-enhancement`; a defect is `epic-bugfix`. The run stops with that pointer **before writing anything** |
+| E20 | An unversioned `Covers` after its requirement reached `@v2` | **Stale trace** — a blocking gap (CR5); the story is re-pointed or routed |
 
 ---
 
@@ -920,8 +855,8 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 - 🔴 **THE GATE IS THE ONLY DECISION QUESTION.** No clarifying questions, no option menus mid-run, no
   decisions asked of the user after analysis starts. Decisions the framework makes are written into
   Section 9 **with their rejected alternative** and overruled only via Request Changes. The single
-  exception is the **Phase 0.5 entry picker**, shown only when the keyword carried no input — it routes
-  on which input the user has, never on what the change means. Blocks, cycles, pre-emission failures
+  exception is the **Phase 0.5 story ID question**, shown only when the keyword carried no ID — it asks
+  which change-request story, never what the change means. Blocks, cycles, pre-emission failures
   and a failed push are halts, not questions.
 - 🔴 **NOTHING ON DISK BEFORE THE GATE** (CR1 / CR16). Everything is staged in memory; every written path
   falls inside the `common/change-request-rules.md` Section 4 allow-list.
@@ -937,7 +872,7 @@ Epic: <EPIC-ID> · Epic branch: <branch> @ <sha> · Written: <ISO timestamp> · 
 - 🔴 **INTO THE EPIC, AS A STORY.** The CR story joins the epic's Story Tracker and dependency graph as
   `ToDo`, and is built by `dev-implement` like any other — never a separate cycle,
   never a new `Workflow Type`, never a change to `## Tracker`'s Parent Epic.
-- 🔴 **SELF-CONTAINED.** This workflow never reads, cites or delegates to `epic-enhance.md` or
+- 🔴 **SELF-CONTAINED.** This workflow never reads, cites or delegates to `epic-enhancement.md` or
   `epic-bugfix.md`.
 - 🔴 **VERBOSE BY CONTRACT** (CR13-V / V1–V9). No quiet mode, no verbosity flag, no summarising the
   bundle at the gate.

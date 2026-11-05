@@ -17,7 +17,7 @@ On the way it **automatically determines whether the defective code was AI-gener
 on git evidence, with no question asked — labels the bug `ai-generated-defect` when it was, and links
 the bug to the story that introduced it.
 
-New or changed behaviour (not a defect) has its own flow: `epic-enhance` (`workflows/epic-enhance.md`).
+New or changed behaviour (not a defect) has its own flow: `epic-enhancement` (`workflows/epic-enhancement.md`).
 
 | | `ticket-implement` → bug cycle | **`epic-bugfix` (this workflow)** |
 |---|---|---|
@@ -87,7 +87,7 @@ Resolve `aire-workflow/` and load:
 - **`agents/defect-provenance-analyst.md`** — the AI-origin procedure (Step 5 and Step 12)
 - `workflows/bug-fix.md` **Step 5b and 5c** — the labeling and causation-link mechanics this workflow
   reuses (JIRA direction rules, ADO/GITHUB/LOCAL fallbacks)
-- `workflows/epic-enhance.md` — its Step 4 routing table, Step 11 gate semantics and Step 12 Test Impact
+- `workflows/epic-enhancement.md` — its Step 4 routing table, Step 11 gate semantics and Step 12 Test Impact
   Reconciliation are executed **by reference**
 - `workflows/dev-implement.md` **in full** — Step 1.5, its code gates and Sections A–F by reference; its
   Self-Healing Retry Policy and Retry-Limit Report bind this workflow
@@ -100,7 +100,7 @@ Resolve `aire-workflow/` and load:
 
 SH-1 … SH-7 from `workflows/dev-implement.md` govern every loop (3 attempts each, independent counters,
 logged root cause per attempt, exhaustion HALTS with the Retry-Limit Report). The loops keep their
-`dev-implement` IDs plus **SH-LOOP-6 — Test Impact Reconciliation** (`workflows/epic-enhance.md`),
+`dev-implement` IDs plus **SH-LOOP-6 — Test Impact Reconciliation** (`workflows/epic-enhancement.md`),
 which here also verifies the reproduction proof.
 
 At SH-4 the run emits the **Self-Heal Limit message** (`common/self-heal-limit-guidance.md` Section 2)
@@ -160,7 +160,7 @@ step's message (substituting `epic-bugfix`), change nothing.
 
 ## Step 1 — Preconditions
 
-Exactly `workflows/epic-enhance.md` Step 1 — including its item 0 hand-back check, which here resumes a
+Exactly `workflows/epic-enhancement.md` Step 1 — including its item 0 hand-back check, which here resumes a
 halted bugfix story from the halted gate — (open epic cycle, input present, clean tree, refreshed epic
 branch, cycle not archived, configuration read), with `epic-bugfix` in the messages.
 
@@ -188,7 +188,7 @@ invocation and the capture verbatim.
    path the trigger exercises, never infer from names. For a **missing** check (omission bug), record the
    enclosing function/block where the check belongs.
 2. **Blast radius**: callers, consumers, shared files and tests that the fix could affect.
-3. **Map paths, behaviour and tests to stories** exactly as `workflows/epic-enhance.md` Step 3 items
+3. **Map paths, behaviour and tests to stories** exactly as `workflows/epic-enhancement.md` Step 3 items
    2–5 do (`[Story N.M / …]` history and blame; every story's ACs; every affected story's unit tests and
    test cases; concurrency scan).
 4. **Expected-behaviour anchor**: name the AC (story + `AC-n`) or REQ-ID the defect violates. If no AC or
@@ -287,7 +287,7 @@ Log it. Never fix a defect that has not been reproduced.
 
 ## Step 6 — Route on the state of each affected story
 
-Apply `workflows/epic-enhance.md` **Step 4**'s table to every affected story (the originating story
+Apply `workflows/epic-enhancement.md` **Step 4**'s table to every affected story (the originating story
 first):
 
 - originating story **merged** into the base branch (`common/tracker-sync.md` Section 4.1 — whatever its
@@ -302,7 +302,7 @@ A block halts before anything beyond Step 5's automatic tracker actions is writt
 
 ## Step 7 — Test impact
 
-1. **Classify affected ACs** as in `workflows/epic-enhance.md` Step 5.1. A normal defect leaves every AC
+1. **Classify affected ACs** as in `workflows/epic-enhancement.md` Step 5.1. A normal defect leaves every AC
    **UNCHANGED** (the code violates an AC that was right). Only a spec gap or a wrong AC makes one
    **AMENDED** (E14).
 2. **Why did no test catch it?** Name the gap precisely — the missing unit-test case, the test-plan case
@@ -310,11 +310,11 @@ A block halts before anything beyond Step 5's automatic tracker actions is writt
    - the **reproduction test** from Step 4 joins the suite permanently (under `tests/unit/`);
    - a **missed-case test case** is added to the originating story's test plan (via `ve-implement`
      workflow mode, scoped to the violated AC), plus the bugfix story's own plan.
-3. **Test Change Authorization list** (`workflows/epic-enhance.md` Step 5.4): normally **empty** — a bug
+3. **Test Change Authorization list** (`workflows/epic-enhancement.md` Step 5.4): normally **empty** — a bug
    fix adds tests, it does not change them. An existing test gets a row only when it **asserts the
    defective behaviour** (it encoded the bug); its row cites the unchanged AC it contradicts
    (`update assertion — encoded the defect, contradicts AC-n`).
-4. **Bugfix story**: next free `N.M` (re-read from `origin/<epic-branch>` — E13 of `epic-enhance`);
+4. **Bugfix story**: next free `N.M` (re-read from `origin/<epic-branch>` — E13 of `epic-enhancement`);
    title `Bugfix: <summary>`; ACs = the corrected behaviour (at least one) — normally the violated AC
    restated for the defect's trigger; Covers = the violated AC's REQ-IDs; Requires = the originating
    story (and any other story whose code the fix changes); Tracker ID = the bug ticket.
@@ -441,6 +441,9 @@ On the refreshed docs worktree (`.aire-docs/`, epic branch), nothing committed:
 Execute `workflows/dev-implement.md` Part 2 generation for Story <N.M>, with document Section 8 as the
 plan (it satisfies `dev-implement`'s write-the-plan-to-disk step; checkboxes marked there) and this
 order: the fix → the reproduction test and the missed-case tests → any Section 7c authorised update.
+Packages: the epic's approved `spec/plans/package-dependencies.md` governs every install
+(`implementation/package-dependencies-doc.md` Section 6); the document's Section 8 (fix plan) lists any new
+package, so the plan approval covers it.
 
 **Provenance re-check (automatic)**: if the fix has to change lines outside Section 3's defective
 ranges because they are part of the defect, add them to Section 3 and run Step 5's procedure on
@@ -449,13 +452,13 @@ verified, announced) and is appended to `## Defect Provenance Log`.
 
 ## Step 13 — The COMPLETE gate chain
 
-`workflows/dev-implement.md` **Steps 6 through 6.6** for Story <N.M>, with `workflows/epic-enhance.md`
+`workflows/dev-implement.md` **Steps 6 through 6.6** for Story <N.M>, with `workflows/epic-enhancement.md`
 **Step 11**'s semantics for authorised test changes, plus: **the reproduction test must pass**. Every
 gate keeps its SH-LOOP and 3-attempt budget; exhaustion → SH-4 HALT.
 
 ## Step 14 — Test Impact Reconciliation (SH-LOOP-6)
 
-`workflows/epic-enhance.md` **Step 12**, plus: the reproduction test failed on the baseline (Step 11.2
+`workflows/epic-enhancement.md` **Step 12**, plus: the reproduction test failed on the baseline (Step 11.2
 evidence) **and** passes now, and it is committed under `tests/unit/` (it guards the defect from now
 on). Result into `reports/unit-test-evidence/story-<N.M>/test-impact-reconciliation.md`, PASS/FAIL
 recorded in that folder's `evidence-manifest.md`.
@@ -525,7 +528,7 @@ Type the keywords EXACTLY as shown — any other phrasing is not a framework tri
 | E13 | The fix must touch lines beyond the defective ranges | Provenance re-check on only the new ranges (Step 12); label if newly AI |
 | E14 | No AC states the expected behaviour, or the AC itself is wrong (spec gap) | **Default**: the AC is AMENDED (or a REQ added) in the document and moves with its test case; Section 10 records it |
 | E15 | An existing test asserts the buggy behaviour | Listed in the Test Change Authorization list with the AC it contradicts; any other red test is a regression |
-| E16 | Defect is really a missing feature | **Default**: stop with a pointer to `epic-enhance` before writing anything (a halt, not a question) |
+| E16 | Defect is really a missing feature | **Default**: stop with a pointer to `epic-enhancement` before writing anything (a halt, not a question) |
 | E17 | Same defect already has an open bugfix story | Stop with that story and its PR; nothing written |
 | E18 | Tracker call for the label or link fails | Reported, non-blocking; the evidence stays in the document and `## Defect Provenance Log` |
 | E19 | LOCAL tracker | Label and causation are notes on the local entry; everything else is local |

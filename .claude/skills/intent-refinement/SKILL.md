@@ -1,30 +1,32 @@
 ---
 name: intent-refinement
 description: >
-  Use this skill to take an existing Epic (in whichever tracker is configured — Jira, Azure DevOps,
-  GitHub) and refine it to full detail through structured
+  Use this skill to take an existing Epic, Enhancement story or Change Request story (in whichever
+  tracker is configured — Jira, Azure DevOps, GitHub) and refine it to full detail through structured
   elaboration. Trigger it on "refine this intent", "elaborate this Epic", "flesh out the Epic",
-  "deepen this intent", "add detail to the Epic", or whenever a thin Epic needs to be brought up
-  to a fully-detailed standard before building begins. The skill asks for the Epic reference, fetches
-  its current content, runs focused elaboration questions, and updates the Epic in the tracker with all
-  the refined detail.
+  "deepen this intent", "add detail to the Epic", "refine this story", or whenever a thin Epic or story
+  needs to be brought up to a fully-detailed standard before building begins. The skill asks whether it
+  is an Epic, an Enhancement story or a Change Request story, asks for its reference, fetches its
+  current content, runs focused elaboration questions, and updates the same item in the tracker with
+  all the refined detail.
 compatibility: For JIRA/ADO/GITHUB, the corresponding integration (Atlassian MCP / az CLI / gh CLI) must be available.
 ---
 
 # Intent Refinement
 
-The deep elaboration work: take a real Epic, pull what's there, and through structured
-questioning drive it to full detail — measurable success criteria, binding constraints, domain
-context, NFRs, risks — then write all of that back to the Epic in the configured tracker.
+The deep elaboration work: take a real Epic, Enhancement story or Change Request story, pull what's
+there, and through structured questioning drive it to full detail — measurable success criteria,
+binding constraints, domain context, NFRs, risks — then write all of that back to the same item in the
+configured tracker. Below, "the item" means whichever of the three the user chose.
 
 ## What this skill does
 
 0. **Resolve** which tracker is configured (read `## Tracker` from `runtime-artifacts/aire-state.md` if it exists; otherwise ask once for this run).
-1. **Ask** the user for the Epic reference (key/ID/URL for JIRA/ADO/GITHUB).
-2. **Fetch** the Epic's current content from the configured tracker.
+1. **Ask** whether the item is an Epic, an Enhancement story or a Change Request story, then for its reference (key/ID/URL for JIRA/ADO/GITHUB).
+2. **Fetch** the item's current content from the configured tracker.
 3. **Assess** what's already there and what's missing against the full intent template.
 4. **Elaborate** through focused question batches (see `references/elaboration-questions.md`).
-5. **Update** the Epic in the tracker with all the refined detail AND the `intake-refined` label/tag, confirm-first before writing.
+5. **Update** the item in the tracker with all the refined detail AND the `intake-refined` label/tag, confirm-first before writing.
 
 ## The single test for "ready"
 
@@ -36,27 +38,38 @@ guesses.
 
 ## The flow
 
-### Step 1 — Ask for the Epic
+### Step 1 — Ask for the item
 
 If `## Tracker` isn't already recorded in `runtime-artifacts/aire-state.md`, ask once which tracker to use (JIRA / ADO / GITHUB) before continuing.
 
 Then ask the user:
 ```
-Which Epic should we refine?
-[JIRA]   Please provide the Epic key (e.g. PROJ-42) or the full Jira URL.
-[ADO]    Please provide the Epic work item ID or URL.
-[GITHUB] Please provide the Milestone number/URL or tracking issue reference.
+What do you want to refine?
+
+A) Epic
+B) Enhancement story
+C) Change request story
+
+[Answer]:
 ```
 
-### Step 2 — Fetch and read the Epic
+Then ask for its reference:
+```
+Which [Epic | Enhancement story | Change request story] should we refine?
+[JIRA]   Please provide the key (e.g. PROJ-42) or the full Jira URL.
+[ADO]    Please provide the work item ID or URL.
+[GITHUB] Please provide the Milestone number/URL or issue reference (Epic), or the issue number/URL (story).
+```
 
-Fetch the Epic per the configured tracker: `getJiraIssue` (JIRA), `az boards work-item show` (ADO), `gh api`/`gh issue view` (GITHUB) — per `common/tracker-sync.md` Section 2. Read the summary, description, and any
+### Step 2 — Fetch and read the item
+
+Fetch the item per the configured tracker: `getJiraIssue` (JIRA), `az boards work-item show` (ADO), `gh api`/`gh issue view` (GITHUB) — per `common/tracker-sync.md` Section 2. Read the summary, description, and any
 existing acceptance criteria or attachments. Note what's already captured and what gaps exist
 relative to the full intent template (`assets/intent-template.md`).
 
 Display a brief assessment to the user:
 ```
- Fetched Epic [KEY]: "[title]"
+ Fetched [Epic | Enhancement story | Change request story] [KEY]: "[title]"
 
 What's already captured:
 - [list what's present]
@@ -72,7 +85,7 @@ Wait for the user to confirm before proceeding.
 ### Step 3 — Elaborate through question batches
 
 Read `references/elaboration-questions.md`. Work through the priority sections in order, skipping
-questions that are already answered by the Epic content. Ask in focused batches — one section at a
+questions that are already answered by the item's content. Ask in focused batches — one section at a
 time — using multiple-choice where possible with an open "Other" option. Record genuine unknowns
 as Open Questions; do not guess.
 
@@ -90,54 +103,59 @@ Present it to the user for review:
 
 [Full intent content here]
 
-Does this look right? Type "yes" to update the Epic, or provide corrections.
+Does this look right? Type "yes" to update the [Epic | story], or provide corrections.
 ```
 
 **Do not update the tracker until the user explicitly approves.**
 
-### Step 5 — Update the Epic in the Configured Tracker
+### Step 5 — Update the Item in the Configured Tracker
 
-On approval, update the Epic in this exact sequence — **every step is mandatory, not optional,
+On approval, update the item in this exact sequence — **every step is mandatory, not optional,
 regardless of how confident you are that the label is already applied**:
 
-1. **Re-fetch the Epic's current labels/tags** immediately before writing, so the
+1. **Re-fetch the item's current labels/tags** immediately before writing, so the
    update is based on live state, not the Step 2 snapshot.
 2. **Compute the new labels/tags**: take the current set as-is and **append** `intake-refined` if
    it is not already present, exact string, case-sensitive. **Append-only — never remove or replace
-   any existing label/tag** (e.g. `intent-intake` from the intake stage stays untouched). A pre-existing
+   any existing label/tag** (e.g. `intent-intake`, `enhancement` or `change-request` from the intake
+   stage stays untouched). A pre-existing
    *similar-looking* label (`intake_refined`, `Intake-Refined`, `refined`, `intent-refined`, etc.) does
    **NOT** satisfy this requirement — it is not a substitute; still add the exact `intake-refined` label.
-3. **Update the Epic** with BOTH the full refined intent content (description) AND the computed
+3. **Update the item** with BOTH the full refined intent content (description) AND the computed
    labels/tags in the same write, per `common/tracker-sync.md` Section 2/Section 9: JIRA via the Atlassian MCP
    (`editJiraIssue`), ADO via `az boards work-item update` (description + `System.Tags`), GITHUB via
-   `gh api`/`gh issue edit` (Milestone description + labels). Do not skip the labels/tags field even
+   `gh api`/`gh issue edit` (Milestone description + labels for an Epic; issue body + labels for a
+   story). Do not skip the labels/tags field even
    if it looks unchanged from Step 1 — omitting a field some integrations treat as "clear it," which
    would silently drop existing labels.
-4. **Verify, don't assume**: re-fetch the Epic after the write and confirm `intake-refined` is present
+4. **Verify, don't assume**: re-fetch the item after the write and confirm `intake-refined` is present
    in its labels/tags. If it is missing, retry the label update once. If it still fails, stop and
    tell the user explicitly — do NOT report success and do NOT proceed to the next-step prompt below
    with the label unconfirmed.
 
 ```
- Epic [KEY] updated in [Jira/ADO/GitHub] with the refined intent.
+ [Epic | Enhancement story | Change request story] [KEY] updated in [Jira/ADO/GitHub] with the refined intent.
   Label confirmed: intake-refined
 
- **Next Step — Activate the AIRE Framework**
-To start building this Epic, type:
-  using aire implement [tracker-appropriate reference, e.g. jira [KEY]]
-(replace [KEY] with the Epic's tracker ID)
+ **Next Step**
 ```
+followed by the line for the item:
+- **Epic** — `To start building this Epic, type: using aire implement [tracker-appropriate reference, e.g. jira [KEY]]`
+- **Enhancement story** — `To build it, type: ticket-implement [KEY]`
+- **Change request story** — `To apply it, type: epic-change-request [KEY] (its Epic's cycle must be open)`
 
-**This next-step prompt is mandatory** — always display it after a successful Epic update, and only
+(replace [KEY] with the item's tracker ID)
+
+**This next-step prompt is mandatory** — always display it after a successful update, and only
 after the label has been verified per Step 4 above.
 
 ## HARD GUARDRAILS — do not violate
 
 - **No file or directory creation.** Do not create, write, or modify any file or folder in the workspace (reading `## Tracker` from `runtime-artifacts/aire-state.md`, if it exists, is fine — that's a read, not a write). The refined intent lives only in the configured tracker (JIRA/ADO/GITHUB).
 - **No other local artifacts.** Do not produce `intent-template.md` or any other local document as output. `assets/intent-template.md` is a reference shape only — never instantiate it.
-- **Tracker in, tracker out.** The only I/O is: read the Epic from the configured tracker, ask the user questions in chat, then update the Epic in the tracker. Nothing else.
+- **Tracker in, tracker out.** The only I/O is: read the item from the configured tracker, ask the user questions in chat, then update the same item in the tracker. Nothing else — a story is never turned into an Epic, and no new item is created.
 - **Confirm before every write.** Never update the tracker without explicit user approval ("yes").
-- **🔴 EVERY Epic this skill updates MUST carry the exact label/tag `intake-refined` — no exceptions, not optional, not "if relevant."** This is not a judgment call to make per-Epic; it applies unconditionally to every successful run of Step 5. The label is applied **in the same write** as the description update (never a separate follow-up call you might skip), it is **appended** to whatever labels the Epic already carries (never replacing them), and its presence is **verified by re-fetching the Epic** after the write — before the "Next Step" prompt is shown. A run that updates the description but cannot confirm the label is NOT a successful run; stop and surface the failure to the user rather than reporting success. See Step 5 for the exact sequence.
+- **🔴 EVERY item this skill updates MUST carry the exact label/tag `intake-refined` — no exceptions, not optional, not "if relevant."** Epic, Enhancement story and Change request story alike. This is not a judgment call to make per-item; it applies unconditionally to every successful run of Step 5. The label is applied **in the same write** as the description update (never a separate follow-up call you might skip), it is **appended** to whatever labels the item already carries (never replacing them), and its presence is **verified by re-fetching the item** after the write — before the "Next Step" prompt is shown. A run that updates the description but cannot confirm the label is NOT a successful run; stop and surface the failure to the user rather than reporting success. See Step 5 for the exact sequence.
 
 ## Quality bar
 

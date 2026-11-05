@@ -16,7 +16,7 @@ tracker's own UI (Jira board, ADO board, GitHub project, or — for LOCAL — th
 
 | Item | Statuses, in lifecycle order |
 |---|---|
-| **Story** (epic stories, `epic-enhance` / `epic-change-request` change stories, enhancement tickets) | `ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` → `Closed` |
+| **Story** (epic stories, `epic-enhancement` / `epic-change-request` change stories, enhancement tickets) | `ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` → `Closed` |
 | **Bug** (every defect: `raise-defect` bugs, `epic-bugfix` bugs, bug tickets) | `New` → `Active` → `In-Revision` → `Resolved` → `Closed` |
 | **Parent Epic** | The story statuses — only `In Progress` and `Closed` are ever set by AIRE |
 
@@ -67,7 +67,7 @@ bugs together.
 - **Every story `Closed`** (read live) → Epic `Closed` — **confirm-first**, asked by `ve-list-work`
   after the approval that closes the last story. Any story not `Closed` → the Epic is not moved; list
   the stories still open.
-- **Mid-epic work on a `Closed` Epic** (`epic-enhance`, `epic-bugfix`, `epic-change-request`) → Epic
+- **Mid-epic work on a `Closed` Epic** (`epic-enhancement`, `epic-bugfix`, `epic-change-request`) → Epic
   back to `In Progress`, authorised by that workflow's own approval, verified, logged. A `Closed`
   story is never reopened — the new change or bugfix story carries the retest.
 - AIRE sets no other Epic status. Skip silently when `Parent Epic: none` or `Type: LOCAL`.

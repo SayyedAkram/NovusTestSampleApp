@@ -407,6 +407,8 @@ workflow MUST stop and wait. **Code Generation MUST NOT start automatically.** P
 Handoff below, then block until the user invokes `dev-implement`.
 
 1. **MANDATORY**: Log reaching the stop CHECKPOINT.
+1.0. **WRITE `spec/plans/package-dependencies.md`** (ONE approval gate) per
+   `implementation/package-dependencies-doc.md` — exact versions looked up live; code installs only these.
 1.1. **WRITE `spec/plans/architecture.md`** (MANDATORY, automatic, no gate) per
    `implementation/architecture-doc.md` — **assembled from the approved design artifacts and Atlas
    truth, never authored fresh**; a skipped stage says so explicitly rather than being filled with an
@@ -451,9 +453,9 @@ then **HALT**.
 |---|---|---|
 | `dev-implement` | Build one story — the only way code generation starts | `dev-implement.md` |
 | `ticket-implement <TICKET-ID>` | An existing ticket — bug OR enhancement (omit the ID for LOCAL, describe it inline) | `ticket-implement.md` |
-| `epic-enhance <TICKET-ID \| description>` | Epic cycle open; **behaviour** changed | `epic-enhance.md` |
+| `epic-enhancement <TICKET-ID \| description>` | Epic cycle open; **behaviour** changed | `epic-enhancement.md` |
 | `epic-bugfix <TICKET-ID \| description>` | Epic cycle open; **a defect** in what the epic built | `epic-bugfix.md` |
-| `epic-change-request <TICKET-ID \| description \| --from-requirements \| --from-spec <path>>` | Epic cycle open; **a requirement** changed — versions `requirements.md`, one staged gate | `epic-change-request.md` |
+| `epic-change-request <TICKET-ID>` | Epic cycle open; **a requirement** changed — versions `requirements.md`, one staged gate | `epic-change-request.md` |
 | `pr-fix [PR-NUMBER]` | A rejected `[STORY]`/`[BUG]`/`[ENH]` PR — fixed from its comments, same PR updated | `pr-fix.md` |
 | `code-review` | Review one story or all stories — REVIEWER, read-only | `code-review.md` |
 | `remediate` | Fix what a review report found — DEV, code-editing | `remediate.md` |

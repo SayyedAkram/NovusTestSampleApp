@@ -39,7 +39,7 @@ never the source deep dive (`common/helix-atlas-integration.md` Section 5.3).
 - bug: `workflows/bug-fix.md` Step 2
 - enhancement: `workflows/enhancement-implement.md` Step 2
 
-The mid-epic workflows (`epic-enhance`, `epic-bugfix`, `epic-change-request`) and every story
+The mid-epic workflows (`epic-enhancement`, `epic-bugfix`, `epic-change-request`) and every story
 inherit the epic's answer. They never ask.
 
 **Skip** if `runtime-artifacts/aire-state.md` already has `## Atlas Artifact Sync` (resumed cycle). Reuse

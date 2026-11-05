@@ -259,7 +259,7 @@ ledger is only ever written by one run at a time.)
 
 ## Step 4: Fold the Story State and Audit Fragments (MANDATORY — before the archive copy)
 
-Story runs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`,
+Story runs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`,
 `enhancement-implement` Phase B, `ve-implement` standalone) never write the shared bookkeeping files —
 they write `runtime-artifacts/stories/<story-key>/audit.md` and `state.md`
 (`common/parallel-work-state.md`). Fold them now so the archived `aire-state.md` and `audit.md` are the

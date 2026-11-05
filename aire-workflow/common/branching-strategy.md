@@ -171,7 +171,7 @@ into the development branch.
    `archive-epic` runs on the epic branch: it uses `.aire-docs/` when it exists in the clone, and
    otherwise checks the epic branch out.
 6. **Close it whenever the run ends**: after the PR is raised and the auto PR review has run
-   (dev-implement Section F, epic-enhance Step 14, epic-bugfix Step 16, pr-fix Step 18), and equally
+   (dev-implement Section F, epic-enhancement Step 14, epic-bugfix Step 16, pr-fix Step 18), and equally
    when the run halts or stops early (a self-heal limit, a Doability or R6 stop, a "no" at a
    checkpoint). First commit and push everything the run wrote there per item 3; on a halt that
    includes its `HALTED —` record, so the resume finds it on origin. Then:
@@ -210,7 +210,7 @@ into the development branch.
 - 🔴 A story branch never contains `spec/`, `runtime-artifacts/`, `reports/`, `aire-archives/` or `test-plans/` changes (Docs Isolation Check); the epic branch never changes code or test plans (it still holds earlier cycles' plans, untouched, from the Base Branch it was cut from).
 - 🔴 Test plans reach the Base Branch only through Section 7 — an epic cycle's `[TEST]` PR, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR — and a cycle writes only inside its own Test Plan Folder.
 - 🔴 Branch names (epic and story) are derived and created **automatically — never confirmed with the user**; they are announced. Only a dirty working tree (epic branch creation) still asks.
-- 🔴 Story PRs (`dev-implement`, `epic-enhance`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the **Base Branch** by default. Pass it explicitly to `pr-generator` — invoked this way it runs in **workflow mode** and pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
+- 🔴 Story PRs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the **Base Branch** by default. Pass it explicitly to `pr-generator` — invoked this way it runs in **workflow mode** and pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
 - 🔴 AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
 - 🔴 Record every branch created (name, base, chooser's raw response) in the audit and keep `## Branching` in runtime-artifacts/aire-state.md current.
 
@@ -274,7 +274,7 @@ develop
 
 The epic branch never carries `test-plans/`. Every write to an epic cycle's test plans is published
 with this one procedure: the STOP CHECKPOINT set, a `/ve-implement` refresh, a `ve-list-work`
-Option C change, a mid-epic `epic-enhance` / `epic-bugfix` / `epic-change-request` update, and an
+Option C change, a mid-epic `epic-enhancement` / `epic-bugfix` / `epic-change-request` update, and an
 implement workflow's backfill of a missing plan. The content was already approved by the caller's own
 gate, so the procedure asks nothing.
 

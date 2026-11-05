@@ -111,6 +111,12 @@ Skip Steps 2 and 3 if your Epic already exists in your tracker.
 3. **Confirm the draft.** The skill creates an Epic in Jira, Azure DevOps or GitHub, labelled
    `intent-intake`.
 
+The skill first asks what to create: an **Epic**, an **Enhancement story** or a **Change request story**.
+The two story types are created as stories, never as Epics, labelled `intent-intake` plus
+`enhancement` or `change-request`. A change request story is linked to the Epic you name; an
+enhancement story stands alone. Build an enhancement story with `ticket-implement <KEY>`; apply a
+change request story with `epic-change-request <KEY>`. `/intent-refinement` refines either story type the same way as an Epic.
+
 **What you get:** a baseline Epic 
 
 ---
@@ -375,24 +381,25 @@ from it.
 
 ### Step 10 — The Design Handoff Checkpoint
 
-**Who:** Architect  · **Checkpoint:** Approval for all test plans
+**Who:** Architect  · **Checkpoint:** Approval for package versions, and for all test plans
 
 This step runs once for the whole Epic, in this order:
 
-1. **`spec/plans/architecture.md`** — assembled from the approved design documents and the existing-system documents. It always contains a System Context and a Component Architecture diagram.
+1. **`spec/plans/package-dependencies.md`** — every package and runtime the code will use, at the latest stable version looked up live from its registry. Existing packages keep their installed version, with the latest shown beside it. **Approve the versions** or choose Request Changes. Code generation in every flow installs only these versions; a package it needs that was missed is added at its latest stable version and named in the pull request.
+2. **`spec/plans/architecture.md`** — assembled from the approved design documents and the existing-system documents. It always contains a System Context and a Component Architecture diagram.
    Right after it, **`spec/plans/judge-rubrics.md`**: the architecture rubric derived from `architecture.md` (the J1 judge) and the security rubric from the OWASP Top 10 2025 (the J2 judge).
-2. **UI/UX mockups** (Optional). See
+3. **UI/UX mockups** (Optional). See
    [The UI/UX Mockups Stage](#the-uiux-mockups-stage) below.
-3. **Test plans for every story**, before any code exists:
+4. **Test plans for every story**, before any code exists:
    - `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`.
    - A coverage check: every acceptance criterion has at least one test case.
    - When mockups were approved, the test steps use the same screen names, labels and messages.
 
    **Review the whole set with Verification Engineer** and choose Request Changes or Continue to Next Stage.
-4. **Commit and push** the design documents on the Epic branch. The test plans go to the development
+5. **Commit and push** the design documents on the Epic branch. The test plans go to the development
    branch instead, in their own `[TEST]` pull request that carries only them; review and merge it like
    any other pull request. Later test plan changes in the Epic go the same way.
-5. **Development Handoff.** The framework reports how many stories exist, which can start now and which
+6. **Development Handoff.** The framework reports how many stories exist, which can start now and which
    design stages ran.
 
 #### The UI/UX Mockups Stage
@@ -443,7 +450,7 @@ standards to the real code.
 ### End of Design Checkpoint
 
 At this point the Epic branch should also hold:
-- The design documents that ran, `architecture.md` and `judge-rubrics.md`
+- The design documents that ran, `package-dependencies.md`, `architecture.md` and `judge-rubrics.md`
 - `spec/plans/ui-ux-design.md` and the approved mockups in `spec/plans/ui-ux/` (in Figma mode, the
   screen inventory links to the cycle's Figma page instead), if you opted in to UI/UX mockups
 
@@ -506,7 +513,7 @@ The `[TEST]` pull request into the base branch (for example, a development branc
    running in parallel, never designs against code they are missing. `/stitch-delta` only updates the
    ATLAS deep dive (no pull request); `/stitch-delta-local` raises a `[STITCH]` pull request to merge
    manually. Skip it for a new project's first cycle. The same applies to the `[STORY]` pull requests
-   from `epic-enhance` and `epic-bugfix` (Step 14).
+   from `epic-enhancement` and `epic-bugfix` (Step 14).
 
 ---
 
@@ -549,11 +556,11 @@ Pick the workflow by what changed:
 
 | Situation | Type | What you approve |
 |---|---|---|
-| Eg: "Make button yellow" - small enhancement | `epic-enhance <TICKET-ID or description>` | One document, `spec/plans/change-story-N.M.md` |
+| Eg: "Make button yellow" - small enhancement | `epic-enhancement <TICKET-ID or description>` | One document, `spec/plans/change-story-N.M.md` |
 | "X is broken" — a defect in work this Epic built | `epic-bugfix <TICKET-ID or description>` | One document, `spec/plans/bugfix-story-N.M.md` |
-| "We agreed X, now we agree Y" — the requirement itself changed | `epic-change-request <TICKET-ID, description, or <path> to a prd>` | One staged change request files |
+| "We agreed X, now we agree Y" — the requirement itself changed | `epic-change-request <TICKET-ID>` | One staged change request files |
 
-- `epic-enhance` and `epic-bugfix` build the change and raise a `[STORY]` pull request. Review, merge
+- `epic-enhancement` and `epic-bugfix` build the change and raise a `[STORY]` pull request. Review, merge
   and stitch it as in Step 12.
 - `epic-change-request` writes no code: it versions the requirement (`REQ-F-03@v2`), amends the affected
   specs and test plans, and creates new stories if required.
@@ -833,6 +840,6 @@ the framework builds from them.
 
 **Q: An approved acceptance criterion turns out to be wrong. Can I just edit `stories.md`?**
 A: No — `dev-implement` builds against the approved acceptance criteria and test plan. Use `epic-change-request` if the requirement changed, or
-`epic-enhance` if it's a small enhancement. Both amend the specs and test plans properly and keep the history.
+`epic-enhancement` if it's a small enhancement. Both amend the specs and test plans properly and keep the history.
 
 ---

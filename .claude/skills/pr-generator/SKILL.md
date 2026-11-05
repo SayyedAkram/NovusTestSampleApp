@@ -16,7 +16,7 @@ description: >
   Every PR raised by this skill is tagged with an
   "ai-generated" label and its description names the model that generated it.
   In STANDALONE mode it requires explicit user confirmation before pushing the branch or
-  opening the PR; in WORKFLOW mode (invoked as a step by dev-implement, epic-enhance,
+  opening the PR; in WORKFLOW mode (invoked as a step by dev-implement, epic-enhancement,
   epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis,
   remediate or archive-epic) the push and PR are
   AUTOMATIC — the invoking workflow's own gate already authorized them.
@@ -59,7 +59,7 @@ means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it f
 
 ## Mode Detection (do this FIRST — decides which procedure runs)
 
-- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
+- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
 - **Standalone mode** — invoked directly by the user via a trigger phrase ("raise a PR", "open a PR", etc.). **Read `## Branching` from `runtime-artifacts/aire-state.md` FIRST** (silently — do not show it) to determine whether the target can be auto-resolved from the current branch, THEN decide whether to ask:
 
   **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded **Epic Branch / Bug Branch / Enhancement Branch**. The proposed target is the recorded **Base Branch**; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the **FULL procedure (Phases 1–7)** exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
@@ -98,7 +98,7 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 2. **Resolve the target branch — never assume (`main` or any other branch)**:
    - **A PR is already open for this branch** (RH-1, once the step 5 access check passes): its target
      stands — do not ask; Phase 6 step 6 updates that PR.
-   - **Invoked by a workflow not named in the next bullet** (`epic-enhance`, `epic-bugfix`, `epic-change-request`,
+   - **Invoked by a workflow not named in the next bullet** (`epic-enhancement`, `epic-bugfix`, `epic-change-request`,
      `remediate`, `archive-epic`, the requirements flow): use the target it passed — those runs
      promise no further questions.
    - **Invoked by `dev-implement`, `bug-fix-implement` or `enhancement-implement`, or a standalone
@@ -184,7 +184,7 @@ Phase 5 confirmation.)
 ### Title
 
 **MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
-- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhance` / `epic-bugfix` / `epic-change-request` change stories).
+- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhancement` / `epic-bugfix` / `epic-change-request` change stories).
 - **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the cycle-close PR that carries the archive).
 - **`[BUG]`** — the current branch is the recorded **Bug Branch** and the target is the recorded **Base Branch** (the bug-fix-implement flow).
 - **`[ENH]`** — the current branch is the recorded **Enhancement Branch** and the target is the recorded **Base Branch** (the enhancement-implement flow).
@@ -236,7 +236,7 @@ The framework version is read **at runtime** from the "AIRE Framework Version" l
 ## Phase 5: User Confirmation (STANDALONE MODE ONLY)
 
 > 🔴 **WORKFLOW MODE — SKIP THIS PHASE ENTIRELY.** When this skill was invoked as a step by
-> dev-implement, epic-enhance, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic, the
+> dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic, the
 > user has ALREADY authorized the push and the PR by invoking that workflow (those workflows have no
 > approval gates; the requirements flow's authorization is its requirements.md approval). Asking again is the same decision twice. Announce instead — print the
 > target branch, the push that is about to happen, the Phase 4 draft and the labels — then go

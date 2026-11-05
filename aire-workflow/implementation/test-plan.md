@@ -347,7 +347,7 @@ Engineer decisions on the docs branch. On a bug or enhancement cycle the fragmen
 PR; on an epic cycle it is committed on the epic branch (through `.aire-docs/` when it exists) —
 never on the `[TEST]` PR, which carries test plans only. **Workflow mode** writes wherever the invoking
 workflow writes: the shared file at the STOP checkpoint (a docs-branch writer), the invoking story's
-fragment (in `.aire-docs/` on an epic cycle) when `dev-implement` / `epic-enhance` / `epic-bugfix` /
+fragment (in `.aire-docs/` on an epic cycle) when `dev-implement` / `epic-enhancement` / `epic-bugfix` /
 `pr-fix` backfill a plan. Before the standalone
 commit, run the State Isolation Check (Section 5.5) for story key `ve-<TICKET-ID>`.
 

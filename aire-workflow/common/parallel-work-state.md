@@ -32,8 +32,8 @@ happen. Every story's files are disjoint from every other story's by constructio
 
 | Writer | Where it commits | Writes to |
 |---|---|---|
-| **Docs-branch writers** — Workspace Detection through the STOP checkpoint (planning, design; an epic cycle's test plans go through the `[TEST]` PR, `common/branching-strategy.md` Section 7.2), `bug-fix.md` analysis and `enhancement-implement.md` Phase A (before the Verification Engineer handoff), `ve-list-work`, `raise-defect` (LOCAL record), the `epic-enhance` spec-only path, `archive-epic` | The docs branch itself (epic / bug / enhancement branch), directly or through `.aire-docs/` | The **shared** `runtime-artifacts/audit.md` and `runtime-artifacts/aire-state.md` |
-| **Story writers** — `dev-implement` (from the story being chosen), `epic-enhance` / `epic-bugfix` / `epic-change-request` build path, `pr-fix`, `bug-fix-implement`, `enhancement-implement` Phase B (from Step 9), `ve-implement` standalone | Epic cycle: the **epic branch through `.aire-docs/`** (the story branch gets code only). Bug/enhancement cycle: the bug/enhancement branch. `ve-implement` standalone: on an epic cycle the plans go through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2) and its fragment through `.aire-docs/`; on a bug/enhancement cycle, its `ve/…` branch | **Only its own fragment** — `runtime-artifacts/stories/<story-key>/audit.md` and `runtime-artifacts/stories/<story-key>/state.md` |
+| **Docs-branch writers** — Workspace Detection through the STOP checkpoint (planning, design; an epic cycle's test plans go through the `[TEST]` PR, `common/branching-strategy.md` Section 7.2), `bug-fix.md` analysis and `enhancement-implement.md` Phase A (before the Verification Engineer handoff), `ve-list-work`, `raise-defect` (LOCAL record), the `epic-enhancement` spec-only path, `archive-epic` | The docs branch itself (epic / bug / enhancement branch), directly or through `.aire-docs/` | The **shared** `runtime-artifacts/audit.md` and `runtime-artifacts/aire-state.md` |
+| **Story writers** — `dev-implement` (from the story being chosen), `epic-enhancement` / `epic-bugfix` / `epic-change-request` build path, `pr-fix`, `bug-fix-implement`, `enhancement-implement` Phase B (from Step 9), `ve-implement` standalone | Epic cycle: the **epic branch through `.aire-docs/`** (the story branch gets code only). Bug/enhancement cycle: the bug/enhancement branch. `ve-implement` standalone: on an epic cycle the plans go through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2) and its fragment through `.aire-docs/`; on a bug/enhancement cycle, its `ve/…` branch | **Only its own fragment** — `runtime-artifacts/stories/<story-key>/audit.md` and `runtime-artifacts/stories/<story-key>/state.md` |
 
 🔴 A story writer **reads** the shared files (they hold the epic-level truth it needs) but **never
 writes** them, and never writes another story's fragment.
@@ -42,12 +42,12 @@ writes** them, and never writes another story's fragment.
 
 | Story | Story key | Written by |
 |---|---|---|
-| Epic story (including `epic-enhance` change stories, `epic-bugfix` bugfix stories and `epic-change-request` CR stories) | `story-<N.M>` | `dev-implement`, `epic-enhance`, `epic-bugfix`, `epic-change-request`, `pr-fix` |
+| Epic story (including `epic-enhancement` change stories, `epic-bugfix` bugfix stories and `epic-change-request` CR stories) | `story-<N.M>` | `dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`, `pr-fix` |
 | Bug cycle fix (the cycle's single story) | `bug-<TICKET-ID>` | `bug-fix-implement`, `pr-fix` |
 | Enhancement cycle implementation (the cycle's single story) | `enhancement-<TICKET-ID>` | `enhancement-implement` Phase B, `pr-fix` |
 | ve test-plan run (standalone) | `ve-<TICKET-ID>` | `ve-implement` standalone |
 
-A story renumbered after a collision (`workflows/epic-enhance.md` E13; `common/change-request-rules.md`
+A story renumbered after a collision (`workflows/epic-enhancement.md` E13; `common/change-request-rules.md`
 CR12b) moves its fragment with
 `git mv runtime-artifacts/stories/story-<old> runtime-artifacts/stories/story-<new>` in the same step.
 
@@ -60,7 +60,7 @@ CR12b) moves its fragment with
 ```markdown
 # Audit Trail — <story-key>
 Story: <Story N.M — title | BUG-ID | ENH-ID | Verification Engineer test plan for TICKET-ID>
-Branch: <branch> · Workflow: <dev-implement | epic-enhance | epic-bugfix | pr-fix | bug-fix-implement | enhancement-implement | ve-implement>
+Branch: <branch> · Workflow: <dev-implement | epic-enhancement | epic-bugfix | pr-fix | bug-fix-implement | enhancement-implement | ve-implement>
 
 ---
 ```
@@ -98,9 +98,13 @@ Current step/gate: <…> · Gates passed: <list> · Last updated: <ISO timestamp
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |
 
-## Dependency Graph Additions          (epic-enhance / epic-bugfix / epic-change-request; dev-implement and pr-fix for R6)
+## Dependency Graph Additions          (epic-enhancement / epic-bugfix / epic-change-request; dev-implement and pr-fix for R6)
 <the change story's node: id, title, tracker_id, requires, enables, touches;
  R6 edges and touch additions recorded by the R6 build-time check (planning/dependency-graph-generation.md)>
+
+## Package Additions                 (any story run that installed a package not in spec/plans/package-dependencies.md)
+<one row per package: name, ecosystem, exact version, latest-stable check timestamp, the story that
+ needed it — implementation/package-dependencies-doc.md Section 6>
 
 ## Change Request Additions            (epic-change-request only)
 <CR id; per amended requirement: REQ-ID, version transition, class (AMENDED/ADDED/SUPERSEDED);
@@ -139,7 +143,7 @@ after `git -C .aire-docs pull --ff-only`).
    (`common/status-model.md` Section 6).
 3. **Dependency graph**: `spec/plans/dependency-graph.yml` plus every fragment's
    `## Dependency Graph Additions`.
-4. **PR Feedback Rounds / Defect Provenance Log / Change Request Additions / Atlas Artifact Sync
+4. **PR Feedback Rounds / Defect Provenance Log / Change Request Additions / Package Additions / Atlas Artifact Sync
    `### Synced Files` and `### Pending`**: the union of the shared section and every fragment's. The
    `## Atlas Artifact Sync` header fields (Enabled, Cycle Folder) come only from the shared file.
 5. **Audit trail**: the shared `audit.md` plus every fragment's `audit.md`. A reader that needs one
@@ -163,7 +167,7 @@ a story — the pushed claim fragments are the only record.
 ## 5. Writing rules for story writers
 
 1. **Pre-key buffering.** Entries logged before the story key is known (the `dev-implement` selection
-   prompt, `epic-enhance` / `epic-bugfix` Steps 1–5, `pr-fix` Step 1) are held and written into the
+   prompt, `epic-enhancement` / `epic-bugfix` Steps 1–5, `pr-fix` Step 1) are held and written into the
    fragment, **with their original timestamps**, the moment the key is known. If the run ends before a
    key exists (a stop, a block, a halt), write the held entries to the shared `audit.md` only when the
    run is on the docs branch with nothing else to commit; otherwise leave them in the session

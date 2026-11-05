@@ -34,7 +34,7 @@ automatic by design**.
 
 - **STANDALONE** (user typed a trigger phrase): all phases apply as written — ask which PR
   (Phase 0), confirm before posting (Phase 5), let the user choose the review event.
-- **AUTO MODE — invoked automatically by an implement workflow (`dev-implement`, `epic-enhance`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`, `enhancement-implement`) right after it raises or updates a PR**:
+- **AUTO MODE — invoked automatically by an implement workflow (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`, `enhancement-implement`) right after it raises or updates a PR**:
   - The PR is passed in — Phase 0's "which PR" question is skipped.
   - **Post automatically as plain comments only** (summary + inline comments).
     **NEVER** post a formal verdict (approve / request changes) or cast a vote, and **do NOT ask

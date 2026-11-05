@@ -8,7 +8,7 @@ These diagrams show how the framework runs from start to finish.
 2. [Brownfield End-to-End Flow: From Idea to Epic Release](#2-brownfield-end-to-end-flow-from-idea-to-epic-release)
 3. [Bug End-to-End Flow: From Defect Ticket to Merged Fix](#3-bug-end-to-end-flow-from-defect-ticket-to-merged-fix)
 4. [Enhancement End-to-End Flow: From Enhancement Ticket to Merged Change](#4-enhancement-end-to-end-flow-from-enhancement-ticket-to-merged-change)
-5. [Mid-Epic Enhancement: epic-enhance](#5-mid-epic-enhancement-epic-enhance)
+5. [Mid-Epic Enhancement: epic-enhancement](#5-mid-epic-enhancement-epic-enhancement)
 6. [Mid-Epic Bug Fix: epic-bugfix](#6-mid-epic-bug-fix-epic-bugfix)
 7. [Mid-Epic Change Request: epic-change-request](#7-mid-epic-change-request-epic-change-request)
 8. [Defect Lifecycle: From a Verification Engineer Finding a Bug to Closed](#8-defect-lifecycle-from-a-verification-engineer-finding-a-bug-to-closed)
@@ -63,7 +63,7 @@ flowchart TD
     NFR_D --> INFRA["<b>Infrastructure Design</b> (Conditional)<br/>Environments, hosting, storage, messaging, networking and monitoring,<br/>written to infrastructure-design.md and approved by the user"]
 
     %% Design handoff checkpoint
-    INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
+    INFRA --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework first writes <b>spec/plans/package-dependencies.md</b>:<br/>every package at an exact version looked up live, approved by the user.<br/>Code generation installs only these versions.<br/>Then it assembles <b>spec/plans/architecture.md</b><br/>from the approved designs, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
     ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>test-plans/&lt;epic-id&gt;-&lt;title&gt;/&lt;ticket-id&gt;-&lt;title&gt;/</b>, written by the ve-implement skill.<br/>Every acceptance criterion needs at least one test case.<br/>The Verification Engineer reviews the whole set once:<br/>Request Changes or Continue to Next Stage."}
@@ -214,7 +214,7 @@ flowchart TD
     WP --> AD["<b>Application Design</b> (Conditional)<br/>Components, methods, services and their dependencies,<br/>written to application-design.md and approved by the user."]
 
     AD --> DESIGN["<b>System-level design stages</b> (Conditional)<br/>Functional design, non-functional requirements, non-functional design<br/>and infrastructure design. The existing architecture from ATLAS is the<br/>starting point, and each document records the change from it.<br/>Each stage is written to its document and approved by the user."]
-    DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
+    DESIGN --> ARCHDOC["<b>Design handoff checkpoint:</b><br/>The framework first writes <b>spec/plans/package-dependencies.md</b>:<br/>every package at an exact version looked up live, approved by the user.<br/>Code generation installs only these versions.<br/>Then it assembles <b>spec/plans/architecture.md</b><br/>from the approved designs and ATLAS, then derives the J1 and J2<br/>judge rubrics in spec/plans/judge-rubrics.md."]
     ARCHDOC --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in during Requirements Analysis)<br/>The framework builds HTML mockups of every screen (with Claude Design) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them.<br/>Code generation is later grounded in the approved mockups."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>Request Changes or Continue to Next Stage."}
@@ -344,7 +344,7 @@ flowchart TD
     LINK --> STORY1{"<b>One story</b> is written from the ticket<br/>and no dependency graph."}
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the fix needs, each written to its document<br/>and approved by the user."]
-    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the ticket,<br/>with the J1 and J2 judge rubrics."]
+    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>package-dependencies.md lists any new package at an exact version,<br/>looked up live and approved by the user.<br/>architecture.md is assembled for the ticket,<br/>with the J1 and J2 judge rubrics."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion plus one that reproduces the defect.<br/>Request Changes or Continue to Next Stage."}
@@ -455,7 +455,7 @@ flowchart TD
     IMPACT --> STORY1{"<b>One story is created</b> covering every requirement of this cycle.<br/>The user approves it."}
     STORY1 --> WP["<b>Workflow Planning</b> (automatic)"]
     WP --> DESIGN["<b>Design stages</b> (Conditional)<br/>Only those the change needs, each written to its document<br/>and approved by the user."]
-    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>architecture.md is assembled for the enhancement,<br/>with the J1 and J2 judge rubrics."]
+    DESIGN --> BOOT["<b>Design handoff checkpoint</b><br/>package-dependencies.md lists any new package at an exact version,<br/>looked up live and approved by the user.<br/>architecture.md is assembled for the enhancement,<br/>with the J1 and J2 judge rubrics."]
     BOOT --> UIUX{"<b>UI/UX Mockups</b> (only when the user opted in and the change touches the interface)<br/>The framework builds HTML mockups of every screen (with Claude Design guidance) and opens them in the browser,<br/>or, if Figma was chosen, designs every screen on a new page in the project's Figma file,<br/>and revises the design until the user approves them."}
     UIUX -->|"Request Changes"| UIUX
     UIUX -->|"Approved or not opted in"| SPECSET{"<b>Test plan</b> (before any code)<br/>The manual test plan in <b>test-plans/&lt;ticket-id&gt;-&lt;title&gt;/</b>,<br/>with a test case per acceptance criterion.<br/>Request Changes or Continue to Next Stage."}
@@ -544,11 +544,11 @@ flowchart TD
 
 ---
 
-# 5. Mid-Epic Enhancement: epic-enhance
+# 5. Mid-Epic Enhancement: epic-enhancement
 
 ```mermaid
 flowchart TD
-    TRIGGER(["The user types <b>epic-enhance &lt;TICKET-ID or description&gt;</b><br/>while the Epic cycle is open."])
+    TRIGGER(["The user types <b>epic-enhancement &lt;TICKET-ID or description&gt;</b><br/>while the Epic cycle is open."])
     TRIGGER --> CAP["<b>Capture the change</b><br/>Fetch the ticket, or take the description word for word."]
     CAP --> IMPACT["<b>Impact analysis: from code to stories</b><br/>The files and line ranges involved, mapped to the stories that own them<br/>using the story commit history and git blame.<br/>The acceptance criteria of every story are read, whether merged,<br/>in progress or not started, and each affected story's tests<br/>and test cases are listed."]
     IMPACT --> ROUTE{"<b>State of each affected story</b>"}
@@ -683,9 +683,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    TRIGGER["The user types <b>epic-change-request &lt;TICKET-ID, description or file reference&gt;</b><br/>while the Epic cycle is open on the epic branch"]
+    TRIGGER["The user types <b>epic-change-request &lt;TICKET-ID&gt;</b> (the change-request story)<br/>while the Epic cycle is open on the epic branch.<br/>With no ID, the framework asks which story."]
     TRIGGER --> REFRESH["<b>Prepare the Epic branch</b><br/>The framework refreshes the Epic branch (the cycle's documents)<br/>and checks that the working tree is clean."]
-    REFRESH --> MODE["<b>Phase 1: how the change is given</b><br/>The framework asks the user how they want to share the requirement change:<br/>A) Describe the change in plain words.<br/>B) Give the ticket ID that describes the change.<br/>C) Edit requirements.md directly; the framework compares<br/>the edit with the Epic branch to find what changed.<br/>D) Point to a separate document that describes the change."]
+    REFRESH --> MODE["<b>Phase 1: read the change-request story</b><br/>The framework fetches the story from the tracker<br/>and builds the requirement change from it."]
     MODE --> DIFF["<b>Phase 2: find what changed in the requirements</b><br/>The framework compares the old and new requirements, one requirement at a time.<br/>"]
     DIFF --> LEDGER["<b>Phase 3: find everything the change affects</b><br/>For each changed requirement, the framework finds the stories built for it,<br/>then those stories' acceptance criteria, then the tests that check them.<br/>Because it starts from the requirement, it also finds requirements<br/>that no story has built yet."]
     LEDGER --> ROUTE{"<b>Phase 4: decide what to do with each affected story</b><br/>The framework looks at where each story stands,<br/>and checks live whether its pull request has merged."}
@@ -700,7 +700,7 @@ flowchart TD
     VER --> CP{"<b>Phase 7,8 & 9: the single checkpoint</b><br/>A full report: what changed in the agreement, what that means for each story,<br/>which tests are affected, every file that would be written, and every decision<br/>the framework made with the alternative it rejected.<br/>A) Request Changes, or B) Approve and Apply"}
     CP -->|"A: overrule any decision; the draft is redone"| VER
     CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the Change request information is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, architecture and graph, committed and pushed on the Epic branch.<br/>The amended test plans go in the base by [TEST] pull request."]
-    APPLY --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment. If the Epic was already Closed,<br/>its status changes from Closed back to In Progress automatically."]
+    APPLY --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment. The change-request story gets a comment<br/>and is linked to the new story. If the Epic was already Closed,<br/>its status changes from Closed back to In Progress automatically."]
     TRACKER --> HANDOFF["<b>Handoff</b><br/>To build the new story, type dev-implement and pick it. It runs every check<br/>and raises the [STORY] pull request."]
     APPLY -.->|"When every affected story was not yet started"| SPECDONE["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement as usual."]
 

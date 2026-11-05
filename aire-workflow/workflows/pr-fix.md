@@ -501,11 +501,11 @@ Round-specific rules:
 - **Every gate runs**, including ones that passed in the original run. "It passed last time" is not
   evidence for this head.
 - **Change, bugfix and Change Request stories** (a `[STORY]` PR whose story has
-  `spec/plans/change-story-<N.M>.md` or `spec/plans/bugfix-story-<N.M>.md`, raised by `epic-enhance` /
+  `spec/plans/change-story-<N.M>.md` or `spec/plans/bugfix-story-<N.M>.md`, raised by `epic-enhancement` /
   `epic-bugfix`, **or** whose `**Change Request**:` field names a bundle
   `spec/plans/change-requests/CR-<n>/`, raised by `epic-change-request`): also honour that
   document's **Test Change Authorization list** in the regression gate and run
-  `workflows/epic-enhance.md` **Step 12 (Test Impact Reconciliation, SH-LOOP-6)** after the chain —
+  `workflows/epic-enhancement.md` **Step 12 (Test Impact Reconciliation, SH-LOOP-6)** after the chain —
   for a bugfix story including its reproduction check (`workflows/epic-bugfix.md` Step 14), and for a
   Change Request story including its stale-trace check (`common/change-request-rules.md` CR5: every
   amended requirement has a story tracing to its new version). A reviewer comment that needs an earlier
@@ -655,6 +655,9 @@ Log which variant was shown.
 
 ## Critical Rules
 
+- 🔴 **APPROVED PACKAGE VERSIONS ONLY.** A fix that installs a package follows
+  `implementation/package-dependencies-doc.md` Section 6: an approved row at its exact version, or an
+  unlisted package looked up live, installed exact, recorded and announced.
 - 🔴 **ONE QUESTION IN A NORMAL RUN — WHICH PR.** Step 6 (AMEND-AC / CONFLICT) and Step 2.6 (archived
   cycle) are the only other questions, and only when their condition holds. Never ask to approve the
   plan, the review, the push, the PR update or the replies.

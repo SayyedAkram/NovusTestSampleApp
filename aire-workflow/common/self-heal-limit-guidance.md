@@ -10,7 +10,7 @@ source of truth for:
 3. the **resume protocol** that picks the work up again after a manual fix (Section 4).
 
 It is used by `workflows/dev-implement.md`, `workflows/bug-fix-implement.md`,
-`workflows/enhancement-implement.md`, and — through them — `epic-enhance`, `epic-bugfix`,
+`workflows/enhancement-implement.md`, and — through them — `epic-enhancement`, `epic-bugfix`,
 `epic-change-request` and `pr-fix`.
 
 🔴 **The stop signal.** If you catch yourself wanting to wrap up, "keep the session moving", make a
@@ -33,7 +33,7 @@ When SH-4 fires, before emitting the message:
   ```markdown
   HALTED — <SH-LOOP-ID> <loop name> exhausted at <step / gate> — <ISO timestamp>
   Head at halt: <sha> · Working tree: 3 attempted fixes, uncommitted
-  Resume keyword: <dev-implement | bug-fix-implement | ticket-implement <ID> | epic-enhance | epic-bugfix | epic-change-request | pr-fix <n>>
+  Resume keyword: <dev-implement | bug-fix-implement | ticket-implement <ID> | epic-enhancement | epic-bugfix | epic-change-request | pr-fix <n>>
   ```
 - Log the full message in the story's audit trail under
   `## Self-Healing Retry Limit Reached — <SH-LOOP-ID> (<story>)`.

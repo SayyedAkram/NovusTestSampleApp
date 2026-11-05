@@ -68,7 +68,7 @@ this file that describes a loop as repeating "until clean".**
 | **SH-LOOP-9** | Static Evals | Step 6.4 | Zero NEW findings on changed files versus the static baseline (`implementation/code-generation.md` Step 11c.5) |
 | **SH-LOOP-10** | Judge Score Checkpoint (J1, J2) | Step 6.5 | J1 and J2 each ≥ 0.85, or `N/A` (`implementation/code-generation.md` Step 11c.6) |
 | **SH-LOOP-4** | Auto-Remediate (code review + security findings) | Section C | Review verdict clean — zero 🔴 and zero 🟠 |
-| **SH-LOOP-6** | Test Impact Reconciliation — Change Request stories only | Step 6.7 | The test diff matches the CR's Test Change Authorization list exactly (`workflows/epic-enhance.md` Step 12) |
+| **SH-LOOP-6** | Test Impact Reconciliation — Change Request stories only | Step 6.7 | The test diff matches the CR's Test Change Authorization list exactly (`workflows/epic-enhancement.md` Step 12) |
 | **SH-LOOP-7** | Figma Fidelity — stories governed by an exact-match Figma design only | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
 
 **SH-1 — Attempt budget.** Each loop is allowed a **maximum of 3 remediation attempts**. One attempt
@@ -320,7 +320,7 @@ Coverage step) and **Part 2 — Generation** (execute the plan, then the test ga
 6.4. **STATIC EVALS — SH-LOOP-9 (MANDATORY, AUTOMATIC)**: execute `code-generation.md` **Step 11c.5** in full, diffed against the static baseline from Step 1.5 Item 4.5. Capped at 3 attempts; on exhaustion apply SH-4.
 6.5. **JUDGE SCORE CHECKPOINT (J1, J2) — SH-LOOP-10 (MANDATORY, AUTOMATIC)**: execute `code-generation.md` **Step 11c.6** in full, against `spec/plans/judge-rubrics.md` in `.aire-docs/`, then write the eval scorecard (**Step 11c.7**) to `reports/eval-evidence/story-[N.M]/`. Capped at 3 attempts; on exhaustion apply SH-4.
 6.6. **TEST PLAN CHECK (MANDATORY)**: execute `code-generation.md` **Step 11d**. This story's manual test plan at `test-plans/<cycle>/<TICKET-ID>-<title>/` was **already written and approved at the STOP CHECKPOINT** (`implementation/test-plans-checkpoint.md`) and sits on the Base Branch or in the cycle's open `[TEST]` PR — read it per `common/branching-strategy.md` Section 7.3, confirm it covers this story's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. **Only if it is genuinely absent** (a legacy project, or a story added after the checkpoint), invoke the **`ve-implement`** skill with this story and `mode: workflow` (no story-picker, no `ve/…` branch, no approval checkpoint, no push/PR — `agents/ve-implement-agent.md` Mode Detection), announce the backfill, and publish the generated files through the cycle's `[TEST]` PR (Section 7.2) — never on the story branch or the epic branch. 🔴 Never regenerate or overwrite an approved test plan to match the code.
-6.7. **TEST IMPACT RECONCILIATION — SH-LOOP-6 (Change Request stories only)**: when the story carries a `**Change Request**:` field, run `workflows/epic-enhance.md` Step 12 against the bundle's Section 5b list before Code Review. Any other story: not applicable, skip silently.
+6.7. **TEST IMPACT RECONCILIATION — SH-LOOP-6 (Change Request stories only)**: when the story carries a `**Change Request**:` field, run `workflows/epic-enhancement.md` Step 12 against the bundle's Section 5b list before Code Review. Any other story: not applicable, skip silently.
 7. **The story stays `In Progress`** through Code Review (Section A), remediation (Section C), the commit/push/PR (Section D) and the PR review (Section E). Raising the PR does NOT move it; after two approvals, a human merge into the Base Branch and the DEV deploy, the developer moves it to `Ready for Testing` on the board (`common/status-model.md` S4). Record the developed ticket in the audit trail as a full tracker hyperlink (per the Audit Entry Format above).
 8. **Update Dependency Graph**: after a story's PR merges into the Base Branch, stories whose `requires` are all merged become selectable.
 9. **MANDATORY**: Present the code-generation completion announcement defined in `code-generation.md` Step 14. It announces completion only — it asks nothing.
@@ -420,7 +420,7 @@ never ask whether to do it.
      ```
    - Record both commit hashes in the audit trail.
 4. **🔴 PULL BEFORE PUSH (AUTOMATIC)** — the one procedure every implement flow runs before it pushes
-   (`bug-fix-implement`, `enhancement-implement`, `epic-enhance`, `epic-bugfix` and `pr-fix` run this step
+   (`bug-fix-implement`, `enhancement-implement`, `epic-enhancement`, `epic-bugfix` and `pr-fix` run this step
    too). Other developers may have pushed to this branch, or merged into the PR's target branch, since
    this branch was cut.
    1. Run `git fetch origin`. Then merge in each of these refs that HEAD does not already contain
@@ -554,7 +554,7 @@ The **Tracker Sync Rule** in `CLAUDE.md` (mechanics in `common/tracker-sync.md` 
 - 🔴 **Parallel-safe state**: this story writes only `runtime-artifacts/stories/story-<N.M>/` (in `.aire-docs/`); every docs commit passes the State Isolation Check, and every story-branch commit passes the Docs Isolation Check — the story branch carries code and unit tests only.
 - 🔴 **Single-session execution** (Step 1.7): never hand any step to a fork, subagent, Workflow-tool run, background/remote agent, second session or `claude -p` subprocess. A run inside a fork or subagent HALTS before Story Selection.
 - 🔴 **Always show the sequential-development banner** (Step 1.75) before Story Selection.
-- 🔴 **A change to work the epic already built is not a `dev-implement` run** — new or changed behaviour, or a bug in an earlier story, is delivered with `epic-enhance`, `epic-bugfix` or `epic-change-request`, which update the affected stories' ACs, test plans and unit tests under a Test Change Authorization list and then run this workflow's gate chain. `dev-implement` never edits an earlier story's tests to fit new behaviour.
+- 🔴 **A change to work the epic already built is not a `dev-implement` run** — new or changed behaviour, or a bug in an earlier story, is delivered with `epic-enhancement`, `epic-bugfix` or `epic-change-request`, which update the affected stories' ACs, test plans and unit tests under a Test Change Authorization list and then run this workflow's gate chain. `dev-implement` never edits an earlier story's tests to fit new behaviour.
 - 🔴 **A rejected story PR is fixed with `pr-fix`**, not by re-running `dev-implement` (which would cut a second branch and a second PR).
 - 🔴 **Never guess which story to implement** — always ask and wait.
 - 🔴 **No approvals after the story key**: no plan approval, no review decision, no question about pushing, the PR, its title/body/labels. Announce each action; never ask mid-run. The Doability Gate and the branch-cut dependency-merge check are machine stops, not approvals.

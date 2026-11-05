@@ -257,16 +257,22 @@ Execute `planning/workflow-planning.md`: determine which Implementation design s
 
 Run the system-level design stages the plan selected (Functional Design → NFR Requirements → NFR Design → Infrastructure Design), each per its rule file with its standardized 2-option completion message and approval gate. Scope each to the enhancement-brief + impact analysis.
 
-`architecture.md` and the enhancement's manual test plan are written at Step 8.5 (STOP CHECKPOINT),
+`package-dependencies.md`, `architecture.md` and the enhancement's manual test plan are written at Step 8.5 (STOP CHECKPOINT),
 immediately below, once the last design stage completes (or all were skipped).
 
-## Step 8.5 — STOP CHECKPOINT: `architecture.md` + the enhancement's manual test plan
+## Step 8.5 — STOP CHECKPOINT: `package-dependencies.md` + `architecture.md` + the enhancement's manual test plan
 
 **Purpose**: this enhancement gets the SAME design checkpoint the epic flow gets at its own STOP
 CHECKPOINT (CLAUDE.md) — scoped to ONE enhancement instead of a whole epic. Load
-`implementation/architecture-doc.md` and `implementation/test-plans-checkpoint.md`.
+`implementation/package-dependencies-doc.md`, `implementation/architecture-doc.md` and
+`implementation/test-plans-checkpoint.md`.
 
 1. **MANDATORY**: Log reaching this checkpoint in audit.md.
+1.5. **`spec/plans/package-dependencies.md`** (ONE approval, before `architecture.md`) — write it per
+   `implementation/package-dependencies-doc.md`, scoped to this ticket: the packages it adds or
+   upgrades at exact versions looked up live, and the existing ones kept as they are. Present its
+   2-option approval and WAIT — or, with nothing new to install, announce that and continue. Log the
+   prompt and the complete raw response.
 2. **`spec/plans/architecture.md`** — if absent, write it per `implementation/architecture-doc.md`,
    consolidating whichever Step 8 design stages ran (small enhancements skip most of them — say so
    explicitly, never invent a decision) plus the reverse-engineering/Atlas artifacts as the
@@ -300,7 +306,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 
 **This is a deliberate BREAK in the flow.** The analysis + design artifacts are everything the Verification Engineer needs, and the Verification Engineer must not have to wait for the code. So before Phase B:
 
-1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the enhancement branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (enhancement-brief, requirements, impact analysis, the single story, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the enhancement branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[ENH]` PR here.
+1. **Commit + push the analysis, design and STOP CHECKPOINT artifacts on the enhancement branch (automatic — this is what unblocks the Verification Engineer)**: stage `spec/**` (enhancement-brief, requirements, impact analysis, the single story, `package-dependencies.md`, `architecture.md`), Step 8.5 Item 3's `test-plans/<TICKET-ID>-<title>/`, the updated `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`; commit on the enhancement branch with an `AIRE-Version: [N]` trailer (`[N]` read live from `CLAUDE.md`); push to origin. Announce the commit hash + pushed branch and log both in audit.md. 🔴 If the push fails, say so explicitly and tell the user to push manually — **the Verification Engineer cannot start until this branch is on origin**. Still no `[ENH]` PR here.
 2. Present the break message below and **block on its yes/no**.
 
 ```markdown
@@ -587,7 +593,7 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - 🔴 **A REJECTED `[ENH]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments while the `[ENH]` PR is open are fixed by `pr-fix <PR>` on the same enhancement branch — it re-runs this workflow's complete Phase B gate chain (Steps 10–18) and updates the same PR. Never re-run the enhancement flow to raise a second PR.
 - ONE branch (`enhancement/...`) created FIRST — before requirements; ONE story, NO dependency graph, NO new tracker issues (except LOCAL's locally-minted ID, never pushed externally), NO epic branch, NO Parent-Epic sync.
 - NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, into the branch the developer names (the Base Branch is proposed), via `pr-generator` only, `ai-generated` + `aire-anx-v[N]` labels.
-- 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `architecture.md` and the enhancement's manual test plan, approved once, before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
+- 🔴 Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the enhancement's manual test plan, approved before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
 - The **Verification Engineer Handoff Break** runs BEFORE the Implementation Checkpoint question: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the enhancement branch first (the Verification Engineer's `/ve-implement` needs them on origin), and present the Verification Engineer instructions. Their run is independent of the yes/no answer and of the code existing at all.
 - The Implementation Checkpoint is a **yes/no question in the same flow** — never auto-continue into Phase B without the user's explicit "yes"; on "no", halt with state saved. It is **deliberately unnumbered** (flow control, not an approval gate) — and it is the ONLY question Phase B depends on.
 - 🔴 **NO GATES AT ALL** — the implementation plan is announced and executed, and the review verdict routes the run automatically. Never present a plan-approval or Approve-&-continue/Remediate prompt, and never write "GATE" into an audit heading from this workflow. The Implementation Checkpoint (yes/no) is unnumbered flow control.
