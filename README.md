@@ -906,6 +906,24 @@ ticket, the router skips the question and resumes where you stopped.
 The router may also ask the context question. For Local, it asks you to describe the bug and gives it an identifier such
 as `BUG-LOCAL-1`.
 
+> **Note:** the developer runs the bug flow. Once the analysis and design documents and the test plan
+> are committed and pushed on `bug/<TICKET-ID>-<title>`, the Verification Engineer checks out that
+> branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`. Any change is
+> made with `/ve-list-work` Option C, which commits and pushes it on the same branch, before the fix starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Start the flow (`ticket-implement <TICKET-ID>`, A) Bug fix) | Developer |
+| Requirements analysis, impact analysis, the story and the design stages | Developer |
+| Design handoff: package versions, `architecture.md` and the test plan | Developer |
+| Review the test plan and change it if required through `ve-list-work` skill Option C | Verification Engineer |
+| The bug fix, fix a rejected pull request (`pr-fix`) | Developer |
+| Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
+| Archive the Bug cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
+| Retest the bug and record the decision (`ve-list-work` skill Option B) | Verification Engineer |
+
 ### Part 1: analysis (`bug-fix`)
 
 All work happens on one branch, `bug/<TICKET-ID>-<title>`, cut from the base branch (for example, a development branch).
@@ -1011,6 +1029,25 @@ For an existing story or task that changes the current system, as opposed to fix
 Type `ticket-implement <TICKET-ID>` and answer B) Enhancement. If you point it at a Bug-type ticket, it
 warns you and suggests the bug flow.
 
+> **Note:** the developer runs the enhancement flow. Once the analysis and design documents and the
+> test plan are committed and pushed on `enhancement/<TICKET-ID>-<title>`, the Verification Engineer
+> checks out that branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`.
+> Any change is made with `/ve-list-work` Option C, which commits and pushes it on the same branch,
+> before the implementation starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Start the flow (`ticket-implement <TICKET-ID>`, B) Enhancement) | Developer |
+| Requirements analysis, impact analysis, the story and the design stages | Developer |
+| Design handoff: package versions, `architecture.md` and the test plan | Developer |
+| Review the test plan plan and change it if required through `ve-list-work` skill's Option C | Verification Engineer |
+| The Enhancement implementation, fix a rejected pull request (`pr-fix`) | Developer |
+| Review and merge the `[ENH]` pull request | Developer and Verification Engineer |
+| Archive the cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
+| Test the enhancement and record the decision (`ve-list-work`) | Verification Engineer |
+
 ### Phase A: analysis
 
 All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the base branch (for example, a development branch).
@@ -1068,6 +1105,10 @@ To start, open Claude Code in the repository and type the keyword that matches y
 
 Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. A change request
 takes only the ID of its change request story. 
+
+> **Note:** run `epic-change-request` with the whole pod (Intent Architect, Architect, Verification
+> Engineer and Developers) sitting together, as in the Epic journey. A changed requirement amends the
+> requirements, stories, design and test plans, so the pod reviews and approves the change together.
 
 ---
 
