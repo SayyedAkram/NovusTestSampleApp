@@ -191,7 +191,7 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
    ```
 5. Push, then raise the PR into base.
    - **Title**: `[STITCH] <CYCLE-ID(s)> — local RE docs refreshed`
-   - **Labels**: `ai-generated` and `aire-v[N]`, applied with the exact-name method (`pr-generator`
+   - **Labels**: `ai-generated` and `aire-anx-v[N]`, applied with the exact-name method (`pr-generator`
      Phase 6)
    - **Body**: files refreshed versus kept, the commit range, the archives read, the story merges
      included, and any story named `Not on Base Branch` (Step 2 item 5)

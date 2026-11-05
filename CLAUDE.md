@@ -10,8 +10,8 @@ only a `[N]`/`v[N]` placeholder, never the literal number. **Size limit: this fi
 
 **MANDATORY — version logging**: read it LIVE and stamp it on: the **welcome message**
 (`common/welcome-message.md`) · every **runtime-artifacts/audit.md** entry's `**AIRE VERSION**:` field
-· each created **tracker story** (`aire-v[N]` label + `Built with AIRE v[N]` footer) · every **commit**
-(`AIRE-Version: [N]` trailer) · every **PR** (`aire-v[N]` label + `AIRE Framework: v[N]` in the body),
+· each created **tracker story** (`aire-anx-v[N]` label + `Built with AIRE v[N]` footer) · every **commit**
+(`AIRE-Version: [N]` trailer) · every **PR** (`aire-anx-v[N]` label + `AIRE Framework: v[N]` in the body),
 including the `ve/…` test-docs PR. Wherever a rule file shows `[N]`/`v[N]`, substitute the value read
 from this line at runtime.
 

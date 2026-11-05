@@ -103,7 +103,7 @@ Runs once per approved story, immediately after the Story Set Approval. **LOCAL 
   issueType: Story
   summary: [story title]
   description: [story narrative + acceptance criteria + persona]
-  labels: [aire, aire-v[N]]
+  labels: [aire-anx-v[N]]
   Component: default | Organization: All Orgs | Severity: Low
 ```
 Then: transition to the mapped `ToDo` status (`getTransitionsForJiraIssue` → `transitionJiraIssue`, Section 4), verify; link to Parent Epic (`editJiraIssue` parent/Epic Link, or `createIssueLink`), verify.
@@ -116,7 +116,7 @@ STORY_WI_ID=$(az boards work-item create \
   --description "<story narrative + AC as HTML>" \
   --project "{PROJECT}" \
   --fields "Microsoft.VSTS.Common.AcceptanceCriteria=<AC as HTML checklist>" \
-           "System.Tags=ai-generated;aire;aire-v[N]" \
+           "System.Tags=ai-generated;aire-anx-v[N]" \
   --query "id" -o tsv)
 
 az boards work-item relation add --id "$STORY_WI_ID" \
@@ -138,7 +138,7 @@ gh issue create --repo "ORG/REPO" \
 [story narrative + acceptance criteria + persona]
 EOF
 )" \
-  --label "story" --label "ai-generated" --label "aire-v[N]" --label "status:todo" \
+  --label "story" --label "ai-generated" --label "aire-anx-v[N]" --label "status:todo" \
   --milestone "Epic N: <Epic Name>"
 ```
 Verify: exit code 0 AND captured output matches `^https://github\.com/[^/]+/[^/]+/issues/\d+$` → extract `ISSUE_NUMBER`. Content-parity check: `gh issue view ISSUE_NUMBER --repo "ORG/REPO" --json body --jq '.body | contains(...)'`. The Milestone (created once per Epic via `gh api repos/ORG/REPO/milestones --method POST`) IS the Parent Epic link — no separate linking step. **Status starts as the `status:todo` label** (see Section 4 — GitHub issues have no native custom-state field, so status is always represented as a label, and the issue itself stays `open` for the story's whole lifecycle).
@@ -270,9 +270,9 @@ Everywhere the framework says `<JIRA-ID>` in a keyword (`bug-fix <JIRA-ID>`, `ti
 
 | Type | `ai-generated` marker | Framework version marker |
 |---|---|---|
-| JIRA | label `aire` | label `aire-v[N]` (full minor version, e.g. `aire-v1.0`) |
-| ADO | tag `ai-generated` in `System.Tags` | tag `aire-v[N]` in `System.Tags` |
-| GITHUB | label `ai-generated` | label `aire-v[N]` |
+| JIRA | none — the `aire-anx-v[N]` label is the marker | label `aire-anx-v[N]` (full minor version, e.g. `aire-anx-v1.0`) |
+| ADO | tag `ai-generated` in `System.Tags` | tag `aire-anx-v[N]` in `System.Tags` |
+| GITHUB | label `ai-generated` | label `aire-anx-v[N]` |
 | LOCAL | N/A (no external object to label) | Record the version in the local story/ticket file's header line instead (unchanged — every framework artifact already does this for commits/PRs) |
 
 `[N]` is always read live from the "AIRE Framework Version" line in `CLAUDE.md` — never hardcoded, regardless of tracker.

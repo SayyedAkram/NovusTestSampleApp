@@ -396,15 +396,15 @@ B) Approve & Fix — build the fix, run every gate and raise the [STORY] PR into
 On the refreshed docs worktree (`.aire-docs/`, epic branch), nothing committed:
 
 1. **Bug item**: ticket given → link it to the Parent Epic if not linked yet. No ticket → create a Bug
-   per `common/tracker-sync.md` Section 3 (labels `bug`, `defect`, `ai-generated`, `aire`,
-   `aire-v[N]`) linked to the Parent Epic (Section 6), in `New` and claimed straight to `Active`
+   per `common/tracker-sync.md` Section 3 (labels `bug`, `ai-generated`,
+   `aire-anx-v[N]`) linked to the Parent Epic (Section 6), in `New` and claimed straight to `Active`
    (`common/status-model.md` B1, B2), then apply the Step 5 actions that were pending on its creation
    (the `ai-generated-defect` label, the `is caused by` links). Verify each. LOCAL: local entry only.
 2. **Re-check the story number** against `origin/<epic-branch>`; renumber if taken.
 3. **Story Tracker row + claim** — in the fragment `runtime-artifacts/stories/story-<N.M>/state.md`,
    never the shared table: add Story <N.M> (Tracker ID = the bug, so the row follows the bug lifecycle)
    with Status `Active`, `Start`/`Recorded`, and the `## Claim` block from the verified Step 2 (or item 1)
-   claim — assignee = the operator, `aire-v[N]` label — exactly as `dev-implement` Story Selection does.
+   claim — assignee = the operator, `aire-anx-v[N]` label — exactly as `dev-implement` Story Selection does.
 4. **Epic sync**: Parent Epic already `Closed` → back to `In Progress`, verified, logged (authorised by
    the plan approval).
 5. The originating story's status is **not changed** by this workflow (normally `Bug fixing`, moved

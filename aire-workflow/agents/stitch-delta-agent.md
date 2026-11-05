@@ -338,7 +338,7 @@ story-only run has no base diff** — no branch, no commit, no PR; skip this ste
    AIRE-Version: [N]
    ```
 4. **Push and raise the PR** into base — title `[STITCH] <CYCLE-ID(s)> — Atlas deep dive refreshed`,
-   labels **`ai-generated`** and **`aire-v[N]`**. The body states the `document_id`, the new `version`,
+   labels **`ai-generated`** and **`aire-anx-v[N]`**. The body states the `document_id`, the new `version`,
    how many sections were refreshed versus kept, the commit range, the archive(s) read, any story
    merges included, and any story named `Not on Base Branch` (Step 2.3 item 6).
 5. **On a race-rejected push**: fetch, rebase the stitch branch onto base, re-read the ledger, drop any

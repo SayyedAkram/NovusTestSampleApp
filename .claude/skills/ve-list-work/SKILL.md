@@ -363,7 +363,7 @@ move — the Story Tracker row is the whole change.
 
 **Labels** (JIRA via `editJiraIssue`, ADO via `System.Tags`, GITHUB via `gh issue edit --add-label`):
 🔴 **APPEND, never replace** — re-read the current labels/tags, add the new one, write the full set back;
-`ai-generated`, `aire-v[N]` and every other label survive. Remove the opposite label (`ve-approved` ↔
+`ai-generated`, `aire-anx-v[N]` and every other label survive. Remove the opposite label (`ve-approved` ↔
 `ve-rejected`) in the same update.
 
 **Comments** (`common/tracker-sync.md` Section 10) lead with the exact phrase shown, followed by

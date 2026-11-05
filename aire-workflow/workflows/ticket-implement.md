@@ -49,7 +49,7 @@ Dispatch on `## Tracker` → `Type`, per `common/tracker-sync.md` Section 8:
 
 ## Step 3 — Ask What the Ticket Is About ( blocking question)
 
-Present a short ticket summary, then ask with a **recommendation derived from the ticket** (issue type Bug, `bug`/`defect` labels, or defect-style wording → recommend A; issue type Story/Task describing new/changed behavior → recommend B). The recommendation is a suggestion only — **the user's answer decides**.
+Present a short ticket summary, then ask with a **recommendation derived from the ticket** (issue type Bug, a `bug` label, or defect-style wording → recommend A; issue type Story/Task describing new/changed behavior → recommend B). The recommendation is a suggestion only — **the user's answer decides**.
 
 ** GUARDRAIL — exactly TWO options, inline in the terminal, nothing else**:
 - Print the question **inline in the chat/terminal** as plain markdown — NEVER via an interactive picker/menu tool, and NEVER in a question file.

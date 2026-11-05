@@ -576,7 +576,7 @@ unchanged, with these additions:
    answered / declined / deferred counts, link to `resolution-summary.md`). Write it back with
    RH-4 (Azure Repos: mind the 4,000-character description cap), then **read it back and confirm both sections landed** — record
    only what the read-back shows.
-2. **Labels**: confirm `ai-generated` and `aire-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
+2. **Labels**: confirm `ai-generated` and `aire-anx-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
 3. **Reply to every ledger item except those still open**, each reply starting with the marker line:
    ```
    <!-- aire:pr-fix round=<R> item=FB-NN replies-to=<comment-id> -->

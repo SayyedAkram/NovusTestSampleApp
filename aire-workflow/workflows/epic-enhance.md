@@ -354,7 +354,7 @@ story branch name needs the tracker ID. Only the claim is committed here.
 3. **Story Tracker row + claim** — in the fragment `runtime-artifacts/stories/story-<N.M>/state.md`,
    never the shared table: add Story <N.M> and claim it in the same step — `ToDo` → `In Progress`
    (`common/status-model.md` S2), `Start` and `Recorded` set, tracker moved and verified, assignee = the
-   operator, `aire-v[N]` label (`common/tracker-sync.md` Sections 4, 5, 9) — exactly as `dev-implement`
+   operator, `aire-anx-v[N]` label (`common/tracker-sync.md` Sections 4, 5, 9) — exactly as `dev-implement`
    Story Selection does, including its docs commit and push of the claim. `Requires` = document
    Section 4.
 4. **Epic sync**: Parent Epic already `Closed` → move it back to `In Progress` (authorised by the

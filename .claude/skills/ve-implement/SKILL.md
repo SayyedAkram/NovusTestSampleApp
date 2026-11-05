@@ -15,7 +15,7 @@ description: >
   Verification Engineer approves them: on an epic cycle through the cycle's [TEST] PR into the Base Branch
   (branching-strategy.md Section 7.2 — reused when one is open); on a bug or enhancement cycle through its own
   `ve/<TICKET-ID>-<title>` branch, cut from the Bug/Enhancement Branch, and a PR back into that branch —
-  labeled `ai-generated` + `aire-v<version>` (the framework version read live from
+  labeled `ai-generated` + `aire-anx-v<version>` (the framework version read live from
   CLAUDE.md, same convention as pr-generator). No test automation, no test execution, no application code
   changes — and never changes story or tracker status (closing or rejecting stays `ve-list-work`'s job;
   the other moves are made on the board). Written early, executed on DEV: the system under test is

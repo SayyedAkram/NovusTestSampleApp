@@ -6,7 +6,7 @@ description: >
   Actual result, Severity (Low / Medium / High / Critical), Iteration #, Attachments (screenshots,
   videos, files) and the Linked story when known. Creates the bug via the tracker-appropriate mechanism,
   uploads the attachments where the tracker allows it, sets the iteration and links the story,
-  tagged with "bug", "defect", "ai-generated", "aire" and "aire-v[N]" labels/tags (the framework version
+  tagged with "bug", "ai-generated" and "aire-anx-v[N]" labels/tags (the framework version
   read live from CLAUDE.md), or records it in the local Story Tracker for Local. The bug is created in
   the New status; when the linked story is In Testing (or Ready for Testing) it moves that story to Bug
   fixing automatically once the defect is approved. Confirm-first: nothing is written to the tracker until the Verification Engineer
@@ -132,7 +132,7 @@ Then plan the creation per `## Tracker` → `Type`:
   with `getJiraProjectIssueTypesMetadata` and confirm the chosen type with the tester).
 - **summary**: the Title. **description**: the body above, in **real Markdown** — the Atlassian MCP
   converts Markdown to Jira's ADF automatically. Never use Jira wiki markup (`h3.`, `*`, `#`).
-- **labels**: `bug`, `defect`, `ai-generated`, `aire`, `aire-v[N]`, `severity:<low|medium|high|critical>`.
+- **labels**: `bug`, `ai-generated`, `aire-anx-v[N]`, `severity:<low|medium|high|critical>`.
 - **Severity field**: if the Bug type exposes a Severity field (`getJiraIssueTypeMetaWithFields`), set the
   option matching the answer; when its options do not map one-to-one to Low/Medium/High/Critical, show
   them and let the tester pick.
@@ -147,7 +147,7 @@ Then plan the creation per `## Tracker` → `Type`:
 - `az boards work-item create --org "<org>" --project "<project>" --type "Bug" --title "<Title>"
   --description "<body as HTML>" --iteration "<iteration path>" --fields
   "Microsoft.VSTS.TCM.ReproSteps=<body as HTML>" "Microsoft.VSTS.Common.Severity=<1 - Critical|2 - High|3 - Medium|4 - Low>"
-  "System.Tags=ai-generated; aire; aire-v[N]; bug; defect; severity:<low|medium|high|critical>"`.
+  "System.Tags=ai-generated; aire-anx-v[N]; bug; severity:<low|medium|high|critical>"`.
 - **Iteration path**: resolve the answer against `az boards iteration project list --org "<org>"
   --project "<project>" --depth 5 -o json` (match the node name or its trailing number). More than one
   match, or none → show the candidates and let the tester pick.
@@ -161,7 +161,7 @@ Then plan the creation per `## Tracker` → `Type`:
 
 **GITHUB**:
 - `gh issue create --repo <org>/<repo> --title "<Title>" --body-file <body file> --label "bug" --label
-  "defect" --label "ai-generated" --label "aire" --label "aire-v[N]" --label
+  "ai-generated" --label "aire-anx-v[N]" --label
   "severity:<low|medium|high|critical>" --label "iteration:<iteration>" --label "status:new"` (create any
   missing label first, matching by exact name per `aire-workflow/common/tracker-sync.md` Sections 4 and 9).
 - A linked story is referenced in the body as `Related story: #<n>` — GitHub cross-links it.
@@ -275,7 +275,7 @@ separately.
    Attachments and Linked story are optional.
 3. **The project is always shown and confirmed** (field 1) — proposed from `## Tracker` when recorded,
    never silently assumed.
-4. **Always tag `bug`, `defect`, `ai-generated`, `aire`, and `aire-v[N]` labels/tags** (JIRA/ADO/GITHUB)
+4. **Always tag `bug`, `ai-generated` and `aire-anx-v[N]` labels/tags** (JIRA/ADO/GITHUB)
    and set issueType to the project's bug/defect type. `[N]` is the framework version read live at
    runtime from the "AIRE Framework Version" line in the project's `CLAUDE.md` — never hardcode, never a
    placeholder. A pre-existing similar label (`AI Generated`, `ai_generated`, `bot`, etc.) is NOT a

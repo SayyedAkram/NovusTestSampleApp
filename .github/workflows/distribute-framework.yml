@@ -357,7 +357,7 @@ jobs:
           updates, remove this repo from \`.github/aire-subscribers.yml\` in [${SRC_REPO}](https://github.com/${SRC_REPO}).*
           EOF
 
-          LABEL="aire-v${VERSION}"
+          LABEL="aire-anx-v${VERSION}"
           gh label create "$LABEL" --repo "$REPO" \
             --color "5319E7" --description "Built with AIRE framework v${VERSION}" \
             2>/dev/null || true
@@ -383,11 +383,11 @@ jobs:
               --body-file /tmp/pr-body.md --add-label "$LABEL" \
             || gh pr edit "$EXISTING" --repo "$REPO" --title "$PR_TITLE" \
                  --body-file /tmp/pr-body.md
-            # Drop version labels from previous refreshes (e.g. aire-v4 when
+            # Drop version labels from previous refreshes (e.g. aire-anx-v4 when
             # the PR now carries v5) — only the current version's label stays
             STALE_LABELS=$(gh pr view "$EXISTING" --repo "$REPO" --json labels \
               | jq -r --arg keep "$LABEL" \
-                  '[.labels[].name | select(test("^aire-v[0-9]+(\\.[0-9]+)?$")) | select(. != $keep)] | join(",")' \
+                  '[.labels[].name | select(test("^aire-anx-v[0-9]+(\\.[0-9]+)?$")) | select(. != $keep)] | join(",")' \
               || true)
             if [ -n "$STALE_LABELS" ]; then
               gh pr edit "$EXISTING" --repo "$REPO" --remove-label "$STALE_LABELS" || true

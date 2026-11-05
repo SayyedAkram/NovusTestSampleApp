@@ -287,7 +287,7 @@ gate, so the procedure asks nothing.
    `git -C .aire-test-plans push -u origin <branch>`.
 5. **Raise or update the PR** — always into the Base Branch, never asked:
    - No open PR → create it with RH-3: source the test-plan branch, target the Base Branch, title
-     `[TEST][<EPIC-ID or cycle>] Test plans — <epic title>`, labels `ai-generated` and `aire-v[N]`
+     `[TEST][<EPIC-ID or cycle>] Test plans — <epic title>`, labels `ai-generated` and `aire-anx-v[N]`
      (exact names; read back with RH-2, add a missing one with RH-5). The body lists each story folder
      added or changed with its AC coverage, and ends with `AIRE Framework: v[N]`.
    - An open PR → the push updates it; append one line naming the change to its body with RH-4.

@@ -522,7 +522,7 @@ either — it commits, pushes, and makes sure a PR exists, announcing each actio
      skill),
      passing **target branch = the Base Branch** recorded in `## Branching` — workflow mode skips its
      Phase 5 confirmation, so the push and PR happen automatically. It applies the correct
-     `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-v[N]` labels itself. 🔴 Never
+     `[EPIC]`/`[BUG]`/`[ENH]` prefix and the `ai-generated` + `aire-anx-v[N]` labels itself. 🔴 Never
      hand-roll a PR create here — pr-generator owns PR mechanics.
 5. **Update the PR description** so reviewers aren't surprised by the cycle-close diff: fetch the current
    body (`common/repo-host.md` RH-2) and append (via RH-4, never replacing the existing content; on
