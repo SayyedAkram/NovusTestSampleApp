@@ -617,6 +617,31 @@ audit trail and state.
 
 This is the full path for a new piece of work, from idea to merged Epic.
 
+> **Note:** in the Epic journey the whole pod (Intent Architect, Architect, Verification Engineer and
+> Developers) sits together from the start of the framework until the development handoff. The pod
+> starts the framework as a group and freezes the requirements, stories, design and test plans
+> together.
+
+> **Note:** `intent-intake` and `intent-refinement` can be run by the Intent Architect alone, without
+> the pod, before the framework starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Capture and refine the intent (`intent-intake`, `intent-refinement`) | Intent Architect | 
+| Start the framework (`Using AIRE, <epic reference>`) | Intent Architect | 
+| Requirements Analysis: answer the questions, approve `requirements.md` | Intent Architect |
+| User Stories: pod size and Story Approval | Intent Architect | 
+| Application Design and the system-level design stages | Architect | 
+| Design handoff: package versions and `architecture.md` | Architect |
+| UI/UX mockups (when opted in) | Intent Architect | 
+| Test plans for every story | Verification Engineer | 
+| Build each story (`dev-implement`), fix rejected pull requests (`pr-fix`) | Developer | 
+| Review and merge story pull requests | Developer and Verification Engineer | 
+| Test each story and record decisions (`ve-list-work`, `raise-defect`) | Verification Engineer |
+| Close the cycle (`archive-epic`) and refresh Atlas (`stitch-delta` or `stitch-delta-local`) | Intent Architect |
+
 ### Step 1 (optional): capture the idea with `intent-intake`
 
 Run `/intent-intake` when you have an idea but no Epic yet. The skill asks whether you have a document
@@ -1041,8 +1066,8 @@ To start, open Claude Code in the repository and type the keyword that matches y
 | "X is broken": a defect in work the Epic already built | `epic-bugfix <TICKET-ID or description>` |
 | "We agreed X, now we agree Y": the requirement itself has changed | `epic-change-request <TICKET-ID>` |
 
-Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. For a change request you
-can also give the path to a PRD or another document that describes the new requirement. 
+Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. A change request
+takes only the ID of its change request story. 
 
 ---
 
