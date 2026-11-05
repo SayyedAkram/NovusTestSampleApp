@@ -151,13 +151,16 @@ Then plan the creation per `## Tracker` → `Type`:
 - **Iteration path**: resolve the answer against `az boards iteration project list --org "<org>"
   --project "<project>" --depth 5 -o json` (match the node name or its trailing number). More than one
   match, or none → show the candidates and let the tester pick.
-- **Status**: the mapped `New` — on a board that is a column (`New=New/New`,
-  `aire-workflow/common/status-model.md` Section 5). Azure DevOps sets only the initial state on
-  create, so 🔴 read the created bug back the full way — **the board column first, then the state**
-  (`aire-workflow/common/tracker-sync.md` Section 4, "Reading a status live"), never `System.State`
-  alone. Not in the mapped `New` column (or state) → move it there per Section 4, which sets the column,
-  and verify again. A Status Map with no `- ADO Board:` line for `Bug` → run the board check first
-  (status-model Section 5).
+- **Status**: `New` — state **and the `New` column** (`New=New/New`,
+  `aire-workflow/common/status-model.md` Section 5: the column has the same name as the status). Azure
+  DevOps sets only the initial state on create and drops the card in that state's first column, which
+  can be another name (`To Do`), so 🔴 **right after creating, always set the `New` column** with the
+  move in `aire-workflow/common/tracker-sync.md` Section 4 (state and column together), then read the
+  bug back the full way — **the board column first, then the state** ("Reading a status live"), never
+  `System.State` alone — and confirm the column is `New`. Before creating: a Status Map with no
+  `- ADO Board:` line for `Bug`, or a Bug `New` entry whose column is not named `New` → run the board
+  check first (status-model Section 5). The draft shows the column and board the bug will land in
+  (`Status: New — column "New" on board "<board>"`).
 
 **GITHUB**:
 - `gh issue create --repo <org>/<repo> --title "<Title>" --body-file <body file> --label "bug" --label

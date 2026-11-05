@@ -443,7 +443,7 @@ source of truth for the actual per-tracker commands, not re-derived here.
 ## Step 26a: Move Each Story to `ToDo` (MANDATORY)
 - [ ] New issues start in the tracker's default initial state (e.g., Backlog / New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5), using `common/tracker-sync.md` Section 4:
   - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to the transition whose `to.name` is the mapped `ToDo` (skip when the issue is already in it).
-  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state, plus its board column when the map names one.
+  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state and the column of the same name, always set together.
   - **GITHUB**: ensure the `status:todo` label is present (already applied at creation in Step 26; verify it landed).
 - [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
 - [ ] Log each transition (issue key, from → to status) in `runtime-artifacts/audit.md` with timestamp.
