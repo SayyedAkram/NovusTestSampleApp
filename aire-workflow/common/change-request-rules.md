@@ -25,24 +25,24 @@ rule's meaning inline.
 
 | Priority | Rule | Description |
 |---|---|---|
-| 🔴 CRITICAL | **CR1** | **Draft, never auto-apply.** Every requirement amendment, spec edit, story creation and tracker action is a proposal until the operator approves it at the single gate. Nothing outside the in-memory staging exists before that answer. |
-| 🟡 REQUIRED | **CR2** | **Clean working tree.** The run starts only when `git status --porcelain` is empty; anything modified stops it, listing the files. 🔴 Never stash or discard on the user's behalf. |
-| 🔴 CRITICAL | **CR3** | **Anchor by REQ-ID.** The requirement diff matches on the stable ID assigned by `common/requirements-traceability.md` Rule 1 — never by line number, never by position, never by semantic similarity alone. A requirement whose ID cannot be resolved is reported, not guessed at. |
-| 🟡 REQUIRED | **CR4** | **Version on amendment only.** Per `common/requirement-versioning.md`: AMENDED → `@v<N+1>` with prior text retained; ADDED → new unversioned ID; SUPERSEDED → retained and marked, never deleted; UNCHANGED → byte-identical. IDs are never renumbered or reused. |
-| 🟡 REQUIRED | **CR5** | **Stories trace to the version they implement.** Every story covering an amended requirement is re-pointed to the new version or routed as blocked. A `Covers` naming an older version while a newer exists is a **stale trace** — a blocking gap. |
-| 🟡 REQUIRED | **CR6** | **Evidence per claim.** Every impact-ledger row cites what proved it: a `file:line` range, a commit SHA, a `git blame` result, or the `Covers` line that established the requirement→story link. A row with no citation is a defect in the analysis, not a finding. |
-| 🟡 REQUIRED | **CR7** | **Repo-only analysis.** The analysis reads the repository and the configured tracker (via `common/tracker-sync.md`) and nothing else. No external service, no network call outside the tracker's own sanctioned mechanism. |
-| 🟡 REQUIRED | **CR8** | **Emit impact tags; never classify.** Per change, emit `affects_requirements`, `affects_stories`, `affects_shipped`, `code_touched`, `doc_only` as computed counts/booleans. The workflow does NOT decide whether a change is big, risky or urgent — it reports what it touches and routes on state. |
-| 🔴 CRITICAL | **CR9** | **State-conditional routing.** Route every affected story on its **pre-run status** (read from the git snapshot, never the working tree) and its **live PR merge state**: `ToDo` → spec-only amendment; `In Progress` with no PR or an open PR → **HALT, blocked**; a merged PR, whatever the later status (`In Progress`, `Ready for Testing`, `In Testing`, `Bug fixing`, `Closed`) → **CR-born story supersedes it** (status never moved); no covering story → new story. Re-assert the snapshot status immediately before writing (TOCTOU). |
-| 🟡 REQUIRED | **CR10** | **Authorised test changes only.** A CR-born or amended story may modify or delete an earlier story's test ONLY if that test is on the approved **Test Change Authorization** list and traces to an AC this CR classified AMENDED or SUPERSEDED. Every other test is a regression guard: if it goes red, the **code** is fixed, never the test. New tests may always be added. |
-| 🟡 REQUIRED | **CR11** | **Collision: append, never duplicate.** If an affected story already belongs to an open CR (one whose story has no merged PR yet), APPEND to that CR's affected-stories set rather than drafting a parallel CR over the same ground. Report the collision and continue — it is a stated fact, not a question. |
-| 🔴 CRITICAL | **CR12** | **Dependency cycle in scope → ABORT.** Walk the `requires` graph across every affected and proposed story. A strongly-connected component of size > 1 intersecting the CR's scope means there is no safe ordering: abort, print the cycle members, write nothing. Cycles elsewhere in the graph are reported and do not block. |
-| 🟡 REQUIRED | **CR12b** | **Concurrent-numbering race.** `CR-<n>` ids and story numbers are re-read from `origin/<epic-branch>` **immediately before assignment** and **again immediately before the push**. On collision: renumber to the next free value, rename the branch, announce both. Two clones must never mint the same id. |
-| 🔴 CRITICAL | **CR13** | **Self-verification with computed predicates.** Every run ends with a verification block printing the **actual computed result** of each predicate in Section 2 — never a performative tick. A predicate that could not be computed counts as **fail**. |
-| 🔴 CRITICAL | **CR13-V** | **Verbosity contract V1–V9** (Section 3). The single gate is the only question in the run, so everything needed to answer it is already on screen. No quiet mode, no verbosity flag. |
-| 🔴 CRITICAL | **CR14** | **Fact-only output.** Forbidden anywhere in generated artifacts or announcements: severity adjectives (`critical`, `minor`, `urgent`, `risky`, `high-risk`, `blocking` as a judgement), advisory verbs (`should`, `recommend`, `consider`, `advise`), Option A/B suggestions outside the single gate's own two options, and scheduling advice. Schema values set by a human (a tracker priority field) are facts, not labels — reporting them is allowed. |
-| 🔴 CRITICAL | **CR16** | **Single-gate preview-then-confirm.** All writes are staged in memory, presented as one complete preview (the bundle linked, never pasted — V5), and HALT for the operator. On approval every write happens in one ordered pass; a sub-step failure HALTS with rollback instructions rather than leaving a partial apply. On `Request Changes` nothing is written. Every written path must fall inside the Section 4 allow-list. |
-| 🔴 CRITICAL | **CR17** | **Canonical producer lock.** `workflows/epic-change-request.md` is the ONLY sanctioned producer of content under `spec/plans/change-requests/`. Any request to hand-author a CR bundle outside it is refused with: `Change Request bundles are produced only by epic-change-request; hand-authoring them is forbidden under CR17.` |
+| CRITICAL | **CR1** | **Draft, never auto-apply.** Every requirement amendment, spec edit, story creation and tracker action is a proposal until the operator approves it at the single gate. Nothing outside the in-memory staging exists before that answer. |
+| REQUIRED | **CR2** | **Clean working tree.** The run starts only when `git status --porcelain` is empty; anything modified stops it, listing the files. Never stash or discard on the user's behalf. |
+| CRITICAL | **CR3** | **Anchor by REQ-ID.** The requirement diff matches on the stable ID assigned by `common/requirements-traceability.md` Rule 1 — never by line number, never by position, never by semantic similarity alone. A requirement whose ID cannot be resolved is reported, not guessed at. |
+| REQUIRED | **CR4** | **Version on amendment only.** Per `common/requirement-versioning.md`: AMENDED → `@v<N+1>` with prior text retained; ADDED → new unversioned ID; SUPERSEDED → retained and marked, never deleted; UNCHANGED → byte-identical. IDs are never renumbered or reused. |
+| REQUIRED | **CR5** | **Stories trace to the version they implement.** Every story covering an amended requirement is re-pointed to the new version or routed as blocked. A `Covers` naming an older version while a newer exists is a **stale trace** — a blocking gap. |
+| REQUIRED | **CR6** | **Evidence per claim.** Every impact-ledger row cites what proved it: a `file:line` range, a commit SHA, a `git blame` result, or the `Covers` line that established the requirement→story link. A row with no citation is a defect in the analysis, not a finding. |
+| REQUIRED | **CR7** | **Repo-only analysis.** The analysis reads the repository and Azure DevOps Boards (via `common/tracker-sync.md`) and nothing else. No external service, no network call outside the tracker's own sanctioned mechanism. |
+| REQUIRED | **CR8** | **Emit impact tags; never classify.** Per change, emit `affects_requirements`, `affects_stories`, `affects_shipped`, `code_touched`, `doc_only` as computed counts/booleans. The workflow does NOT decide whether a change is big, risky or urgent — it reports what it touches and routes on state. |
+| CRITICAL | **CR9** | **State-conditional routing.** Route every affected story on its **pre-run status** (read from the git snapshot, never the working tree) and its **live PR merge state**: `ToDo` → spec-only amendment; `In Progress` with no PR or an open PR → **HALT, blocked**; a merged PR, whatever the later status (`In Progress`, `Ready for Testing`, `In Testing`, `Bug fixing`, `Closed`) → **CR-born story supersedes it** (status never moved); no covering story → new story. Re-assert the snapshot status immediately before writing (TOCTOU). |
+| REQUIRED | **CR10** | **Authorised test changes only.** A CR-born or amended story may modify or delete an earlier story's test ONLY if that test is on the approved **Test Change Authorization** list and traces to an AC this CR classified AMENDED or SUPERSEDED. Every other test is a regression guard: if it goes red, the **code** is fixed, never the test. New tests may always be added. |
+| REQUIRED | **CR11** | **Collision: append, never duplicate.** If an affected story already belongs to an open CR (one whose story has no merged PR yet), APPEND to that CR's affected-stories set rather than drafting a parallel CR over the same ground. Report the collision and continue — it is a stated fact, not a question. |
+| CRITICAL | **CR12** | **Dependency cycle in scope → ABORT.** Walk the `requires` graph across every affected and proposed story. A strongly-connected component of size > 1 intersecting the CR's scope means there is no safe ordering: abort, print the cycle members, write nothing. Cycles elsewhere in the graph are reported and do not block. |
+| REQUIRED | **CR12b** | **Concurrent-numbering race.** `CR-<n>` ids and story numbers are re-read from `origin/<epic-branch>` **immediately before assignment** and **again immediately before the push**. On collision: renumber to the next free value, rename the branch, announce both. Two clones must never mint the same id. |
+| CRITICAL | **CR13** | **Self-verification with computed predicates.** Every run ends with a verification block printing the **actual computed result** of each predicate in Section 2 — never a performative tick. A predicate that could not be computed counts as **fail**. |
+| CRITICAL | **CR13-V** | **Verbosity contract V1–V9** (Section 3). The single gate is the only question in the run, so everything needed to answer it is already on screen. No quiet mode, no verbosity flag. |
+| CRITICAL | **CR14** | **Fact-only output.** Forbidden anywhere in generated artifacts or announcements: severity adjectives (`critical`, `minor`, `urgent`, `risky`, `high-risk`, `blocking` as a judgement), advisory verbs (`should`, `recommend`, `consider`, `advise`), Option A/B suggestions outside the single gate's own two options, and scheduling advice. Schema values set by a human (a tracker priority field) are facts, not labels — reporting them is allowed. |
+| CRITICAL | **CR16** | **Single-gate preview-then-confirm.** All writes are staged in memory, presented as one complete preview (the bundle linked, never pasted — V5), and HALT for the operator. On approval every write happens in one ordered pass; a sub-step failure HALTS with rollback instructions rather than leaving a partial apply. On `Request Changes` nothing is written. Every written path must fall inside the Section 4 allow-list. |
+| CRITICAL | **CR17** | **Canonical producer lock.** `workflows/epic-change-request.md` is the ONLY sanctioned producer of content under `spec/plans/change-requests/`. Any request to hand-author a CR bundle outside it is refused with: `Change Request bundles are produced only by epic-change-request; hand-authoring them is forbidden under CR17.` |
 
 > **Numbering note**: CR15 is intentionally absent — fact-only output is **CR14** here. The IDs are this
 > framework's own and do not map 1:1 onto any other system's numbering.
@@ -51,7 +51,7 @@ rule's meaning inline.
 
 ## Section 2 — Predicates (executable; print the computed result)
 
-CR13 requires the run to end with these printed as **measured values**. `not-computed` counts as fail.
+CR13 requires the run to end with these printed as measured values. `not-computed` counts as fail.
 
 | Rule | Predicate |
 |---|---|
@@ -84,7 +84,7 @@ computing anything. This is verifiable:
 
 ## Section 3 — CR13-V: the verbosity contract
 
-🔴 **`epic-change-request` is the most verbose workflow in the framework, by design.** It is the one
+**`epic-change-request` is the most verbose workflow in the framework, by design.** It is the one
 moment where a human authorises a change to what was already agreed, possibly against shipped code.
 The single gate is the only question in the run, so everything needed to answer it must already be on
 screen. A terse Change Request is a broken Change Request.
@@ -93,11 +93,11 @@ screen. A terse Change Request is a broken Change Request.
 
 | # | Rule |
 |---|---|
-| **V1** | 🔴 **ONE report, not a running commentary.** Phases 0–8 are *analysis*: they work quietly and emit **nothing** except a one-line progress note when a phase takes real time (`Analysing 33 requirements…`). Everything they found is presented **once**, in the Change Request Report at Phase 9. Per-phase headers, staging manifests, predicate dumps and validation tables are **internal working state** — they belong in the audit trail and the bundle, never in the user's stream. The exception that MUST surface immediately is a **halt** (a blocked story, a dependency cycle, a validation failure, a failed push). |
+| **V1** | **ONE report, not a running commentary.** Phases 0–8 are *analysis*: they work quietly and emit **nothing** except a one-line progress note when a phase takes real time (`Analysing 33 requirements…`). Everything they found is presented **once**, in the Change Request Report at Phase 9. Per-phase headers, staging manifests, predicate dumps and validation tables are **internal working state** — they belong in the audit trail and the bundle, never in the user's stream. The exception that MUST surface immediately is a **halt** (a blocked story, a dependency cycle, a validation failure, a failed push). |
 | **V2** | **Every finding cites its evidence** — `file:line`, commit SHA, `git blame` result, or the `Covers` line that proved the link (CR6). In the **report** one citation per row is enough (the one that proved it); the complete chain lives in `impact-ledger.md`. |
-| **V3** | **Counts before lists, lists before detail.** Lead with `1 requirement changed, 1 story affected`, then the table, then — only where a reader needs it to decide — the rationale. 🔴 **Depth lives in the bundle, not the stream**: the full evidence chain (every `file:line`, every agreeing source, every test path) goes to `impact-ledger.md`, and the report cites the file rather than reprinting it. A reader who wants the proof opens it. |
+| **V3** | **Counts before lists, lists before detail.** Lead with `1 requirement changed, 1 story affected`, then the table, then — only where a reader needs it to decide — the rationale. **Depth lives in the bundle, not the stream**: the full evidence chain (every `file:line`, every agreeing source, every test path) goes to `impact-ledger.md`, and the report cites the file rather than reprinting it. A reader who wants the proof opens it. |
 | **V4** | **Every framework decision is shown with its rejected alternative** — what was chosen, why, and what was not chosen. Never a bare assertion. |
-| **V5** | **Nothing is summarised away at the gate.** The decision the user is asked to make is presented in full: the requirement deltas, every affected story with its route, the Test Change Authorization list, the write manifest as a per-bucket count, and every decision with its rejected alternative. 🔴 The full `change-request.md` body is **linked, not pasted** — it is already staged and the path is printed; re-printing 150 lines the user is about to open buries the decision instead of supporting it. |
+| **V5** | **Nothing is summarised away at the gate.** The decision the user is asked to make is presented in full: the requirement deltas, every affected story with its route, the Test Change Authorization list, the write manifest as a per-bucket count, and every decision with its rejected alternative. The full `change-request.md` body is **linked, not pasted** — it is already staged and the path is printed; re-printing 150 lines the user is about to open buries the decision instead of supporting it. |
 | **V6** | **Continuous progress during the apply** — after the gate, every write announces its path and line count, and every CR13 predicate prints its measured value. |
 | **V7** | **Fact-only (CR14).** Verbose is not editorial: facts, counts, citations and decisions taken. |
 | **V8** | **ASCII only** for any *diagram* — `+ - \| ^ v < >`, every line in a box exactly the same width (`common/ascii-diagram-standards.md`). Never Unicode box-drawing in a diagram. *(Carve-out: `├── └──` file-tree glyphs are permitted — `common/directory-structure.md` uses them throughout, so they are house style for trees, not diagrams.)* |
@@ -105,7 +105,7 @@ screen. A terse Change Request is a broken Change Request.
 
 ### 3.1 No quiet mode
 
-There is **no `--quiet` flag and no verbosity level**. A flag that hid impact would let someone approve
+There is no `--quiet` flag and no verbosity level. A flag that hid impact would let someone approve
 a change to shipped behaviour without seeing what it touches, which defeats the gate. V3's ordering is
 the only concession to volume: a reader may stop early by choice, while the full record is always
 present in the output and in the audit trail.
@@ -115,7 +115,7 @@ present in the output and in the audit trail.
 ## Section 4 — CR16 write allow-list
 
 Every path written after the gate must fall in exactly one bucket. Anything else fails CR16. The run is
-a **docs-branch writer** (`common/parallel-work-state.md` Section 6): it commits on the epic branch
+a docs-branch writer (`common/parallel-work-state.md` Section 6): it commits on the epic branch
 (through `.aire-docs/` when that worktree exists), pulling immediately before and pushing immediately
 after.
 

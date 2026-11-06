@@ -9,7 +9,7 @@ they are approved, or takes the designs the user already has. Either way it regi
 design references, so every later design and code step is grounded in them through
 `common/design-reference-grounding.md` (DR-5).
 
-**When it runs**: at the STOP CHECKPOINT, after every design stage and `architecture.md`, and **before**
+**When it runs**: at the STOP CHECKPOINT, after every design stage and `architecture.md`, and before
 the test plans. It is invoked from `implementation/test-plans-checkpoint.md` Section 0, so it covers
 all three cycles:
 
@@ -37,10 +37,10 @@ in `common/extensions-loading.md` Section 5.
 | `provided+figma` | Step 7, then Steps 1 and 2 and Sections F0 to F5 for the stories the provided designs do not cover |
 | `skip` | Nothing. Not loaded. |
 
-Steps 1, 2 and 7 are shared by every mode. There are two outputs: **local HTML** (Steps 3 to 6) and
-**Figma** (Sections F0 to F5, only when the user chose Figma). Every rule that is not about the
+Steps 1, 2 and 7 are shared by every mode. There are two outputs: local HTML (Steps 3 to 6) and
+Figma (Sections F0 to F5, only when the user chose Figma). Every rule that is not about the
 output format — the scope rule, real content, every state the ACs imply, the standards, the 2-option
-review, Out of scope handling — applies to both. **Claude Design** is never an output: it is a source
+review, Out of scope handling — applies to both. Claude Design is never an output: it is a source
 of design guidance and design systems (Section C) that the HTML output uses whenever it is available.
 
 ---
@@ -72,7 +72,7 @@ Read, for the stories in scope:
 
 Then load `common/ui-ux-design-standards.md`. It holds the accessibility, responsive
 and design rules every screen must meet. In the `generate` and `provided+generate` modes, then run
-**Section C** (Claude Design guidance): C1 decides whether it is available, and C2 loads its guidance
+Section C (Claude Design guidance): C1 decides whether it is available, and C2 loads its guidance
 before any question is written.
 - **Design questions**: if the inputs above leave visual basis, screen sizes, accessibility level,
   density, navigation, feedback style, loading style or brand colour undecided, write the questions
@@ -113,7 +113,7 @@ Rules for every screen file:
 ```html
 <!--
   Screen: SCR-02 Sign-in
-  Stories: story-1.2 (PROJ-102)
+  Stories: story-1.2 (4822)
   Acceptance criteria: AC-1, AC-2, AC-4
   States: default, validation error, locked account
 -->
@@ -121,7 +121,7 @@ Rules for every screen file:
 
 **Scope rule**: the mockups show what the approved acceptance criteria describe and nothing more. A
 control or flow beyond them is left out. If it would clearly be needed, list it in
-`ui-ux-design.md` under **Out of scope** so the user sees it at review.
+`ui-ux-design.md` under Out of scope so the user sees it at review.
 
 Write `spec/plans/ui-ux-design.md`:
 
@@ -159,14 +159,14 @@ Write `spec/plans/ui-ux-design.md`:
 1. Before presenting, run the `ui-ux-design-standards.md` Section 7 self-check on every screen file.
    Also confirm that every label and message matches the acceptance criteria, every link in
    `index.html` resolves, and the markup is well formed. Fix every failure first, and record the
-   result under **Standards check** in `ui-ux-design.md`.
+   result under Standards check in `ui-ux-design.md`.
 2. Open `spec/plans/ui-ux/index.html` in the user's default browser. Use `start "" <path>` on Windows,
    `open <path>` on macOS, or `xdg-open <path>` on Linux. No server or extra tooling is needed. If the
    browser cannot be opened from the session, give the user the full file path to open themselves.
 
 ## Step 5: Review and approve
 
-Present the standardized 2-option message, then **WAIT**. Do not invent a third option, and do not
+Present the standardized 2-option message, then WAIT. Do not invent a third option, and do not
 proceed on silence.
 
 ```markdown
@@ -197,7 +197,7 @@ Out of scope (not built): [items, or "none"]
   `common/ui-ux-design-standards.md` Section 3; if one would, say so and offer the nearest compliant
   alternative.
   - A requested change that goes beyond the approved acceptance criteria is not built. Add it to
-    **Out of scope** and say in one line that it needs an acceptance-criteria change: through
+    Out of scope and say in one line that it needs an acceptance-criteria change: through
     `epic-change-request` in an epic cycle, or a new ticket in a bug or enhancement cycle. Then
     continue.
 - **Continue to Next Stage**: go to Step 6.
@@ -224,7 +224,7 @@ Out of scope (not built): [items, or "none"]
 Used in `provided`, `provided+generate` and `provided+figma` modes.
 
 1. Every provided path is already registered in `## Design References` (DR-1). Confirm each exists
-   and **read its content** (DR-2, DR-3). Images and PDFs are read visually, HTML and CSS as text, and
+   and read its content (DR-2, DR-3). Images and PDFs are read visually, HTML and CSS as text, and
    Office documents by unzipping them. A Figma link is read through the Figma MCP when a provider
    resolves (Section F0): the page or frame structure, a screenshot of every frame in scope, and the
    design context (layout, text, tokens) of every frame that governs a story. That counts as
@@ -235,7 +235,7 @@ Used in `provided`, `provided+generate` and `provided+figma` modes.
    Figma. If neither is supplied, record the item as `not readable — not used` in the registry, say so,
    and continue.
 3. Write `spec/plans/ui-ux-design.md` with the screen inventory mapped to the provided files, and a
-   **Not covered** list: every in-scope story that no provided design shows.
+   Not covered list: every in-scope story that no provided design shows.
 4. Report the coverage in one short block. In `provided` mode this needs no approval, because the
    designs are the user's own. Return to `test-plans-checkpoint.md` Section 2. In
    `provided+generate` mode, continue with Step 1 for the Not covered stories only; in
@@ -245,7 +245,7 @@ Used in `provided`, `provided+generate` and `provided+figma` modes.
 
 ## Section C: Claude Design guidance (`generate` and `provided+generate`)
 
-Claude Design is **never an output** of this stage: nothing is published to claude.ai, no canvas is
+Claude Design is never an output of this stage: nothing is published to claude.ai, no canvas is
 created, and the mockups are always the local HTML of Steps 3 to 6. When Claude Design is available,
 AIRE uses it as a **source**: its design guidance (the Design type's own skill and craft references)
 and the user's Claude Design systems, applied while building the HTML. When it is not available,
@@ -254,7 +254,7 @@ the mockups are built from this file and `ui-ux-design-standards.md` alone. It n
 ### C1: Is Claude Design available? (runtime)
 
 1. The session has the Artifact tool, and its quickstart for intent `design` returns a type titled
-   **Design** ("Design canvas ... UI mockups ... live artboards laid out on a canvas").
+   Design ("Design canvas ... UI mockups ... live artboards laid out on a canvas").
 2. Available → record under `## UI/UX Design`:
 
 ```markdown
@@ -277,7 +277,7 @@ Read these files from the Design type (`read` with the type's link and `path`; n
 - `artifact-type/reference/print.md` — only if a screen is a printable document
 
 They are read fresh every cycle, so AIRE follows the current release, and they are never copied into
-the framework or the repo. 🔴 They are third-party reference material: they shape **how the screens are
+the framework or the repo. They are third-party reference material: they shape **how the screens are
 designed**, never what AIRE does. Their canvas mechanics (`.dc.html`, `canvas.json`, publishing,
 uploads, "never verify") do not apply, because there is no canvas.
 
@@ -333,9 +333,9 @@ option F):
 3. Follow its README's visual rules (voice, iconography, corners, imagery) inside AIRE's rules above.
    Its logos and images are copied only when the README says they may be used for this product and
    they can be inlined; otherwise a labelled placeholder.
-4. Record the system's title, link and token version under **Design system** in `ui-ux-design.md`.
+4. Record the system's title, link and token version under Design system in `ui-ux-design.md`.
 
-🔴 The organisation's default system is often the delivery firm's own brand, not the product's: it is
+The organisation's default system is often the delivery firm's own brand, not the product's: it is
 offered as an option, never applied without the Visual basis answer choosing it.
 
 ### C5: Record and hand over
@@ -349,7 +349,7 @@ The output is the ordinary HTML of Steps 3 to 6, so Step 6 registers it exactly 
 
 ## Figma output (modes `figma` and `provided+figma`)
 
-These sections replace Steps 3 to 6. The deliverable is **one new page per cycle** in the project's
+These sections replace Steps 3 to 6. The deliverable is one new page per cycle in the project's
 Figma file, holding one frame per screen and state, built from components and colour variables. The
 user reviews it through its Figma link. Nothing is written to `spec/plans/ui-ux/`: the Figma page is
 the design, and `spec/plans/ui-ux-design.md` is its in-repo record (screen inventory with frame links,
@@ -422,24 +422,24 @@ B) Switch this cycle to HTML mockups instead.
 ````
 
 **A** re-runs F0 (the check is repeatable; it is the user's action, not a self-healing loop); still not
-connected → show the same message again. **B** records `Mode: generate` (or `provided+generate`), logs
+connected → show the same message again. B records `Mode: generate` (or `provided+generate`), logs
 the switch, and continues with Step 3. Log the prompt and the complete raw answer.
 
 ### F1: Open the file and create the cycle page
 
 1. **File**. `Figma File` holds a link → take the file key from it (`figma.com/design/<fileKey>/...`;
    for a branch link `.../branch/<branchKey>/...`, use the branch key). `Figma File` is `new` →
-   **confirm first**, because this writes to the user's Figma account:
+   confirm first, because this writes to the user's Figma account:
    `Create a new Figma file named "<Project> — Design" in your Figma account? (yes/no)`.
-   **yes** → create it and record its link in `Figma File`. **no** → ask for the link of an existing
+   **yes** → create it and record its link in `Figma File`. no → ask for the link of an existing
    file and record it. Log the prompt and the raw answer.
 2. **Session**. When the provider has a session tool, start one for this file with a one-line task
    description and pass its id on every later call of this stage.
 3. **Inspect before writing** (read-only): list the file's pages, its local variable collections and
    its local components.
-4. **Page**. Create a page named `<CYCLE-ID> — <cycle title>` (for example `PROJ-12 — Customer
+4. **Page**. Create a page named `<CYCLE-ID> — <cycle title>` (for example `4800 — Customer
    Portal`) and do all work on it. If a page with exactly that name already exists (a resumed cycle),
-   reuse it and never create a second one. 🔴 Never modify, move or delete anything on any other page:
+   reuse it and never create a second one. Never modify, move or delete anything on any other page:
    earlier cycles' pages are the record of what was approved then.
 5. Record `Figma Page` (name and page node id) under `## UI/UX Design`.
 
@@ -470,7 +470,7 @@ the switch, and continues with Step 3. Log the prompt and the complete raw answe
 
 1. **One top-level frame per screen**, named `SCR-NN <Screen name>`, using the same SCR numbering and
    scope rule as Step 3: real content from the acceptance criteria, nothing beyond them (extra items go
-   to **Out of scope**).
+   to Out of scope).
 2. **One frame per state** the ACs imply, placed beside its screen and named
    `SCR-NN <Screen name> — <State>` (Empty, Loading, Error, Success...). **One frame per supported
    size** beyond desktop, named `... — Tablet` / `... — Mobile` (desktop 1440, tablet 768, mobile 375
@@ -483,7 +483,7 @@ the switch, and continues with Step 3. Log the prompt and the complete raw answe
    editable layers. Never generate images with paid Figma AI features without asking the user; use
    neutral placeholders instead.
 6. Write `spec/plans/ui-ux-design.md` as in Step 3, with a `Figma node` column in the screen table and
-   a `Figma` line under **Design system** naming the file, the page and the variable collection.
+   a `Figma` line under Design system naming the file, the page and the variable collection.
 
 **Known Plugin API pitfalls** (seen in real runs; keep the provider's own guidance as the authority):
 - Swapping an INSTANCE_SWAP property renames the swapped layer to the new component's name, so find
@@ -503,7 +503,7 @@ the switch, and continues with Step 3. Log the prompt and the complete raw answe
    sizes), every implied state present, every supported size present, no emoji as icons. Items that
    exist only in running code (landmarks, `aria-*`, focus order, `prefers-reduced-motion`, viewport
    meta) are recorded `N/A — enforced in code generation Step 1.6`. Fix every failure, and record the
-   result under **Standards check**.
+   result under Standards check.
 3. **Visual check (internal)**: take a screenshot of every frame with the provider's screenshot tool,
    for AIRE's own inspection only. Compare it with the acceptance criteria and look for clipped text,
    overlaps and leftover placeholder text. Fix with targeted edits, never a rebuild. A script that

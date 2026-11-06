@@ -27,10 +27,10 @@ aire-workflow/planning/reverse-engineering.md
 ```
 
 Read that file completely and follow every step defined in it, applying its
-**"Monorepo Handling — Root-Level, Single Pass"** and
-**"Standalone Invocation — `reverse-engineering-root` Skill"** sections:
+"Monorepo Handling — Root-Level, Single Pass" and
+"Standalone Invocation — `reverse-engineering-root` Skill" sections:
 
-- 🔴 **Before anything else, check the branch.** Read `## Branching` in `runtime-artifacts/aire-state.md` (through `.aire-docs/` when that worktree holds the epic branch). Run only when the docs location is on the recorded **Epic Branch, Bug Branch or Enhancement Branch**. On the Base Branch, on a `story/…` branch, or with no cycle recorded → STOP with nothing written:
+- **Before anything else, check the branch.** Read `## Branching` in `runtime-artifacts/aire-state.md` (through `.aire-docs/` when that worktree holds the epic branch). Run only when the docs location is on the recorded Epic Branch, Bug Branch or Enhancement Branch. On the Base Branch, on a `story/…` branch, or with no cycle recorded → STOP with nothing written:
   ```
    reverse-engineering-root writes spec/plans/, which only an open cycle's docs branch carries —
    the base branch carries no spec/ between cycles.

@@ -5,8 +5,8 @@
 ### Phase vs Stage
 
 **Phase**: One of the two high-level lifecycle phases in aire
-- 🔵 **PLANNING PHASE** - Planning & Architecture (WHAT and WHY)
-- 🟢 **IMPLEMENTATION PHASE** - Design, Implementation & Test (HOW)
+- **PLANNING PHASE** - Planning & Architecture (WHAT and WHY)
+- **IMPLEMENTATION PHASE** - Design, Implementation & Test (HOW)
 
 **Stage**: An individual workflow activity within a phase
 - Examples: Context Assessment stage, Requirements Assessment stage, Code Generation stage
@@ -31,7 +31,7 @@
 - Workspace Detection (ALWAYS)
 - Reverse Engineering (CONDITIONAL - Brownfield only)
 - Requirements Analysis (ALWAYS - Adaptive depth)
-- User Stories (ALWAYS - no team-size or creation-mode question; the generated story set requires explicit human approval — the Story Set Approval — before it pushes to the configured tracker)
+- User Stories (ALWAYS - no team-size or creation-mode question; the generated story set requires explicit human approval — the Story Set Approval — before it pushes to Azure DevOps Boards)
 - Dependency Graph (ALWAYS - assigns `requires`; right after User Stories)
 - Workflow Planning (ALWAYS)
 - Application Design (CONDITIONAL)
@@ -49,15 +49,15 @@
 - NFR Design (CONDITIONAL, system-level)
 - Infrastructure Design (CONDITIONAL, system-level)
 - STOP CHECKPOINT (MANDATORY — after design, before Code Generation)
-- Code Generation (ALWAYS, per-**story**) — triggered by `dev-implement`; Story Selection (local Story Tracker or the configured tracker) → story branch cut from the Base Branch → Part 1: Planning (announced, not gated) → Part 2: Generation → unit tests to 90% coverage on changed lines → full regression. No approval gates
+- Code Generation (ALWAYS, per-story) — triggered by `dev-implement`; Story Selection (local Story Tracker or the ADO board) → story branch cut from the Base Branch → Part 1: Planning (announced, not gated) → Part 2: Generation → unit tests to 90% coverage on changed lines → full regression. No approval gates
 - Code Review (AUTOMATIC after every code generation, and standalone via `code-review`; read-only versioned report)
 - Remediate (AUTOMATIC whenever the review reports findings — fixes them and loops back through review until clean; also standalone via `remediate`; fix → unit test → green, story-scoped unit tests only)
 
 **Outputs**: Design artifacts, NFR implementations, code, unit tests
 
-**In this phase, at the STOP CHECKPOINT**: **Test Plans** — every story's manual test plan, in its folder under `test-plans/` (`common/branching-strategy.md` Section 7.1), is written and approved in ONE pass, before any code is generated (`implementation/test-plans-checkpoint.md`).
+**In this phase, at the STOP CHECKPOINT**: Test Plans — every story's manual test plan, in its folder under `test-plans/` (`common/branching-strategy.md` Section 7.1), is written and approved in ONE pass, before any code is generated (`implementation/test-plans-checkpoint.md`).
 
-**Not in this phase**: **test-plan SIGN-OFF** — that belongs to the ve track below, not to Implementation (neither at epic nor at story level).
+**Not in this phase**: test-plan SIGN-OFF — that belongs to the ve track below, not to Implementation (neither at epic nor at story level).
 
 ### ve TRACK (parallel — not a phase)
 **Purpose**: Prove each story meets its acceptance criteria
@@ -65,8 +65,8 @@
 **Location**: on the Base Branch — `test-plans/<cycle>/<TICKET-ID>-<title>/` on an epic (one folder per story), `test-plans/<TICKET-ID>-<title>/` on a bug or enhancement (`common/branching-strategy.md` Section 7.1)
 
 **Stages** (both ve-initiated, never auto-run):
-- Test Plan (per **story**, via **`/ve-implement`**) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. 🔴 The framework already generated and approved every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
-- Verification Engineer Sign-off (via **`ve-list-work`**, on the epic branch) — lists stories and bugs by live status; closes a tested story (`In Testing → Closed`) or sends it to `Bug fixing`, and closes or reopens retested bugs (`common/status-model.md`)
+- Test Plan (per story, via `/ve-implement`) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. The framework already generated and approved every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
+- Verification Engineer Sign-off (via `ve-list-work`, on the epic branch) — lists stories and bugs by live status; closes a tested story (`In Testing → Closed`) or sends it to `Bug fixing`, and closes or reopens retested bugs (`common/status-model.md`)
 
 **Outputs**: Per-story manual test plans and AC→test-case coverage matrices
 
@@ -77,7 +77,7 @@
 ### Always-Execute Stages
 - **Workspace Detection**: Initial analysis of workspace state and project type
 - **Requirements Analysis**: Gathering requirements (depth varies based on complexity)
-- **User Stories**: Creating user stories and personas in a single pass; populates the Story Tracker; the generated story set is gated by the Story Set Approval (mandatory human approval) before it pushes to the configured tracker
+- **User Stories**: Creating user stories and personas in a single pass; populates the Story Tracker; the generated story set is gated by the Story Set Approval (mandatory human approval) before it pushes to Azure DevOps Boards
 - **Dependency Graph**: Mapping each story's `requires` dependencies so independent stories can run in parallel; writes `dependency-graph.yml`
 - **Workflow Planning**: Creating execution plan for which phases to run
 - **Test Plans**: At the STOP CHECKPOINT, for every story and under ONE approval gate — in the story's folder under `test-plans/`, written before any code, published to the Base Branch in the cycle's `[TEST]` PR, and thereafter read, never rewritten
@@ -127,28 +127,28 @@ A reusable building block within a service or module. Components are classes, fu
 ## Development & Tracking Terms
 
 ### Story Tracker
-A table in `runtime-artifacts/aire-state.md` (section `## Story Tracker`) with one row per user story: Story ID, Title, Requires, Tracker ID, Status, PR, Merged, Start, End, Recorded. It is the local record of story and bug status, kept in sync with the configured tracker (for LOCAL it IS the board). The ONLY valid statuses are the canonical ones in `common/status-model.md` Section 1 — see **Story statuses** below. The `PR` column stores the PR URL (set when the PR is raised) and `Merged` is `no`/`yes` (merged into the Base Branch). Rows are created in User Stories, `Requires` filled by Dependency Graph; `dev-implement` claims a story (`ToDo → In Progress`), and moves made on the board are brought in by the live read (`common/status-model.md` Section 6). Code Review and Remediate do not change status.
+A table in `runtime-artifacts/aire-state.md` (section `## Story Tracker`) with one row per user story: Story ID, Title, Requires, Tracker ID, Status, PR, Merged, Start, End, Recorded. It is the local record of story and bug status, kept in sync with the ADO board. The ONLY valid statuses are the canonical ones in `common/status-model.md` Section 1 — see Story statuses below. The `PR` column stores the PR URL (set when the PR is raised) and `Merged` is `no`/`yes` (merged into the Base Branch). Rows are created in User Stories, `Requires` filled by Dependency Graph; `dev-implement` claims a story (`ToDo → In Progress`), and moves made on the board are brought in by the live read (`common/status-model.md` Section 6). Code Review and Remediate do not change status.
 
-### Tracker / Tracker Type
-The issue tracker aire was configured to use for a given project — **JIRA**, **ADO** (Azure DevOps Boards), **GITHUB** (Issues/Projects), or **LOCAL** (no external tracker; the Story Tracker in `runtime-artifacts/aire-state.md` is authoritative). Selected ONCE, at workflow start, and recorded in `## Tracker` in `runtime-artifacts/aire-state.md` (`Type`, Parent Epic, Epic URL, Project Key / Repo / Org). Every tracker-facing mechanic in the framework (issue creation, status transitions, assignment, epic linking, causation links, comments) dispatches on this value — see `common/tracker-sync.md`, the single source of truth for the actual per-tracker commands. LOCAL is a complete, first-class mode, not a degraded one.
+### Tracker
+The issue tracker aire uses — Azure DevOps (ADO) Boards, through the `az boards` CLI. Its organization and project are resolved ONCE, at workflow start (ADO Project Resolution, `common/tracker-sync.md` Section 1), and recorded in `## Tracker` in `runtime-artifacts/aire-state.md` (Parent Epic, Epic URL, Organization, Project, `### Status Map`). Every tracker-facing mechanic in the framework (work item creation, status transitions, assignment, epic linking, causation links, comments) follows `common/tracker-sync.md`, the single source of truth for the actual ADO commands.
 
 ### Tracker ID
-The identifier a story or ticket has in the configured tracker: a Jira key (`PROJ-123`), an ADO work item ID, a GitHub issue number, or `LOCAL` (or a locally-minted `BUG-LOCAL-N`/`ENH-LOCAL-N`) when no external tracker is configured. Stored in the Story Tracker's `Tracker ID` column and in `dependency-graph.yml`'s `tracker_id:` field.
+The identifier a story or ticket has on the board: an ADO work item ID (e.g. `4821`). Stored in the Story Tracker's `Tracker ID` column and in `dependency-graph.yml`'s `tracker_id:` field.
 
 ### Ready Story
-A story whose `requires` prerequisites ALL have their PRs merged into the Base Branch (or that has none) — merge state, never status (`common/tracker-sync.md` Section 4.1). Ready stories have no dependencies on each other's in-progress work and can be implemented **in parallel** by different developers. Determined from the Dependency Graph at selection time (the Doability Gate).
+A story whose `requires` prerequisites ALL have their PRs merged into the Base Branch (or that has none) — merge state, never status (`common/tracker-sync.md` Section 4.1). Ready stories have no dependencies on each other's in-progress work and can be implemented in parallel by different developers. Determined from the Dependency Graph at selection time (the Doability Gate).
 
 ### Dependency Graph
 The Planning stage (run right after User Stories) that computes each story's `requires` dependencies. Outputs `spec/plans/dependency-graph.yml` and a `## Dependency Graph` section (Mermaid + ready-stories summary) in `runtime-artifacts/aire-state.md`.
 
 ### Parent Epic
-The **existing** Epic (or equivalent — a GitHub Milestone/tracking issue, an ADO Epic work item, or a locally-described Epic for LOCAL) the user provides at workflow start (e.g., "using aire" + an Epic link **whose description defines what to build**). At capture time its summary/description/acceptance criteria are fetched into `spec/plans/epic-brief.md` (primary input to Requirements Analysis and User Stories), and its ID/URL/Project Key are recorded in `runtime-artifacts/aire-state.md` under `## Tracker` so any session — including a new chat resuming at the story stage — can find it. Every story pushed to the configured tracker during User Stories Part 3 is linked to this Parent Epic (unless the user chose `none` at push time, or the tracker is LOCAL). aire never creates Epics itself;
+The existing ADO Epic work item the user provides at workflow start (e.g., "using aire" + an Epic link whose description defines what to build). At capture time its summary/description/acceptance criteria are fetched into `spec/plans/epic-brief.md` (primary input to Requirements Analysis and User Stories), and its ID/URL/Organization/Project are recorded in `runtime-artifacts/aire-state.md` under `## Tracker` so any session — including a new chat resuming at the story stage — can find it. Every story pushed to Azure DevOps Boards during User Stories Part 3 is linked to this Parent Epic (unless the user chose `none` at push time). aire never creates Epics itself;
 
 ### `dev-implement` (keyword)
-The keyword a developer types to build a single story. It triggers per-story Code Generation: docs worktree opened (`.aire-docs/`) → Story Selection (moves the story `ToDo` → `In Progress`) → Doability Gate (every `requires` PR merged into the Base Branch) → story branch cut from the Base Branch (`common/branching-strategy.md`) → code generation → unit tests generated + run to 90% coverage on changed lines → API contract tests (when an endpoint changes) → test placement → full regression → static evals (D1–D7) → J1/J2 judge score checkpoint → eval scorecard (`reports/eval-evidence/`) → automated Code Review (with the diff-scoped security review), whose verdict routes the run automatically (findings are auto-remediated and re-reviewed until clean — no approval is requested) → `[STORY]` PR raised into the Base Branch. Raising the PR does NOT move the story — it **stays `In Progress`** (with the `PR` URL recorded and `Merged=no`) through the two approvals, the merge and the DEV deploy. The developer then moves it to `Ready for Testing` on the board; `dev-implement` never moves a story past `In Progress`. See `workflows/dev-implement.md` and `common/status-model.md`.
+The keyword a developer types to build a single story. It triggers per-story Code Generation: docs worktree opened (`.aire-docs/`) → Story Selection (moves the story `ToDo` → `In Progress`) → Doability Gate (every `requires` PR merged into the Base Branch) → story branch cut from the Base Branch (`common/branching-strategy.md`) → code generation → unit tests generated + run to 90% coverage on changed lines → API contract tests (when an endpoint changes) → test placement → full regression → static evals (D1–D7) → J1/J2 judge score checkpoint → eval scorecard (`reports/eval-evidence/`) → automated Code Review (with the diff-scoped security review), whose verdict routes the run automatically (findings are auto-remediated and re-reviewed until clean — no approval is requested) → `[STORY]` PR raised into the Base Branch. Raising the PR does NOT move the story — it stays `In Progress` (with the `PR` URL recorded and `Merged=no`) through the two approvals, the merge and the DEV deploy. The developer then moves it to `Ready for Testing` on the board; `dev-implement` never moves a story past `In Progress`. See `workflows/dev-implement.md` and `common/status-model.md`.
 
 ### `team_size`
-The number of developers in the pod, **asked once** in User Stories Step 1 (skipped on resume). Drives story granularity so ≥ `team_size` independent stories are workable in parallel at any time, and the Dependency Graph's waves and per-developer lanes. Written to `runtime-artifacts/aire-state.md` by User Stories Part 1 and reused as-is by the Dependency Graph stage and the mid-epic workflows. If the user changes it later, record it and re-shape the waves and lanes.
+The number of developers in the pod, asked once in User Stories Step 1 (skipped on resume). Drives story granularity so ≥ `team_size` independent stories are workable in parallel at any time, and the Dependency Graph's waves and per-developer lanes. Written to `runtime-artifacts/aire-state.md` by User Stories Part 1 and reused as-is by the Dependency Graph stage and the mid-epic workflows. If the user changes it later, record it and re-shape the waves and lanes.
 
 ### Base Branch (development branch)
 The branch the workflow started on, recorded in `## Branching` — the team's development branch, whose CI/CD deploys to DEV. Story, bug and enhancement PRs merge into it (two approvals, enforced by its branch policy — AIRE never approves or merges). See `common/branching-strategy.md`.
@@ -229,4 +229,4 @@ Files tracking workflow progress and status.
 - **SH-LOOP**: Self-Healing Loop (the 3-attempt repair budget per gate type)
 
 ## Story statuses
-The only Story Tracker statuses are the canonical ones in `common/status-model.md` Section 1 — stories **ToDo**, **In Progress**, **Ready for Testing**, **In Testing**, **Bug fixing**, **Closed**; bugs **New**, **Active**, **In-Revision**, **Resolved**, **Closed** — written as plain text in state files, tracker comments and every message (no emojis). The tracker's own names for them are recorded in `## Tracker` → `### Status Map`. A state file may still carry an emoji before the status (for example `🔵 In Progress`); readers treat it as the same status and writers rewrite it in plain text the next time they update that row.
+The only Story Tracker statuses are the canonical ones in `common/status-model.md` Section 1 — stories ToDo, In Progress, Ready for Testing, In Testing, Bug fixing, Closed; bugs New, Active, In-Revision, Resolved, Closed — written as plain text in state files, tracker comments and every message (no emojis). The tracker's own names for them are recorded in `## Tracker` → `### Status Map`. A state file may still carry a symbol before the status; readers treat it as the same status and writers rewrite it in plain text the next time they update that row.

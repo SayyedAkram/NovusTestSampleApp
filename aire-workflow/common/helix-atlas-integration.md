@@ -1,11 +1,11 @@
 # Helix MCP ↔ Atlas Integration — Reuse Existing-System Truth, Never Re-Derive It
 
-**Purpose**: AIRE does not re-discover a system it already has documentation for. **Atlas** holds the
-existing-system truth for brownfield estates as **one deep dive `.md` document** for the estate/scope,
-landing at `spec/plans/atlas-deep-dive.md`. The **Helix MCP server** is how AIRE reaches Atlas.
+**Purpose**: AIRE does not re-discover a system it already has documentation for. Atlas holds the
+existing-system truth for brownfield estates as one deep dive `.md` document for the estate/scope,
+landing at `spec/plans/atlas-deep-dive.md`. The Helix MCP server is how AIRE reaches Atlas.
 
 **The rule in one line**: when the work touches an existing system, Atlas is the source of the
-reverse-engineering truth and AIRE consumes it; AIRE generates that truth locally **only** when Atlas
+reverse-engineering truth and AIRE consumes it; AIRE generates that truth locally only when Atlas
 is genuinely unavailable, and says so out loud when it does.
 
 **Load this file when**: Workspace Detection runs, Reverse Engineering is being considered, a
@@ -17,13 +17,13 @@ migration/modernisation is detected, or any stage needs existing-system context.
 
 | Situation | Helix MCP |
 |---|---|
-| **Brownfield** — existing code detected in the workspace | 🔴 **REQUIRED** — prompt to connect and HALT |
-| **Migration / modernisation / re-platform** — stated by the user or inferred from the Epic | 🔴 **REQUIRED** — prompt to connect and HALT |
-| **Integration with an existing system** the workspace does not contain | 🔴 **REQUIRED** — prompt to connect and HALT |
-| **Greenfield**, no existing system referenced anywhere | ⚪ **OPTIONAL** — never prompt, never block |
+| **Brownfield** — existing code detected in the workspace | **REQUIRED** — prompt to connect and HALT |
+| **Migration / modernisation / re-platform** — stated by the user or inferred from the Epic | **REQUIRED** — prompt to connect and HALT |
+| **Integration with an existing system** the workspace does not contain | **REQUIRED** — prompt to connect and HALT |
+| **Greenfield**, no existing system referenced anywhere | **OPTIONAL** — never prompt, never block |
 
 **Migration/brownfield detection signals** (any one is enough):
-- Workspace Detection classified the workspace **brownfield**.
+- Workspace Detection classified the workspace brownfield.
 - The Epic / ticket / user request contains: *migrate, migration, modernise/modernize, re-platform,
   replatform, port, legacy, rewrite, refactor <existing system>, strangler, lift and shift, upgrade
   from, replace <system>, integrate with <existing system>*.
@@ -33,7 +33,7 @@ migration/modernisation is detected, or any stage needs existing-system context.
 
 ## 2. Local-first check — before contacting Helix at all
 
-🔴 **Always check the workspace before ever reaching for Atlas.** This runs as part of Workspace
+**Always check the workspace before ever reaching for Atlas.** This runs as part of Workspace
 Detection (`planning/workspace-detection.md` Step 3), before Section 1's REQUIRED/OPTIONAL dispatch
 even matters:
 
@@ -51,7 +51,7 @@ Atlas, they say so explicitly and AIRE re-pulls, overwriting the local file.
 
 ## 3. Discovery — never hardcode, always resolve at runtime
 
-🔴 **Do NOT assume tool names.** Deployments differ. Resolve the server and its tools at the moment
+**Do NOT assume tool names.** Deployments differ. Resolve the server and its tools at the moment
 you need them.
 
 **Resolution order:**
@@ -89,11 +89,11 @@ Write the resolved binding into `runtime-artifacts/aire-state.md`. Never invent 
 
 When Helix is REQUIRED (Section 1), `spec/plans/atlas-deep-dive.md` does not already exist locally
 (Section 2), and either no Helix provider resolves OR Atlas has no deep dive doc for this scope,
-**HALT**. Do not fall back to local reverse engineering without the user's explicit instruction —
+HALT. Do not fall back to local reverse engineering without the user's explicit instruction —
 silently re-deriving what Atlas already holds produces a second, divergent source of truth, which is
 the exact failure this integration exists to prevent.
 
-Emit **verbatim**, substituting the bracketed values:
+Emit verbatim, substituting the bracketed values:
 
 ```
  HELIX MCP REQUIRED — connect Atlas to continue
@@ -114,34 +114,34 @@ Emit **verbatim**, substituting the bracketed values:
 [Answer]:
 ```
 
-🔴 **Only options A and B — never add a third.** Both triggers for this gate (no Helix connected, or
+**Only options A and B — never add a third.** Both triggers for this gate (no Helix connected, or
 Helix connected but no deep dive doc found) land on the exact same two-option prompt and resolve
 through option B's same recorded outcome. Never invent an option C.
 
 - **A** → HALT. Log the halt in `runtime-artifacts/audit.md`. Nothing else runs.
 - **B** → record `Source: local-generation (Atlas unavailable — user approved)` in the provenance
   block, in `runtime-artifacts/aire-state.md`, and in `runtime-artifacts/audit.md`, then run the normal
-  `planning/reverse-engineering.md` stage to **generate** the reverse-engineering artifacts locally.
-  🔴 Every downstream artifact derived this way carries the line *"Existing-system context derived
+  `planning/reverse-engineering.md` stage to generate the reverse-engineering artifacts locally.
+  Every downstream artifact derived this way carries the line *"Existing-system context derived
   locally; Atlas was not consulted."* After every story PR and the cycle's PR merge, the user runs
-  **`/stitch-delta-local`** on base (not `/stitch-delta`). It refreshes the local RE docs into `aire-archives/local-re/spec/plans/`,
+  `/stitch-delta-local` on base (not `/stitch-delta`). It refreshes the local RE docs into `aire-archives/local-re/spec/plans/`,
   and the next cycle restores them from there and skips reverse engineering
   (`agents/stitch-delta-local-agent.md`).
 
-🔴 Log the prompt and the raw user response in `runtime-artifacts/audit.md`. This is a real decision with downstream
+Log the prompt and the raw user response in `runtime-artifacts/audit.md`. This is a real decision with downstream
 consequences and it must be attributable.
 
 ---
 
 ## 5. What to pull, and where it lands
 
-Once a Helix provider is bound, pull **before** any planning stage that needs system context — that
+Once a Helix provider is bound, pull before any planning stage that needs system context — that
 is, before Reverse Engineering is even considered, and before Requirements Analysis reads its inputs.
 
-🔴 **Atlas is the source of current-system truth at the START of EVERY cycle, and its destination at
+**Atlas is the source of current-system truth at the START of EVERY cycle, and its destination at
 the END.** Each new cycle that needs a fresh pull gets the deep dive doc from Atlas
 (`spec/plans/atlas-deep-dive.md`) rather than carrying forward anything from a prior cycle — and when
-the cycle closes, what it changed is published **back** to that same Atlas document, so the next
+the cycle closes, what it changed is published back to that same Atlas document, so the next
 cycle's pull already contains it. The loop, in order:
 
 1. **Pull** — the deep dive lands at `spec/plans/atlas-deep-dive.md` (this section).
@@ -150,9 +150,9 @@ cycle's pull already contains it. The loop, in order:
    `spec/plans/delta/<CYCLE-ID>-<slug>/delta.md` as a change record — a path-level evidence table plus
    the problems this cycle resolved — and archives it with the rest of `spec/`.
 4. **Refresh** — after the cycle's PR merges, `stitch-delta` (`agents/stitch-delta-agent.md`) reads that
-   delta **out of the cycle archive** (`archive-epic` already removed the live `spec/`) and refreshes the
-   **whole Atlas document**: every section decided against the **merged code on base**, then the complete
-   body written back via the DOCS tools and one row appended to `aire-archives/stitch-ledger.md`. 🔴 The
+   delta out of the cycle archive (`archive-epic` already removed the live `spec/`) and refreshes the
+   **whole Atlas document**: every section decided against the merged code on base, then the complete
+   body written back via the DOCS tools and one row appended to `aire-archives/stitch-ledger.md`. The
    refresh is bounded by the document's own outline, never by the delta's coverage — that is what keeps
    the deep dive the current face of the application rather than 90% of it. No local staging copy exists
    at any point.
@@ -162,46 +162,45 @@ cycle's pull already contains it. The loop, in order:
    line records the base commit it describes, and an epic started or running in parallel pulls a document
    that already includes every merged story (`agents/stitch-delta-agent.md`).
 
-🔴 **A cycle still never diffs itself against a previous cycle's documents** — it diffs itself against
+**A cycle still never diffs itself against a previous cycle's documents** — it diffs itself against
 the *pulled* Atlas truth, and the stitch is what keeps that truth current instead of letting it drift
 one cycle behind reality.
 
 | Pull | Via | Lands in | Replaces |
 |---|---|---|---|
 | **Deep dive document** — one `.md` document covering the estate/scope, identified by a title containing "Deep Dive" (document type not checked, Section 5.4) | DOCS tool | `spec/plans/atlas-deep-dive.md`, verbatim | Locally generated RE artifacts |
-| **Epic brief** — the tracking item's summary/description/acceptance criteria, when the user is working via Helix MCP rather than a configured tracker fetch | DOCS tool | `spec/plans/epic-brief.md`, verbatim | The tracker-driven fetch in `common/tracker-sync.md` Section 2 |
+| **Epic brief** — the tracking item's summary/description/acceptance criteria, when the user is working via Helix MCP rather than an ADO fetch | DOCS tool | `spec/plans/epic-brief.md`, verbatim | The tracker-driven fetch in `common/tracker-sync.md` Section 2 |
 | **Targeted answers** — a specific contract, schema, or flow a stage needs | SEARCH / GRAPH | Quoted inline in the consuming artifact, with the citation | Guessing |
 
-🔴 **If the DOCS tool reports no deep dive document for the resolved scope**, do not treat this as an
-error to retry or paper over. Tell the user plainly: **"No deep dive document found on Atlas."** Then
-go to Section 4 (the connect gate) and present the same A/B halt — if the user picks B, **generate**
+**If the DOCS tool reports no deep dive document for the resolved scope**, do not treat this as an
+error to retry or paper over. Tell the user plainly: "No deep dive document found on Atlas." Then
+go to Section 4 (the connect gate) and present the same A/B halt — if the user picks B, generate
 the reverse-engineering artifacts locally, exactly as any other local-generation path, and say so in
 every artifact's provenance.
 
 ### 5.4 Combined presence gate — Epic and/or deep dive missing on Helix
 
-🔴 Applies whenever the user directs AIRE to work via Helix MCP for BOTH the Epic and the deep dive
+Applies whenever the user directs AIRE to work via Helix MCP for BOTH the Epic and the deep dive
 (e.g. "start working on this using helix mcp"). After the pull attempt in the table above, check the
-two artifacts **independently** — never assume one implies the other:
+two artifacts independently — never assume one implies the other:
 
-🔴🔴 **TRACKER TYPE IS NOT AN OVERRIDE — Helix-as-content-source and Tracker-as-push-destination are
-orthogonal.** `## Tracker` → `Type` (JIRA/ADO/GITHUB/LOCAL, per `common/tracker-sync.md`) governs ONLY
+**THE TRACKER IS NOT AN OVERRIDE — Helix-as-content-source and Tracker-as-push-destination are
+orthogonal.** `## Tracker` (Azure DevOps Boards, per `common/tracker-sync.md`) governs ONLY
 where stories/the Epic get pushed and tracked for status — it says NOTHING about where Epic *content*
 is sourced from. When the user has directed Helix MCP for the Epic, this Section 5.4 gate is
-**MANDATORY and takes priority over `common/tracker-sync.md` Section 2's per-tracker fetch table** —
-including its LOCAL row ("no fetch — ask the user to type a description"). Do NOT read `Type: LOCAL` (or
-any other tracker type) as license to skip this gate, silently fall back to asking the user to type the
+MANDATORY and takes priority over `common/tracker-sync.md` Section 2's ADO fetch. Do NOT read the
+recorded `## Tracker` as license to skip this gate, silently fall back to asking the user to type the
 Epic inline, or silently file a non-Epic-typed document under `spec/context-project/new-references/` as
-a quiet substitute. The tracker-sync.md LOCAL fallback applies ONLY when the user never directed Helix
+a quiet substitute. The tracker-sync.md Section 2 fetch applies ONLY when the user never directed Helix
 to source the Epic in the first place (e.g., greenfield, or Helix not required per Section 1). If Helix
 was consulted and no Epic-typed document was found, that is ALWAYS this gate — never a silent
-reclassification, regardless of tracker type.
+reclassification.
 
-🔴🔴 **STRICT MATCH — NO SUBSTITUTION, NO EQUIVALENCE, EVER.**
+**STRICT MATCH — NO SUBSTITUTION, NO EQUIVALENCE, EVER.**
 - **Epic brief**: a document counts ONLY if Helix/Atlas's own document-type classification for it is
   exactly Epic/Epic brief.
-- **Deep dive**: a document counts ONLY if its **title contains "Deep Dive"** (case-insensitive, e.g.
-  `Deep Dive: OTT Billing.md`). 🔴 **Its document type is NOT checked.** Atlas has no deep-dive type
+- **Deep dive**: a document counts ONLY if its title contains "Deep Dive" (case-insensitive, e.g.
+  `Deep Dive: OTT Billing.md`). Its document type is NOT checked. Atlas has no deep-dive type
   and files deep dives under other types such as `analysis`, so a type check can never pass. Several
   titles match → list them and ask which one (Section 3 ambiguity rule).
 
@@ -248,7 +247,7 @@ the bracketed values:
 [Answer]:
 ```
 
-🔴 **Only options A and B — never add a third**, same guardrail as Section 4.
+**Only options A and B — never add a third**, same guardrail as Section 4.
 
 - **A** → HALT. Log the halt and the "other documents found" list in `runtime-artifacts/audit.md`. Nothing else runs.
 - **B** → record `Source: local-generation (Atlas unavailable — user approved use of other found
@@ -259,26 +258,23 @@ the bracketed values:
     `intent-intake` on the user's behalf either. It tells the user to manually invoke `intent-intake`
     themselves, naming the other found document(s) (e.g. a PRD) as the reference input to hand that
     skill, then HALTS this gate and waits — `intent-intake` runs its own baseline-gathering flow and
-    produces the Epic through it, never a hand-summarized shortcut, never an AIRE-triggered call. For
-    LOCAL tracker,
-    `intent-intake` writes `spec/plans/epic.md` per its own contract — copy/link its result into
-    `spec/plans/epic-brief.md` as this file's expected Epic input once `intent-intake` completes. For
-    JIRA/ADO/GITHUB, `intent-intake` pushes the Epic to the configured tracker as it normally would,
-    then AIRE fetches it back into `epic-brief.md` per `common/tracker-sync.md` Section 2.
+    produces the Epic through it, never a hand-summarized shortcut, never an AIRE-triggered call.
+    `intent-intake` pushes the Epic to Azure DevOps Boards as it normally would, then AIRE fetches it
+    back into `epic-brief.md` per `common/tracker-sync.md` Section 2.
   - **Deep dive missing** → generate `atlas-deep-dive.md` locally via the normal
     `planning/reverse-engineering.md` stage, using the "other documents found" list as reference input.
-  - 🔴 Every artifact produced via this path carries the line *"Existing-system context derived locally
+  - Every artifact produced via this path carries the line *"Existing-system context derived locally
     from [list the other-document names used]; no Epic-typed document / no document titled "Deep Dive"
     was found on Atlas."*
 
-🔴 Log the prompt, the "other documents found" list, and the raw user response in
+Log the prompt, the "other documents found" list, and the raw user response in
 `runtime-artifacts/audit.md` — same attributability requirement as Section 4.
 
 ### 5.1 Scoping the pull — pull what the work touches, not the whole estate
 
-🔴 **Never dump the entire estate.** Resolve scope in this order and pull only that:
+**Never dump the entire estate.** Resolve scope in this order and pull only that:
 1. The components named in the Epic / ticket / requirements.
-2. Their **direct** dependencies and dependents, per the deep dive doc's own component map (one hop).
+2. Their direct dependencies and dependents, per the deep dive doc's own component map (one hop).
 3. Any component that owns a data store or contract the work will read or write.
 
 Record the scope you resolved and why. If a later stage needs a component outside the pulled scope,
@@ -298,10 +294,10 @@ provenance is indistinguishable from an AI-invented one, which destroys its valu
 > **Freshness**: <Atlas's own last-indexed timestamp, if it exposes one — else "not reported">
 ```
 
-### 5.3 🔴 Never edit Atlas content to make it fit
+### 5.3 Never edit Atlas content to make it fit
 
-Atlas documents are **read-only inputs**. Copy them faithfully. If Atlas contradicts an assumption in
-the Epic, the requirements, or a design artifact, that contradiction is a **finding to surface**, not
+Atlas documents are read-only inputs. Copy them faithfully. If Atlas contradicts an assumption in
+the Epic, the requirements, or a design artifact, that contradiction is a finding to surface, not
 a discrepancy to smooth over:
 
 > **Atlas conflict** — `<component>`: Atlas states `<X>`; `<artifact>` assumes `<Y>`.
@@ -311,8 +307,8 @@ a discrepancy to smooth over:
 Follow Atlas, amend the AIRE-side artifact to stay truthful, say so plainly, log it. Never the reverse
 — never rewrite an Atlas document to agree with a plan.
 
-🔴 **The ONE sanctioned write path is the post-merge stitch** (`agents/stitch-delta-agent.md`), and it
-does not weaken this rule: it publishes what a cycle **already shipped and merged**, as targeted
+**The ONE sanctioned write path is the post-merge stitch** (`agents/stitch-delta-agent.md`), and it
+does not weaken this rule: it publishes what a cycle already shipped and merged, as targeted
 per-section edits derived from the real diff — never a plan, never a prediction, never a reshaping of
 sections the cycle did not touch. Everything outside that path stays read-only. Specifically forbidden,
 in every stage and at cycle close alike: editing an Atlas document so a design artifact stops
@@ -327,10 +323,10 @@ so everything this section protects stays read-only.
 
 ## 6. Effect on the Reverse Engineering stage
 
-🔴 If the user invoked Helix MCP for BOTH the Epic and the deep dive, run the Section 5.4 combined
+If the user invoked Helix MCP for BOTH the Epic and the deep dive, run the Section 5.4 combined
 presence gate FIRST — it supersedes the single-artifact table below whenever both pulls were attempted
 together. The table below still applies as-is when only the deep dive was pulled via Helix (Epic
-sourced from the configured tracker instead).
+sourced from ADO instead).
 
 `planning/reverse-engineering.md` becomes **conditional on whether Atlas returns a deep dive document**:
 
@@ -370,5 +366,5 @@ whether they are reading reviewed estate truth or a fresh AI derivation.
 | `spec/plans/architecture.md` | Existing architecture is the **starting state**; the design records the delta from it |
 | Code Generation | Real signatures, error shapes and conventions of the code being changed |
 
-🔴 **A stage that needs existing-system context and has none must say so** — not proceed on
+**A stage that needs existing-system context and has none must say so** — not proceed on
 assumption. "I don't have Atlas coverage for `<component>`" is a valid, required output.

@@ -211,14 +211,14 @@ Users may request changes to the execution plan or stage execution during the wo
    - Modify `spec/plans/stories.md`
    - Update the `## Story Tracker` in `runtime-artifacts/aire-state.md`
    - **Re-run the Dependency Graph stage** to reassign `requires`, and rewrite `dependency-graph.yml`
-   - If the story has a non-LOCAL Tracker ID, apply the **Tracker Sync Rule** (confirm-first, per `common/tracker-sync.md` Section 4); new/split stories pushed to the tracker must be linked to the **Parent Epic** recorded in `runtime-artifacts/aire-state.md` `## Tracker`
+   - If the story has a Tracker ID, apply the Tracker Sync Rule (confirm-first, per `common/tracker-sync.md` Section 4); new/split stories pushed to the tracker must be linked to the Parent Epic recorded in `runtime-artifacts/aire-state.md` `## Tracker`
 4. **Reset Affected Stories**: Mark affected stories as needing (re)implementation via `dev-implement`
 5. **Execute Changes**: Follow the normal per-story Code Generation process (`dev-implement`) for affected stories
 
 **Considerations**:
 - Re-running the Dependency Graph may change `requires` for downstream stories
 - Verify the Doability Gate still holds for any in-progress stories
-- Keep the Story Tracker and the configured tracker in sync throughout
+- Keep the Story Tracker and the ADO board in sync throughout
 
 ---
 

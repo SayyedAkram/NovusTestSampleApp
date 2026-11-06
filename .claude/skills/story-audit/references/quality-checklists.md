@@ -1,6 +1,6 @@
 # Quality Checklists
 
-Two checklists — one for Epics, one for Stories. Each item is marked **Required** or **Recommended**.
+Two checklists — one for Epics, one for Stories. Each item is marked Required or Recommended.
 Required items that are MISSING make the verdict "Incomplete". Recommended items that are MISSING
 only contribute to "Needs Work".
 

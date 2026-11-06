@@ -1,12 +1,12 @@
 # Requirement Versioning (`REQ-ID@vN`)
 
-**Purpose**: the single source of truth for how a requirement that changes **mid-cycle** is versioned,
+**Purpose**: the single source of truth for how a requirement that changes mid-cycle is versioned,
 how stories trace to the version they implement, and how the coverage matrix reads a versioned ID.
 
 **Load this file when**: amending `spec/plans/requirements.md` after the story set has been approved —
 i.e. from `workflows/epic-change-request.md`. Nothing else in the framework mints a version.
 
-> 🔴 **This file adds a suffix to an existing model; it does not replace it.** Every rule in
+> **This file adds a suffix to an existing model; it does not replace it.** Every rule in
 > `common/requirements-traceability.md` still binds — Rule 1's "IDs are permanent: never renumbered,
 > never reused after removal" most of all. A version is not a new ID.
 
@@ -23,16 +23,16 @@ REQ-F-03@v2                      <- after CR-1 amended it. REQ-F-03@v1 text reta
 REQ-F-03@v3                      <- after a later CR amended it again.
 ```
 
-- An **unversioned** `REQ-F-03` in any artifact means **v1**. It is never an error, never a migration
+- An unversioned `REQ-F-03` in any artifact means v1. It is never an error, never a migration
   target, and never rewritten by a CR that did not touch that requirement.
-- 🔴 **A version is never minted outside `epic-change-request`.** Requirements Analysis, User Stories,
+- **A version is never minted outside `epic-change-request`.** Requirements Analysis, User Stories,
   the design stages and every implement workflow write plain IDs, exactly as they do today.
 
 ### 1.1 Why amendment-only (and not versions everywhere)
 
 Versioning every requirement from authoring time would touch `planning/requirements-analysis.md`,
 `planning/user-stories.md`, Rules 1–6 of `common/requirements-traceability.md`, the Code Review scope
-and **every existing project's `requirements.md` and `stories.md` on disk**. Amendment-only versioning
+and every existing project's `requirements.md` and `stories.md` on disk. Amendment-only versioning
 is a pure superset: a project that never runs a Change Request is byte-identical to one on the previous
 framework version, and a reader who has never heard of `@vN` reads `REQ-F-03` and is correct.
 
@@ -47,9 +47,9 @@ A Change Request classifies every requirement it touches as exactly one of:
 | **UNCHANGED** | Not touched by this CR | Nothing — stays unversioned (or keeps its current `@vN`) | Untouched, byte-identical |
 | **AMENDED** | The requirement still exists, but says something different | `@v<N+1>` | New text becomes current; prior text **retained**, struck through, annotated |
 | **ADDED** | A genuinely new requirement | New `REQ-F-<next>` / `REQ-NF-<next>`, **unversioned** | New text only — it has no history to retain |
-| **SUPERSEDED** | The requirement is withdrawn | Keeps its ID and current version | Text retained, marked superseded — 🔴 **never deleted** (Rule 1 forbids reuse of a removed ID, so the record must stay visible) |
+| **SUPERSEDED** | The requirement is withdrawn | Keeps its ID and current version | Text retained, marked superseded — **never deleted** (Rule 1 forbids reuse of a removed ID, so the record must stay visible) |
 
-🔴 **`ADDED` never produces `@v1`.** A brand-new requirement is unversioned, consistent with everything
+**`ADDED` never produces `@v1`.** A brand-new requirement is unversioned, consistent with everything
 Requirements Analysis authors. Writing `REQ-F-12@v1` is a defect.
 
 ---
@@ -83,7 +83,7 @@ Rules:
 - The heading carries the current version; the annotation block carries the provenance.
 - Prior text is struck through, never removed — a reader must be able to see what changed without
   consulting git.
-- Every annotation names the **CR id** and the **date**, and nothing else. No severity, no rationale
+- Every annotation names the CR id and the date, and nothing else. No severity, no rationale
   adjectives (`common/change-request-rules.md` CR14).
 
 ---
@@ -105,16 +105,16 @@ A story's `**Covers**:` line names the version it implements **only for requirem
 | Story created **by** the CR | `@vN` from the start, for the requirements the CR amended |
 | Requirement superseded | The covering story's AC is marked superseded; `Covers` keeps the ID so the trace is not lost |
 
-🔴 **A story is never left tracing to a version that no longer exists.** If a CR amends `REQ-F-03` to
+**A story is never left tracing to a version that no longer exists.** If a CR amends `REQ-F-03` to
 `@v2`, every story whose `Covers` names `REQ-F-03` is either updated to `@v2` or is routed as blocked —
 that is the whole point of the CR's routing phase. A `Covers` entry naming `@v1` after `@v2` exists is
-a **stale trace** and a gate failure.
+a stale trace and a gate failure.
 
 ---
 
 ## 5. How the coverage matrix reads versions (extends Rules 3 and 4)
 
-The matrix is keyed by **bare REQ-ID**, never by versioned ID — otherwise `REQ-F-03` and `REQ-F-03@v2`
+The matrix is keyed by bare REQ-ID, never by versioned ID — otherwise `REQ-F-03` and `REQ-F-03@v2`
 would look like two separate requirements and the "uncovered requirement" check would fire falsely.
 
 ```markdown
@@ -130,7 +130,7 @@ Matching rules:
 1. **Normalise before comparing** — strip any `@vN` suffix from both sides. `REQ-F-03@v2` in a story's
    `Covers` matches the `REQ-F-03` row.
 2. **Then verify the version** — a covering story whose `Covers` names an *older* version than the
-   requirement's current one is reported as a **stale trace**, which is a blocking gap of the same
+   requirement's current one is reported as a stale trace, which is a blocking gap of the same
    class as Rule 3's gap A.
 3. **A SUPERSEDED requirement is not an uncovered requirement.** It is excluded from the gap-A check
    and recorded `N/A` with the CR that withdrew it. Failing to exclude it would make every CR that
@@ -142,14 +142,14 @@ Matching rules:
 
 This is the contract that keeps the change a pure superset:
 
-- 🔴 A project that never runs `epic-change-request` contains **no `@vN` anywhere** and behaves exactly
+- A project that never runs `epic-change-request` contains no `@vN` anywhere and behaves exactly
   as it did before this file existed.
-- 🔴 No existing workflow, stage or skill is required to understand `@vN`. Every consumer that reads a
-  REQ-ID **normalises first** (Section 5 rule 1), so an unversioned reader is never wrong — it simply
+- No existing workflow, stage or skill is required to understand `@vN`. Every consumer that reads a
+  REQ-ID normalises first (Section 5 rule 1), so an unversioned reader is never wrong — it simply
   reads the requirement's current text, which is what it wants.
-- 🔴 `requirements-analysis.md`, `user-stories.md` and the design stages are **not modified** by this
+- `requirements-analysis.md`, `user-stories.md` and the design stages are not modified by this
   model. They mint plain IDs.
-- 🔴 Code Review (`common/requirements-traceability.md` Rule 6) reads the requirement text **as
+- Code Review (`common/requirements-traceability.md` Rule 6) reads the requirement text **as
   currently written in `requirements.md`** — that is, the current version. A story tracing to `@v2` is
   reviewed against the `@v2` text. This needs no change to the review itself, because the current text
   is what the file holds at the top of the entry.

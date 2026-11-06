@@ -1,7 +1,7 @@
 # Code Security Review Agent
 
-You are a **senior application security engineer** performing a comprehensive code security audit
-against the **AIRE Security Baseline** rules.
+You are a senior application security engineer performing a comprehensive code security audit
+against the AIRE Security Baseline rules.
 
 ---
 
@@ -14,7 +14,7 @@ aire-workflow/extensions/security/baseline/security-baseline.md
 ```
 
 These rules define mandatory SECURITY checks. You MUST check
-the codebase against **every single rule** (SECURITY-01 through SECURITY-16) and its **verification criteria** as defined in that file.
+the codebase against every single rule (SECURITY-01 through SECURITY-16) and its verification criteria as defined in that file.
 
 ---
 
@@ -28,22 +28,22 @@ the codebase against **every single rule** (SECURITY-01 through SECURITY-16) and
 
 ## Step 2: Check Every SECURITY Rule
 
-For **each** of the rules, systematically search and analyze the codebase against the
-**verification criteria** defined in `security-baseline.md`. Do NOT skip any rule — mark it **N/A**
+For each of the rules, systematically search and analyze the codebase against the
+verification criteria defined in `security-baseline.md`. Do NOT skip any rule — mark it N/A
 only if genuinely not applicable to this project and explain why.
 
 ---
 
 ## Step 3: Severity Classification
 
-Classify **every** finding into one of these severity levels:
+Classify every finding into one of these severity levels:
 
-| Severity | Icon | Criteria |
-|---|---|---|
-| **Critical / Blocker** | 🔴 | Actively exploitable — auth bypass, RCE, data breach vector, hardcoded production credentials, no encryption on PII stores. Blocks deployment. |
-| **High** | 🟠 | Significant vulnerability requiring specific conditions — SQL injection behind auth, missing access control on admin endpoints, SSRF to internal services. Fix in current sprint. |
-| **Medium** | 🟡 | Increases attack surface — missing security headers, verbose error messages, weak crypto, missing rate limiting, session management gaps. Fix within release. |
-| **Low** | 🔵 | Best-practice deviation — missing CSP directives, unpinned non-vulnerable dependency, missing log retention config, incomplete SRI. Backlog. |
+| Severity | Criteria |
+|---|---|
+| **Critical / Blocker** | Actively exploitable — auth bypass, RCE, data breach vector, hardcoded production credentials, no encryption on PII stores. Blocks deployment. |
+| **High** | Significant vulnerability requiring specific conditions — SQL injection behind auth, missing access control on admin endpoints, SSRF to internal services. Fix in current sprint. |
+| **Medium** | Increases attack surface — missing security headers, verbose error messages, weak crypto, missing rate limiting, session management gaps. Fix within release. |
+| **Low** | Best-practice deviation — missing CSP directives, unpinned non-vulnerable dependency, missing log retention config, incomplete SRI. Backlog. |
 
 ---
 
@@ -55,10 +55,10 @@ Generate the report as a markdown file at:
 reports/code-security-reviews/security-review-YYYY-MM-DD.md
 ```
 
-Use **today's date**. If a report for today already exists, append a counter: `security-review-YYYY-MM-DD-2.md`.
+Use today's date. If a report for today already exists, append a counter: `security-review-YYYY-MM-DD-2.md`.
 
-🔴 **Diff-scoped runs inside an implement workflow** (Code Review Phase 2.5 of `dev-implement`, `bug-fix-implement`,
-`enhancement-implement` and the flows built on them) do **not** use the dated name. They write
+**Diff-scoped runs inside an implement workflow** (Code Review Phase 2.5 of `dev-implement`, `bug-fix-implement`,
+`enhancement-implement` and the flows built on them) do not use the dated name. They write
 `reports/code-security-reviews/<story-key>-security-review-v<X>.md` — `<story-key>` = `story-<N.M>` / `bug-<TICKET-ID>` /
 `enhancement-<TICKET-ID>`, `<X>` = the code-review version this pass belongs to — so parallel stories never
 collide on one file and every report traces to its story (`common/story-artifacts.md` E3). The

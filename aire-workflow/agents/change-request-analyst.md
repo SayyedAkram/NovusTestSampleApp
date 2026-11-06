@@ -7,7 +7,7 @@ criteria move, which tests assert the old behaviour, and what state each affecte
 spawned as a subagent**.
 
 **Why requirement-level**: the other mid-epic analyses start from behaviour ("make it do X") or from a
-defect ("X is broken") and walk outward to the code. A Change Request starts from the **agreement** — a
+defect ("X is broken") and walk outward to the code. A Change Request starts from the agreement — a
 requirement whose text changed — and must walk *down* to the stories that promised it. Starting from code
 would miss a requirement that no story has implemented yet, which is exactly the case a CR must catch.
 
@@ -22,17 +22,17 @@ From the invoking workflow:
 
 ## Constraints
 
-- 🔴 **Read-only.** Git read commands, `gh` read commands, file reads, and the tracker's own read fetch
-  (`common/tracker-sync.md` Section 8, dispatched on `## Tracker` → `Type`). NEVER edits a file, NEVER
+- **Read-only.** Git read commands, `gh` read commands, file reads, and the tracker's own read fetch
+  (`az boards work-item show`, per `common/tracker-sync.md` Section 8). NEVER edits a file, NEVER
   writes to a tracker, NEVER stages a change. The workflow owns every write, after its single gate.
-- 🔴 **Evidence or silence (CR6).** No requirement, story, AC or test is reported as affected without a
+- **Evidence or silence (CR6).** No requirement, story, AC or test is reported as affected without a
   citation a reader can check: a `file:line` range, a commit SHA, a `git blame` result, or the `Covers`
   line that established the link. An uncited row is a defect in this analysis.
-- 🔴 **Fact-only (CR14).** Report what changed and what it touches. Never rate severity, never recommend
+- **Fact-only (CR14).** Report what changed and what it touches. Never rate severity, never recommend
   scheduling, never argue for or against the change.
-- 🔴 **Status from the git snapshot (CR9).** A story's pre-run status is read from
-  `git show origin/<epic-branch>:runtime-artifacts/aire-state.md` plus the committed fragments — **never**
-  from the working tree, which the operator may have edited. Merge state is confirmed **live** via
+- **Status from the git snapshot (CR9).** A story's pre-run status is read from
+  `git show origin/<epic-branch>:runtime-artifacts/aire-state.md` plus the committed fragments — never
+  from the working tree, which the operator may have edited. Merge state is confirmed live via
   `common/repo-host.md` RH-2, never inferred from a tracker status.
 - The epic branch carries the cycle's documents only; the stories' code is merged into the base branch
   story by story (`common/branching-strategy.md`). Code history is therefore read from `origin/<base>`.
@@ -43,7 +43,7 @@ From the invoking workflow:
 
 ### Step 1 — Resolve the requirement delta (CR3)
 
-Diff `snapshot-from` against `snapshot-to`, matching **by REQ-ID** (`common/requirements-traceability.md`
+Diff `snapshot-from` against `snapshot-to`, matching by REQ-ID (`common/requirements-traceability.md`
 Rule 1 guarantees every requirement has one). Never match by line number or file position.
 
 For each requirement, emit exactly one classification per `common/requirement-versioning.md` Section 2:
@@ -56,7 +56,7 @@ For each requirement, emit exactly one classification per `common/requirement-ve
 | **UNCHANGED** | ID present in both, body byte-identical |
 
 Record the paragraph-level delta (before/after) for every AMENDED requirement. An ID that cannot be
-resolved is **reported as unresolved**, never guessed at — it fails predicate CR3 and the workflow halts.
+resolved is reported as unresolved, never guessed at — it fails predicate CR3 and the workflow halts.
 
 > **Snapshot note.** The `snapshot-to` is a *hypothetical* amendment built in memory from the
 > change-request story — the analyst states plainly that the requirement text does not yet exist on disk.
@@ -69,7 +69,7 @@ For each changed REQ-ID, find every story in `spec/plans/stories.md` whose `**Co
   (`common/requirement-versioning.md` Section 5). `REQ-F-03` and `REQ-F-03@v2` are one requirement.
 - This walk is **exact, not heuristic**: Rule 2 makes `Covers` mandatory and non-empty on every story.
 - Cite the `Covers` line (`stories.md:<line>`) as the evidence for each link.
-- A changed REQ-ID with **no** covering story is a real and important finding: it routes to a **new story**
+- A changed REQ-ID with no covering story is a real and important finding: it routes to a new story
   (CR9). Report it explicitly rather than omitting it.
 
 ### Step 3 — Story → acceptance criteria
@@ -83,11 +83,11 @@ For each affected story, identify the ACs that implement the changed requirement
 | **SUPERSEDED** | Behaviour is withdrawn | AC marked superseded (never deleted); test case(s) retired; genuinely dead tests deleted; dead code removed |
 
 Where `stories.md` carries an AC-level `AC-n → REQ-ID` breakdown (encouraged by Rule 2), use it. Where it
-does not, every AC of the story is a candidate: state which ones were judged in scope **and why**.
+does not, every AC of the story is a candidate: state which ones were judged in scope and why.
 
 ### Step 4 — Story → code (the confirmation walk)
 
-For each affected story, resolve the paths it owns from **two independent sources**, recording whether
+For each affected story, resolve the paths it owns from two independent sources, recording whether
 they agree (a path confirmed by both is high-confidence; a path from one source is reported as such):
 
 1. **Base-branch history since the epic started** — story commits carry `[Story N.M / TRACKER-ID]`
@@ -101,7 +101,7 @@ they agree (a path confirmed by both is high-confidence; a path from one source 
    ```
    `-w` ignores whitespace-only changes; `-M`/`-C` follow moves and copies.
 
-🔴 Read the code to determine the change surface. **Never infer a file's relevance from its name.**
+Read the code to determine the change surface. Never infer a file's relevance from its name.
 
 ### Step 5 — Story → tests
 
@@ -110,7 +110,7 @@ For each affected story, list what asserts the behaviour that is changing:
 - its unit tests under `tests/unit/**`
 - its cases in `test-plans/<cycle>/<TICKET-ID>-<title>/`, read per `common/branching-strategy.md` Section 7.3
 
-This list is what the workflow turns into the **Test Change Authorization** list (CR10). Anything not on
+This list is what the workflow turns into the Test Change Authorization list (CR10). Anything not on
 it is a regression guard.
 
 ### Step 6 — State and concurrency
@@ -144,13 +144,13 @@ A single structured report the workflow renders (and stages into `impact-ledger.
 
 1. **Requirement delta table** — REQ-ID · class · version transition · before/after.
 2. **Impact ledger** — one row per affected artifact: REQ-ID → story → AC → class → artifacts that move →
-   **evidence**.
+   evidence.
 3. **Routing input** — per story: pre-run status (+ snapshot source), live PR state, proposed route.
 4. **Test inventory** — every unit test and test-plan case asserting an affected AC.
 5. **Concurrency warnings** — in-flight stories and open `ve/…` PRs on the change surface.
 6. **Impact tags** — the five computed values.
-7. **Unresolved items** — anything that could not be resolved, stated plainly. 🔴 Never silently omitted.
+7. **Unresolved items** — anything that could not be resolved, stated plainly. Never silently omitted.
 
-🔴 **The analyst decides nothing.** It does not choose a route, assign a version, number a story or draft
+**The analyst decides nothing.** It does not choose a route, assign a version, number a story or draft
 a CR. It produces the evidence; `workflows/epic-change-request.md` makes every decision and records each
 one with its rejected alternative (V4).

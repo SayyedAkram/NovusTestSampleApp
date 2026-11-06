@@ -25,37 +25,37 @@
 
 Read the `## Context Project` section in `runtime-artifacts/aire-state.md` (written during Workspace Detection):
 
-- **IF `Existing Knowledge: Yes`**: read **only** the exact `Existing Knowledge Path(s)` recorded there — do NOT scan the rest of `spec/context-project/existing-knowledge/`. Convert any non-markdown content to markdown as needed (see Step 4). These artifacts describe **how the CURRENT system works** (existing behavior, layout, module responsibilities) — use them as **background context** to ground your understanding of the codebase when analyzing the request; the WHAT-to-build still comes from the Epic brief (`epic-brief.md`). In the generated `requirements.md`, add a short **"Context Project artifacts consulted: `<path>`"** note for traceability.
+- **IF `Existing Knowledge: Yes`**: read only the exact `Existing Knowledge Path(s)` recorded there — do NOT scan the rest of `spec/context-project/existing-knowledge/`. Convert any non-markdown content to markdown as needed (see Step 4). These artifacts describe how the CURRENT system works (existing behavior, layout, module responsibilities) — use them as background context to ground your understanding of the codebase when analyzing the request; the WHAT-to-build still comes from the Epic brief (`epic-brief.md`). In the generated `requirements.md`, add a short "Context Project artifacts consulted: `<path>`" note for traceability.
 - **IF `Existing Knowledge: No`** (or the section is absent): proceed with no context-project input.
 
 ### Step 1.5b: Load Context References (if the user opted in)
 
 Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md` (written during Workspace Detection or ticket-implement):
 
-- **IF `New References: Yes`**: read **all** paths listed in `New Reference Path(s)`. These are reference materials for the NEW work — UX wireframes, design mockups, API specs, research docs, architecture diagrams, etc. Use them as **primary inputs** that guide WHAT to build and HOW it should look/behave. For each path:
+- **IF `New References: Yes`**: read all paths listed in `New Reference Path(s)`. These are reference materials for the NEW work — UX wireframes, design mockups, API specs, research docs, architecture diagrams, etc. Use them as primary inputs that guide WHAT to build and HOW it should look/behave. For each path:
   - **UI wireframes / mockups / screenshots**: extract every control, layout, grouping, interaction, and visual element shown — these define the target UI
   - **API specs** (OpenAPI, Swagger, etc.): extract endpoints, schemas, request/response shapes — these define the target API surface
   - **Research docs / architecture diagrams**: extract relevant constraints, patterns, and decisions — these inform the system shape
   - Convert non-markdown content as needed (binary formats per DR-3 rules)
-- In the generated `requirements.md`, add a **"New References consulted"** section listing each reference path, its type, and what was extracted from it for traceability.
+- In the generated `requirements.md`, add a "New References consulted" section listing each reference path, its type, and what was extracted from it for traceability.
 - **IF `New References: No`** (or the section is absent): proceed with no new-references input.
 
 ### Step 1.6: READ the Design References (MANDATORY — blocking)
 
 **Load `common/design-reference-grounding.md`.** Read the `## Design References` section in `runtime-artifacts/aire-state.md` (written at Workspace Detection Step 4.8).
 
-For **every** row with `Read? `, apply **DR-2** now — open the artifact's **actual content**, not just its path or its folder/file names:
+For every row with `Read? `, apply DR-2 now — open the artifact's actual content, not just its path or its folder/file names:
 - **UI prototype** → open the `*.component.html` / `*.ts` / `*.css` (or equivalent) of the components in scope; extract real control types, grouping, labels, icons, interaction behaviour, and custom CSS classes
-- **Spec document** (`.docx`/`.xlsx`/`.pptx`/`.pdf`) → extract and read the body per **DR-3**; a binary format is never a reason to defer
+- **Spec document** (`.docx`/`.xlsx`/`.pptx`/`.pdf`) → extract and read the body per DR-3; a binary format is never a reason to defer
 - **Screenshot / mockup** → enumerate every control, grouping, and state it shows
 
 Then:
 - Flip the row to `Read? ` and stamp `Read At Stage: Requirements Analysis`
-- Record what was extracted in `requirements.md` under a **"Design references consulted"** grounding note — per reference, what it governs and what was learned (not merely the path)
-- If a reference contradicts the Epic brief or anything already approved, apply **DR-8 precedence** then **DR-6** reporting: where the existing artifact records a deliberate decision on that point, follow the artifact; otherwise follow the reference, state plainly in `requirements.md` and your output what differed and which you followed, and continue — do not halt and do not turn it into a question
-- **Record any decision you take AGAINST a reference** (an exclusion, narrowing, or override) in the `### Reconciliations` table under `## Design References` per **DR-8** — later stages re-open the same raw reference and will otherwise undo it
+- Record what was extracted in `requirements.md` under a "Design references consulted" grounding note — per reference, what it governs and what was learned (not merely the path)
+- If a reference contradicts the Epic brief or anything already approved, apply DR-8 precedence then DR-6 reporting: where the existing artifact records a deliberate decision on that point, follow the artifact; otherwise follow the reference, state plainly in `requirements.md` and your output what differed and which you followed, and continue — do not halt and do not turn it into a question
+- **Record any decision you take AGAINST a reference** (an exclusion, narrowing, or override) in the `### Reconciliations` table under `## Design References` per DR-8 — later stages re-open the same raw reference and will otherwise undo it
 
-Read every `` reference before writing `requirements.md`. **This adds no question and no gate** — just read them and carry on.
+Read every `` reference before writing `requirements.md`. This adds no question and no gate — just read them and carry on.
 
 ### Step 2: Analyze User Request (Intent Analysis)
 
@@ -131,7 +131,7 @@ Analyze whatever the user has provided:
 
 **MANDATORY**: Scan all loaded `*.opt-in.md` files (loaded at workflow start from `extensions/` subdirectories) for an `## Opt-In Prompt` section. For each extension that declares one, include that question in the clarifying questions file created in Step 6. Present each opt-in question in the same language as the user's conversation.
 
-**🔴 Opt-in questions are NEVER skipped, even when Step 6 judges the rest of requirements
+**Opt-in questions are NEVER skipped, even when Step 6 judges the rest of requirements
 "exceptionally clear and complete."** If every other clarifying question would otherwise be
 skipped, still create the clarifying-questions file containing ONLY the opt-in question(s) — do not
 fold "no requirements questions needed" into "no extension questions needed either." Each opt-in
@@ -167,14 +167,14 @@ After receiving answers:
 
 ### Step 6.5: Answers Naming a Path or Document — REGISTER and READ (MANDATORY — automatic, no new question)
 
-Apply **DR-1 / DR-3 / DR-4** of `common/design-reference-grounding.md` to **every** answer received in Step 6. **This adds no question of its own** — it governs what you must do with answers the user has *already* given.
+Apply DR-1 / DR-3 / DR-4 of `common/design-reference-grounding.md` to every answer received in Step 6. This adds no question of its own — it governs what you must do with answers the user has *already* given.
 
 **Trigger — mechanical, not judgement-based.** If an answer contains a filesystem path, a spec filename (`.docx`/`.xlsx`/`.pptx`/`.pdf`/`.fig`), a screenshot, or a design URL, then:
 
 1. **Register it** — add a row to `## Design References` in `runtime-artifacts/aire-state.md` (DR-1). **The answer's framing is irrelevant**: *"the design/HTML is already built at X"* (a statement of fact) is the SAME trigger as *"refer to X for the widget names"* (an instruction). Both are references you must read.
-2. **Read it NOW, in this stage** (DR-4) — an answer that points at a document is **not received** until that document has been read. Apply **DR-2**: open the real content; listing a prototype's component-folder **names**, or confirming the path exists, does NOT count as having read it.
+2. **Read it NOW, in this stage** (DR-4) — an answer that points at a document is not received until that document has been read. Apply **DR-2**: open the real content; listing a prototype's component-folder names, or confirming the path exists, does NOT count as having read it.
 3. **Never record "deferred to a later stage"** as the resolution of an answer. If the user says the detail lives in a document, read the document now and fold its actual content into the answer and into `requirements.md`.
-4. If reading it reveals a contradiction with the Epic brief or an already-approved artifact, apply **DR-6** — follow the reference, state plainly what differed and that you followed it, and continue. Do NOT halt, do NOT raise a follow-up question about it.
+4. If reading it reveals a contradiction with the Epic brief or an already-approved artifact, apply DR-6 — follow the reference, state plainly what differed and that you followed it, and continue. Do NOT halt, do NOT raise a follow-up question about it.
 
 **No new gate**: reading a referenced document is work you do on your own after the answers arrive — it never sends the question file back to the user and never adds a `[Answer]:` tag.
 
@@ -252,9 +252,9 @@ Update `runtime-artifacts/aire-state.md`:
 
 **Runs only after the user has explicitly approved `requirements.md`.** The epic branch was already created at workflow start (Workspace Detection Step 4.5 → `common/branching-strategy.md` Section 1) — do NOT create a new branch here.
 
-1. Confirm the active branch is the **Epic Branch** recorded in `runtime-artifacts/aire-state.md` `## Branching` (`git branch --show-current`); switch to it if not.
+1. Confirm the active branch is the Epic Branch recorded in `runtime-artifacts/aire-state.md` `## Branching` (`git branch --show-current`); switch to it if not.
 2. Commit the Planning artifacts generated so far (`spec/` requirements, plans, state, audit) on the epic branch so the work is persisted.
-3. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base PR at this point.** The Epic PR is raised by `archive-epic` at the end of the cycle, once every story is `Closed`, and carries only the archive (`common/branching-strategy.md` Section 2). No PR is opened here.
+3. Push the epic branch to origin (`git push origin <epic-branch>`). Do NOT raise an Epic → Base PR at this point. The Epic PR is raised by `archive-epic` at the end of the cycle, once every story is `Closed`, and carries only the archive (`common/branching-strategy.md` Section 2). No PR is opened here.
 4. Log in `runtime-artifacts/audit.md`: commit hash and push confirmation, with timestamps.
 5. Update `## Branching` in `runtime-artifacts/aire-state.md`: `Epic PR: (not raised — raised by archive-epic at cycle end)`.
-6. Then proceed to the **User Stories** stage (remaining on the epic branch).
+6. Then proceed to the User Stories stage (remaining on the epic branch).

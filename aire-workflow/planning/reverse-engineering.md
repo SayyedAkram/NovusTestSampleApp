@@ -10,32 +10,32 @@
 
 ## Monorepo Handling — Root-Level, Single Pass
 
-**CRITICAL**: In a monorepo (multiple modules/packages under one workspace root), reverse engineering executes **ONCE at the workspace root**, covering ALL modules in a single pass:
+**CRITICAL**: In a monorepo (multiple modules/packages under one workspace root), reverse engineering executes ONCE at the workspace root, covering ALL modules in a single pass:
 
 - **One artifact set**: All artifacts are generated FLAT in `spec/plans/` (the ROOT reverse engineering documents, alongside `atlas-deep-dive.md`). NEVER generate separate per-module reverse engineering document sets.
 - **Module detail lives inside the root docs**: each module/package gets its own component-level sections within `business-overview.md`, `atlas-deep-dive.md`, `code-structure.md`, `component-inventory.md`, and `dependencies.md`.
 - **All modules reuse the root artifacts**: every downstream stage (Requirements Analysis, User Stories, design stages, `dev-implement`), regardless of which module a story touches, loads the SAME root artifacts. Do NOT re-run reverse engineering per module or per story.
-- **Keeping root docs current**: current-system truth is refreshed **fresh from Atlas via the Helix MCP** at the start of each cycle (`common/helix-atlas-integration.md`), or by re-running this stage — and is kept current *at the other end* by `stitch-delta` (or `stitch-delta-local`), run on the base branch after every story PR merges and again after the cycle's PR merges, when it also publishes the per-cycle delta that `archive-epic` produces. A cycle never has to diff itself against a prior cycle's documents.
+- **Keeping root docs current**: current-system truth is refreshed fresh from Atlas via the Helix MCP at the start of each cycle (`common/helix-atlas-integration.md`), or by re-running this stage — and is kept current *at the other end* by `stitch-delta` (or `stitch-delta-local`), run on the base branch after every story PR merges and again after the cycle's PR merges, when it also publishes the per-cycle delta that `archive-epic` produces. A cycle never has to diff itself against a prior cycle's documents.
 
 ## Standalone Invocation — `reverse-engineering-root` Skill
 
-This stage can also be invoked standalone (outside the main workflow) via the **`reverse-engineering-root`** skill:
+This stage can also be invoked standalone (outside the main workflow) via the `reverse-engineering-root` skill:
 
-- **When**: inside an open cycle, on its docs branch (the Epic, Bug or Enhancement Branch — through `.aire-docs/` when that worktree holds it), to regenerate the cycle's root artifacts on demand. 🔴 Never on the base branch, which carries no `spec/` between cycles, and never on a story branch — the skill stops there (`.claude/skills/reverse-engineering-root/SKILL.md`). Between cycles the docs are kept current by `stitch-delta` / `stitch-delta-local`, not by this skill.
+- **When**: inside an open cycle, on its docs branch (the Epic, Bug or Enhancement Branch — through `.aire-docs/` when that worktree holds it), to regenerate the cycle's root artifacts on demand. Never on the base branch, which carries no `spec/` between cycles, and never on a story branch — the skill stops there (`.claude/skills/reverse-engineering-root/SKILL.md`). Between cycles the docs are kept current by `stitch-delta` / `stitch-delta-local`, not by this skill.
 - **Mode differences in standalone runs**:
   - If `spec/` does not exist yet, create the minimal structure (`spec/plans/`, `runtime-artifacts/audit.md` with an `# Audit Log` header) before Step 1.
-  - Execute Steps 1–12 exactly as written. In Step 12, replace the "proceed to **Requirements Analysis**" option with " **Approve & Finish** — artifacts are ready for all modules to use"; the skill ends after approval (Step 13).
+  - Execute Steps 1–12 exactly as written. In Step 12, replace the "proceed to Requirements Analysis" option with " Approve & Finish — artifacts are ready for all modules to use"; the skill ends after approval (Step 13).
   - If artifacts already exist, this is a refresh: regenerate all artifacts against the current code state and update the timestamp file.
 - Log the standalone invocation and completion in `runtime-artifacts/audit.md` as with any stage.
 
 ## Context Project Folder (root, human-curated — scaffolded here)
 
-As its **very first step** (before Step 1, in BOTH the inline stage and the standalone `reverse-engineering-root` skill), this stage ensures a **`spec/context-project/existing-knowledge/` folder exists** (inside `spec/`, a sibling of `spec/`):
+As its very first step (before Step 1, in BOTH the inline stage and the standalone `reverse-engineering-root` skill), this stage ensures a `spec/context-project/existing-knowledge/` folder exists (inside `spec/`, a sibling of `spec/`):
 
-- **Check first, create only if missing**: test whether `spec/context-project/existing-knowledge/` already exists. **If it already exists** (e.g. left by an earlier run, or already curated by the team) — **reuse it AS-IS**: do NOT recreate, empty, overwrite, or delete it or anything under it. **Only if it is absent**, create an empty `spec/context-project/existing-knowledge/` folder. **Do NOT create a README inside it** — humans curate its contents.
-- **What it is for**: a human-authored home for **knowledge about the CURRENT project** — how the existing system works, where things live, what each module does (e.g. an `interview.md` explaining a module's behavior and layout). This is context about what already exists, NOT requirements for the new work (those come from the Epic). The framework never auto-populates it.
-- **Convention**: one subfolder per repo module, named **exactly** after the module (e.g. for a repo `Abc_org` containing `Abc.corp`, create `spec/context-project/existing-knowledge/Abc.corp/` and place its `interview.md` etc. there).
-- **How it is used**: it is read **only when the user opts in** at workflow start (Workspace Detection asks "Are there any context-project artifacts I should use for this task?") and **only at the exact path the user pastes** — Requirements Analysis and Workflow Planning then consult that path as background context about the existing system. Nothing under `spec/context-project/existing-knowledge/` is auto-scanned.
+- **Check first, create only if missing**: test whether `spec/context-project/existing-knowledge/` already exists. If it already exists (e.g. left by an earlier run, or already curated by the team) — **reuse it AS-IS**: do NOT recreate, empty, overwrite, or delete it or anything under it. Only if it is absent, create an empty `spec/context-project/existing-knowledge/` folder. Do NOT create a README inside it — humans curate its contents.
+- **What it is for**: a human-authored home for knowledge about the CURRENT project — how the existing system works, where things live, what each module does (e.g. an `interview.md` explaining a module's behavior and layout). This is context about what already exists, NOT requirements for the new work (those come from the Epic). The framework never auto-populates it.
+- **Convention**: one subfolder per repo module, named exactly after the module (e.g. for a repo `Abc_org` containing `Abc.corp`, create `spec/context-project/existing-knowledge/Abc.corp/` and place its `interview.md` etc. there).
+- **How it is used**: it is read only when the user opts in at workflow start (Workspace Detection asks "Are there any context-project artifacts I should use for this task?") and only at the exact path the user pastes — Requirements Analysis and Workflow Planning then consult that path as background context about the existing system. Nothing under `spec/context-project/existing-knowledge/` is auto-scanned.
 
 When writing the reverse engineering artifacts, note in `code-structure.md` (or the workspace-layout section of `atlas-deep-dive.md`) that a `spec/context-project/existing-knowledge/` folder is present and is used as human-curated context input to the AIRE workflow — so it is not mistaken for application source.
 
@@ -43,8 +43,8 @@ When writing the reverse engineering artifacts, note in `code-structure.md` (or 
 
 These rules govern root artifact generation (Steps 2–9 below, including standalone `reverse-engineering-root` runs) — every reverse engineering document, whichever path writes it:
 
-- **🔴 Ground truth is the code at HEAD, not documents**: before writing ANY factual claim into an artifact (a file/export/route exists, a convention is followed, an element is unused/removed, a token/pattern is used), verify it by reading or grepping the actual code. Prior documents — story summaries, design docs, earlier baselines — record *intent* or *past state*; NEVER treat them as evidence about the current code.
-- **🔴 Measured facts must be measured**: every quantitative claim (test totals, pass/fail counts, file counts, page counts, import counts, coverage) MUST be produced by running the real command at writing time — e.g. run the test suite and copy its reported `Tests N passed (M)` totals; use `grep -rl ... | wc -l` for file counts. NEVER sum, estimate, or carry numbers forward from other documents. Where practical, record the command next to the figure so the next run can reproduce the measurement.
+- **Ground truth is the code at HEAD, not documents**: before writing ANY factual claim into an artifact (a file/export/route exists, a convention is followed, an element is unused/removed, a token/pattern is used), verify it by reading or grepping the actual code. Prior documents — story summaries, design docs, earlier baselines — record *intent* or *past state*; NEVER treat them as evidence about the current code.
+- **Measured facts must be measured**: every quantitative claim (test totals, pass/fail counts, file counts, page counts, import counts, coverage) MUST be produced by running the real command at writing time — e.g. run the test suite and copy its reported `Tests N passed (M)` totals; use `grep -rl ... | wc -l` for file counts. NEVER sum, estimate, or carry numbers forward from other documents. Where practical, record the command next to the figure so the next run can reproduce the measurement.
 
 A regenerated baseline is only the "highest-fidelity correction" if these rules were followed while writing it — they are not optional in any path.
 
@@ -356,7 +356,7 @@ Update `runtime-artifacts/aire-state.md`:
 
 ## Keeping the Root Docs Current Across Cycles
 
-Current-system truth is refreshed **fresh from Atlas via the Helix MCP** at the start of each new cycle
+Current-system truth is refreshed fresh from Atlas via the Helix MCP at the start of each new cycle
 (`common/helix-atlas-integration.md`) — the knowledge graph plus the deepdive docs
 (`spec/plans/atlas-deep-dive.md` and the flat RE docs under `spec/plans/`) — so a cycle never has to diff
 itself against a prior cycle's documents.

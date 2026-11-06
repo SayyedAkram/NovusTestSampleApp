@@ -1,7 +1,7 @@
 # `package-dependencies.md` — Approved Packages and Versions
 
 **Purpose**: one approved list of every third-party package (and runtime) the cycle's code installs,
-each at an **exact version looked up live from its registry** — never a version recalled from memory.
+each at an exact version looked up live from its registry — never a version recalled from memory.
 Code generation installs only what this list approves, so no story, bug or enhancement ships an old
 package version.
 
@@ -9,7 +9,7 @@ package version.
 `.aire-docs/spec/plans/package-dependencies.md` — `common/branching-strategy.md` Section 4).
 
 **When**:
-- **Epic cycle** — STOP CHECKPOINT Step 1.0 (CLAUDE.md): after the design stages, **before**
+- **Epic cycle** — STOP CHECKPOINT Step 1.0 (CLAUDE.md): after the design stages, before
   `architecture.md`.
 - **Bug / enhancement cycle** — `bug-fix.md` / `enhancement-implement.md` Step 8.5 item 1.5, before
   `architecture.md`.
@@ -21,7 +21,7 @@ run (Section 6).
 
 ## 1. Inputs — what the list must cover
 
-🔴 **Cover every package the cycle's code will need, up front.** Section 6's fallback for an unlisted
+**Cover every package the cycle's code will need, up front.** Section 6's fallback for an unlisted
 package exists for the rare miss, not as the normal path. Walk:
 
 1. The tech stack decided in `spec/plans/nfr.md` (NFR Requirements) and the other design documents
@@ -42,7 +42,7 @@ package exists for the rare miss, not as the normal path. Walk:
 
 ## 2. Versions — looked up live, at write time
 
-For **every** row run the registry lookup and record the timestamp of the check. 🔴 **A version from
+For every row run the registry lookup and record the timestamp of the check. **A version from
 memory or training data is never written** — the whole point of this file is that versions are current.
 
 | Ecosystem | Latest stable version | Peer / engine constraints |
@@ -70,10 +70,10 @@ Rules:
 
 ## 3. Existing packages (existing code)
 
-A package already in a manifest **keeps its installed version** (read from the lockfile, else the
+A package already in a manifest keeps its installed version (read from the lockfile, else the
 manifest): Status `existing — kept`. The Latest stable column still shows the live latest, so the user
-can see the gap. It moves only when the user asks for it with **Request Changes** — then Status
-`upgrade` and the row carries the target version. 🔴 Code generation never upgrades, downgrades or
+can see the gap. It moves only when the user asks for it with Request Changes — then Status
+`upgrade` and the row carries the target version. Code generation never upgrades, downgrades or
 re-ranges an existing package on its own.
 
 ---
@@ -109,7 +109,7 @@ Status: `new` · `existing — kept` · `upgrade` · `added during code generati
 
 ## 5. The approval — one gate
 
-Present the **standardized 2-option completion message**, then **WAIT**. Log the prompt before
+Present the standardized 2-option completion message, then WAIT. Log the prompt before
 presenting it and the user's complete raw response after.
 
 ```markdown
@@ -168,8 +168,8 @@ and `pr-fix`:
 
 ## Critical Rules
 
-- 🔴 **LIVE VERSIONS ONLY** — every version comes from a registry lookup at write time; never memory.
-- 🔴 **LATEST STABLE, COMPATIBLE, EXACT** — no pre-release, peers checked as a set, no ranges.
-- 🔴 **EXISTING VERSIONS ARE KEPT** unless the user approves an upgrade.
-- 🔴 **CODE INSTALLS ONLY APPROVED ROWS**; an unlisted package is looked up live, installed exact,
+- **LIVE VERSIONS ONLY** — every version comes from a registry lookup at write time; never memory.
+- **LATEST STABLE, COMPATIBLE, EXACT** — no pre-release, peers checked as a set, no ranges.
+- **EXISTING VERSIONS ARE KEPT** unless the user approves an upgrade.
+- **CODE INSTALLS ONLY APPROVED ROWS**; an unlisted package is looked up live, installed exact,
   recorded and announced — never silently.

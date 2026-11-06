@@ -21,7 +21,7 @@ Application Design focuses on:
 
 ### 1. Analyze Context
 - Read `spec/plans/requirements.md` and `spec/plans/stories.md`
-- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. **IF `New References: Yes`**, load all listed reference paths — UX wireframes/mockups define the component structure and UI layout; API specs define service interfaces; architecture diagrams inform component dependencies. Use them as primary design inputs alongside requirements and stories.
+- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. IF `New References: Yes`, load all listed reference paths — UX wireframes/mockups define the component structure and UI layout; API specs define service interfaces; architecture diagrams inform component dependencies. Use them as primary design inputs alongside requirements and stories.
 - Identify key business capabilities and functional areas
 - Determine design scope and complexity
 
@@ -31,7 +31,7 @@ Application Design focuses on:
 
 **This step adds no question, no gate, and no checkpoint.** You do it silently as part of analysing context.
 
-**Re-open** every reference whose `Governs` covers a component you are about to define. This is a **fresh read of the content for THIS stage's scope** — an earlier stage may have read only the parts within its own scope, so *"it was already read at Requirements Analysis"* does not count.
+**Re-open** every reference whose `Governs` covers a component you are about to define. This is a fresh read of the content for THIS stage's scope — an earlier stage may have read only the parts within its own scope, so *"it was already read at Requirements Analysis"* does not count.
 
 For a UI prototype, extract per component: real control types, grouping/ordering, labels and icons, interaction behaviour (search, multi-select, click-outside, keyboard, empty states), and custom CSS classes — then check whether those classes exist in the live app's global styles.
 
@@ -45,10 +45,10 @@ Design reference: none covers this component — built from ACs only
 This is your own self-check before writing the artifact — satisfy it yourself; do not pause for the user.
 
 - Any reference still `Read? ` — read it now (DR-2/DR-3/DR-4) and carry on.
-- A contradiction between a reference and an approved artifact → apply **DR-8 precedence**, then **DR-6** reporting. If the artifact already records a decision on that point, follow the artifact. Otherwise follow the reference, say plainly what differed, update the artifact text to stay truthful, and continue. No A/B question, no halt.
-- A capability the prototype shows that is **outside** the approved requirements/ACs → **state that you saw it and excluded it**, then continue. Never silently build it, never silently drop it, never ask about it.
+- A contradiction between a reference and an approved artifact → apply DR-8 precedence, then DR-6 reporting. If the artifact already records a decision on that point, follow the artifact. Otherwise follow the reference, say plainly what differed, update the artifact text to stay truthful, and continue. No A/B question, no halt.
+- A capability the prototype shows that is outside the approved requirements/ACs → state that you saw it and excluded it, then continue. Never silently build it, never silently drop it, never ask about it.
 
-** RECORD YOUR RECONCILIATIONS (DR-8 — MANDATORY).** Application Design is where most deliberate deviations from a reference are decided, and **later stages will re-open the same raw reference**. Any decision you take *against* what a reference shows — excluding a capability, narrowing a scope model, scoping a stylesheet locally instead of globally, deferring something to a later story, or overriding it for an NFR/accessibility reason — MUST be written in **both** places, or Code Generation will re-read the prototype and silently undo it:
+** RECORD YOUR RECONCILIATIONS (DR-8 — MANDATORY).** Application Design is where most deliberate deviations from a reference are decided, and later stages will re-open the same raw reference. Any decision you take *against* what a reference shows — excluding a capability, narrowing a scope model, scoping a stylesheet locally instead of globally, deferring something to a later story, or overriding it for an NFR/accessibility reason — MUST be written in both places, or Code Generation will re-read the prototype and silently undo it:
 
 1. In `components.md` (or the relevant artifact), as a stated decision with its reason
 2. As a row in the `### Reconciliations` table under `## Design References` in `runtime-artifacts/aire-state.md` — see the format in `common/design-reference-grounding.md` DR-8

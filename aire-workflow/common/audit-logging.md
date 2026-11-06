@@ -10,12 +10,12 @@ skill, including those that define their own local audit templates.
 
 ## 1. Session Identity — approver email, runtime-artifacts/audit.md ONLY, silent, email-only
 
-**CRITICAL**: Every `runtime-artifacts/audit.md` entry MUST carry the operator's **email** in a `**User Email**:` field.
+**CRITICAL**: Every `runtime-artifacts/audit.md` entry MUST carry the operator's email in a `**User Email**:` field.
 The email is the ONLY identity field — do NOT record, derive, or ask for the user's name. Capture is
-**silent** (NO confirmation question) and **tool-free** (no shell commands, no MCP, no external
-calls). **`runtime-artifacts/audit.md` is the ONLY place the email is ever recorded.**
+silent (NO confirmation question) and tool-free (no shell commands, no MCP, no external
+calls). `runtime-artifacts/audit.md` is the ONLY place the email is ever recorded.
 
-**Capture** (no tool calls, no questions, no persistence): read the **session email** LIVE from the
+**Capture** (no tool calls, no questions, no persistence): read the session email LIVE from the
 session context the AI environment provides (Claude Code injects the logged-in account's email
 automatically) whenever an audit entry is written. Use it AS-IS — it is environment-authenticated,
 MUST NOT be confirmed with the user, and MUST NOT be cached in any file.
@@ -24,9 +24,9 @@ MUST NOT be confirmed with the user, and MUST NOT be cached in any file.
 - **Email only** — never record a display name anywhere, and never ask the user to confirm the email.
 - **Stamp every audit entry** — at every "Wait for Explicit Approval" gate, and at every tracker /
   PR confirmation, this field identifies WHO approved.
-- 🔴 **Template precedence — `**User Email**:` can NEVER be dropped.** Workflow-, stage- and
+- **Template precedence — `**User Email**:` can NEVER be dropped.** Workflow-, stage- and
   skill-specific audit templates (dev-implement's TRACKER ITEM format, the bug/enhancement flows,
-  `ve-list-work`, error/recovery logs, …) only **ADD** fields to the base format — they never remove
+  `ve-list-work`, error/recovery logs, …) only ADD fields to the base format — they never remove
   one. Even when a local template does not show `**User Email**:`, include it, directly after
   `**Timestamp**:`, in every entry written under that template.
 - **Attribution, not authentication** — this records who operated the session for the audit trail.
@@ -42,9 +42,9 @@ MUST NOT be confirmed with the user, and MUST NOT be cached in any file.
 `generated_at`, `architecture.md` `Generated`, and any other dated field — MUST be sourced from a
 **real clock at the moment it is written**, in ISO 8601 (`YYYY-MM-DDTHH:MM:SSZ`).
 
-🔴 NEVER estimate, hand-write, copy forward, or increment a timestamp.
+NEVER estimate, hand-write, copy forward, or increment a timestamp.
 
-- **Shell available** (Bash, PowerShell, …): run **EXACTLY ONE** clock command and use its output
+- **Shell available** (Bash, PowerShell, …): run EXACTLY ONE clock command and use its output
   verbatim — `date -u +%Y-%m-%dT%H:%M:%SZ` (Bash) or
   `Get-Date -AsUTC -Format "yyyy-MM-ddTHH:mm:ssZ"` (PowerShell). Do NOT run a second `date` variant,
   and NEVER use a space-separated format like `%Y-%m-%d %H:%M` — the escaped space triggers an
@@ -57,18 +57,18 @@ MUST NOT be confirmed with the user, and MUST NOT be cached in any file.
 ## 3. What gets logged
 
 - **MANDATORY**: EVERY user input — prompts, questions, answers — with a timestamp.
-- **MANDATORY**: the user's **COMPLETE RAW INPUT**, exactly as provided. 🔴 Never summarized, never
+- **MANDATORY**: the user's COMPLETE RAW INPUT, exactly as provided. Never summarized, never
   paraphrased, never truncated.
 - **MANDATORY**: every approval prompt, logged *before* it is presented.
 - **MANDATORY**: every user response, logged *after* it is received.
 - **MANDATORY**: every stage entry/exit, tracker transition, gate outcome, self-healing attempt, and
   error/recovery event.
 
-🔴 **RECORD WHAT YOU OBSERVED, NEVER WHAT THE RULES SAY SHOULD HAPPEN.** Before writing that an
+**RECORD WHAT YOU OBSERVED, NEVER WHAT THE RULES SAY SHOULD HAPPEN.** Before writing that an
 action succeeded, read the result back from the system that owns it — the PR body, the tracker issue,
 the file on disk, the command's exit code. An entry written from the rule ("the PR body carries the
 test summary, because that is what the framework specifies") rather than from the observation is a
-**false audit record**, and it is worse than no record: it is the artifact a reviewer trusts when
+false audit record, and it is worse than no record: it is the artifact a reviewer trusts when
 reconstructing what happened. If verification is impossible, write that it could not be verified.
 - Include the stage context on every entry.
 
@@ -76,14 +76,14 @@ reconstructing what happened. If verification is impossible, write that it could
 
 ## 4. File handling
 
-- **Path**: `runtime-artifacts/audit.md` — for integration-branch writers. A **story writer** (a run
+- **Path**: `runtime-artifacts/audit.md` — for integration-branch writers. A story writer (a run
   committing on its own story / `ve/…` branch, or on a bug/enhancement branch while ve work runs in
   parallel) appends to `runtime-artifacts/stories/<story-key>/audit.md` instead, with every rule in this
   file unchanged plus a `**Story**:` field (`common/parallel-work-state.md`).
 - **Creation**: if it does not exist, create it with an `# Audit Log` header before the first entry.
-- **Ordering**: ALWAYS append to the **END**, in strict chronological order (oldest → newest).
-  🔴 Never prepend, never reorder, never rewrite an existing entry.
-- 🔴 **Append or Edit only.** NEVER use a tool or command that overwrites the whole file — reading the
+- **Ordering**: ALWAYS append to the END, in strict chronological order (oldest → newest).
+  Never prepend, never reorder, never rewrite an existing entry.
+- **Append or Edit only.** NEVER use a tool or command that overwrites the whole file — reading the
   file and re-writing it with additions duplicates the entire history.
   - Read `runtime-artifacts/audit.md`, then append/Edit the new entry.
   - Rewrite the whole file with previous contents plus additions.
@@ -108,7 +108,7 @@ Local templates ADD fields to this; they never remove one.
 ### 5.1 Implementation-flow entries add
 
 ```markdown
-**TRACKER ITEM**: "[Full tracker hyperlink, or the local Story ID]"
+**TRACKER ITEM**: "[Full ADO work item hyperlink]"
 **Epic Link**: "[Full Parent Epic URL from ## Tracker in runtime-artifacts/aire-state.md — or "none"]"
 **AIRE VERSION**: "[framework version [N], read live from the canonical line in CLAUDE.md]"
 ```

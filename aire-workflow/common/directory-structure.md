@@ -22,7 +22,7 @@ writes goes anywhere else.
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
 | `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
 
-Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit trail), **`aire-state.md`**
+Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail), `aire-state.md`
 (session/state) and the per-story fragments, alongside root-level tool caches (`.mypy_cache`,
 `.ruff_cache`). It is recreated fresh each cycle.
 
@@ -153,7 +153,7 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 
 ---
 
-## 🔴 CRITICAL PLACEMENT RULES
+## CRITICAL PLACEMENT RULES
 
 1. **ALL application code lives in `src/`.** Greenfield and brownfield alike. If a brownfield repo
    keeps its code somewhere else, see "Brownfield reconciliation" below — never silently write new
@@ -161,25 +161,25 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 2. **`spec/` is documentation and specification only.** Never a `.ts`, `.py`, `.java` or any other
    source file. The one exception is the UI/UX Mockups stage's `spec/plans/ui-ux/*.html`:
    self-contained, static design artifacts that application code never imports
-   (`extensions/design/ui-ux/ui-ux-mockups.md`). There is **no `aire-docs/` layer** — `spec/` has exactly
-   three subfolders: **`plans/`** (all planning + design docs as flat files — `architecture.md`,
+   (`extensions/design/ui-ux/ui-ux-mockups.md`). There is no `aire-docs/` layer — `spec/` has exactly
+   three subfolders: `plans/` (all planning + design docs as flat files — `architecture.md`,
    `atlas-deep-dive.md` + the flat RE docs from Atlas, `requirements.md`, `stories.md`, `personas.md`,
    `epic-brief.md`, `dependency-graph.yml`, `functional-design.md`, `nfr.md`,
-   `infrastructure-design.md`, `application-design.md`), **`spec-generation/`** (the `*-generation.md`
-   plan / clarifying-question files) — and **`context-project/`** — the single human-curated input folder, which has exactly two
+   `infrastructure-design.md`, `application-design.md`), `spec-generation/` (the `*-generation.md`
+   plan / clarifying-question files) — and `context-project/` — the single human-curated input folder, which has exactly two
    subfolders: `existing-knowledge/` (how the CURRENT system works) and `new-references/` (wireframes,
-   mockups, API specs defining the target). 🔴 There is no `context-references/` at the top level — both
+   mockups, API specs defining the target). There is no `context-references/` at the top level — both
    live inside `context-project/`. The framework **creates the folders and reads them only at a path
    the user explicitly supplies** — it never auto-populates them and never auto-scans them. They are
-   🔴 **not cross-cycle**: `archive-epic` removes the whole `spec/` tree at cycle close,
+   **not cross-cycle**: `archive-epic` removes the whole `spec/` tree at cycle close,
    `context-project/` included, once it is mirrored into the cycle archive. Nothing regenerates them,
    so the next cycle re-curates them from the archived copy at
    `aire-archives/<type>/<ID>-<slug>/spec/context-project/`; Workspace Detection (Step 4.6) recreates
    the two folders empty.
 3. **`spec/plans/architecture.md` is the architecture source of truth, and there is exactly one.**
-   🔴 A story never gets its own architecture document — it reads the relevant section of this one.
-   3b. **The story's test-plan folder under `test-plans/` is the ONLY per-story spec** — the Verification
-   Engineer's manual test plan, 🔴 written for EVERY story at the STOP CHECKPOINT, in one approved pass,
+   A story never gets its own architecture document — it reads the relevant section of this one.
+   3b. The story's test-plan folder under `test-plans/` is the ONLY per-story spec — the Verification
+   Engineer's manual test plan, written for EVERY story at the STOP CHECKPOINT, in one approved pass,
    before any code is generated (`implementation/test-plans-checkpoint.md`), and published to the Base
    Branch (`common/branching-strategy.md` Section 7); the implement workflows read it and never author
    it. No per-story requirements, architecture, constraints or deep-dive documents —
@@ -188,7 +188,7 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 4. **Test code lives in `tests/`, never in `src/`** unless the stack's own convention is co-location
    (Go `_test.go`, Rust `#[cfg(test)]`), in which case follow the stack. The `tests/` tree is always at
    the repository root, never under `src/` or a brownfield `## Code Root`.
-   4a. 🔴 **HARD RULE — ALL unit tests live under `tests/unit/`, with no exceptions and no sibling
+   4a. **HARD RULE — ALL unit tests live under `tests/unit/`, with no exceptions and no sibling
    folders.** This includes UI/component tests (RTL, jsdom, Enzyme, Vue Test Utils, etc.) — a
    component-testing baseline or guard-test suite is still a unit test and nests under the mirrored
    `tests/unit/<area>/` path (e.g. `tests/unit/components/`), never a new top-level folder such as
@@ -197,11 +197,11 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
    the mirrored path for the area it covers, not exempted into a new root-level folder for being
    grouped. There is no ambiguity to resolve here at generation time: if it is a unit test, it goes in
    `tests/unit/`.
-   4b. 🔴 **Rule 4a (and 4c below) is checked on every story, not merely narrated.** The Test Placement check
+   4b. Rule 4a (and 4c below) is checked on every story, not merely narrated. The Test Placement check
    (`implementation/code-generation.md` Step 11b, SH-LOOP-2) checks the story's diff on every
    implement run and writes `test-placement-check.log`. A misplaced test file is a gate failure,
    capped at 3 self-healing attempts, never a silent drift left for a later cleanup.
-   4c. **API contract tests live under `tests/api/<mirror-of-src>/`** — a test that calls an endpoint
+   4c. API contract tests live under `tests/api/<mirror-of-src>/` — a test that calls an endpoint
    through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
    `tests/unit/`, never under `src/`.
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
@@ -214,7 +214,7 @@ Session state lives in `runtime-artifacts/`: the cycle's **`audit.md`** (audit t
 
 ---
 
-## 🔴 ARTIFACT OWNERSHIP — which branch writes what
+## ARTIFACT OWNERSHIP — which branch writes what
 
 **This table is the single authority on which branch writes each generated artifact. Nothing is ever
 pushed to the base branch directly** — artifacts reach base through the cycle's own PR.
@@ -227,7 +227,7 @@ pushed to the base branch directly** — artifacts reach base through the cycle'
 | `src/**`, `tests/**`                        | story branch     | Generated during code generation                |
 | `reports/**` (generated evidence)             | cycle branch (epic cycle: through `.aire-docs/`) | Written during code generation, review and pr-fix |
 | `spec/plans/delta/<CYCLE-ID>-<slug>/delta.md` | cycle branch | At cycle close — `archive-epic` Step 3. One folder per cycle, so parallel cycles never collide. Archived with the rest of `spec/`; `stitch-delta` reads it from the archive |
-| `aire-archives/stitch-ledger.md` | **base**, via a `stitch-delta/<name>` PR | Written by `stitch-delta` alone, one appended row per delta after its Atlas write verifies. 🔴 `archive-epic` never writes it, there is no pending row, and no row is ever edited — a delta is pending precisely because it has none |
+| `aire-archives/stitch-ledger.md` | **base**, via a `stitch-delta/<name>` PR | Written by `stitch-delta` alone, one appended row per delta after its Atlas write verifies. `archive-epic` never writes it, there is no pending row, and no row is ever edited — a delta is pending precisely because it has none |
 
 **"Cycle branch"** = the epic branch for an epic cycle (documents only — it never carries `src/` or
 `tests/`), the bug branch for a bug cycle, the enhancement branch for an enhancement cycle. **"Story
@@ -243,7 +243,7 @@ Section 4.
 
 ## Brownfield reconciliation — when existing code is not in `src/`
 
-Detected at Workspace Detection. Do **not** mass-move an existing tree; that produces an
+Detected at Workspace Detection. Do not mass-move an existing tree; that produces an
 unreviewable diff and breaks every import in the repo.
 
 | Situation                                                              | What to do                                                                                                                                                                                    |
@@ -253,7 +253,7 @@ unreviewable diff and breaks every import in the repo.
 | Monorepo with several package roots                                    | Record each in`## Code Root` as a list. New code goes into the package the story belongs to, at that package's own `src/`.                                                            |
 | No discernible code root (files loose at repo root)                    | Create`src/`, put **only new** code there, and record it. Leave existing files alone.                                                                                                 |
 
-🔴 **ENUMERATING a monorepo's package roots — do not eyeball it.** Read the repo's own workspace
+**ENUMERATING a monorepo's package roots — do not eyeball it.** Read the repo's own workspace
 declaration rather than scanning directories:
 
 | Ecosystem | Where the package list is declared |
@@ -269,7 +269,7 @@ declaration rather than scanning directories:
 Record EVERY package the declaration names. If a package is deliberately excluded, record why — an
 unexplained omission is indistinguishable from an oversight.
 
-🔴 Record the decision once, in `runtime-artifacts/aire-state.md`, and never re-derive it per story — an inconsistent
+Record the decision once, in `runtime-artifacts/aire-state.md`, and never re-derive it per story — an inconsistent
 code root across stories is worse than a non-standard one.
 
 ```markdown

@@ -21,10 +21,10 @@
 - personas.md
 
 ### 1.4 Load Context Project Artifacts (if the user opted in)
-- Read `## Context Project` in `runtime-artifacts/aire-state.md`. **IF `Existing Knowledge: Yes`**, load **only** the exact `Existing Knowledge Path(s)` recorded there (no auto-scan of the rest of `spec/context-project/existing-knowledge/`) — it describes how the current system works, so use it as background context when planning. **IF `No`** or absent, skip.
+- Read `## Context Project` in `runtime-artifacts/aire-state.md`. IF `Existing Knowledge: Yes`, load only the exact `Existing Knowledge Path(s)` recorded there (no auto-scan of the rest of `spec/context-project/existing-knowledge/`) — it describes how the current system works, so use it as background context when planning. IF `No` or absent, skip.
 
 ### 1.5 Load Context References (if the user opted in)
-- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. **IF `New References: Yes`**, load **all** paths listed in `New Reference Path(s)` — these are reference materials for the NEW work (UX wireframes, design mockups, API specs, research docs, etc.). Use them as forward-looking inputs when planning which stages to execute and at what depth. For example: a UI wireframe implies Application Design and Functional Design should run; an API spec implies NFR Requirements should assess performance. **IF `No`** or absent, skip.
+- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. IF `New References: Yes`, load all paths listed in `New Reference Path(s)` — these are reference materials for the NEW work (UX wireframes, design mockups, API specs, research docs, etc.). Use them as forward-looking inputs when planning which stages to execute and at what depth. For example: a UI wireframe implies Application Design and Functional Design should run; an API spec implies NFR Requirements should assess performance. IF `No` or absent, skip.
 
 ## Step 2: Detailed Scope and Impact Analysis
 
@@ -35,8 +35,8 @@
 **IF brownfield project**, analyze transformation scope:
 
 #### Architectural Transformation
-- **Single component change** vs **architectural transformation**
-- **Infrastructure changes** vs **application changes**
+- **Single component change** vs architectural transformation
+- **Infrastructure changes** vs application changes
 - **Deployment model changes** (Lambda→Container, EC2→Serverless, etc.)
 
 #### Related Component Identification
@@ -374,7 +374,7 @@ Update `runtime-artifacts/aire-state.md`:
 
 ## Step 9: Present the Plan ( AUTOMATIC — announcement, NOT an approval gate)
 
-> 🔴 **No approval is requested here and nothing blocks.** This plan only decides WHICH stages run;
+> **No approval is requested here and nothing blocks.** This plan only decides WHICH stages run;
 > every stage it selects still runs its own rule file with its own gate, so the plan cannot commit
 > the user to anything unreviewed. Present it, then **proceed straight to the next stage**.
 > If the user volunteers a change ("also run Application Design", "skip NFR Design"), apply it and

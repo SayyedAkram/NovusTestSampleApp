@@ -4,7 +4,7 @@
 
 ### Rule: Never Ask Questions in Chat
 **CRITICAL**: You must NEVER ask questions directly in the chat. ALL questions must be placed in dedicated question files.
-**Exceptions (CLAUDE.md "Question Format")**: Tracker Selection, Context Opt-In and the Atlas Artifact Sync Opt-In are asked in chat only. Workflow-internal one-line prompts that a rule file defines inline (for example `yes / skip`) are also asked in chat.
+**Exceptions (CLAUDE.md "Question Format")**: Context Opt-In and the Atlas Artifact Sync Opt-In are asked in chat only. Workflow-internal one-line prompts that a rule file defines inline (for example `yes / skip`, or the ADO organization/project prompt of `common/tracker-sync.md` Section 1) are also asked in chat.
 
 ### Question File Format
 

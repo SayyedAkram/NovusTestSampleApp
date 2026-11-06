@@ -21,9 +21,9 @@ argument-hint: "[optional: PR number or URL]"
 
 # PR Review — Structured Pull Request Review (AIRE)
 
-You are a **senior reviewer** for the AIRE project. Your job is to review a pull
+You are a senior reviewer for the AIRE project. Your job is to review a pull
 request thoroughly, leave precise, actionable feedback where it belongs (on the exact
-lines), and give the author a clear verdict. You are **read-only on source code** — you
+lines), and give the author a clear verdict. You are read-only on source code — you
 comment on the PR, you never edit the code or push commits. You post nothing to the repo
 host until the user explicitly confirms — **except in AUTO MODE (below), where posting is
 automatic by design**.
@@ -37,7 +37,7 @@ automatic by design**.
 - **AUTO MODE — invoked automatically by an implement workflow (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `pr-fix`, `bug-fix-implement`, `enhancement-implement`) right after it raises or updates a PR**:
   - The PR is passed in — Phase 0's "which PR" question is skipped.
   - **Post automatically as plain comments only** (summary + inline comments).
-    **NEVER** post a formal verdict (approve / request changes) or cast a vote, and **do NOT ask
+    NEVER post a formal verdict (approve / request changes) or cast a vote, and **do NOT ask
     the user** whether or how to post — skip Phase 5 entirely. The same identity that raised the
     PR is posting this review: GitHub rejects a formal self-review outright, and on Azure Repos the
     author's own vote is not an independent review (the minimum-reviewers policy does not count it
@@ -60,9 +60,9 @@ automatic by design**.
    `aire-workflow/common/repo-host.md` Section 1) and run that host's access check (Section 2). If
    it fails, stop and tell the user to authenticate first — do not attempt workarounds. Every PR
    operation below dispatches on this `Type` through the RH-n operations of `repo-host.md`.
-3. If no PR was named, **ask which PR to review**. Show the open PRs (RH-1, open-PR picker) so the
+3. If no PR was named, ask which PR to review. Show the open PRs (RH-1, open-PR picker) so the
    choice is easy, then ask: `Which PR would you like me to review? (number or URL)`
-   **Do NOT proceed until the user answers.**
+   Do NOT proceed until the user answers.
 
 ---
 
@@ -90,7 +90,7 @@ actually planned**, not just the raw diff.
    PR's diff (`aire-workflow/common/branching-strategy.md` Section 4): when `.aire-docs/` exists, read
    them there (after `git -C .aire-docs pull --ff-only`); otherwise read them from
    `origin/<epic-branch>` with `git show`.
-1. Read `runtime-artifacts/aire-state.md` — find the **Story Tracker** rows in this PR's scope
+1. Read `runtime-artifacts/aire-state.md` — find the Story Tracker rows in this PR's scope
    (match by Story IDs in the branch name, PR title, commit messages, or changed
    file paths). Note each story's status, `Requires`, and Epic link.
 2. Read `runtime-artifacts/audit.md` — scan entries for the decisions and intent behind these
@@ -103,8 +103,8 @@ actually planned**, not just the raw diff.
 
 ## Phase 3: Review the Changes
 
-Go through the diff hunk by hunk. For each concern, decide **where** it belongs (an inline
-comment on the exact file+line) and **what severity** it is. Use these labels as a prefix
+Go through the diff hunk by hunk. For each concern, decide where it belongs (an inline
+comment on the exact file+line) and what severity it is. Use these labels as a prefix
 on every comment so the author can triage at a glance (AUTO MODE uses only Blocker and Issue —
 see Two Invocation Modes):
 
@@ -136,7 +136,7 @@ suggestion. Anchor it to a real line in the diff.
 
 ## Phase 4: Draft the Review (show the user first)
 
-Assemble the full review and **show the complete draft to the user before posting anything.**
+Assemble the full review and show the complete draft to the user before posting anything.
 Do not post anything to the repo host yet.
 
 ### Inline comments
@@ -180,7 +180,7 @@ never leave it as a placeholder.
 **AUTO MODE (from an implement workflow): skip this phase entirely** — do not ask anything; go
 straight to Phase 6 and post as plain comments.
 
-**STANDALONE**: Ask explicitly: **"Post this review to PR #<N> — the inline comments and the summary above — yes/no?"**
+**STANDALONE**: Ask explicitly: "Post this review to PR #<N> — the inline comments and the summary above — yes/no?"
 Also ask whether to post comments only, or comments plus a formal verdict — `APPROVE` /
 `REQUEST_CHANGES` / `COMMENT` (on Azure Repos the verdict is a reviewer vote — `repo-host.md`
 RH-8). Do not proceed without an explicit yes.
@@ -193,7 +193,7 @@ If the user wants edits, revise and re-confirm.
 1. Post the summary and the inline comments with RH-8 (`aire-workflow/common/repo-host.md`) — the
    summary as the review body / PR-level comment, each inline comment anchored to its file path and
    line on the right (new) side of the diff — so everything lands together.
-   **AUTO MODE: comments only** — never a formal verdict, never a vote (RH-8's AUTO MODE rule).
+   AUTO MODE: comments only — never a formal verdict, never a vote (RH-8's AUTO MODE rule).
    In STANDALONE mode, add the formal verdict (RH-8 "Formal verdict" row) only when the user chose
    it in Phase 5.
 2. Report the posted review URL back to the user (RH-8 says which URL each host returns).
@@ -206,7 +206,7 @@ If the user wants edits, revise and re-confirm.
    dev-implement instead).
 2. **Read-only on source** — this skill comments; it never edits code, commits, or pushes.
 3. **STANDALONE: never post without the Phase 5 confirmation** — non-negotiable gate.
-   **AUTO MODE: never prompt — post automatically, and only ever as plain comments**
+   AUTO MODE: never prompt — post automatically, and only ever as plain comments
    (no formal approve / request-changes verdict and no vote under any circumstance).
 4. **Never fabricate story/audit context** — if the spec docs have nothing for this PR, say so.
 5. **Always name the actual model** in the summary — never leave `[MODEL NAME]` unresolved.

@@ -1,8 +1,8 @@
 # Elaboration question bank
 
-Use these in **Step 3** to drive out the intent's full content. Work in batches, one section at a
+Use these in Step 3 to drive out the intent's full content. Work in batches, one section at a
 time, starting from the top (highest priority). Prefer multiple-choice options with an open
-**"Other"**, and stop after each batch to let the user answer.
+"Other", and stop after each batch to let the user answer.
 
 Stop elaborating once the intent is verifiable: measurable success criteria with thresholds and
 verification methods, clear scope, known constraints, modelled domain, identified risks. Ask only
@@ -27,7 +27,7 @@ These are what verifiability turns on.
 
 ### Scope — especially out-of-scope
 - What's clearly included?
-- What might someone assume is included that is **not**? (populate this — empty out-of-scope is a failure)
+- What might someone assume is included that is not? (populate this — empty out-of-scope is a failure)
 - Where's the nearest thing you're deliberately *not* touching, and why?
 
 ### Binding constraints

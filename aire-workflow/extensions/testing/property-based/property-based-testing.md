@@ -10,21 +10,21 @@ Property-based testing defines invariants that must hold for all valid inputs, t
 
 ### Blocking PBT Finding Behavior
 
-A **blocking PBT finding** means:
+A blocking PBT finding means:
 1. The finding MUST be listed in the stage completion message under a "PBT Findings" section with the PBT rule ID and description
 2. The stage MUST NOT present the "Continue to Next Stage" option until all blocking findings are resolved
 3. The model MUST present only the "Request Changes" option with a clear explanation of what needs to change
 4. The finding MUST be logged in `runtime-artifacts/audit.md` with the PBT rule ID, description, and stage context
 
-If a PBT rule is not applicable to the current project (e.g., PBT-06 when no stateful components exist), mark it as **N/A** in the compliance summary — this is not a blocking finding.
+If a PBT rule is not applicable to the current project (e.g., PBT-06 when no stateful components exist), mark it as N/A in the compliance summary — this is not a blocking finding.
 
 ### Default Enforcement
 
-All rules in this document are **blocking** by default. If any rule's verification criteria are not met, it is a blocking PBT finding — follow the blocking finding behavior defined above.
+All rules in this document are blocking by default. If any rule's verification criteria are not met, it is a blocking PBT finding — follow the blocking finding behavior defined above.
 
 ### Partial Enforcement Mode
 
-If the user selected **Partial** enforcement during opt-in, only rules PBT-02, PBT-03, PBT-07, PBT-08, and PBT-09 are enforced. All other rules are treated as advisory (non-blocking). Log the enforcement mode in `runtime-artifacts/aire-state.md` under `## Extension Configuration`.
+If the user selected Partial enforcement during opt-in, only rules PBT-02, PBT-03, PBT-07, PBT-08, and PBT-09 are enforced. All other rules are treated as advisory (non-blocking). Log the enforcement mode in `runtime-artifacts/aire-state.md` under `## Extension Configuration`.
 
 ### Verification Criteria Format
 

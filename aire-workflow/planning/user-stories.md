@@ -15,7 +15,7 @@ User Stories focus on:
 - Workspace Detection must be complete
 - Requirements Analysis recommended (can reference requirements if available)
 
-> 🔴 **Three parts in this stage**: **Part 1 — Planning** (plan the story set — **the plan itself is NOT approved**), **Part 2 — Generation** (all stories generated at once + personas + populate the Story Tracker, gated by the **Story Set Approval**), **Part 3 — Push to Tracker** (runs **only after the story set is approved**; then dispatches automatically, no further questions, on the configured tracker — JIRA / ADO / GITHUB / LOCAL). The pod's `team_size` (asked once, Step 1) AND the **Story Slicing Rules** (Step 1.5) drive story granularity; each story's `Requires` dependencies are assigned in the **Dependency Graph** stage that runs immediately after this one.
+> **Three parts in this stage**: **Part 1 — Planning** (plan the story set — **the plan itself is NOT approved**), **Part 2 — Generation** (all stories generated at once + personas + populate the Story Tracker, gated by the **Story Set Approval**), **Part 3 — Push to Tracker** (runs **only after the story set is approved**; then pushes automatically, no further questions, to Azure DevOps Boards). The pod's `team_size` (asked once, Step 1) AND the **Story Slicing Rules** (Step 1.5) drive story granularity; each story's `Requires` dependencies are assigned in the **Dependency Graph** stage that runs immediately after this one.
 >
 > **The story PLAN (Part 1) has NO approval gate** — it is auto-approved and announced (Step 12).  **The GENERATED STORY SET (Part 2) DOES have a mandatory approval gate — the Story Set Approval** (Steps 19–22): once all stories are generated and the coverage/granularity checks pass, the complete set is presented for explicit human approval and the workflow HALTS. Part 3 (Push to Tracker) does not start until the story set is approved.
 
@@ -30,7 +30,7 @@ User Stories always execute for every software development request.
 **Skip this question** when `team_size` is already recorded in `runtime-artifacts/aire-state.md`
 (resumed project) — reuse it, never re-ask.
 
-Otherwise, ask how many developers are in the pod **before** writing the story plan — the answer sets
+Otherwise, ask how many developers are in the pod before writing the story plan — the answer sets
 the parallel width the story set and the Dependency Graph are shaped for, and the Step 3
 number-of-stories recommendation depends on it.
 
@@ -51,13 +51,13 @@ number-of-stories recommendation depends on it.
 
    [Answer]:
    ```
-2. Tell the user the file is ready and **wait** for the answer. Log the prompt in
+2. Tell the user the file is ready and wait for the answer. Log the prompt in
    `runtime-artifacts/audit.md` before asking and the complete raw answer after receiving it.
 3. Validate: the answer must resolve to a whole number of at least 1 (`E` with a number, e.g. `E) 6`).
    Anything else → one follow-up question in the same format; never guess.
 4. Record `team_size: N` in `runtime-artifacts/aire-state.md`. **The Dependency Graph stage and the
    mid-epic workflows reuse this value — it is never asked again.**
-5. Tune story granularity to it: break the work into enough small stories that **≥ N** of them can
+5. Tune story granularity to it: break the work into enough small stories that ≥ N of them can
    run in parallel without touching the same file (`planning/dependency-graph-generation.md` R6),
    unless the architecture genuinely makes that much parallelism impossible — then say so in the
    Step 12 announcement.
@@ -92,13 +92,13 @@ Split along these axes, in priority order, instead of writing one story per capa
   pattern already in the codebase) — combine only in that case, and say so explicitly in the story.
 
 **Hard sizing ceilings — a story MUST be split further if it exceeds ANY of these**:
-- More than **5 acceptance criteria**.
-- Touches more than **one architectural layer newly** (e.g., a new UI screen AND a new backend
+- More than 5 acceptance criteria.
+- Touches more than one architectural layer newly (e.g., a new UI screen AND a new backend
   service AND a new schema, all in the same story) — unless the extra layers are pure pass-through
   with no independent logic to verify.
 - Its title needs "and"/"or" to describe what it does (e.g., "Create and edit profile") — split on
   the conjunction.
-- Verifying it would require the reviewer to check more than **one distinct scenario class** at once
+- Verifying it would require the reviewer to check more than one distinct scenario class at once
   (happy path, one error case, one edge case, etc.) — one scenario class per story.
 
 **Still apply INVEST (Step 4) on top of this** — slicing narrowly must not produce a story that is no
@@ -126,16 +126,16 @@ value on its own, keep the thinnest useful end-to-end slice instead of a pure-pl
 - Generate questions wherever user input would improve story creation decisions
 - **When in doubt, ask the question** - overconfidence leads to poor stories
 
-### 🔴 MANDATORY QUESTION — Number of Stories to Create (smart suggestion, always included)
+### MANDATORY QUESTION — Number of Stories to Create (smart suggestion, always included)
 
 **Every generated question set MUST include this question — it is NOT optional and NOT context-dependent.** While the other questions in this step are context-appropriate (asked only when relevant), the number-of-stories question is ALWAYS asked, with a concrete AI-computed recommendation and the reasons behind it.
 
-Before writing it into the plan, **do the analysis** so the suggestion is grounded, not arbitrary:
+Before writing it into the plan, do the analysis so the suggestion is grounded, not arbitrary:
 - Read the Parent Epic brief (`spec/plans/epic-brief.md`) and `spec/plans/requirements.md` (if present).
-- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. **IF `New References: Yes`**, load all listed reference paths — UX wireframes inform story scope (one screen/flow per story), API specs inform endpoint boundaries, etc. Use them as inputs when counting capabilities and deciding story boundaries.
+- Read the `New References` fields of `## Context Project` in `runtime-artifacts/aire-state.md`. IF `New References: Yes`, load all listed reference paths — UX wireframes inform story scope (one screen/flow per story), API specs inform endpoint boundaries, etc. Use them as inputs when counting capabilities and deciding story boundaries.
 - Count the distinct capabilities / functional requirements (REQ-IDs), user journeys, and personas involved, and gauge their complexity.
 - **Apply the Step 1.5 Story Slicing Rules (SPIDR) to that count** — for each capability, count how many separate Rules / Paths / Interfaces / Data-variations / Steps / CRUD-verbs it contains; each becomes its own candidate story rather than a sub-bullet of one larger story.
-- Compute a **recommended story count** that (a) keeps each story small, single-purpose, and INVEST-compliant against the Step 1.5 hard sizing ceilings, and (b) yields **≥ `team_size` (the pod size from Step 1) independently workable stories** so no developer is left idle.
+- Compute a recommended story count that (a) keeps each story small, single-purpose, and INVEST-compliant against the Step 1.5 hard sizing ceilings, and (b) yields ≥ `team_size` (the pod size from Step 1) independently workable stories so no developer is left idle.
 
 Embed EXACTLY this question in the plan (fill in the computed values — never leave it open-ended without a recommendation):
 
@@ -239,7 +239,7 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
 
 **The story PLAN itself is NOT gated.** The user's answers to the Step 3 questions (including the
 story count) already shaped it. The story SET the plan produces is different — it carries a
-**mandatory approval gate, the Story Set Approval** (Steps 19–22), presented after generation and before
+mandatory approval gate, the Story Set Approval (Steps 19–22), presented after generation and before
 Part 3 (Push to Tracker).
 
 - Log in `runtime-artifacts/audit.md` (ISO 8601 timestamp) that the story plan was finalized and
@@ -248,7 +248,7 @@ Part 3 (Push to Tracker).
   ```
    Story plan ready — spec/spec-generation/story-generation.md
      Approach: [breakdown approach] | Target stories: [X] | team_size: [N]
-     Generating all stories now — the complete set will be presented for your approval before anything is pushed to the configured tracker.
+     Generating all stories now — the complete set will be presented for your approval before anything is pushed to Azure DevOps Boards.
   ```
 - **Do NOT ask for plan approval and do NOT wait here.** Proceed directly to Part 2 (Generation) — the actual approval gate comes later, at Step 21.
 
@@ -261,9 +261,9 @@ and continue — that is an interrupt, not a gate.
 
 ## Step 14.5: Story Creation Mode — FIXED to all-at-once ( NEVER asked)
 
-**🔴 Do NOT ask how the stories should be created.** The mode is a **fixed framework default:
+**Do NOT ask how the stories should be created.** The mode is a **fixed framework default:
 `all-at-once`** — every story is generated together in a single pass, with no per-story approval
-loop. The complete set then goes through the **Story Set Approval** (Step 21).
+loop. The complete set then goes through the Story Set Approval (Step 21).
 
 - [ ] Record `story_creation_mode: all-at-once` in `runtime-artifacts/aire-state.md` without prompting.
 - [ ] Log in `runtime-artifacts/audit.md` that the mode was defaulted to `all-at-once` (no question presented).
@@ -284,7 +284,7 @@ loop. The complete set then goes through the **Story Set Approval** (Step 21).
 ** Epic header rule (applies when stories.md is first created)**:
 - [ ] The VERY FIRST line of `spec/plans/stories.md` MUST be the Parent Epic header:
   ```markdown
-  EPIC TICKET: [full Epic URL/reference, e.g. https://<site>.atlassian.net/browse/PROJ-50, or a local description for LOCAL]
+  EPIC TICKET: [full Epic URL/reference, e.g. https://dev.azure.com/<org>/<project>/_workitems/edit/4800]
   ```
   Read the Epic URL from `## Tracker` in `runtime-artifacts/aire-state.md` (Epic URL line). If no Parent Epic is recorded at creation time, write `EPIC TICKET: none (no Parent Epic recorded)` — and when an Epic is later resolved during the tracker push (Step 25), UPDATE this header line with the full Epic URL/reference in the same interaction. All stories are appended BELOW this header.
 
@@ -295,12 +295,12 @@ loop. The complete set then goes through the **Story Set Approval** (Step 21).
 - [ ] EVERY story carries a `**Touches**:` line listing the repository paths it will create, modify, delete or rename — its code, its unit and API contract tests, and every shared hotspot it needs (manifests and lockfiles, registration tables, index exports, migrations, shared config, shared types, shared test helpers). Predict them from the acceptance criteria, `requirements.md` and, on brownfield, the existing code structure.
 - [ ] Stories that could run in parallel must not share a path. When two stories would both make the same mechanical shared edit (add the cycle's new dependencies, register routes, export symbols, add config keys), give that edit to ONE foundation story that the others build on, and keep it out of their `Touches`. Any overlap left after that is ordered by the Dependency Graph stage.
 
-- [ ] Generate ALL stories together in one pass, write them to `stories.md` beneath the Epic header, then continue to Step 17. No per-story approval is requested — the complete set is announced at Step 20 and waits for the **Story Set Approval** (Step 21); only after "Approve & Continue" is it pushed to the configured tracker (Part 3).
+- [ ] Generate ALL stories together in one pass, write them to `stories.md` beneath the Epic header, then continue to Step 17. No per-story approval is requested — the complete set is announced at Step 20 and waits for the Story Set Approval (Step 21); only after "Approve & Continue" is it pushed to Azure DevOps Boards (Part 3).
 
 ## Step 17: Update Progress
 - [ ] Mark the completed step as [x] in the story generation plan
 - [ ] Update `runtime-artifacts/aire-state.md` current status
-- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, **Requires = `TBD`** (assigned next stage), `Tracker ID` = `—`, `Status` = `ToDo` (the initial status for every new story — `common/status-model.md` S1), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
+- [ ] **Populate the Story Tracker**: add one row per generated story to the `## Story Tracker` table in `runtime-artifacts/aire-state.md`. Columns: Story ID, Title, Requires = `TBD` (assigned next stage), `Tracker ID` = `—`, `Status` = `ToDo` (the initial status for every new story — `common/status-model.md` S1), Start/End blank, `Recorded` = current timestamp. Use the table format defined in `planning/dependency-graph-generation.md` (Story Tracker Table Format section).
 - [ ] Save all generated artifacts
 
 ## Step 18: Continue or Complete Generation
@@ -338,7 +338,7 @@ that the plan intended it to.
 - [ ] Do NOT present the Step 20 announcement until every story passes the ceilings.
 
 ## Step 19: Log the Generated Story Set ( approval prompt follows)
-- **This stage has a MANDATORY approval gate — the Story Set Approval.** The story set is generated and announced, then the workflow HALTS for explicit human approval before anything is pushed to the configured tracker.
+- **This stage has a MANDATORY approval gate — the Story Set Approval.** The story set is generated and announced, then the workflow HALTS for explicit human approval before anything is pushed to Azure DevOps Boards.
 - Log in `runtime-artifacts/audit.md` (ISO 8601 timestamp) that the complete story set was generated and is awaiting approval: the story count, the breakdown approach, the coverage-check outcome, and the path to `stories.md`.
 - Use the audit heading `## User Stories — Story Set Approval (awaiting response)`.
 
@@ -368,13 +368,13 @@ that the plan intended it to.
 > **You may:**
 >
 > **Request Changes** - Ask for modifications to the story set (a story, an AC, a split, coverage) before it is pushed
-> **Approve & Continue** - Approve the story set; it will be **pushed now** (project [PROJECT_KEY], issue type Story[, linked to Parent Epic [EPIC-KEY]]), then the **Dependency Graph** is generated
+> **Approve & Continue** - Approve the story set; it will be **pushed now** (ADO project [PROJECT], work item type User Story[, linked to Parent Epic [EPIC-ID]]), then the **Dependency Graph** is generated
 
 ---
 ```
 
 ## Step 21: Story Set Approval — Wait for Explicit Approval (MANDATORY)
-- **DO NOT proceed to Part 3 (Push to Tracker) until the user explicitly responds.** This is a hard halt — do not push any issue, do not derive the project/repo identifier for pushing, do not proceed to the Dependency Graph.
+- **DO NOT proceed to Part 3 (Push to Tracker) until the user explicitly responds.** This is a hard halt — do not push any work item, do not resolve the ADO project for pushing, do not proceed to the Dependency Graph.
 - **On "Request Changes"**: apply the requested change(s) to `stories.md` and the Story Tracker (re-running the Step 18.5/18.6 coverage and granularity checks if the change affects them), then re-present the Step 20 announcement and return to this gate. Repeat until the user approves.
 - **On "Approve & Continue"**: proceed to Step 22, then Part 3 (Push to Tracker).
 - A change volunteered by the user AFTER approval (i.e., after the push has started or completed) is still honored as an interrupt — apply it to `stories.md`, the Story Tracker and the corresponding tracker issues per the Tracker Sync Rule — but it does not reopen the Story Set Approval for stories already pushed.
@@ -387,84 +387,69 @@ that the plan intended it to.
 ## Step 23: Update Progress
 - Mark User Stories stage complete in `runtime-artifacts/aire-state.md` (only after the story set is approved)
 - Update the "Current Status" section
-- Prepare for transition to **Part 3 (Push to Tracker)**, then the **Dependency Graph** stage
+- Prepare for transition to Part 3 (Push to Tracker), then the Dependency Graph stage
 
 ---
 
 # PART 3: PUSH TO TRACKER (runs only after the Story Set Approval — then automatic, no further confirmation)
 Once the story set is generated, the coverage/granularity checks pass, AND **the Story Set Approval (Step 21) has been
-given explicitly**, the stories are pushed to the configured tracker **automatically** — no
-further "push? yes/no" question, no project-key confirmation, and no issue-type question (those were
+given explicitly**, the stories are pushed to Azure DevOps Boards automatically — no
+further "push? yes/no" question, no project confirmation, and no work-item-type question (those were
 already covered by the Story Set Approval).
-Every step below dispatches on `## Tracker` → `Type` in
-`runtime-artifacts/aire-state.md` — read `common/tracker-sync.md` Section 3 (issue creation), Section 4 (status
-transition), and Section 6 (Parent Epic linking) before executing this Part; those sections are the single
-source of truth for the actual per-tracker commands, not re-derived here.
+Read `common/tracker-sync.md` Section 3 (work item creation), Section 4 (status transition), and
+Section 6 (Parent Epic linking) before executing this Part; those sections are the single source of
+truth for the actual `az boards` commands, not re-derived here.
 
-> **Note**: This pushes **stories** and links each one to the **Parent Epic** — the existing Epic the user provided at workflow start (stored in `runtime-artifacts/aire-state.md` under `## Tracker`). **When `Type: LOCAL`, this whole Part is a no-op announcement** — stories stay in `stories.md` + the Story Tracker only, `Tracker ID` is set to `LOCAL`, and Steps 24–28 below are skipped in favor of a single announcement (see the LOCAL block at the end of Step 24).
+> **Note**: This pushes **stories** and links each one to the **Parent Epic** — the existing Epic the user provided at workflow start (stored in `runtime-artifacts/aire-state.md` under `## Tracker`).
 
 ## Step 24: Push After Approval (no further question)
 - [ ] Log in `runtime-artifacts/audit.md` with timestamp that the tracker push is starting because the story set was approved (reference the Step 22 approval entry).
-- [ ] Announce (NOT a question) — for JIRA/ADO/GITHUB:
+- [ ] Announce (NOT a question):
   ```
-   [N] user stories approved — pushing to [TRACKER TYPE] now.
-     Project/Repo: [PROJECT_KEY / org-repo / org-project] | Issue type: Story
+   [N] user stories approved — pushing to Azure DevOps Boards now.
+     Organization: [ORG-URL] | Project: [PROJECT] | Work item type: User Story
      [Include this line ONLY if runtime-artifacts/aire-state.md `## Tracker` records a Parent Epic:
       "Each story will be linked to Parent Epic [EPIC-ID]."]
   ```
-  **For LOCAL**, announce instead and STOP this Part here (skip Steps 25–28 entirely):
-  ```
-   [N] user stories approved. Tracker is set to Local — stories stay in stories.md and the
-     Story Tracker only (Tracker ID: LOCAL for each). Proceeding to the Dependency Graph.
-  ```
-- [ ] For JIRA/ADO/GITHUB, proceed straight to Step 25. **Never ask "push these stories? (yes/no)".**
+- [ ] Proceed straight to Step 25. Never ask "push these stories? (yes/no)".
 
-## Step 25: Resolve the Parent Epic & Tracker Target (automatic — derive, verify, do NOT confirm)
-- [ ] **Read the Parent Epic** from `runtime-artifacts/aire-state.md` `## Tracker` (Type + Epic ID + URL + Project Key / Repo / Org). This works even in a brand-new chat — the Epic was stored at workflow start.
-- [ ] **Project/Repo identifier — derive, never ask**: take it from the Epic key/reference (e.g., JIRA `PROJ-50` → `PROJ`), or reuse the value already recorded in `## Tracker`. **Do NOT ask the user to confirm it.** Announce the derived value in the Step 24 message.
-- [ ] **Issue type — fixed default `Story`** (or the tracker's nearest native equivalent — ADO's `User Story`, GitHub's plain issue). Do NOT ask. Only if the project genuinely has no matching type (verified via the tracker's own metadata query — `getJiraProjectIssueTypesMetadata` for JIRA) fall back to the nearest equivalent, announce the substitution, and log it.
-- [ ] **Verify the Epic exists** using the fetch mechanism for the configured type (`common/tracker-sync.md` Section 2). If it cannot be fetched, STOP and report — do not push stories against an unverified Epic.
-- [ ] **Only if NO Parent Epic and NO project/repo identifier can be resolved from state** (no Epic was ever provided) is a single question unavoidable — ask it once and store the answer:
+## Step 25: Resolve the Parent Epic & ADO Project (automatic — derive, verify, do NOT confirm)
+- [ ] **Read the Parent Epic** from `runtime-artifacts/aire-state.md` `## Tracker` (Parent Epic + Epic URL + Organization + Project). This works even in a brand-new chat — the Epic was stored at workflow start.
+- [ ] **Organization and Project — derive, never ask**: reuse the values recorded in `## Tracker` (resolved at workspace detection, `common/tracker-sync.md` Section 1), or take them from the Epic URL (`https://dev.azure.com/<org>/<project>/_workitems/edit/<id>`). Do NOT ask the user to confirm them. Announce the values in the Step 24 message.
+- [ ] **Work item type — fixed default `User Story`**. Do NOT ask. Only if the project's process genuinely has no `User Story` type (verified against the project's work item types) fall back to the nearest equivalent, announce the substitution, and log it.
+- [ ] **Verify the Epic exists** with `az boards work-item show` (`common/tracker-sync.md` Section 2). If it cannot be fetched, STOP and report — do not push stories against an unverified Epic.
+- [ ] **Only if NO Parent Epic and NO Organization/Project can be resolved from state** (no Epic was ever provided) is a single question unavoidable — ask it once and store the answer:
   ```
-   No Parent Epic or project/repo is recorded. Where should these stories be created?
-     Paste an Epic link/key/ID to link them to, or just the project key / org-repo to push unlinked.
+   No Parent Epic or ADO project is recorded. Where should these stories be created?
+     Paste an ADO Epic link or work item ID to link them to, or just the organization URL and
+     project name to push unlinked.
   ```
-  Store the answer in `## Tracker` (Parent Epic / Epic URL / Project Key / Repo / Org) before pushing. If the answer has no Epic, record `Parent Epic: none` and skip Step 26b entirely.
+  Store the answer in `## Tracker` (Parent Epic / Epic URL / Organization / Project) before pushing. If the answer has no Epic, record `Parent Epic: none` and skip Step 26b entirely.
 
-## Step 26: Create Issues (dispatch per Tracker Type)
-- [ ] For each story, create an issue using the mechanism for the configured type, per `common/tracker-sync.md` Section 3:
-  - **JIRA**: `createJiraIssue` (Atlassian MCP) — issueType Story, summary = story title, description = story narrative + acceptance criteria + persona (Markdown with REAL line breaks, never literal `\n` escapes; Rovo converts Markdown → ADF), ending with a footer line `---` then `Built with AIRE v[N]` ([N] read live from CLAUDE.md). Labels: `[aire-anx-v[N]]`. **Mandatory fixed fields** — always set, never asked, never varied per story: Component = `default`, Organization = `All Orgs`, Severity = `Low`. These may be custom fields — if `createJiraIssue` rejects them by name, call `getJiraIssueTypeMetaWithFields` to resolve their field IDs and retry. Never skip them.
-  - **ADO**: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field and `System.Tags` including `ai-generated;aire-anx-v[N]`, per `common/tracker-sync.md` Section 3.
-  - **GITHUB**: `gh issue create` with labels `story`, `ai-generated`, `aire-anx-v[N]`, `status:todo`, and `--milestone` set to the Parent Epic's milestone title, per `common/tracker-sync.md` Section 3.
-  - **LOCAL**: not reached — Part 3 already stopped at Step 24.
-- [ ] **VERIFY** each creation succeeded; capture the returned issue key/number/ID.
+## Step 26: Create the Work Items
+- [ ] For each story, create a work item per `common/tracker-sync.md` Section 3: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field, `System.Tags` including `ai-generated;aire-anx-v[N]`, and the description ending with the footer `Built with AIRE v[N]`.
+- [ ] **VERIFY** each creation succeeded; capture the returned work item ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
 
 ## Step 26a: Move Each Story to `ToDo` (MANDATORY)
-- [ ] New issues start in the tracker's default initial state (e.g., Backlog / New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5), using `common/tracker-sync.md` Section 4:
-  - **JIRA**: `getTransitionsForJiraIssue` → `transitionJiraIssue` to the transition whose `to.name` is the mapped `ToDo` (skip when the issue is already in it).
-  - **ADO**: `az boards work-item update` to the mapped `ToDo` per `common/tracker-sync.md` Section 4 — its state and the column of the same name, always set together.
-  - **GITHUB**: ensure the `status:todo` label is present (already applied at creation in Step 26; verify it landed).
-- [ ] **VERIFY** by re-fetching the issue and confirming the state/label. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
-- [ ] Log each transition (issue key, from → to status) in `runtime-artifacts/audit.md` with timestamp.
+- [ ] New work items start in the process's default initial state (e.g., New) — stories MUST NOT be left there unless that state IS the mapped `ToDo`. Immediately after each story is created, move it to the `ToDo` name in `## Tracker` → `### Status Map` (`common/status-model.md` S1 and Section 5) with `az boards work-item update` per `common/tracker-sync.md` Section 4 — its state and the column of the same name, always set together.
+- [ ] **VERIFY** by re-fetching the work item and confirming the state and column. If the mapped state doesn't exist in the project's workflow, ask which state to use and record it in the Status Map (`common/status-model.md` Section 5) — never leave stories silently in the default state or pick a state on your own.
+- [ ] Log each transition (work item ID, from → to status) in `runtime-artifacts/audit.md` with timestamp.
 
 ## Step 26b: Link Each Story to the Parent Epic (AUTOMATIC — skip only when `Parent Epic: none`)
-- [ ] For each created story, link it to the Parent Epic — **automatic, no confirmation** (linking to the recorded Parent Epic is part of the same authorized push), per `common/tracker-sync.md` Section 6:
-  - **JIRA**: `editJiraIssue` set Epic Link / parent = `[EPIC-KEY]` (or `createIssueLink` if the project uses issue links). (If the project supports it, setting `parent` directly in `createJiraIssue` at Step 26 is equally valid — then this step is verification only.)
-  - **ADO**: `az boards work-item relation add --relation-type "System.LinkTypes.Hierarchy-Reverse" --target-id [EPIC-ID]`.
-  - **GITHUB**: the Milestone set at creation (Step 26) IS the link — this step is verification only.
-- [ ] **VERIFY each link landed**: fetch each story back and confirm its parent/Epic Link/Milestone is the Parent Epic. If a link fails, STOP and report — never leave stories silently unlinked.
-- [ ] Report the Epic → linked story keys mapping to the user.
+- [ ] For each created story, link it to the Parent Epic — automatic, no confirmation (linking to the recorded Parent Epic is part of the same authorized push), per `common/tracker-sync.md` Section 6: `az boards work-item relation add --relation-type "System.LinkTypes.Hierarchy-Reverse" --target-id [EPIC-ID]`.
+- [ ] **VERIFY each link landed**: fetch each story back and confirm its parent is the Parent Epic. If a link fails, STOP and report — never leave stories silently unlinked.
+- [ ] Report the Epic → linked story IDs mapping to the user.
 
 ## Step 27: Write Keys Back
-- [ ] In `spec/plans/stories.md`, annotate each story with its Tracker ID and link (`**Tracker ID**: PROJ-123` + URL, or the ADO/GitHub equivalent).
+- [ ] In `spec/plans/stories.md`, annotate each story with its Tracker ID and link (`**Tracker ID**: 4821` + the work item URL).
 - [ ] Verify the `EPIC TICKET:` header at the TOP of stories.md carries the resolved Parent Epic's full URL/reference — update it now if it still reads `none` (or leave `none` only if the user explicitly chose "none" at push time).
-- [ ] In the `## Story Tracker` of `runtime-artifacts/aire-state.md`, set each story's `Tracker ID` column to its key/number/ID and update `Recorded` to the current timestamp.
+- [ ] In the `## Story Tracker` of `runtime-artifacts/aire-state.md`, set each story's `Tracker ID` column to its work item ID and update `Recorded` to the current timestamp.
 - [ ] Confirm to the user: list each Story ID → Tracker ID.
 
 ## Step 28: Log the Push
-- [ ] Append to `runtime-artifacts/audit.md`: that the push ran automatically after story generation, the PROJECT_KEY (and how it was derived), the Parent Epic key, the created issue keys, the transitions applied, and the story→Epic links, with timestamps.
-- [ ] **No further confirmation is asked** — the Story Set Approval already authorised the push. Everything created is still **verified** after the fact (Steps 26/26a/26b) and any failure STOPS the run and is reported. For LOCAL, log that the push was skipped by design (Type: LOCAL) instead.
+- [ ] Append to `runtime-artifacts/audit.md`: that the push ran automatically after story generation, the Organization and Project (and how they were resolved), the Parent Epic ID, the created work item IDs, the transitions applied, and the story→Epic links, with timestamps.
+- [ ] **No further confirmation is asked** — the Story Set Approval already authorised the push. Everything created is still verified after the fact (Steps 26/26a/26b) and any failure STOPS the run and is reported.
 
 ---
 
@@ -474,7 +459,7 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - **CONTEXT-APPROPRIATE QUESTIONS**: Only ask questions relevant to this specific context
 - **MANDATORY ANSWER ANALYSIS**: Always analyze answers for ambiguities before proceeding
 - **NO PROCEEDING WITH AMBIGUITY**: Must resolve all vague answers before generation
-- **PLAN HAS NO GATE, STORY SET DOES**: the story plan is auto-approved and announced (Step 12) — nothing waits for a user approval there. The generated story set is DIFFERENT: it carries a **mandatory approval gate, the Story Set Approval** (Steps 19–22) — the workflow HALTS after the Step 20 announcement until the user responds "Approve & Continue" or "Request Changes"
+- **PLAN HAS NO GATE, STORY SET DOES**: the story plan is auto-approved and announced (Step 12) — nothing waits for a user approval there. The generated story set is DIFFERENT: it carries a mandatory approval gate, the Story Set Approval (Steps 19–22) — the workflow HALTS after the Step 20 announcement until the user responds "Approve & Continue" or "Request Changes"
 - **POD SIZE ASKED ONCE**: `team_size` comes from the Step 1 question — asked once per project, reused everywhere, never re-asked on resume
 - **NO CREATION-MODE QUESTION**: `story_creation_mode` is the fixed default `all-at-once` (Step 14.5) — never ask it, never generate stories one at a time
 - **SLICE BEFORE DRAFTING**: apply the Step 1.5 SPIDR slicing rules to every capability before the plan is written — granularity is designed in up front, not patched on after generation
@@ -494,9 +479,9 @@ source of truth for the actual per-tracker commands, not re-derived here.
 - Every story carries a `**Touches**:` line (R6)
 - Story plan finalized, auto-approved and announced (Step 12) — no user approval required for the plan
 - Every story carries a non-empty `**Covers**:` line; the Requirements Coverage Matrix in stories.md shows EVERY REQ-ID from requirements.md fully covered (Step 18.5 passed)
-- All stories generated together in a single pass; the complete set announced (Steps 19–20) and **explicitly approved by the user at the Story Set Approval** (Steps 21–22), with the approval response logged in runtime-artifacts/audit.md
+- All stories generated together in a single pass; the complete set announced (Steps 19–20) and explicitly approved by the user at the Story Set Approval (Steps 21–22), with the approval response logged in runtime-artifacts/audit.md
 - All steps in story generation plan marked [x]
 - All story artifacts generated according to plan (stories.md, personas.md)
 - Every story passes the Step 1.5 hard sizing ceilings (Step 18.6 granularity check passed — 0 outstanding violations)
-- Stories pushed to the configured tracker only after the Story Set Approval (issues created, moved to `ToDo`, linked to the Parent Epic, keys written back) — verified, with no separate push/project-key/issue-type questions asked (the Story Set Approval already covered that decision); for LOCAL, stories stay local by design (no push)
+- Stories pushed to Azure DevOps Boards only after the Story Set Approval (work items created, moved to `ToDo`, linked to the Parent Epic, IDs written back) — verified, with no separate push/project/work-item-type questions asked (the Story Set Approval already covered that decision)
 - Stories verified and ready for next stage

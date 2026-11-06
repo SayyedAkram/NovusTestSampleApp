@@ -127,7 +127,7 @@
 
 **Error**: NFR implementation step requires human action
 - **Cause**: AI cannot perform certain tasks (network config, credentials)
-- **Solution**: Clearly mark as **HUMAN TASK**, provide instructions
+- **Solution**: Clearly mark as HUMAN TASK, provide instructions
 - **Wait**: For user confirmation before proceeding
 
 ### Code Generation Planning Errors

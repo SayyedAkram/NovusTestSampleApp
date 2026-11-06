@@ -5,15 +5,15 @@ stall ends the budget early (SH-5), the developer must be able to **see exactly 
 themselves, and hand the work back** — without reading the workflow files. This file is the single
 source of truth for:
 
-1. the **Self-Heal Limit message** every implement workflow emits at SH-4 (Section 2),
-2. the **per-gate manual-fix playbook** that fills its "HOW TO FIX IT YOURSELF" block (Section 3),
-3. the **resume protocol** that picks the work up again after a manual fix (Section 4).
+1. the Self-Heal Limit message every implement workflow emits at SH-4 (Section 2),
+2. the per-gate manual-fix playbook that fills its "HOW TO FIX IT YOURSELF" block (Section 3),
+3. the resume protocol that picks the work up again after a manual fix (Section 4).
 
 It is used by `workflows/dev-implement.md`, `workflows/bug-fix-implement.md`,
 `workflows/enhancement-implement.md`, and — through them — `epic-enhancement`, `epic-bugfix`,
 `epic-change-request` and `pr-fix`.
 
-🔴 **The stop signal.** If you catch yourself wanting to wrap up, "keep the session moving", make a
+**The stop signal.** If you catch yourself wanting to wrap up, "keep the session moving", make a
 "scope call", or list gaps for the user to accept, that is not a reason to ship — it is the signal to
 either do the missing work now or HALT with the message in Section 2. A PR raised with a gate unrun, a
 tracker transition unmade or an evidence file missing is a framework violation, however honestly it is
@@ -46,7 +46,7 @@ When SH-4 fires, before emitting the message:
 
 ## 2. The Self-Heal Limit message — emit VERBATIM, every bracketed value substituted
 
-Fill every bracket from the run's own evidence. **Never ship an unsubstituted placeholder**, never write
+Fill every bracket from the run's own evidence. Never ship an unsubstituted placeholder, never write
 "unclear" or "complex" as a diagnosis, and take the "HOW TO FIX IT YOURSELF" lines from the Section 3 row
 for this SH-LOOP.
 
@@ -107,12 +107,12 @@ Use the row for the exhausted loop to fill the message's steps 1, 2, 4, 5 and "P
 commands from the "Commands run" table of the story's `evidence-manifest.md` (`common/story-artifacts.md`
 Section 2) — never invent a command.
 
-| Loop | 1. Reproduce | 2. Read the detail | 4. Usually fixed by | ⚠ Do NOT | Re-run from |
+| Loop | 1. Reproduce | 2. Read the detail | 4. Usually fixed by | Do NOT | Re-run from |
 |---|---|---|---|---|---|
 | **SH-LOOP-1** Unit tests + coverage | the unit-test coverage command, from the project root that owns it | `reports/unit-test-evidence/<story-key>/unit-test-run.log`, `coverage/` (open the HTML report to see the uncovered lines) | a failing test: read its assertion and fix the code it exercises; low coverage: add tests under `tests/unit/<mirror-of-src>/` for the uncovered lines listed in the report | delete, skip or `xfail` a test; add a trivially-true test; exclude files from coverage | Unit tests (the first code gate) |
 | **SH-LOOP-2** Test placement | the placement rules applied to the diff | `reports/unit-test-evidence/<story-key>/test-placement-check.log` | move each flagged unit test to `tests/unit/<mirror-of-src>/` and each API contract test to `tests/api/<mirror-of-src>/`, and fix its imports | keep tests under `src/`, unit tests outside `tests/unit/`, or API tests outside `tests/api/` | Unit tests |
 | **SH-LOOP-3** Full regression | the full test-suite command (unit and API) | `reports/unit-test-evidence/<story-key>/full-regression.log` vs `baseline-regression.log` — the tests that were green before and are red now | a real regression → fix the code; a test whose expectation this change legitimately changed → update the assertion (and say why); a test for code this change removed → delete it | delete or skip a failing test just to go green | Unit tests |
-| **SH-LOOP-4** Review findings | re-read the latest review report | `reports/reviews/<story-key>-code-review-v<X>.md` — each 🔴/🟠 finding with `file:line`, plus `reports/code-security-reviews/` | complete the unmet / partially met acceptance criterion, or fix the Critical/High security issue named | delete a finding from the report, narrow the review scope | Unit tests |
+| **SH-LOOP-4** Review findings | re-read the latest review report | `reports/reviews/<story-key>-code-review-v<X>.md` — each Blocker/High finding with `file:line`, plus `reports/code-security-reviews/` | complete the unmet / partially met acceptance criterion, or fix the Critical/High security issue named | delete a finding from the report, narrow the review scope | Unit tests |
 | **SH-LOOP-5** pr-fix feedback resolution | re-read each unresolved comment | `reports/pr-feedback/<story-key>/round-<R>/feedback-ledger.md` | the change the reviewer actually asked for, at the line they commented on | mark an item resolved without the change | Unit tests |
 | **SH-LOOP-6** Test impact reconciliation | `git diff --name-status $(git merge-base origin/<base> HEAD) -- tests/` on the story branch, plus the run's `spec/` changes in `.aire-docs/` on an epic cycle | `reports/unit-test-evidence/<story-key>/test-impact-reconciliation.md` | restore a test changed without authorisation and fix the code instead; complete an authorised update left undone | change a test that is not on the Test Change Authorization list | Unit tests |
 | **SH-LOOP-8** API contract tests | the API test command with its report flag, from the project root that owns it | `reports/api-contract-test-evidence/<story-key>/api-contract-test-run.log` and `api-contract-test-report.*` — the failing endpoint and checklist item (C1–C6) | fix the endpoint so it returns the documented status, error envelope or schema; add the missing checklist test under `tests/api/<mirror-of-src>/` | weaken an assertion to match the endpoint's current output; mark an applicable checklist item `N/A`; move the test to `tests/unit/` | API contract tests (`implementation/code-generation.md` Step 11a.5) |
@@ -153,10 +153,10 @@ starting fresh.
        that change goes through its own review, never through this gate.
      ```
    - **Otherwise** → continue.
-3. **Re-verify from the first code gate** (unit tests + coverage) through **every** later gate, because a
+3. **Re-verify from the first code gate** (unit tests + coverage) through every later gate, because a
    manual change can affect any of them.
-4. **Budgets**: the halted loop gets a **fresh 3-attempt budget** (the hand-back is the explicit user
-   instruction SH-4 requires); every other loop keeps its counter. 🔴 **Never revert the developer's
+4. **Budgets**: the halted loop gets a fresh 3-attempt budget (the hand-back is the explicit user
+   instruction SH-4 requires); every other loop keeps its counter. **Never revert the developer's
    changes** — if the gate still fails and self-heals, it builds on their code.
 5. **Record**: replace the `HALTED —` record with
    `RESUMED — <timestamp> — changes: <file list> — re-running from <gate>`, and log the hand-back
@@ -168,11 +168,11 @@ starting fresh.
 
 ## 5. Rules
 
-- 🔴 The message is written for the developer: plain words, exact commands, real paths, every bracket
+- The message is written for the developer: plain words, exact commands, real paths, every bracket
   filled. It is always the last thing the halted run outputs.
-- 🔴 Every "HOW TO FIX IT YOURSELF" line comes from the playbook row and the run's real evidence — never
+- Every "HOW TO FIX IT YOURSELF" line comes from the playbook row and the run's real evidence — never
   a generic "please investigate".
-- 🔴 The forbidden shortcuts are always named, so the developer does not spend time on a change the gate
+- The forbidden shortcuts are always named, so the developer does not spend time on a change the gate
   will reject.
-- 🔴 Resuming never skips a gate, never reverts the developer's work, and never commits before every gate
+- Resuming never skips a gate, never reverts the developer's work, and never commits before every gate
   passes on the final code.
