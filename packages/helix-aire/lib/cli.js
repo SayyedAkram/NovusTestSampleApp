@@ -28,6 +28,8 @@ What it manages:
   .gitattributes     AIRE block only; your own entries are kept
   aire-workflow/     framework rule files
   .claude/skills/    AIRE skills only; your own skills are never touched
+  .claude/settings.json
+                     the AIRE document-check hooks only; your own settings and hooks are kept
   .aire-version      installed-version stamp
 `;
 
@@ -144,6 +146,15 @@ function describe(plan, dryRun) {
   let skillLine = `  .claude/skills/  ${plural(p.skills.length, 'AIRE skill')} (${fmt(tree.sk)})`;
   if (plan.retiredSkills.length) skillLine += `; retired: ${plan.retiredSkills.join(', ')}`;
   lines.push(skillLine);
+  if (plan.settings.managed) {
+    const settingsText = {
+      created: w('created with the AIRE document-check hooks', 'would be created with the AIRE document-check hooks'),
+      added: w('AIRE document-check hooks added; your settings and hooks are kept', 'AIRE document-check hooks would be added; your settings and hooks kept'),
+      updated: w('AIRE document-check hooks updated; your settings and hooks are unchanged', 'AIRE document-check hooks would be updated; your settings and hooks unchanged'),
+      unchanged: 'unchanged',
+    }[plan.settings.action];
+    lines.push(`  .claude/settings.json  ${settingsText}`);
+  }
   if (plan.stamp.changed) lines.push(`  .aire-version    ${w(plan.stamp.existed ? 'updated' : 'written', plan.stamp.existed ? 'would be updated' : 'would be written')}`);
   return lines;
 }

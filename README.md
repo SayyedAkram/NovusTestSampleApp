@@ -282,8 +282,9 @@ pull requests.
    `target_branch`. The default is the repository's default branch.
 4. When that change merges to `main`, an installation pull request,
    `[AIRE] First-time framework installation (v<N>)`, arrives in the newly added repository only. It
-   carries `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes` and
-   `.aire-version`. Review and merge it.
+   carries `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes`, `.claude/settings.json`
+   and `.aire-version`. In `.claude/settings.json` only the AIRE document-check hook entries are
+   merged in; your own settings and hooks are kept. Review and merge it.
 
 #### Step 2: updates
 
@@ -359,8 +360,8 @@ terminal.
    helix-aire init
    ```
 
-7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/` and
-   `.aire-version`
+7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/`,
+   `.claude/settings.json` and `.aire-version`
 
 What `init` changes in your project:
 
@@ -368,6 +369,8 @@ What `init` changes in your project:
   below them, unchanged.
 - `.claude/skills/`: only the AIRE skills are added. Your own skills are not touched.
 - `.gitattributes`: only the AIRE block is added. Your own entries are kept.
+- `.claude/settings.json`: the AIRE document-check hook entries are merged in. Your own settings and
+  hooks are kept.
 
 #### Updating to the latest framework
 
@@ -437,8 +440,9 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
    and 5 and install AIRE yourself with the [`helix-aire` CLI](#option-b-the-helix-aire-package):
    `helix-aire init`.
 5. **Merge the installation pull request:** `[AIRE] First-time framework installation (v<N>)` arrives with
-   `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes` and `.aire-version`. Review and
-   merge it, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set up, and you are ready to use AIRE.
+   `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes`, `.claude/settings.json` (the
+   AIRE document-check hook entries are merged in; your own settings and hooks are kept) and
+   `.aire-version`. Review and merge it, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set up, and you are ready to use AIRE.
 
 ---
 

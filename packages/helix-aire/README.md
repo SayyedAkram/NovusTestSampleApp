@@ -36,8 +36,8 @@ npm link
 Then run `helix-aire update` at the root of each project repository.
 
 When it runs from a clone, helix-aire reads the framework files **live from that clone**: `CLAUDE.md`,
-`.gitattributes`, `aire-workflow/` and `.claude/skills/` at the clone's root. `helix-aire --version`
-shows which clone and commit it reads.
+`.gitattributes`, `aire-workflow/`, `.claude/skills/` and `.claude/settings.json` at the clone's root.
+`helix-aire --version` shows which clone and commit it reads.
 
 Installed from a packed `.tgz` instead (`npm install -g ./helix-aire-<version>.tgz`), it uses the copy
 of the framework bundled inside the package at pack time.
@@ -49,7 +49,8 @@ of the framework bundled inside the package at pack time.
 | `CLAUDE.md` | Puts the AIRE instructions **at the top**, between `<!-- HELIX-AIRE:START ... -->` and `<!-- HELIX-AIRE:END -->`. A `claude.md` in any letter case is merged and renamed to `CLAUDE.md`. | Everything outside the markers: your existing instructions stay below the block, byte for byte, with their line endings and BOM. |
 | `.gitattributes` | Appends the AIRE block (`# === AIRE ...` to `# === end AIRE ===`), or replaces it in place on update. | Every line outside the block. |
 | `aire-workflow/` | Kept as an exact copy of the framework: on update, changed files are replaced and files the framework dropped are removed. The folder belongs to the framework, so don't put your own files in it. | |
-| `.claude/skills/` | Keeps each AIRE skill folder (`archive-epic`, `pr-review`, ...) an exact copy of the framework's. A skill the framework retires is removed. | Your own skills, `.claude/settings*.json`, `.claude/agents/`, and anything else in `.claude/`. |
+| `.claude/skills/` | Keeps each AIRE skill folder (`archive-epic`, `pr-review`, ...) an exact copy of the framework's. A skill the framework retires is removed. | Your own skills, `.claude/settings.local.json`, `.claude/agents/`, and anything else in `.claude/`. |
+| `.claude/settings.json` | Adds the AIRE document-check hooks (the handlers that run `aire-workflow/hooks/check-docs.cjs`), or replaces them on update. A file that is not valid JSON is refused, not rewritten. | Your own settings, permissions and hooks. |
 | `.aire-version` | Version stamp, in the same format as the distribution pull request. | |
 
 helix-aire does not create or edit `.gitignore`, does not run git, and does not commit anything.
@@ -63,6 +64,7 @@ Review what it changed with `git diff`; git is the undo.
   - a symlink where a framework folder or file goes;
   - a file where a folder is expected;
   - a UTF-16 or binary `CLAUDE.md`;
+  - a `.claude/settings.json` that is not valid JSON;
   - a downgrade;
   - a sub-folder of a git repository.
 - **Repeat runs change nothing.** An `update` with nothing new prints `Already up to date` and changes
@@ -96,7 +98,7 @@ never edited by hand.
 
 ```bash
 cd packages/helix-aire
-npm test               # 42 tests; includes end-to-end runs against the real framework files
+npm test               # 57 tests; includes end-to-end runs against the real framework files
 npm pack               # builds payload/ automatically, then writes helix-aire-<version>.tgz
 ```
 

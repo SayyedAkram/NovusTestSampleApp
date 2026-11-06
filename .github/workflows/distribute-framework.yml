@@ -12,8 +12,10 @@
 # Framework payload synced into each subscriber:
 #   CLAUDE.md, .gitattributes, aire-workflow/
 #   (mirrored), .claude/skills/<each AIRE skill>/ (per-skill mirror —
-#   subscriber's own custom skills are left untouched), plus a
-#   .aire-version stamp file.
+#   subscriber's own custom skills are left untouched), the AIRE
+#   document-check hooks from this repo's .claude/settings.json merged
+#   into theirs (the subscriber's own settings and hooks are kept), plus
+#   a .aire-version stamp file.
 #
 # Auth model: the subscriber's PAT lives in THIS repo's Actions secrets;
 # the registry stores only the secret's NAME (see aire-subscribers.yml).
@@ -29,6 +31,7 @@ on:
       - '.gitattributes'
       - 'aire-workflow/**'
       - '.claude/skills/**'
+      - '.claude/settings.json'
       - '.github/aire-subscribers.yml'
       - '.github/workflows/distribute-framework.yml'
   workflow_dispatch:
@@ -93,7 +96,7 @@ jobs:
             echo "Files changed in this push:"; echo "$CHANGED_FILES"
 
             FRAMEWORK_CHANGED=false
-            echo "$CHANGED_FILES" | grep -qE '^(CLAUDE\.md|\.gitattributes|aire-workflow/|\.claude/skills/)' \
+            echo "$CHANGED_FILES" | grep -qE '^(CLAUDE\.md|\.gitattributes|aire-workflow/|\.claude/skills/|\.claude/settings\.json$)' \
               && FRAMEWORK_CHANGED=true
             REGISTRY_CHANGED=false
             echo "$CHANGED_FILES" | grep -q '^\.github/aire-subscribers\.yml$' \
@@ -251,6 +254,13 @@ jobs:
             fi
           done
 
+          # .claude/settings.json — MERGE, never a blind overwrite: the subscriber's file may hold
+          # their own permissions and hooks. The hooks in this repo's .claude/settings.json (the
+          # handlers that run aire-workflow/hooks/check-docs.cjs) are added or replaced, by the same
+          # code helix-aire uses.
+          # A settings file that is not valid JSON stops this repo's update rather than being rewritten.
+          node "$SRC/packages/helix-aire/scripts/merge-claude-settings.js" "$SRC" "$TGT"
+
           # Top-level framework paths that were renamed or dropped. The mirror only ever
           # WRITES the current paths, so it can never remove one that was renamed away —
           # without this a subscriber ends up with both trees side by side and a stale
@@ -298,6 +308,13 @@ jobs:
           # $STALE_REMOVED is intentionally unquoted — it is a (normally empty) list of
           # renamed-away paths whose DELETIONS must be staged alongside the current tree.
           git add -A CLAUDE.md .gitattributes aire-workflow .claude/skills .aire-version $STALE_REMOVED
+          # A repo that keeps .claude/settings.json out of git gets no hooks rather than no PR
+          # (git add of an ignored path exits 1, which would end this job under set -e).
+          if git check-ignore -q .claude/settings.json; then
+            echo "::warning::${REPO} ignores .claude/settings.json in git; the AIRE document-check hooks are not committed."
+          else
+            git add -A .claude/settings.json
+          fi
 
           if git diff --cached --quiet; then
             echo " $REPO is already on AIRE v${VERSION} — nothing to distribute."
@@ -349,6 +366,7 @@ jobs:
           - \`.gitattributes\` — only the fenced AIRE block is synced (merge=union rules for append-only docs); any other entries you already have in this file are left untouched
           - \`aire-workflow/\` — all rule detail files (exact mirror; stale files removed)
           - \`.claude/skills/\` — AIRE skills (your own custom skills are untouched)
+          - \`.claude/settings.json\` — the AIRE document-check hooks only (your own settings and hooks are untouched). They need Node.js on \`PATH\`: the write check fails closed, so without Node, Claude Code blocks Write/Edit in this repo
           - \`.aire-version\` — installed-version stamp
 
 

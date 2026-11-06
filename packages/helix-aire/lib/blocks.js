@@ -173,4 +173,6 @@ module.exports = {
   buildManagedGitattributes,
   splitLines,
   detectEol,
+  decodeText,
+  BOM,
 };

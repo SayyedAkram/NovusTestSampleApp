@@ -2,7 +2,8 @@
 'use strict';
 
 // Bundles the framework files from the AIRE-Annexus repo root into payload/ for
-// `npm pack`: CLAUDE.md, .gitattributes, aire-workflow/**, .claude/skills/<skill>/**.
+// `npm pack`: CLAUDE.md, .gitattributes, .claude/settings.json (the hooks), aire-workflow/**,
+// .claude/skills/<skill>/**.
 // Not needed for a git clone + npm link install, which reads the clone live.
 // Fails if the package version does not match the canonical "AIRE Framework
 // Version" line in CLAUDE.md.

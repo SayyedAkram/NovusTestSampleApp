@@ -75,7 +75,9 @@ framework can build from.
 
 1. **Get the framework into your repository.** Ask an HELIX AIRE maintainer to add your repository to the
    subscriber registry. An installation pull request arrives carrying `CLAUDE.md`, `aire-workflow/`,
-   `.claude/skills/`, the AIRE section of `.gitattributes` and `.aire-version`. **Review and merge it.**
+   `.claude/skills/`, the AIRE section of `.gitattributes`, `.claude/settings.json` and `.aire-version`.
+   In `.claude/settings.json` only the AIRE document-check hook entries are merged in; your own settings
+   and hooks are kept. **Review and merge it.**
    Later framework versions arrive the same way, as update pull requests.
 2. **Install the prerequisites** (full instructions in the README's Prerequisites section of the HELIX AIRE repo):
 
