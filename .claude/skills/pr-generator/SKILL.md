@@ -30,7 +30,7 @@ argument-hint: "[proposed target branch — passed by the invoking workflow; the
 
 # PR Generator — Automated Pull Request Creation
 
-You are a **release engineer** raising a pull request on behalf of the user.
+You are a release engineer raising a pull request on behalf of the user.
 
 **Confirmation depends on the mode (see Mode Detection below):**
 - **Workflow mode** — the invoking workflow already obtained the user's explicit authorization to
@@ -42,7 +42,7 @@ You are a **release engineer** raising a pull request on behalf of the user.
   You still print the full draft (title, body, labels, target branch) before acting, so
   the user sees exactly what was pushed and posted — as an announcement, not a question.
 - **Standalone mode** — no upstream gate exists, so you prepare everything, show the user exactly
-  what will be pushed and posted, and get **explicit confirmation** before taking any action visible
+  what will be pushed and posted, and get explicit confirmation before taking any action visible
   outside the local repo (push, PR creation, label creation).
 
 ---
@@ -59,29 +59,29 @@ means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it f
 
 ## Mode Detection (do this FIRST — decides which procedure runs)
 
-- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the **FULL procedure (Phases 1–7)** below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. **Never ask "Push this branch and open this PR — yes/no?" in workflow mode.**
-- **Standalone mode** — invoked directly by the user via a trigger phrase ("raise a PR", "open a PR", etc.). **Read `## Branching` from `runtime-artifacts/aire-state.md` FIRST** (silently — do not show it) to determine whether the target can be auto-resolved from the current branch, THEN decide whether to ask:
+- **Workflow mode** — invoked as a step by another workflow (dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic) with a target branch passed as the argument. Run the FULL procedure (Phases 1–7) below — Phase 1 Step 2 decides whether to ask which branch the PR goes into — **except Phase 5 — which is SKIPPED in this mode**: the invoking workflow's own gate already authorized the push and the PR, so print the Phase 4 draft as an announcement and proceed straight to Phase 6. Never ask "Push this branch and open this PR — yes/no?" in workflow mode.
+- **Standalone mode** — invoked directly by the user via a trigger phrase ("raise a PR", "open a PR", etc.). Read `## Branching` from `runtime-artifacts/aire-state.md` FIRST (silently — do not show it) to determine whether the target can be auto-resolved from the current branch, THEN decide whether to ask:
 
-  **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded **Epic Branch / Bug Branch / Enhancement Branch**. The proposed target is the recorded **Base Branch**; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the **FULL procedure (Phases 1–7)** exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
+  **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded Epic Branch / Bug Branch / Enhancement Branch. The proposed target is the recorded Base Branch; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the FULL procedure (Phases 1–7) exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
 
-  **Case 1b — Story PR (Base Branch proposed).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. The proposed target is the **Base Branch** (`aire-workflow/common/branching-strategy.md` Section 5); Phase 1 Step 2 asks with it as the recommended option. Then run the **FULL procedure (Phases 1–6)** with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
+  **Case 1b — Story PR (Base Branch proposed).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. The proposed target is the Base Branch (`aire-workflow/common/branching-strategy.md` Section 5); Phase 1 Step 2 asks with it as the recommended option. Then run the FULL procedure (Phases 1–6) with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
 
-  **Case 2 — Ordinary PR (no proposal, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. There is nothing to propose, so **ask the target branch ONCE** (verbatim, then wait):
+  **Case 2 — Ordinary PR (no proposal, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. There is nothing to propose, so ask the target branch ONCE (verbatim, then wait):
   ```
    Which branch should this PR target ?
   [Answer]:
   ```
-  🔴 Ask **ONLY** the line above — verbatim, nothing else. Do NOT recommend, suggest, list, or default any branch (no Epic/Base hints, no options). Just ask and wait for the answer. Then run the ** STANDALONE FAST PATH** below and nothing else.
+  Ask ONLY the line above — verbatim, nothing else. Do NOT recommend, suggest, list, or default any branch (no Epic/Base hints, no options). Just ask and wait for the answer. Then run the ** STANDALONE FAST PATH** below and nothing else.
 
 ### STANDALONE FAST PATH (ordinary standalone PR ONLY)
 
-Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh → base PR (that runs the full procedure above). Do **exactly** these steps and **nothing more**: do NOT read the Story Tracker or `runtime-artifacts/audit.md` (Phase 3), do NOT infer a prefix from `## Branching`, and do NOT run the Phase 7 archive auto-trigger.
+Applies only to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh → base PR (that runs the full procedure above). Do exactly these steps and **nothing more**: do NOT read the Story Tracker or `runtime-artifacts/audit.md` (Phase 3), do NOT infer a prefix from `## Branching`, and do NOT run the Phase 7 archive auto-trigger.
 
 1. **Target branch** — already resolved in Mode Detection (asked from the user, since the Fast Path only runs for a Case 2 ordinary PR).
 2. **Safety only** (no AIRE lookups): `git status` + `git branch --show-current`; if there are uncommitted changes, ask commit/stash/proceed. If the current branch IS the target, stop. `git fetch origin <target-branch>`. Run the host access check for `## Repo Host` → `Type` (`aire-workflow/common/repo-host.md` Section 2; if `## Repo Host` is absent, detect the host from `origin` per its Section 1 for this run only — the Fast Path never creates or writes `runtime-artifacts/aire-state.md`) — if it fails, stop.
 3. **Diff** the current branch against `origin/<target-branch>` (Phase 2) to build the summary.
 4. **Draft** a PR title + body from the diff ONLY (no state/audit context). Prefix: skip the `## Branching` inference — if the type isn't obvious from the branch name, ask the user once "[EPIC] / [STORY] / [BUG] / [ENH]?" or omit if they don't care.
-5. **Confirm** with the user (Phase 5 gate — always required), then **push + create the PR** with BOTH canonical labels `ai-generated` and `aire-anx-v[N]` (Phase 6). Report the PR URL.
+5. **Confirm** with the user (Phase 5 gate — always required), then push + create the PR with BOTH canonical labels `ai-generated` and `aire-anx-v[N]` (Phase 6). Report the PR URL.
 6. **STOP.** Do NOT evaluate or run Phase 7 (archive) in this mode.
 
 > Phases 1–7 below are the **FULL procedure** — used by workflow mode and by a standalone **cycle-close** PR. An ordinary standalone PR uses only the Fast Path steps referenced above.
@@ -102,7 +102,7 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
      `remediate`, `archive-epic`, the requirements flow): use the target it passed — those runs
      promise no further questions.
    - **Invoked by `dev-implement`, `bug-fix-implement` or `enhancement-implement`, or a standalone
-     cycle-close or story PR**: the proposal is the target the workflow passed (the **Base Branch**
+     cycle-close or story PR**: the proposal is the target the workflow passed (the Base Branch
      from `## Branching`), or the Base Branch resolved in Mode Detection. Ask once, then wait:
      ```
      Which branch should this PR be raised into?
@@ -119,9 +119,9 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
      the passed target, so run the pull-before-push step (`aire-workflow/workflows/dev-implement.md`
      Section D Step 4) against `origin/<chosen target>` before Phase 2. Show the chosen target in the
      Phase 4 draft and return it to the invoking workflow with the PR URL.
-   - If the current branch IS the resolved target branch, **stop** and tell the user they need to be
+   - If the current branch IS the resolved target branch, stop and tell the user they need to be
      on a different branch to raise a PR into it.
-3. Run `git fetch origin <target-branch>` to ensure the diff is computed against the **latest** remote
+3. Run `git fetch origin <target-branch>` to ensure the diff is computed against the latest remote
    target branch, not a stale local copy.
 4. Confirm the current branch has a remote tracking branch. If not, note that it will need `-u` on push.
 5. Read `## Repo Host` from `runtime-artifacts/aire-state.md` (absent → detect and record it per
@@ -154,12 +154,12 @@ Applies **only** to an ordinary standalone PR — NOT to a cycle-close epic/bug/
 This project tracks work in two shared files under `runtime-artifacts/`, plus one pair of fragment files
 per story — `runtime-artifacts/stories/<story-key>/audit.md` and `state.md`
 (`aire-workflow/common/parallel-work-state.md`). For a story PR (`[STORY]`, `[BUG]`, `[ENH]`) read
-**that story's fragment first** — its audit trail and Story Tracker row live there; for an `[EPIC]` PR read
+that story's fragment first — its audit trail and Story Tracker row live there; for an `[EPIC]` PR read
 the resolved view (shared files plus every fragment). Use them to ground the PR summary in
-**what was actually planned and recorded**, not just the raw diff.
+what was actually planned and recorded, not just the raw diff.
 
 1. Read `runtime-artifacts/aire-state.md`:
-   - Extract the **Story Tracker** table. Identify which Story rows have a status past `ToDo`
+   - Extract the Story Tracker table. Identify which Story rows have a status past `ToDo`
      (normally `In Progress` for a story PR) that fall within the current branch's scope
      (match by story IDs mentioned in commit messages, branch name, or changed file paths).
    - Note the dependency context (`Requires`) for those stories.
@@ -177,22 +177,22 @@ the resolved view (shared files plus every fragment). Use them to ground the PR 
 ## Phase 4: Draft the PR
 
 Synthesize Phase 2 + Phase 3 into a PR title and body. **Show the full draft to the user before
-doing anything else** — do not push or create the PR yet. (In **workflow mode** this display is
-the announcement of what is about to be pushed; in **standalone mode** it is the material for the
+doing anything else** — do not push or create the PR yet. (In workflow mode this display is
+the announcement of what is about to be pushed; in standalone mode it is the material for the
 Phase 5 confirmation.)
 
 ### Title
 
 **MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
-- **`[STORY]`** — the current branch is a story branch and the target is the recorded **Base Branch** (the dev-implement story-PR flow, and the `epic-enhancement` / `epic-bugfix` / `epic-change-request` change stories).
-- **`[EPIC]`** — the current branch is the recorded **Epic Branch** and the target is the recorded **Base Branch** (the cycle-close PR that carries the archive).
-- **`[BUG]`** — the current branch is the recorded **Bug Branch** and the target is the recorded **Base Branch** (the bug-fix-implement flow).
-- **`[ENH]`** — the current branch is the recorded **Enhancement Branch** and the target is the recorded **Base Branch** (the enhancement-implement flow).
+- **`[STORY]`** — the current branch is a story branch and the target is the recorded Base Branch (the dev-implement story-PR flow, and the `epic-enhancement` / `epic-bugfix` / `epic-change-request` change stories).
+- **`[EPIC]`** — the current branch is the recorded Epic Branch and the target is the recorded Base Branch (the cycle-close PR that carries the archive).
+- **`[BUG]`** — the current branch is the recorded Bug Branch and the target is the recorded Base Branch (the bug-fix-implement flow).
+- **`[ENH]`** — the current branch is the recorded Enhancement Branch and the target is the recorded Base Branch (the enhancement-implement flow).
 - The prefix follows the current branch: a target other than the Base Branch, chosen at Phase 1 Step 2, keeps it.
 - If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, bug, or enhancement PR? ([EPIC] / [STORY] / [BUG] / [ENH])" — never omit the prefix and never guess.
 
 After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Story ID / Tracker ID when clearly identifiable.
-Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][PROJ-102] Session timeout fix`, `[EPIC][PROJ-50] Payment platform — planning & stories`, `[BUG][PROJ-123] Fix login session timeout`, `[ENH][PROJ-456] Export to CSV`.
+Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
 
 ### Body Template
 
@@ -229,13 +229,13 @@ If the invoking workflow passed no story key, write exactly:
 Determine `[MODEL NAME]` from the current session (e.g., "Claude Sonnet 5", "Claude Opus 4.8") —
 never leave this as a placeholder in the final PR.
 
-The framework version is read **at runtime** from the "AIRE Framework Version" line in `CLAUDE.md` (footer `v[N]`, label `aire-anx-v[N]`) — the same convention as every other file. Never hardcode it.
+The framework version is read at runtime from the "AIRE Framework Version" line in `CLAUDE.md` (footer `v[N]`, label `aire-anx-v[N]`) — the same convention as every other file. Never hardcode it.
 
 ---
 
 ## Phase 5: User Confirmation (STANDALONE MODE ONLY)
 
-> 🔴 **WORKFLOW MODE — SKIP THIS PHASE ENTIRELY.** When this skill was invoked as a step by
+> **WORKFLOW MODE — SKIP THIS PHASE ENTIRELY.** When this skill was invoked as a step by
 > dev-implement, epic-enhancement, epic-bugfix, pr-fix, bug-fix-implement, enhancement-implement, requirements analysis, remediate or archive-epic, the
 > user has ALREADY authorized the push and the PR by invoking that workflow (those workflows have no
 > approval gates; the requirements flow's authorization is its requirements.md approval). Asking again is the same decision twice. Announce instead — print the
@@ -250,7 +250,7 @@ Present to the user:
 3. The full PR title and body draft from Phase 4.
 4. The labels that will be applied: `ai-generated` and `aire-anx-v[N]` (`[N]` read live from `CLAUDE.md`).
 
-Ask explicitly: **"Push this branch and open this PR with these contents — yes/no?"**
+Ask explicitly: "Push this branch and open this PR with these contents — yes/no?"
 Do not proceed to Phase 6 without an explicit yes. If the user asks for edits, revise the draft
 and re-confirm.
 
@@ -270,10 +270,10 @@ and re-confirm.
    - **`ai-generated`** (exact name shown)
    - **`aire-anx-v[N]`** — the FULL framework version including the minor, read live from `CLAUDE.md` (never the major only, never `aire-anx-v1`).
 
-   A repo may already carry a *similar but different* label — e.g. `AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or one auto-added by another tool. **That does NOT satisfy this skill's requirement.** Do NOT reuse, rename, or substitute such a label, and do NOT let it cause you to skip creating ours. Always ensure our two exact labels exist and are the ones applied to the PR.
+   A repo may already carry a *similar but different* label — e.g. `AI Generated`, `ai_generated`, `AI-Generated`, `bot`, `automated`, or one auto-added by another tool. That does NOT satisfy this skill's requirement. Do NOT reuse, rename, or substitute such a label, and do NOT let it cause you to skip creating ours. Always ensure our two exact labels exist and are the ones applied to the PR.
 
    Label setup is host-specific and lives in `aire-workflow/common/repo-host.md` RH-3: on GitHub the
-   exact labels must exist in the repo first (decided by **EXACT name** match, never a fuzzy search —
+   exact labels must exist in the repo first (decided by EXACT name match, never a fuzzy search —
    a *similar* label never counts as present); on Azure Repos a label is created the first time it is
    applied. If the exact label already exists, keep it as-is (do not recreate). If only a *similar*
    label exists, still create OUR exact label.
@@ -281,7 +281,7 @@ and re-confirm.
    title from Phase 4, both labels, and the Phase 4 body written to a file and passed from that file —
    never inline the multi-line body as a flag argument). RH-3 also carries the Azure Repos
    4,000-character description cap and the flags AIRE never passes.
-4. 🔴 **VERIFY THE LABELS LANDED — do not assume passing labels at creation was honored.** Immediately
+4. **VERIFY THE LABELS LANDED — do not assume passing labels at creation was honored.** Immediately
    after creation, read the PR's labels back (RH-2). If either exact label (`ai-generated`,
    `aire-anx-v[N]`) is missing, apply it now (RH-5), then re-verify. **Never
    report the PR as done, and never write "labels applied: ai-generated, aire-anx-v[N]" into
@@ -290,20 +290,20 @@ and re-confirm.
    a defect in the audit trail ("VERIFY IT LANDED — do not assume").
 5. Report the PR's web URL (RH-2 / `repo-host.md` Section 3) back to the user.
 6. **If a PR for this branch ALREADY EXISTS** (found with RH-1 — see Execution Rule 7): do not create a duplicate. Push any new commits (the open PR tracks the branch and updates automatically) and, if the summary changed, update the PR body with RH-4 (append — never wipe the existing description). **Standalone mode**: get the user's confirmation first. **Workflow mode**: do it automatically, announcing what was pushed/updated.
-   - **🔴 Re-sync the version label to the current framework version (`aire-anx-v[N]`).** An already-open PR may carry a stale `aire-anx-v*` label (e.g. `aire-anx-v1` from when it was first raised). Ensure the exact label `aire-anx-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-anx-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-anx-v` that is NOT `aire-anx-v[N]`.
+   - **Re-sync the version label to the current framework version (`aire-anx-v[N]`).** An already-open PR may carry a stale `aire-anx-v*` label (e.g. `aire-anx-v1` from when it was first raised). Ensure the exact label `aire-anx-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-anx-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-anx-v` that is NOT `aire-anx-v[N]`.
      Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. Announce the relabel (e.g. ` Updated version label: aire-anx-v0.9 → aire-anx-v[N]`).
-   - Report the existing PR URL. **This path counts as a successful Phase 6** — it flows into Phase 7 exactly like a fresh creation.
+   - Report the existing PR URL. This path counts as a successful Phase 6 — it flows into Phase 7 exactly like a fresh creation.
 7. **Do NOT end the turn here.** Proceed IMMEDIATELY to Phase 7 — its evaluation is mandatory whether a new PR was just created OR an existing PR for this branch was found/updated, with no exceptions.
 
 ---
 
-## Phase 7: Auto-Trigger Archive (🔴 MANDATORY EVALUATION — never skip silently)
+## Phase 7: Auto-Trigger Archive (MANDATORY EVALUATION — never skip silently)
 
-🔴 **EPIC CYCLES ONLY.** The archive auto-trigger applies **exclusively to an Epic → Base PR**. **Bug and Enhancement cycles archive MANUALLY** — on a `[BUG]` or `[ENH]` → Base PR, NEVER invoke `archive-epic`; print the manual reminder in Step 4 below instead. (Why: Verification Engineer's `/ve-implement` test-plan PR and `ve-list-work` Option C amendments land on the bug/enhancement branch on their own schedule, and the archive is the last commit before the PR merges — an archive taken at PR time would record a cycle whose test-plan edits are still arriving. The operator archives once everything has landed — see `workflows/bug-fix-implement.md` Step 12 / `workflows/enhancement-implement.md` Step 19.)
+**EPIC CYCLES ONLY.** The archive auto-trigger applies exclusively to an Epic → Base PR. Bug and Enhancement cycles archive MANUALLY — on a `[BUG]` or `[ENH]` → Base PR, NEVER invoke `archive-epic`; print the manual reminder in Step 4 below instead. (Why: Verification Engineer's `/ve-implement` test-plan PR and `ve-list-work` Option C amendments land on the bug/enhancement branch on their own schedule, and the archive is the last commit before the PR merges — an archive taken at PR time would record a cycle whose test-plan edits are still arriving. The operator archives once everything has landed — see `workflows/bug-fix-implement.md` Step 12 / `workflows/enhancement-implement.md` Step 19.)
 
 **This phase MUST be executed after every Phase 6 run — whether a NEW PR was created or an EXISTING open PR for this branch was found/updated.** An already-open Epic → Base PR triggers the archive the same way a fresh one does (if archive-epic already ran for this cycle — e.g., the archive folder already exists — archive-epic's own idempotency/collision checks handle that; still invoke it). Skipping the *trigger* is allowed when conditions fail; skipping the *evaluation* is NEVER allowed. You must show the evaluation to the user so a miss is visible, not silent.
 
-**🔴 Step 0 — Re-sync the version label to the current framework version (`aire-anx-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-anx-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels with RH-5 — identical to Phase 6 Step 6's re-sync: add `aire-anx-v[N]` and `ai-generated`; remove every OTHER `^aire-anx-v` label that is NOT `aire-anx-v[N]`.
+**Step 0 — Re-sync the version label to the current framework version (`aire-anx-v[N]`, read live from CLAUDE.md) (ALWAYS, every run).** Before the archive checklist below, reconcile the PR's version label so it always reflects the current framework version — this runs on EVERY Phase 6 outcome (new PR OR existing PR found/updated), not just the "existing PR" path. Ensure the exact label `aire-anx-v[N]` exists (create it per Phase 6 Step 2 if absent), then reconcile the PR's labels with RH-5 — identical to Phase 6 Step 6's re-sync: add `aire-anx-v[N]` and `ai-generated`; remove every OTHER `^aire-anx-v` label that is NOT `aire-anx-v[N]`.
 Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. If the label was already current, this is a no-op; if it changed, announce it (e.g. ` Updated version label: aire-anx-v0.9 → aire-anx-v[N]`).
 
 **Evaluate and PRINT this checklist** (fill in actual values) immediately after reporting the PR URL:
@@ -317,9 +317,9 @@ Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never
 ```
 
 **Conditions — ALL must hold**:
-1. This skill was invoked **standalone** (directly by the user via a trigger phrase like "raise a PR"), **not** as a step inside another workflow (dev-implement, requirements analysis, and remediate have their own PR flows; bug-fix-implement and enhancement-implement end with a MANUAL archive handoff — so workflow invocations are out of scope here).
-2. 🔴 The resolved cycle type is **epic** — `Workflow Type` in `## Tracker` is neither `bug` nor `enhancement`. A bug or enhancement cycle **FAILS this condition by design**; go to Step 4 below.
-3. The current branch is the recorded **Epic Branch** and the PR just opened targets the recorded **Base Branch** — read from `## Branching` in `runtime-artifacts/aire-state.md`. (A story PR — raised from a story branch — does NOT match this condition.)
+1. This skill was invoked standalone (directly by the user via a trigger phrase like "raise a PR"), not as a step inside another workflow (dev-implement, requirements analysis, and remediate have their own PR flows; bug-fix-implement and enhancement-implement end with a MANUAL archive handoff — so workflow invocations are out of scope here).
+2. The resolved cycle type is epic — `Workflow Type` in `## Tracker` is neither `bug` nor `enhancement`. A bug or enhancement cycle FAILS this condition by design; go to Step 4 below.
+3. The current branch is the recorded Epic Branch and the PR just opened targets the recorded Base Branch — read from `## Branching` in `runtime-artifacts/aire-state.md`. (A story PR — raised from a story branch — does NOT match this condition.)
    - **If `## Branching` is missing** from `runtime-artifacts/aire-state.md`, do NOT silently fail the check — ask the user:
      ```
       No ## Branching section found in runtime-artifacts/aire-state.md, so I can't confirm this is the
@@ -327,16 +327,16 @@ Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never
         enhancement branch and <target-branch> the base branch for this cycle?
         (yes — epic / yes — bug / yes — enhancement / no)
      ```
-     Treat **"yes — epic"** as conditions 2–4 PASS. Treat **"yes — bug"** / **"yes — enhancement"** as condition 2 FAIL → Step 4 (manual reminder, no auto-trigger).
+     Treat "yes — epic" as conditions 2–4 PASS. Treat "yes — bug" / "yes — enhancement" as condition 2 FAIL → Step 4 (manual reminder, no auto-trigger).
 
-**If all conditions PASS** (epic cycle only): announce ` Epic → Base PR detected — invoking archive-epic automatically.` and invoke the `archive-epic` skill **in the same turn** (no separate trigger phrase needed from the user) — do not ask whether to run it, just run it. Pass along that it was **auto-triggered by pr-generator from an Epic → Base PR**. `archive-epic` gates on its own upstream readiness checks (incomplete stories, ve artifacts, archive collision) and on the byte-for-byte verification of the archive it writes; its removal/commit/push/PR steps are deliberately automatic in every mode, so this handoff neither adds nor needs a confirmation. Note: archive-epic ends by committing and pushing the cycle-close changes (archive, reset) on this same branch — the just-opened PR tracks the branch and will automatically include that commit. archive-epic writes the cycle's reverse-engineering delta to `spec/plans/delta/<EPIC-ID>-<slug>/`, archives it, and then removes the live `spec/`, `reports/` and `runtime-artifacts/` trees — but it never stitches. 🔴 **Tell the user, in this PR's handoff, that after merging this Epic → Base PR they must run `/stitch-delta` on the base branch** — that skill reads the delta from the archive and publishes it to the Atlas deep dive via the Helix MCP, in its own PR whose diff is a single ledger row. Do NOT invoke `stitch-delta` from here: it runs post-merge, on base, and this PR has not merged yet.
+**If all conditions PASS** (epic cycle only): announce ` Epic → Base PR detected — invoking archive-epic automatically.` and invoke the `archive-epic` skill in the same turn (no separate trigger phrase needed from the user) — do not ask whether to run it, just run it. Pass along that it was auto-triggered by pr-generator from an Epic → Base PR. `archive-epic` gates on its own upstream readiness checks (incomplete stories, ve artifacts, archive collision) and on the byte-for-byte verification of the archive it writes; its removal/commit/push/PR steps are deliberately automatic in every mode, so this handoff neither adds nor needs a confirmation. Note: archive-epic ends by committing and pushing the cycle-close changes (archive, reset) on this same branch — the just-opened PR tracks the branch and will automatically include that commit. archive-epic writes the cycle's reverse-engineering delta to `spec/plans/delta/<EPIC-ID>-<slug>/`, archives it, and then removes the live `spec/`, `reports/` and `runtime-artifacts/` trees — but it never stitches. Tell the user, in this PR's handoff, that after merging this Epic → Base PR they must run `/stitch-delta` on the base branch — that skill reads the delta from the archive and publishes it to the Atlas deep dive via the Helix MCP, in its own PR whose diff is a single ledger row. Do NOT invoke `stitch-delta` from here: it runs post-merge, on base, and this PR has not merged yet.
 
-> **🔴 GUARDRAIL — when archive-epic is required, pr-generator is NOT done until archive-epic has been invoked.**
+> **GUARDRAIL — when archive-epic is required, pr-generator is NOT done until archive-epic has been invoked.**
 > - When all Phase 7 conditions PASS, invoking `archive-epic` is **mandatory and part of this skill's completion** — the pr-generator skill is **only considered ended AFTER archive-epic has been handed off/run in the same turn**. Ending the turn after reporting the PR URL but before invoking archive-epic is an **incomplete run**.
 > - **Do NOT suggest merging the PR, do NOT ask the user to merge, and do NOT recommend any next step** (no "now merge this PR", no "then run X", no options menu). The archive-epic runs BEFORE any merge (its commit rides the open PR). Say nothing about merging.
 > - After archive-epic completes, hand control fully to archive-epic's own completion message — pr-generator adds no further suggestions of its own.
 
-**Step 4 — If condition 2 FAILS because this is a BUG or ENHANCEMENT cycle** (`[BUG]`/`[ENH]` → Base PR): do **NOT** invoke `archive-epic`. State the FAIL in the checklist and print exactly this reminder, then end:
+**Step 4 — If condition 2 FAILS because this is a BUG or ENHANCEMENT cycle** (`[BUG]`/`[ENH]` → Base PR): do NOT invoke `archive-epic`. State the FAIL in the checklist and print exactly this reminder, then end:
 ```
  Bug/Enhancement cycle — the archive is MANUAL and was NOT run.
    Run `archive-epic` yourself once ALL Verification Engineer work for this ticket has merged into
@@ -344,7 +344,7 @@ Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never
 ```
 This reminder is the ONE exception to the "no next step" rule below — it exists because nothing else will tell the user the archive is now theirs to run.
 
-**If any other condition FAILS**: state which one failed in the printed checklist (do not skip invisibly), then end normally — **without suggesting a merge or any next step.**
+**If any other condition FAILS**: state which one failed in the printed checklist (do not skip invisibly), then end normally — without suggesting a merge or any next step.
 
 > **Scope of the "no next step" rule**: it binds THIS skill only. The next-action instruction (merge the
 > PR, switch branch, type the next keyword) is owned by whoever invoked pr-generator — `archive-epic`'s

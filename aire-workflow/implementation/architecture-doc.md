@@ -1,10 +1,10 @@
 # `architecture.md` — The System Architecture Document
 
-**Purpose**: one document that states how **this** system is built. It is written once, at the end of
+**Purpose**: one document that states how this system is built. It is written once, at the end of
 the Implementation-phase design stages, and it is the source of truth for every downstream
 code-generation and code-review decision about structure.
 
-🔴 **Written ONCE per cycle — never per story.** A story gets no architecture document of its own; it
+**Written ONCE per cycle — never per story.** A story gets no architecture document of its own; it
 reads the relevant section of this one. One source, no copies, nothing to drift.
 
 **Location**: `spec/plans/architecture.md`
@@ -17,13 +17,13 @@ design commit.
 
 ---
 
-## 1. 🔴 It is ASSEMBLED from the design stages, not authored fresh
+## 1. It is ASSEMBLED from the design stages, not authored fresh
 
 `architecture.md` consolidates decisions that have already been made and approved. It introduces no
 new architecture. Its inputs, in precedence order:
 
 1. **Atlas existing-system truth** (brownfield) — `common/helix-atlas-integration.md`. The existing
-   architecture is the **starting state**; this document records the target state and the delta.
+   architecture is the starting state; this document records the target state and the delta.
 2. `spec/plans/functional-design.md`
 3. `spec/plans/nfr.md` (its `## NFR Requirements` and `## NFR Design` sections)
 4. `spec/plans/infrastructure-design.md`
@@ -34,7 +34,7 @@ new architecture. Its inputs, in precedence order:
    document names a technology it uses the approved version, never a different one.
 
 **If a design stage was skipped**, the corresponding section says so explicitly and states what the
-system does by default instead. 🔴 Never leave a section silently empty, and never invent a decision
+system does by default instead. Never leave a section silently empty, and never invent a decision
 to fill it — every later story is built and reviewed against what this document says.
 
 ---
@@ -135,7 +135,7 @@ erDiagram
 
 ## 2.1 Diagrams — authored inline in architecture.md
 
-Every `architecture.md` carries its **Mermaid** diagrams **inline, in the sections above — there is no
+Every `architecture.md` carries its Mermaid diagrams **inline, in the sections above — there is no
 separate diagram file.** Use the scaffolds in Section 2 verbatim as the starting point and fill them
 from the design artifacts; never invent a diagram a design stage did not establish.
 
@@ -148,13 +148,13 @@ from the design artifacts; never invent a diagram a design stage did not establi
 | 3 | Data Model | `erDiagram` | Section 4 | when the work introduces or changes any store/schema |
 | 4 | Key Flow(s) | `sequenceDiagram` | Section 5 or 6 | when a cross-component request path or integration needs to be made explicit |
 
-🔴 **Brownfield annotation rule** — on any brownfield/migration cycle, EVERY diagram must mark each
-element as **existing / new / modified** (e.g. `ModB[ModuleB — modified]`,
+**Brownfield annotation rule** — on any brownfield/migration cycle, EVERY diagram must mark each
+element as existing / new / modified (e.g. `ModB[ModuleB — modified]`,
 `System_Ext(newExt, "New Integration", "added for <feature>")`), and the labels must agree with the
 Component Inventory `Status` column (Section 2) and the Delta table (Section 9). Greenfield diagrams
 carry no such annotation.
 
-🔴 Validate every diagram per `common/content-validation.md` (Mermaid syntax) BEFORE writing the file.
+Validate every diagram per `common/content-validation.md` (Mermaid syntax) BEFORE writing the file.
 
 ---
 
@@ -169,7 +169,7 @@ carry no such annotation.
 4. Announce it — every subsequent story is built and reviewed against the amended decision.
 5. Re-derive `spec/plans/judge-rubrics.md` (Section 6) in the same commit, with the new version.
 
-🔴 Amend it only when the *design decision itself* was wrong or has genuinely moved — never to make a
+Amend it only when the *design decision itself* was wrong or has genuinely moved — never to make a
 review finding go away — and say so plainly in the audit entry, with the reason.
 
 ---
@@ -187,7 +187,7 @@ STOP CHECKPOINT.
 
 ## 5. R6 re-check against the component layout (MANDATORY — right after the announcement)
 
-With the component layout now concrete, run the **STOP CHECKPOINT re-check** in
+With the component layout now concrete, run the STOP CHECKPOINT re-check in
 `planning/dependency-graph-generation.md` (R6 — Conflict-Free Independence): refine every story's
 `touches` to real paths, re-run the plan-time check, add any new R6 edges, and update
 `dependency-graph.yml`, the `Requires` column and `stories.md`. Announce the result
@@ -198,7 +198,7 @@ design commit.
 
 The judge scores (`implementation/code-generation.md` Step 11c.6) grade each story's diff against two
 rubrics. They are derived here, from approved documents, so every score is measured against a bar a
-human already agreed to. Write both to **`spec/plans/judge-rubrics.md`**, with `Rubric version` equal
+human already agreed to. Write both to `spec/plans/judge-rubrics.md`, with `Rubric version` equal
 to the `architecture.md` version. Automatic, asks nothing, rides the design commit.
 
 **J1 — Architecture conformance.** One criterion per enforceable rule that `architecture.md` states,

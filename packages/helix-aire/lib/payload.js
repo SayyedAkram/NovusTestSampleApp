@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { HelixError, normalizeEol, normHash, isSafeRel, toAbs } = require('./fsutil');
 const { buildManagedGitattributes } = require('./blocks');
+const { SETTINGS_REL, parseFrameworkHooks } = require('./settings');
 
 const VERSION_RE = /^\*\*AIRE Framework Version: ([0-9]+(?:\.[0-9]+)*)\*\*/m;
 const SKILL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -29,7 +30,8 @@ function skillOf(rel) {
   return m ? m[1] : null;
 }
 
-// files: Map<relPosixPath, Buffer> holding CLAUDE.md, .gitattributes and the tree files.
+// files: Map<relPosixPath, Buffer> holding CLAUDE.md, .gitattributes, the tree files and, when the
+// framework has one, .claude/settings.json (its Claude Code hooks).
 function createPayload({ files, packageVersion, sourceCommit = 'unknown', sourceDirty = false }) {
   const claudeBuf = files.get('CLAUDE.md');
   const gaBuf = files.get('.gitattributes');
@@ -45,7 +47,7 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
   const tree = new Map();
   const skills = new Set();
   for (const [rel, buf] of files) {
-    if (rel === 'CLAUDE.md' || rel === '.gitattributes') continue;
+    if (rel === 'CLAUDE.md' || rel === '.gitattributes' || rel === SETTINGS_REL) continue;
     if (!isTreePath(rel)) {
       throw new HelixError(`Payload file "${rel}" is outside aire-workflow/ and .claude/skills/<skill>/.`);
     }
@@ -57,6 +59,9 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
   if (![...tree.keys()].some((r) => r.startsWith('aire-workflow/'))) {
     throw new HelixError('Payload has no aire-workflow/ files.');
   }
+  // The hooks merged into the user's .claude/settings.json; absent in frameworks that predate them.
+  const settingsBuf = files.get(SETTINGS_REL);
+  const claudeHooks = settingsBuf ? parseFrameworkHooks(normalizeEol(settingsBuf).toString('utf8')) : null;
   return {
     frameworkVersion,
     packageVersion,
@@ -64,6 +69,7 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
     sourceDirty,
     claudeMdBody,
     gitattributesBlock,
+    claudeHooks,
     tree,
     skills: [...skills].sort(),
   };

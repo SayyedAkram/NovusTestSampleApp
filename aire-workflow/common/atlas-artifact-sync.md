@@ -22,10 +22,10 @@ records `Enabled: Yes`.
 | Every text file staged under `runtime-artifacts/` (`audit.md`, `aire-state.md`, `stories/<story-key>/*`) | `src/`, the Code Root, `tests/**`, `.github/**`, `aire-archives/**` |
 | Every text file staged under `reports/` (all evidence, reviews, security reviews, ticket summaries, PR feedback) | Binary and non-text files (see Section 5) |
 
-🔴 **Mirror, never delete.** A file deleted or renamed locally keeps its Atlas copy. In particular, the
+**Mirror, never delete.** A file deleted or renamed locally keeps its Atlas copy. In particular, the
 `archive-epic` removal of the live trees never touches Atlas. The Atlas folder is the cycle's record.
 
-🔴 **This is a separate write path from the deep-dive stitch.** It only creates and replaces documents
+**This is a separate write path from the deep-dive stitch.** It only creates and replaces documents
 inside this cycle's own Atlas folder. It never edits the Atlas deep dive or any document outside the
 cycle folder. A mirrored copy of `spec/plans/atlas-deep-dive.md` is a new document in the cycle folder,
 never the source deep dive (`common/helix-atlas-integration.md` Section 5.3).
@@ -66,7 +66,7 @@ Log the question and the complete raw answer in `runtime-artifacts/audit.md`.
 Reuse `## Helix MCP Binding` when it exists. Otherwise run `common/helix-atlas-integration.md`
 Section 3 discovery now. Greenfield cycles skip the Helix gate, so the binding may not exist yet.
 
-The sync needs a **docs-write** capability, which must be confirmed from the tool descriptions, never
+The sync needs a docs-write capability, which must be confirmed from the tool descriptions, never
 from assumed names:
 1. create a document with a title, a Markdown body, a parent document and team visibility;
 2. fully replace an existing document's body by its id.
@@ -88,13 +88,13 @@ This never halts the cycle. Sync is an addition, never a dependency.
 
 ## 4. The cycle folder in Atlas
 
-Atlas has no folders. A **folder is a document whose children are nested under it** through the
-parent-document field. Every folder and file document is created with **team visibility**. After each
+Atlas has no folders. A folder is a document whose children are nested under it through the
+parent-document field. Every folder and file document is created with team visibility. After each
 create, read the returned visibility. If it came back private, report it once and carry on.
 
 **Root name**: the cycle branch name without its prefix, which is unique per cycle:
-- `epic/PROJ-42-checkout-revamp` → `PROJ-42-checkout-revamp`
-- `bug/PROJ-123-login-timeout` → `PROJ-123-login-timeout`
+- `epic/4800-checkout-revamp` → `4800-checkout-revamp`
+- `bug/4840-login-timeout` → `4840-login-timeout`
 
 **Created once, at opt-in.** The fixed skeleton is created up front, so parallel stories never race to
 create the same shared folder:
@@ -113,7 +113,7 @@ create the same shared folder:
 ```
 
 Any deeper folder (`reports/unit-test-evidence/story-1.2/`, `.../coverage/`, `test-plans/<cycle>/<ID>-<title>/`,
-`runtime-artifacts/stories/story-1.2/`) is created **when its first file is synced**. That folder
+`runtime-artifacts/stories/story-1.2/`) is created when its first file is synced. That folder
 belongs to one story, so only one writer ever creates it.
 
 **Folder document body** (the Atlas Markdown save contract requires `## Referenced Paths` as the last
@@ -134,7 +134,7 @@ AIRE artifact folder — mirrors `<local/path/>` for cycle <cycle-root>.
 ## Atlas Artifact Sync
 - Enabled: Yes
 - Source: user opt-in
-- Cycle Folder: PROJ-42-checkout-revamp (doc 4812)
+- Cycle Folder: 4800-checkout-revamp (doc 4812)
 - Decided At: <ISO 8601 timestamp>
 
 ### Synced Files
@@ -148,7 +148,7 @@ AIRE artifact folder — mirrors `<local/path/>` for cycle <cycle-root>.
 |------|--------|
 ```
 
-Folders are rows ending in `/`. **Story writers** (`common/parallel-work-state.md`) never write the
+Folders are rows ending in `/`. Story writers (`common/parallel-work-state.md`) never write the
 shared file. They keep their own `### Synced Files` and `### Pending` rows under `## Atlas Artifact Sync`
 in their fragment `runtime-artifacts/stories/<story-key>/state.md`. Readers use the resolved view: the
 union of the shared rows and every fragment's rows.
@@ -183,14 +183,14 @@ runs this pass first, after it has staged its files.
       - **Any other text file**: one fenced code block holding the content, tagged with the extension's
         language (`json`, `yaml`, `text`, `xml`, `csv`, `html`), then the same `## Referenced Paths`
         section.
-      - The title is the **file name**, so the folder chain carries the path, exactly as on disk.
+      - The title is the file name, so the folder chain carries the path, exactly as on disk.
    3. **Path in the map**: replace that document's body by its id.
       **Path not in the map**: create it under the parent, with team visibility and artifact type
       `report` for `reports/**` and `documentation` for everything else.
    4. Record or refresh the map row with the real clock (`common/audit-logging.md`).
 5. **Failure**: a refused or failed call puts the path in `### Pending` with the reason. The pass
    continues, and the commit proceeds. Pending rows are retried at the next pass.
-   🔴 A sync failure never blocks a gate, a commit, a push or a PR.
+   A sync failure never blocks a gate, a commit, a push or a PR.
 6. **Stage the state update into the same commit**. Stage the state file the pass changed (the shared
    `aire-state.md` for integration-branch writers, the fragment for story writers) with the files
    being committed.
@@ -208,7 +208,7 @@ runs this pass first, after it has staged its files.
 ## 6. Cycle close (`archive-epic`)
 
 `archive-epic` Step 4 rewrites the live `aire-state.md` and `audit.md` (the fold-back) after the last
-commit, and Step 6 removes the live trees. So the agent runs **one final pass at Step 4.7**, with this
+commit, and Step 6 removes the live trees. So the agent runs one final pass at Step 4.7, with this
 file set instead of the staged one:
 
 ```bash

@@ -1,6 +1,6 @@
 # Helix AIRE
 
-HELIX AIRE is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Works with Jira, Azure DevOps, GitHub Issues, or fully local (no external tracker at all).
+HELIX AIRE is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Work is tracked in Azure DevOps Boards.
 
 ---
 
@@ -36,7 +36,7 @@ HELIX AIRE is an adaptive, AI-driven software development workflow framework. It
   +-------------------------------------------------------+
   | intent-intake (skill, optional)                       |
   | Captures the idea as a short baseline intent and      |
-  | creates an Epic in Jira, Azure DevOps or GitHub.      |
+  | creates an Epic in Azure DevOps Boards.               |
   +-------------------------------------------------------+
                                |
                                v
@@ -52,9 +52,9 @@ HELIX AIRE is an adaptive, AI-driven software development workflow framework. It
   |                                                       |
   |     Using AIRE, <epic reference>                      |
   |                                                       |
-  | A Jira, Azure DevOps or GitHub link, a description    |
-  | for a local-only project, or a request to implement   |
-  | an Epic held in Atlas through the Helix MCP.          |
+  | An Azure DevOps Epic link, a plain description of     |
+  | what to build, or a request to implement an Epic      |
+  | held in Atlas through the Helix MCP.                  |
   +-------------------------------------------------------+
                                |
                                v
@@ -83,20 +83,8 @@ The framework has four parts:
 | `.claude/skills/` | Repository root | Thirteen skills, such as intent intake, test planning, defect raising, pull request creation and review, and cycle archiving. |
 | Generated project files | `spec/`, `tests/`, `reports/`, `runtime-artifacts/` | What the framework builds against, the evidence it leaves behind, and the state that lets a session resume. |
 
-### Which tracker do I use?
-
-AIRE asks which tracker to use once, at the start of a cycle. It never works this out from a link you
-paste.
-
-| Tracker | How stories reach it | Prerequisite |
-|---------|----------------------|--------------|
-| Jira | Through the Atlassian MCP server | [Prerequisite 5](#5-atlassian-jira-mcp-connection) |
-| Azure DevOps | Through the `az boards` command line tool | [Prerequisite 7](#7-azure-cli) |
-| GitHub | Through the `gh` command line tool | [Prerequisite 4](#4-github-cli-gh) |
-| Local | Stories stay in the repository; nothing is sent to an external tracker | None |
-
-Everything else behaves the same whichever tracker you choose. The examples in this document use Jira
-keys; substitute an Azure DevOps work item number, a GitHub issue number, or nothing at all for Local.
+Stories, bugs and Epics live in Azure DevOps Boards, reached through the `az boards` command line tool
+([Prerequisite 6](#6-azure-cli)).
 
 ---
 
@@ -151,9 +139,9 @@ extension.
 
 ### 4. GitHub CLI (`gh`)
 
-AIRE uses it to manage GitHub issues, raise pull requests, review them and check whether they have merged. Which CLI
-handles pull requests depends on where your `origin` remote lives, not on your tracker: a GitHub
-remote uses `gh`, an Azure Repos remote uses the Azure CLI (see [Azure CLI](#7-azure-cli)).
+Needed only if your `origin` remote is on GitHub. AIRE uses it to raise pull requests, review them and
+check whether they have merged. Which CLI handles pull requests depends on where your `origin` remote
+lives: a GitHub remote uses `gh`, an Azure Repos remote uses the Azure CLI (see [Azure CLI](#6-azure-cli)).
 
 You can also install it by running the below commands for your system. If you run into any problem, follow
 the [official installation guide](https://github.com/cli/cli#installation) instead.
@@ -172,26 +160,7 @@ sudo apt install gh
 - Sign in after installing: `gh auth login` (choose GitHub.com, HTTPS, and log in through the browser).
 - Check it worked: `gh auth status` should show you signed in with `repo` access.
 
-### 5. Atlassian (Jira) MCP connection
-
-Needed only if your tracker is Jira.
-
-In Claude Code, run:
-
-```bash
-claude mcp add --transport http atlassian https://mcp.atlassian.com/v1/mcp/authv2
-```
-
-Then run `/mcp` inside a Claude Code session and complete the sign-in to your Atlassian site.
-
-In Claude Desktop, open Settings, then Extensions, select Browse extensions, then Plugins, search for
-Atlassian and install it.
-
-- Atlassian's server documentation: <https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/>
-- Claude Code MCP setup: <https://docs.anthropic.com/en/docs/claude-code/mcp>
-- Check it worked: run `/mcp` in a Claude Code session.
-
-### 6. Turn off Claude Code's built-in `code-review` skill
+### 5. Turn off Claude Code's built-in `code-review` skill
 
 AIRE has its own `code-review` workflow, and the built-in skill of the same name would intercept it.
 
@@ -207,28 +176,34 @@ AIRE has its own `code-review` workflow, and the built-in skill of the same name
 
 3. Save the file and restart Claude Code.
 
-### 7. Azure CLI
+### 6. Azure CLI
 
-Needed if your repository is hosted on Azure Repos, or if your tracker is Azure DevOps. For an Azure
-Repos remote, AIRE uses it to raise pull requests, label and review them, and check whether they have
-merged.
+Always needed. AIRE uses it, through `az boards`, to create, update and read the Epics, stories and
+bugs in Azure DevOps Boards. For an Azure Repos remote, it also raises pull requests, labels and
+reviews them, and checks whether they have merged.
 
 1. Install it from the official guide: <https://learn.microsoft.com/en-us/cli/azure/install-azure-cli>.
 2. Create a Personal Access Token (PAT) in Azure DevOps with these scopes:
-   - **Code: Read & write** — always needed, for pull requests.
-   - **Work Items: Read & write** — also needed if your tracker is Azure DevOps.
+   - **Work Items: Read & write** — always needed, for Epics, stories and bugs.
+   - **Code: Read & write** — needed when your repository is on Azure Repos, for pull requests.
 
    Microsoft's guide: <https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate>
-3. Add the DevOps extension and sign in. Paste the PAT when prompted:
+3. Add the DevOps extension. **Run this command in your terminal:**
 
    ```bash
    az extension add --name azure-devops
+   ```
+4. Sign in to Azure DevOps. **Run this command in your terminal**, and paste the PAT when prompted:
+
+   ```bash
    az devops login --organization https://annexus.visualstudio.com/
    ```
-4. Check it worked: `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
+5. Check it worked by running this command in your terminal: `az boards work-item show --id <work-item-id> --org https://annexus.visualstudio.com/`
+   prints the work item. When the repository is on Azure Repos,
+   `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
    prints the repository.
 
-### 8. Helix MCP connection (recommended)
+### 7. Helix MCP connection (recommended)
 
 Connect the Helix MCP server to Claude Code once per repository. AIRE uses it to read Atlas, which
 holds the reviewed description of the existing system (the deep dive document and knowledge graph) and
@@ -247,13 +222,13 @@ New projects with no existing system skip this check entirely.
 
 Right after the cycle branch is created, for Epic, bug and enhancement cycles alike, AIRE asks once:
 push this cycle's artifacts to Atlas? If you answer yes, it creates a team-visible folder in Atlas named
-after the cycle (for example `PROJ-42-checkout-revamp`). The folder has the same `spec/`,
+after the cycle (for example `4800-checkout-revamp`). The folder has the same `spec/`,
 `runtime-artifacts/` and `reports/` structure as the repository. Before every commit, AIRE mirrors the
 documents, plans, state and evidence it wrote there. Code and tests are never sent. If you answer no, or
 Helix is not connected, everything stays local as before. A failed upload is retried at the next commit
 and never blocks the work.
 
-### 9. Figma MCP connection
+### 8. Figma MCP connection
 
 1. In your terminal, run:
 
@@ -311,8 +286,9 @@ pull requests.
    `target_branch`. The default is the repository's default branch.
 4. When that change merges to `main`, an installation pull request,
    `[AIRE] First-time framework installation (v<N>)`, arrives in the newly added repository only. It
-   carries `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes` and
-   `.aire-version`. Review and merge it.
+   carries `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes`, `.claude/settings.json`
+   and `.aire-version`. In `.claude/settings.json` only the AIRE document-check hook entries are
+   merged in; your own settings and hooks are kept. Review and merge it.
 
 #### Step 2: updates
 
@@ -388,8 +364,8 @@ terminal.
    helix-aire init
    ```
 
-7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/` and
-   `.aire-version`
+7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/`,
+   `.claude/settings.json` and `.aire-version`
 
 What `init` changes in your project:
 
@@ -397,6 +373,8 @@ What `init` changes in your project:
   below them, unchanged.
 - `.claude/skills/`: only the AIRE skills are added. Your own skills are not touched.
 - `.gitattributes`: only the AIRE block is added. Your own entries are kept.
+- `.claude/settings.json`: the AIRE document-check hook entries are merged in. Your own settings and
+  hooks are kept.
 
 #### Updating to the latest framework
 
@@ -466,8 +444,9 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
    and 5 and install AIRE yourself with the [`helix-aire` CLI](#option-b-the-helix-aire-package):
    `helix-aire init`.
 5. **Merge the installation pull request:** `[AIRE] First-time framework installation (v<N>)` arrives with
-   `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes` and `.aire-version`. Review and
-   merge it, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set up, and you are ready to use AIRE.
+   `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes`, `.claude/settings.json` (the
+   AIRE document-check hook entries are merged in; your own settings and hooks are kept) and
+   `.aire-version`. Review and merge it, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set up, and you are ready to use AIRE.
 
 ---
 
@@ -476,11 +455,9 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
 Start any piece of work by typing "Using AIRE," followed by the Epic:
 
 ```
-Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42                  # Jira
-Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4821     # Azure DevOps
-Using AIRE, https://github.com/my-org/my-repo/issues/42                    # GitHub
+Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4800     # Azure DevOps
 Using AIRE, implement the epic from Helix                                  # Atlas through the Helix MCP
-Using AIRE, <a plain description of what to build>                         # Local only
+Using AIRE, <a plain description of what to build>
 ```
 
 From there:
@@ -489,8 +466,8 @@ From there:
    existing, fetches the Epic, and creates the Epic branch.
 2. User answer the questions it asks. Most questions are written to a file under `spec/spec-generation/` as
    lettered options with an "Other" choice; you answer under each `[Answer]:` tag and reply "done".
-   Three questions are asked in the chat instead: which tracker to use, whether to mirror the cycle's
-   artifacts to Atlas, and which context documents to read.
+   Two questions are asked in the chat instead: whether to mirror the cycle's artifacts to Atlas, and
+   which context documents to read.
 3. Review every document the framework produces. The requirements, the story set, each design document, the UI/UX mockups (when you opt in) and the test plans all require Human approval.
 4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
    one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
@@ -567,7 +544,7 @@ through the Helix MCP? (yes/no)
 ```
 
 - Yes: the framework checks that the Helix MCP is connected and can write documents (see
-  [Prerequisite 8](#8-helix-mcp-connection-recommended)). It creates a folder in Atlas named after the
+  [Prerequisite 7](#7-helix-mcp-connection-recommended)). It creates a folder in Atlas named after the
   cycle and mirrors the artifacts into it before every commit. It never pushes `spec/context-project/`
   or code. If Helix is not connected, the artifacts stay in the repository and the cycle carries on.
 - No: the artifacts stay in the repository only.
@@ -586,7 +563,7 @@ Asked right after the Atlas push question:
 Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
-frames exactly, read through the [Figma MCP connection](#9-figma-mcp-connection), and every screen is
+frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
 checked against its frame before it is committed.
 
 ---
@@ -648,13 +625,13 @@ Run `/intent-intake` when you have an idea but no Epic yet. The skill asks wheth
 to work from (a PRD, research notes, a Confluence page) or would rather explain in plain English. It
 then collects six baseline fields: the outcome, how success is measured, the success signal, what is
 out of scope, known constraints, and your confidence with the open unknowns. After you confirm, it
-creates an Epic in Jira, Azure DevOps or GitHub, labelled `intent-intake`.
+creates an Epic in Azure DevOps, labelled `intent-intake`.
 
 It first asks what to create. Pick **Enhancement story**
 (labelled `intent-intake` and `enhancement`) or **Change request story** (labelled `intent-intake` and
 `change-request`): either is created as a story, never as an Epic. A change request story is linked to
 the Epic you name; an enhancement story stands alone. Build an enhancement story with
-`ticket-implement <KEY>`, and apply a change request story with `epic-change-request <KEY>`.
+`ticket-implement <TICKET-ID>`, and apply a change request story with `epic-change-request <TICKET-ID>`.
 
 ### Step 2 (optional): deepen it with `intent-refinement`
 
@@ -672,21 +649,22 @@ or tell it to fetch epic using Helix MCP.
 
 The workflow then:
 
-1. Asks which tracker to use, unless the project already has one recorded.
+1. Takes the Azure DevOps organization and project from the Epic link, unless the project already has
+   them recorded. It asks for them only if they cannot be derived.
 2. Records the Parent Epic in `runtime-artifacts/aire-state.md` and copies the Epic content into
    `spec/plans/epic-brief.md`, the brief that defines what to build.
 3. Checks for existing code. For existing code, the framework needs the
    existing-system truth (reverse engineering documentation). It looks for it in this order:
    - The deep dive document is already in the repository: it is reused as it is.
    - Otherwise it is fetched from Atlas through the Helix MCP. This needs the connection set up in
-     [Prerequisite 8](#8-helix-mcp-connection-recommended).
+     [Prerequisite 7](#7-helix-mcp-connection-recommended).
    - If Helix is not connected, or Atlas has no deep dive document for this system, the framework
      stops and gives you two choices: connect Helix (or create deep dive documents in Atlas) and run AIRE
      again, or let it generate the reverse engineering documents locally from the code.
 
    For a new project with no existing system, this step is skipped.
 4. Takes the branch you are on as your base branch (for example, a development branch). Story and
-   bug pull requests merge into it. It then cuts the Epic branch, `epic/<EPIC-KEY>-<title>`, from the
+   bug pull requests merge into it. It then cuts the Epic branch, `epic/<EPIC-ID>-<title>`, from the
    base branch and records both. The Epic branch holds only the cycle's documents (`spec/`,
    `runtime-artifacts/`, `reports/`); code is built on story branches cut from the base branch.
 5. Asks once whether to push the artifacts it creates to Atlas through the Helix MCP. Yes: they are
@@ -711,8 +689,8 @@ It then runs the planning stages:
   conflict. Every
   story names the requirements it covers, and every requirement must be covered. You then review the
   whole set at the story set approval checkpoint and choose Request Changes or Approve & Continue. On
-  approval, the stories are created in your tracker, set to ToDo and linked to the
-  Parent Epic. Nothing is pushed if no tracker is being used.
+  approval, the stories are created in Azure DevOps Boards, set to ToDo and linked to the
+  Parent Epic.
 - Dependency graph. The framework works out which stories need which others to exist first and writes
   `spec/plans/dependency-graph.yml`. The stories, personas and graph are
   then committed and pushed together.
@@ -757,7 +735,7 @@ audit and evidence to the Epic branch while its code goes on the story branch.
 
 ### Step 5: build story using `dev-implement`
 
-Type `dev-implement`, then give the story to build: its tracker key, or its story number for Local.
+Type `dev-implement`, then give the story to build: its work item ID, or its story number.
 That is the only thing the run asks:
 
 1. Doability checkpoint: Every prerequisite story must have its pull request merged into the
@@ -903,8 +881,25 @@ what it is about, with exactly two choices: A) Bug fix or B) Enhancement. It sho
 based on the issue type and labels, but your answer decides. If the state file already records this
 ticket, the router skips the question and resumes where you stopped.
 
-The router may also ask the context question. For Local, it asks you to describe the bug and gives it an identifier such
-as `BUG-LOCAL-1`.
+The router may also ask the context question.
+
+> **Note:** the developer runs the bug flow. Once the analysis and design documents and the test plan
+> are committed and pushed on `bug/<TICKET-ID>-<title>`, the Verification Engineer checks out that
+> branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`. Any change is
+> made with `/ve-list-work` Option C, which commits and pushes it on the same branch, before the fix starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Start the flow (`ticket-implement <TICKET-ID>`, A) Bug fix) | Developer |
+| Requirements analysis, impact analysis, the story and the design stages | Developer |
+| Design handoff: package versions, `architecture.md` and the test plan | Developer |
+| Review the test plan and change it if required through `ve-list-work` skill Option C | Verification Engineer |
+| The bug fix, fix a rejected pull request (`pr-fix`) | Developer |
+| Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
+| Archive the Bug cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
+| Retest the bug and record the decision (`ve-list-work` skill Option B) | Verification Engineer |
 
 ### Part 1: analysis (`bug-fix`)
 
@@ -942,29 +937,15 @@ All work happens on one branch, `bug/<TICKET-ID>-<title>`, cut from the base bra
 
 #### How the bug is linked to its cause
 
-The link type is looked up from your tracker at run time and matched on its inward description. Only
-"is caused by" qualifies.
-
-| Your tracker has | What AIRE does |
-|------------------|----------------|
-| An "is caused by" link type | Creates a link from the bug, "is caused by", to the originating ticket, and checks its direction. |
-| No "is caused by" link type | Creates a "relates to" link and adds a comment to the bug recording the real direction. |
-
-The fallback comment reads:
+AIRE links the bug to the work item that introduced the defect with a Related link, and adds a
+comment to the bug that records the direction, for example:
 
 ```
-Is caused by: PROJ-102, PROJ-456
-
-The "is caused by" link type is not available on this Jira instance, so this defect has
-been linked to the above work item(s) as "relates to" instead. The direction of causation
-is recorded here: this defect is caused by the work item(s) listed above.
-
-Traced from the commit that introduced the defective line(s).
+Caused by work item #4821 — <one-line reason>
 ```
 
-Jira users should add an "is caused by" link type to their board so the link itself carries the
-direction. Azure DevOps uses a Related link plus a comment, GitHub uses a comment, and Local records a
-note.
+The comment is the authoritative record that the bug is caused by that work item; the Related link
+connects the two on the board.
 
 ### Part 2: the fix (`bug-fix-implement`)
 
@@ -1010,6 +991,25 @@ For an existing story or task that changes the current system, as opposed to fix
 
 Type `ticket-implement <TICKET-ID>` and answer B) Enhancement. If you point it at a Bug-type ticket, it
 warns you and suggests the bug flow.
+
+> **Note:** the developer runs the enhancement flow. Once the analysis and design documents and the
+> test plan are committed and pushed on `enhancement/<TICKET-ID>-<title>`, the Verification Engineer
+> checks out that branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`.
+> Any change is made with `/ve-list-work` Option C, which commits and pushes it on the same branch,
+> before the implementation starts.
+
+**Role mapping**
+
+| Step | Owner |
+|---|---|
+| Start the flow (`ticket-implement <TICKET-ID>`, B) Enhancement) | Developer |
+| Requirements analysis, impact analysis, the story and the design stages | Developer |
+| Design handoff: package versions, `architecture.md` and the test plan | Developer |
+| Review the test plan plan and change it if required through `ve-list-work` skill's Option C | Verification Engineer |
+| The Enhancement implementation, fix a rejected pull request (`pr-fix`) | Developer |
+| Review and merge the `[ENH]` pull request | Developer and Verification Engineer |
+| Archive the cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
+| Test the enhancement and record the decision (`ve-list-work`) | Verification Engineer |
 
 ### Phase A: analysis
 
@@ -1069,6 +1069,17 @@ To start, open Claude Code in the repository and type the keyword that matches y
 Just type the correct keyword according to your requirement and give it a ticket ID or describe the change in plain words. A change request
 takes only the ID of its change request story. 
 
+> **Note:** run `epic-change-request` with the whole pod (Intent Architect, Architect, Verification
+> Engineer and Developers) sitting together, as in the Epic journey. A changed requirement amends the
+> requirements, stories, design and test plans, so the pod reviews and approves the change together.
+
+> **Note:** `epic-enhancement` and `epic-bugfix` follow the same role mapping as the
+> [Bug-Fix Journey](#the-bug-fix-journey) and the [Enhancement Journey](#the-enhancement-journey): the
+> developer runs them. Once the amended test plans are committed and pushed on the test-plan branch
+> `test-plans/<EPIC-ID>-<epic-title>`, the Verification Engineer checks out
+> that branch, takes a pull and reviews them. Any change is made with `/ve-list-work` Option C, which
+> commits and pushes it on the same branch.
+
 ---
 
 ## Fixing a Rejected Pull Request
@@ -1106,7 +1117,7 @@ Type these in the chat. Each one loads its own rules and can resume from the sta
 | Keyword | Use it for |
 |---------|------------|
 | `dev-implement` | Building one story of an Epic. It asks which story; everything after that is automatic. |
-| `ticket-implement <TICKET-ID>` | Any existing ticket, bug or enhancement. Omit the ID for Local and describe the work instead. |
+| `ticket-implement <TICKET-ID>` | Any existing ticket, bug or enhancement. Without an ID, it asks for the work item ID. |
 | `epic-enhancement <TICKET-ID or description>` | New or changed behaviour while an Epic is open |
 | `epic-bugfix <TICKET-ID or description>` | A defect in work an open Epic already built |
 | `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
@@ -1125,12 +1136,12 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 
 | Skill | What it does |
 |-------|--------------|
-| `intent-intake` | Asks whether to create an Epic, an Enhancement story or a Change request story, turns an idea or a document into a six-field baseline intent, and creates it in Jira, Azure DevOps or GitHub, labelled `intent-intake` (stories also `enhancement` or `change-request`). It writes no local files. |
+| `intent-intake` | Asks whether to create an Epic, an Enhancement story or a Change request story, turns an idea or a document into a six-field baseline intent, and creates it in Azure DevOps, labelled `intent-intake` (stories also `enhancement` or `change-request`). It writes no local files. |
 | `intent-refinement` | Fetches an Epic, Enhancement story or Change request story, runs focused question batches until it is verifiable (measurable criteria with thresholds, scope, constraints, domain model, risks), then updates the same item and adds the `intake-refined` label. |
-| `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. Works with every tracker, including Local. |
+| `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. |
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
 | `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status and move the ones you pick up to In Testing, approve or reject a story In Testing (Closed or Bug fixing), approve or reject a retested bug (Closed or Active) or an In-Revision bug (approve: not a bug, Closed), or edit a test plan. |
-| `raise-defect` | Asks for the project (proposed from the recorded tracker, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Jira project, Azure DevOps project or GitHub repo, sets the iteration, links the story and uploads the attachments where the tracker allows it, labelled `bug`, `ai-generated` and `aire-anx-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
+| `raise-defect` | Asks for the project (proposed from the recorded Azure DevOps project, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Azure DevOps project, sets the iteration, links the story and uploads the attachments, labelled `bug`, `ai-generated` and `aire-anx-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
 | `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-anx-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |

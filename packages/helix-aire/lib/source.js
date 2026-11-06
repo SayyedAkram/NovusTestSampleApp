@@ -10,8 +10,10 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { HelixError, normalizeEol, toAbs, walkFiles, lstatOrNull } = require('./fsutil');
 const { isTreePath, VERSION_RE } = require('./payload');
+const { SETTINGS_REL } = require('./settings');
 
-const SOURCE_PATHS = ['CLAUDE.md', '.gitattributes', 'aire-workflow', '.claude/skills'];
+const SOURCE_PATHS = ['CLAUDE.md', '.gitattributes', 'aire-workflow', '.claude/skills', SETTINGS_REL];
+const SINGLE_FILES = new Set(['CLAUDE.md', '.gitattributes', SETTINGS_REL]);
 const JUNK = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
 function git(repoRoot, args) {
@@ -49,8 +51,7 @@ function collectSourceFiles(repoRoot) {
   if (listed !== null) {
     for (const r of listed.split('\0')) if (r) rels.add(r);
   } else {
-    rels.add('CLAUDE.md');
-    rels.add('.gitattributes');
+    for (const f of SINGLE_FILES) rels.add(f); // a missing one is skipped below
     for (const base of ['aire-workflow', '.claude/skills']) {
       const { files, links } = walkFiles(toAbs(repoRoot, base));
       if (links.length) throw new HelixError(`Symbolic links are not allowed in the framework: ${links.map((l) => `${base}/${l}`).join(', ')}`);
@@ -64,7 +65,7 @@ function collectSourceFiles(repoRoot) {
     if (!st) continue; // tracked but deleted in the working tree
     if (st.isSymbolicLink()) throw new HelixError(`Symbolic links are not allowed in the framework: ${rel}`);
     if (!st.isFile()) continue;
-    if (rel !== 'CLAUDE.md' && rel !== '.gitattributes' && !isTreePath(rel)) {
+    if (!SINGLE_FILES.has(rel) && !isTreePath(rel)) {
       throw new HelixError(`${rel} is not inside aire-workflow/ or a .claude/skills/<skill>/ folder`);
     }
     files.set(rel, normalizeEol(fs.readFileSync(toAbs(repoRoot, rel))));

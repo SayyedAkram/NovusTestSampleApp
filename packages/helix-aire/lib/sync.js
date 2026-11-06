@@ -9,6 +9,7 @@
 //   .claude/skills/<aire-skill>/  exact mirror per AIRE skill; every other skill is the user's and never touched
 //   CLAUDE.md                     only the HELIX-AIRE block at the top
 //   .gitattributes                only the "# === AIRE" block
+//   .claude/settings.json         only the hook handlers that run aire-workflow/hooks/check-docs.cjs
 //   .aire-version                 version stamp (same format as distribute-framework.yml)
 
 const fs = require('fs');
@@ -17,6 +18,7 @@ const {
   HelixError, normHash, lstatOrNull, readFileOrNull, toAbs, checkPathSafe, atomicWriteFile, walkFiles,
 } = require('./fsutil');
 const { mergeClaudeMd, mergeGitattributes } = require('./blocks');
+const { SETTINGS_REL, mergeClaudeSettings } = require('./settings');
 const { compareVersions } = require('./payload');
 
 const AIRE_VERSION_REL = '.aire-version';
@@ -96,6 +98,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   for (const s of [...payload.skills, ...RETIRED_SKILLS]) checkPathSafe(root, `.claude/skills/${s}`, 'dir');
   checkPathSafe(root, '.gitattributes', 'file');
   checkPathSafe(root, AIRE_VERSION_REL, 'file');
+  if (payload.claudeHooks) checkPathSafe(root, SETTINGS_REL, 'file');
 
   // ── Install state ────────────────────────────────────────────────────
   const stampText = (() => {
@@ -174,13 +177,19 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   // ── .gitattributes ───────────────────────────────────────────────────
   const ga = mergeGitattributes(readFileOrNull(toAbs(root, '.gitattributes')), payload.gitattributesBlock);
 
+  // ── .claude/settings.json: the AIRE document-check hooks ────────────
+  const settings = payload.claudeHooks
+    ? mergeClaudeSettings(readFileOrNull(toAbs(root, SETTINGS_REL)), payload.claudeHooks)
+    : { action: 'unchanged', hooksDisabled: false };
+  if (settings.hooksDisabled) warnings.push(`${SETTINGS_REL} sets "disableAllHooks": true, so the AIRE document checks will not run.`);
+
   // ── Version stamp (rewritten only when something changed) ────────────
   const stampHead = [
     `AIRE Framework Version: ${payload.frameworkVersion}`,
     `Source: helix-aire@${payload.packageVersion} (commit ${payload.sourceCommit}${payload.sourceDirty ? ', with uncommitted changes' : ''})`,
   ];
   const curHead = stampText ? stampText.replace(/\r\n/g, '\n').split('\n').slice(0, 2) : [];
-  const contentChanged = ops.length > 0 || claudeChanged || ga.action !== 'unchanged';
+  const contentChanged = ops.length > 0 || claudeChanged || ga.action !== 'unchanged' || settings.action !== 'unchanged';
   const stampChanged = contentChanged || curHead[0] !== stampHead[0] || curHead[1] !== stampHead[1];
   const stampBuf = Buffer.from(`${[...stampHead, `Distributed: ${now.toISOString().replace(/\.\d+Z$/, 'Z')}`].join('\n')}\n`, 'utf8');
 
@@ -194,6 +203,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
     retiredSkills: retired,
     claude: { ...claude, sourceName, renameFrom, changed: claudeChanged },
     gitattributes: ga,
+    settings: { action: settings.action, content: settings.content, managed: Boolean(payload.claudeHooks) },
     stamp: { buf: stampBuf, changed: stampChanged, existed: stampText !== null },
     previousVersion: installedVersion,
     changed: contentChanged || stampChanged,
@@ -239,8 +249,9 @@ function applyPlan(plan) {
     }
   }
 
-  // 4. .gitattributes, then the version stamp last.
+  // 4. .gitattributes and .claude/settings.json, then the version stamp last.
   if (plan.gitattributes.action !== 'unchanged') atomicWriteFile(path.join(root, '.gitattributes'), plan.gitattributes.content);
+  if (plan.settings.action !== 'unchanged') atomicWriteFile(toAbs(root, SETTINGS_REL), plan.settings.content);
   if (plan.stamp.changed) atomicWriteFile(toAbs(root, AIRE_VERSION_REL), plan.stamp.buf);
 }
 

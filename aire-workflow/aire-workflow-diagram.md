@@ -26,13 +26,13 @@ A new project with no existing code, from the first idea to the merged Epic.
 flowchart TD
     %% Ideation, before the AIRE workflow starts
     IDEA(["The user has an idea"])
-    IDEA --> INTAKE["<b>The user runs the intent-intake skill</b><br/>The framework collects six baseline fields: the outcome,<br/>how success is measured, the success signal, what is out of scope,<br/>the known constraints, and the confidence level with open unknowns.<br/>It creates an Epic in Jira, Azure DevOps or GitHub, labelled intent-intake."]
+    IDEA --> INTAKE["<b>The user runs the intent-intake skill</b><br/>The framework collects six baseline fields: the outcome,<br/>how success is measured, the success signal, what is out of scope,<br/>the known constraints, and the confidence level with open unknowns.<br/>It creates an Epic in Azure DevOps, labelled intent-intake."]
     INTAKE --> REFINE["<b>The user runs the intent-refinement skill</b><br/>The framework works through the Epic until it defines:<br/>measurable criteria with thresholds, scope, constraints,<br/>domain model, quality expectations and risks.<br/>It updates the same Epic created by intent-intake skill and adds the label intake-refined."]
     REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional."]
 
     %% Planning
-    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with a Jira, Azure DevOps or GitHub link, <br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
-    TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework asks once, in the chat, which tracker to use.<br/>It records the Parent Epic, copies the Epic content into <b>epic-brief.md."]
+    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with an Azure DevOps link, <br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
+    TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework takes the Azure DevOps project from the Epic link.<br/>It records the Parent Epic, copies the Epic content into <b>epic-brief.md."]
     WD --> BRANCH["<b>The framework creates the Epic branch</b><br/>named <b>epic/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, cut from the current branch,<br/>which is your base branch (for example, a development branch) that story PRs merge into.<br/>Both are recorded in runtime-artifacts/aire-state.md.<br/>The Epic branch holds only the cycle's documents; code goes on story branches."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework<br/>Are there reference materials for the new work,<br/>such as wireframes, mockups or API specifications,<br/>placed under spec/context-project/new-references/ ?<br/>The user gives a path that the framework can refer, or answers no."}
@@ -50,7 +50,7 @@ flowchart TD
     RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for the pod size the user gives. Every story lists its acceptance criteria,<br/>the requirements it covers and the files it touches.<br/>The Story Tracker is filled in with status ToDo."]
     US_GEN --> STORY_CP{"<b>Story set approval checkpoint</b><br/>The framework presents the complete story set.<br/>The user chooses Request Changes or Approve and Continue."}
     STORY_CP -->|"Request Changes"| US_GEN
-    STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created in the chosen tracker, set to ToDo,<br/>linked to the Parent Epic, and its tracker ID is written back.<br/>For Local, nothing leaves the repository."]
+    STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created in Azure DevOps, set to ToDo,<br/>linked to the Parent Epic, and its tracker ID is written back."]
     PUSH_TRK --> TRK_STORIES[("The tracker now holds every story,<br/>each linked to the Parent Epic.")]
     PUSH_TRK --> DG["<b>Dependency Graph</b> (automatic)<br/>The framework works out which stories need which others first,<br/>writes <b>dependency-graph.yml</b>, and shows which stories can start now.<br/>The stories, personas and graph are then committed and pushed to the epic branch."]
     DG --> WP["<b>Workflow Planning</b> (automatic)<br/>The framework decides which design stages this Epic needs,<br/>records its reasons in <b>executions.md</b>, and continues."]
@@ -119,7 +119,7 @@ flowchart TD
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the base branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached the DEV environment."]
 
     MERGE_STORY -.->|"Each story deployed to the DEV environment, in parallel while the developer picks the next story"| SIGNOFF
-    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example, a development branch), story by story as each one reaches the DEV environment.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps in the DEV environment, and records one decision<br/>per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the deploy to the DEV environment. The Verification Engineer retests the bug and records<br/>one decision, for example PROJ-140 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
+    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example, a development branch), story by story as each one reaches the DEV environment.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps in the DEV environment, and records one decision<br/>per story, for example 4822 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the deploy to the DEV environment. The Verification Engineer retests the bug and records<br/>one decision, for example 4840 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
 
     %% Cycle close
     SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>It writes the cycle's change record (delta.md), copies spec/, reports/<br/>and runtime-artifacts/ into aire-archives/epics/,<br/>and removes the archived folders from the Epic branch.<br/>The test plans are not archived: they stay on the base branch."]
@@ -175,13 +175,13 @@ A new project with existing codebase.
 flowchart TD
     %% Ideation and optional local baseline
     IDEA(["The user has an idea"])
-    IDEA --> INTAKE["<b>The user runs the intent-intake skill</b><br/>Six baseline fields, and an Epic created in Jira,<br/>Azure DevOps or GitHub, labelled intent-intake."]
+    IDEA --> INTAKE["<b>The user runs the intent-intake skill</b><br/>Six baseline fields, and an Epic created in<br/>Azure DevOps, labelled intent-intake."]
     INTAKE --> REFINE["<b>The user runs the intent-refinement skill</b><br/>The Epic is elaborated until it is verifiable<br/>and labelled intake-refined."]
     REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional."]
 
     %% Planning
     EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with a tracker link<br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
-    TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework asks once which tracker to use, records the Parent Epic,<br/>copies the Epic into <b>epic-brief.md</b>, finds the existing code,<br/>and records where that code lives (the Code Root)."]
+    TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework takes the Azure DevOps project from the Epic link, records the Parent Epic,<br/>copies the Epic into <b>epic-brief.md</b>, finds the existing code,<br/>and records where that code lives (the Code Root)."]
     WD --> ATLAS{"<b>Existing-system truth</b><br/>Is spec/plans/atlas-deep-dive.md already here?<br/>If not, does ATLAS hold a deep dive, that can be fetched through the Helix MCP?"}
     ATLAS -->|"Found locally"| REUSE["The deep dive is reused as it is."]
     ATLAS -->|"Found on ATLAS"| PULL["The deep dive is copied verbatim into<br/><b>atlas-deep-dive.md</b> with its source recorded.<br/>ATLAS content is read-only."]
@@ -207,7 +207,7 @@ flowchart TD
     RA_COMMIT --> US_GEN["<b>User Stories</b><br/>The framework writes <b>stories.md</b> and <b>personas.md</b> in one pass,<br/>for the pod size the user gives. Every story lists its acceptance criteria,<br/>the requirements it covers and the files it touches.<br/>The Story Tracker is filled in with status ToDo."]
     US_GEN --> STORY_CP{"<b>Story set approval checkpoint</b><br/>Request Changes or Approve and Continue."}
     STORY_CP -->|"Request Changes"| US_GEN
-    STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created, set to ToDo and linked<br/>to the Parent Epic. For Local, nothing leaves the repository."]
+    STORY_CP -->|"Approve and Continue"| PUSH_TRK["<b>Push to the tracker</b><br/>Each story is created in Azure DevOps, set to ToDo and linked<br/>to the Parent Epic."]
     PUSH_TRK --> TRK_STORIES[("The tracker now holds every story,<br/>each linked to the Parent Epic.")]
     PUSH_TRK --> DG["<b>Dependency Graph</b> (automatic)<br/>dependency-graph.yml is written, and the stories, personas<br/>and graph are committed and pushed together."]
     DG --> WP["<b>Workflow Planning</b> (automatic)<br/>executions.md records which design stages run and why."]
@@ -270,7 +270,7 @@ flowchart TD
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the base branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached the DEV environment."]
 
     MERGE_STORY -.->|"Each story deployed to the DEV environment, in parallel while the developer picks the next story"| SIGNOFF
-    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example, a development branch), story by story as each one reaches the DEV environment.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps in the DEV environment, and records one decision<br/>per story, for example PROJ-102 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the deploy to the DEV environment. The Verification Engineer retests the bug and records<br/>one decision, for example PROJ-140 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
+    ALL_DONE --> SIGNOFF["<b>Verification Engineer testing with /ve-list-work</b>, started from the base branch<br/>(for example, a development branch), story by story as each one reaches the DEV environment.<br/>The Verification Engineer moves the story to In Testing (on the board, or with<br/>/ve-list-work Option A), runs its test steps in the DEV environment, and records one decision<br/>per story, for example 4822 approve.<br/>Approve: comment, ve-approved label, and the story moves to Closed.<br/>Reject: comment, ve-rejected label, the story moves to Bug fixing, and the bug<br/>is raised with /raise-defect (New) and fixed with epic-bugfix (Active).<br/>The developer moves the bug to Resolved and the story back to Ready for Testing<br/>on the board after the deploy to the DEV environment. The Verification Engineer retests the bug and records<br/>one decision, for example 4840 approve. Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment.<br/>Approving the story's last open bug closes the story too.<br/>When every story is Closed, it offers to move the Epic to Closed."]
 
     SIGNOFF --> EPIC_PR["<b>The user runs archive-epic on the Epic branch</b> once every story is Closed<br/>Change record, archive into aire-archives/epics/,<br/>and removal of the live cycle folders."]
     EPIC_PR --> ARCHIVE["<b>archive-epic raises the [EPIC] pull request</b><br/>into the base branch, carrying only the archive."]
@@ -327,7 +327,7 @@ flowchart TD
     TRIGGER(["The user types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>A) Bug fix</b>."])
 
     %% Analysis (bug-fix)
-    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The bug's status changes from New to Active automatically,<br/>and it is assigned to the developer.<br/>The ticket is copied into <b>bug-brief.md</b>,<br/>and the state records Workflow Type: bug.<br/>For Local, the user describes the bug and it becomes BUG-LOCAL-N."]
+    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The bug's status changes from New to Active automatically,<br/>and it is assigned to the developer.<br/>The ticket is copied into <b>bug-brief.md</b>,<br/>and the state records Workflow Type: bug."]
     TICKET --> BRANCH["<b>The framework creates the bug branch</b><br/><b>bug/&lt;ticket-id&gt;-&lt;title&gt;</b>, cut from the base branch (for example, a development branch).<br/>All analysis, design and code happen on this one branch."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| RE{"<b>Existing-system truth</b><br/>Read from the existing local deep dive or fetched from ATLAS via Helix MCP.<br/>Reverse engineering runs only if neither is available."}
@@ -393,7 +393,7 @@ flowchart TD
     PR_HUMAN -->|"Approved"| TP_EDIT["<b>Test plan changes, before the archive</b><br/>When the test plan needs a change, the Verification Engineer runs<br/><b>/ve-list-work</b> Option C on the bug branch. The change is committed<br/>and pushed on the bug branch, so it travels in the same [BUG] pull request."]
     TP_EDIT --> ARCHIVE["<b>The user runs /archive-epic on the bug branch</b><br/>once the [BUG] pull request is approved, before it merges. It archives spec/, reports/<br/>and runtime-artifacts/ into aire-archives/bugs/,<br/>removes the live folders, and commits into the open pull request.<br/><b>Why after approval: the pull request can still be rejected, and pr-fix<br/>then fixes it on the same branch, which still needs the cycle's spec/, reports/<br/>and runtime-artifacts/. Archiving earlier would remove them.</b>"]
     ARCHIVE --> MERGE["<b>The user merges the [BUG] pull request</b> into the base branch.<br/>CI/CD deploys it to the DEV environment, and the developer moves the bug<br/>to <b>Resolved</b> on the board."]
-    MERGE --> RETEST["<b>The Verification Engineer takes the latest base branch</b> (git pull),<br/>then runs <b>/ve-list-work</b> Option B and retests in the DEV environment.<br/>One decision, for example PROJ-123 approve.<br/>Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment,<br/>and the developer fixes it under the same bug flow."]
+    MERGE --> RETEST["<b>The Verification Engineer takes the latest base branch</b> (git pull),<br/>then runs <b>/ve-list-work</b> Option B and retests in the DEV environment.<br/>One decision, for example 4840 approve.<br/>Approve: the bug moves to Closed.<br/>Reject: it moves back to Active with a comment,<br/>and the developer fixes it under the same bug flow."]
     RETEST --> STITCH["<b>On the base branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/><b>stitch-delta:</b> the whole ATLAS deep dive is refreshed against the merged code.<br/><b>stitch-delta-local:</b> the local documents in aire-archives/local-re/ are refreshed.<br/>A ledger row is added and a [STITCH] pull request is raised."]
     STITCH --> DONE(["<b>BUG FIX COMPLETE</b>"])
 
@@ -620,7 +620,7 @@ flowchart TD
     MARK -->|"None"| HUMAN["Verdict: human. No label."]
     AILAB --> LINK
     HUMAN --> LINK
-    LINK["<b>Cause link, automatic</b><br/>The bug is linked, is caused by, to the originating story, with the<br/>direction checked, and the originating story gets a comment.<br/>One row per line range is added to the defect provenance log.<br/>The origin is recorded as this Epic, or as code already on the base branch (for example, a development branch)."]
+    LINK["<b>Cause link, automatic</b><br/>The bug is linked, is caused by, to the originating story, with a<br/>comment on the bug recording the direction, and the originating story gets a comment.<br/>One row per line range is added to the defect provenance log.<br/>The origin is recorded as this Epic, or as code already on the base branch (for example, a development branch)."]
     LINK --> ROUTE{"<b>State of the originating story</b>"}
     ROUTE -->|"Its pull request is still open, or it is being built"| BLOCK["<b>The run stops: blocked</b><br/>Finish that story first, or put the fix<br/>on its pull request review and run pr-fix."]
     ROUTE -->|"Merged"| TIMPACT["<b>Test impact analysis: what the fix affects</b><br/>The framework works out why no test caught the bug, and closes that gap:<br/>the test that reproduces the bug is kept in the test suite,<br/>and the missed case is added to the original story's test plan."]
@@ -743,10 +743,10 @@ flowchart TD
     FOUND(["The Verification Engineer finds a bug<br/>while testing a story that is In Testing"])
 
     FOUND --> RD["<b>The Verification Engineer runs /raise-defect</b><br/>Project, title, description, steps to reproduce, expected result,<br/>actual result, severity, iteration, attachments and the linked story."]
-    RD --> RD_DRAFT["<b>The framework drafts the defect</b><br/>Issue type Bug, labelled bug, ai-generated<br/>and the AIRE version."]
+    RD --> RD_DRAFT["<b>The framework drafts the defect</b><br/>Work item type Bug, labelled bug, ai-generated<br/>and the AIRE version."]
     RD_DRAFT --> RD_CP{"<b>Approval checkpoint</b><br/>Does the Verification Engineer<br/>approve the draft?"}
     RD_CP -->|"Edits needed"| RD
-    RD_CP -->|"Approved"| RD_CREATE["<b>The defect is created in New</b> in the chosen tracker<br/>(or recorded locally as BUG-LOCAL-N), checked, and logged with its link.<br/>When the linked story is In Testing or Ready for Testing,<br/>its status changes to Bug fixing automatically."]
+    RD_CP -->|"Approved"| RD_CREATE["<b>The defect is created in New</b> in Azure DevOps,<br/>checked, and logged with its link.<br/>When the linked story is In Testing or Ready for Testing,<br/>its status changes to Bug fixing automatically."]
     RD_CREATE --> TRK_BUG[("The tracker now holds<br/>the bug ticket, in New.")]
 
     TRK_BUG --> DEV_TRIGGER(["The developer types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>A) Bug fix</b>."])
@@ -903,7 +903,7 @@ flowchart TD
     UND --> TABLE
     TABLE["<b>Step 5: Provenance verdict table</b><br/>One row per broken line range. Mixed results are kept<br/>as they are, never merged into one verdict.<br/>Saved in impact-analysis.md and the audit log."]
     TABLE --> ANY{"Is at least one line<br/>AI-generated?"}
-    ANY -->|"Yes"| LABEL["<b>Step 6: Label the ticket automatically</b><br/>ai-generated-defect is added in the chosen tracker<br/>(or noted locally), checked, and the full evidence is logged."]
+    ANY -->|"Yes"| LABEL["<b>Step 6: Label the ticket automatically</b><br/>ai-generated-defect is added in Azure DevOps,<br/>checked, and the full evidence is logged."]
     ANY -->|"No"| NOLABEL["No label. The human or undetermined verdict<br/>is logged with its evidence."]
     LABEL --> LINK
     NOLABEL --> LINK

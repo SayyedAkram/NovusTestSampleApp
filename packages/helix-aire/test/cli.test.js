@@ -13,6 +13,10 @@ const { tmpRepo, write, read, exists, rm, snapshot } = require('./helpers');
 const { CLAUDE_START, CLAUDE_END } = require('../lib/blocks');
 const { normHash } = require('../lib/fsutil');
 
+// Files helix-aire merges into the user's own copy instead of copying them.
+const MERGED = new Set(['CLAUDE.md', '.gitattributes', '.claude/settings.json']);
+const hasAireHooks = (r) => read(r, '.claude/settings.json').includes('aire-workflow/hooks/check-docs.cjs');
+
 const PKG_DIR = path.join(__dirname, '..');
 const BIN = path.join(PKG_DIR, 'bin', 'helix-aire.js');
 const payloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-aire-payload-'));
@@ -58,9 +62,10 @@ test('init installs every payload file byte-for-byte; update is then a no-op', (
 
   const meta = JSON.parse(fs.readFileSync(path.join(payloadDir, 'payload.json'), 'utf8'));
   for (const [rel, hash] of Object.entries(meta.files)) {
-    if (rel === 'CLAUDE.md' || rel === '.gitattributes') continue;
+    if (MERGED.has(rel)) continue;
     assert.equal(normHash(fs.readFileSync(path.join(r, ...rel.split('/')))), hash, rel);
   }
+  assert.ok(hasAireHooks(r), '.claude/settings.json carries the AIRE hooks');
   const claude = read(r, 'CLAUDE.md');
   assert.ok(claude.startsWith(`${CLAUDE_START}\n# PRIORITY`));
   assert.ok(claude.endsWith(`${CLAUDE_END}\n\n# Existing project instructions\n`));
@@ -144,9 +149,10 @@ test('run from the git clone (npm link): framework read live from the clone, no 
   const repoRoot = path.resolve(PKG_DIR, '..', '..');
   const { collectSourceFiles } = require('../lib/source');
   for (const [rel, buf] of collectSourceFiles(repoRoot)) {
-    if (rel === 'CLAUDE.md' || rel === '.gitattributes') continue;
+    if (MERGED.has(rel)) continue;
     assert.equal(normHash(fs.readFileSync(path.join(r, ...rel.split('/')))), normHash(buf), rel);
   }
+  assert.ok(hasAireHooks(r), '.claude/settings.json carries the AIRE hooks');
 });
 
 test('an installed copy (node_modules, or no scripts/) is never mistaken for a clone', (t) => {

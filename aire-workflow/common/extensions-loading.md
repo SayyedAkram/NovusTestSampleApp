@@ -20,26 +20,26 @@ files — NOT the full rule files. Full rule files are loaded on demand, after t
 
 ## 2. Deferred rule loading
 
-- During **Requirements Analysis**, present the opt-in prompts from the loaded `*.opt-in.md` files.
+- During Requirements Analysis, present the opt-in prompts from the loaded `*.opt-in.md` files.
 - **Opts IN** → load that extension's rules file at that point.
 - **Opts OUT** → the full rules file is never loaded, saving context.
-- An extension with **no** matching `*.opt-in.md` is **always enforced** — load its rules file
+- An extension with no matching `*.opt-in.md` is always enforced — load its rules file
   immediately at workflow start.
 
 ## 3. The always-mandatory extension (never asked, never opt-out)
 
 **Security Baseline** (`extensions/security/baseline/security-baseline.md`) is loaded at workflow start
-for EVERY project and enforced as **blocking**. 🔴 NEVER ask whether security rules apply, and ignore
+for EVERY project and enforced as blocking. NEVER ask whether security rules apply, and ignore
 any legacy opt-out recorded in `## Extension Configuration`.
 
 ## 4. Enforcement (applies only to loaded/enabled extensions)
 
-- Extension rules are **hard constraints**, not optional guidance.
+- Extension rules are hard constraints, not optional guidance.
 - At each stage, evaluate which extension rules are applicable, based on the stage's purpose, the
   artifacts being produced, and the context of the work — enforce only the relevant ones.
-- A rule that is not applicable to the current stage is marked **N/A** in the compliance summary.
+- A rule that is not applicable to the current stage is marked N/A in the compliance summary.
   That is not a blocking finding.
-- Non-compliance with any **applicable, enabled** extension rule is a **blocking finding** — do NOT
+- Non-compliance with any applicable, enabled extension rule is a blocking finding — do NOT
   present stage completion until it is resolved.
 - When presenting stage completion, include a compliance summary: compliant / non-compliant / N/A per
   rule, with a brief rationale for each N/A determination.
@@ -47,9 +47,9 @@ any legacy opt-out recorded in `## Extension Configuration`.
 ## 5. Conditional enforcement
 
 Extensions may be conditionally enabled or disabled. The opt-in mechanism lives in
-`planning/requirements-analysis.md`. **Before enforcing any extension at ANY stage**, check its
+`planning/requirements-analysis.md`. Before enforcing any extension at ANY stage, check its
 `Enabled` status in `runtime-artifacts/aire-state.md` under `## Extension Configuration`. Skip disabled
-extensions and log the skip in `runtime-artifacts/audit.md`. Default to **enforced** when no configuration exists.
-**Exception — UI/UX Mockups** (`extensions/design/ui-ux/`): it is an optional stage, not a set of
-constraints, so a missing `## Extension Configuration` row means **No**. It runs only when the user
+extensions and log the skip in `runtime-artifacts/audit.md`. Default to enforced when no configuration exists.
+Exception — UI/UX Mockups (`extensions/design/ui-ux/`): it is an optional stage, not a set of
+constraints, so a missing `## Extension Configuration` row means No. It runs only when the user
 opted in.

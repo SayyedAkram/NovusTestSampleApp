@@ -81,20 +81,20 @@ HelixAI-AIRE is a structured yet flexible software development process that adap
 **PLANNING PHASE** - *Planning & Application Design*
 - **Purpose**: Determines WHAT to build and WHY
 - **Activities**: Understanding requirements, analyzing existing code (if any), planning the approach
-- **Output**: Clear requirements, execution plan, a Story Tracker, a story breakdown with **dependencies mapped** so independent stories can be developed in parallel (stories pushed to your chosen tracker — Jira, Azure DevOps, or GitHub — and linked to your existing Parent Epic, or kept fully local)
+- **Output**: Clear requirements, execution plan, a Story Tracker, a story breakdown with dependencies mapped so independent stories can be developed in parallel (stories pushed to Azure DevOps Boards and linked to your existing Parent Epic)
 - **Your Role**: Answer the clarifying questions, review and approve the generated story set (the Story Set Approval) before it is pushed
 
 
 **IMPLEMENTATION PHASE** - *Detailed Design & Implementation*
 - **Purpose**: Determines HOW to build it
-- **Activities**: System-level detailed design (when needed); then **every** story's manual test plan is written and approved in ONE pass — before any code exists — and published to the development branch under `test-plans/` in its own `[TEST]` PR; then — after a mandatory **STOP** — per-story code generation that you trigger with the **`dev-implement`** keyword (on a story branch cut from the development branch, with unit tests generated and run to 90% coverage on changed lines plus a full regression), an automatic code review with the security review, remediation of its findings, the PR and an automatic PR review
+- **Activities**: System-level detailed design (when needed); then every story's manual test plan is written and approved in ONE pass — before any code exists — and published to the development branch under `test-plans/` in its own `[TEST]` PR; then — after a mandatory STOP — per-story code generation that you trigger with the `dev-implement` keyword (on a story branch cut from the development branch, with unit tests generated and run to 90% coverage on changed lines plus a full regression), an automatic code review with the security review, remediation of its findings, the PR and an automatic PR review
 - **Output**: Approved manual test plans for every story, then working code, unit tests and their evidence, review reports and a PR per story
 - **Your Role**: Review designs, approve the test plans, type `dev-implement` to build each story, then get each story's PR its two approvals and merge it into the development branch (approval and merge are manual); once it is deployed to DEV, move the story to Ready for Testing on the board
 
 **Verification Engineer TRACK** - *Test Plan, in parallel with development*
 - **Purpose**: Proves each story meets its acceptance criteria
 - **Sign-off is not a Implementation stage** — neither at epic level nor at story level. Verification Engineer drives it independently and can start immediately, without waiting for any code. The plans themselves are already written and approved at the STOP checkpoint, so Verification Engineer can review them before a line of code exists
-- **Activities**: every story's Test Plan artifacts — manual test steps for every applicable test plan (integration, E2E, API, contract, security, performance, accessibility — whichever apply; there is no build-verification artifact), derived from the acceptance criteria, never from source code — are already in the cycle's folder under `test-plans/` on the development branch (one folder per cycle, so parallel epics never conflict). Once a story's code is generated and on the branch, Verification Engineer executes them. **`ve-list-work`** (on the cycle's integration branch — epic, bug, or enhancement) reports which stories/tickets are In Testing and closes the ones the Verification Engineer has passed, or sends a rejected one to Bug fixing
+- **Activities**: every story's Test Plan artifacts — manual test steps for every applicable test plan (integration, E2E, API, contract, security, performance, accessibility — whichever apply; there is no build-verification artifact), derived from the acceptance criteria, never from source code — are already in the cycle's folder under `test-plans/` on the development branch (one folder per cycle, so parallel epics never conflict). Once a story's code is generated and on the branch, Verification Engineer executes them. `ve-list-work` (on the cycle's integration branch — epic, bug, or enhancement) reports which stories/tickets are In Testing and closes the ones the Verification Engineer has passed, or sends a rejected one to Bug fixing
 - **Your Role (as Verification Engineer)**: review the plans already on the branch, execute the test steps, then `ve-list-work` to sign off
 
 ## Key Principles:
@@ -108,8 +108,8 @@ HelixAI-AIRE is a structured yet flexible software development process that adap
 
 ## What Happens Next:
 
-1. **I'll check for an existing aire project and ask which issue tracker to use** — Jira, Azure DevOps, GitHub, or Local-only (no external tracker at all, everything tracked right here in the project's own state file). Whichever you pick is used for every story, bug, and enhancement from that point on — Local is a fully supported, complete option, not a fallback.
-2. **I'll capture your Parent Epic** (if you gave one) **and analyze your workspace** to understand if this is a new or existing project — pulling existing-system truth from Atlas via Helix when it is needed — then create the Epic branch that holds the cycle's documents
+1. **I'll check for an existing aire project and connect to your Azure DevOps project** — the board where every story, bug, and enhancement is tracked.
+2. **I'll capture your Parent Epic** (if you gave one) and analyze your workspace to understand if this is a new or existing project — pulling existing-system truth from Atlas via Helix when it is needed — then create the Epic branch that holds the cycle's documents
 3. **I'll ask about context-project artifacts and reference materials** — human-authored notes on how your current system works (under `spec/context-project/existing-knowledge/`), and UX wireframes, design mockups, API specs or other docs that define the target state (under `spec/context-project/new-references/`)
 4. **I'll gather requirements** and ask clarifying questions if needed
 5. **I'll show an execution plan** and run it, with your approval at each major stage (you can add or remove stages any time)

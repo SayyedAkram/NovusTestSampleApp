@@ -2,9 +2,9 @@
 
 ## Purpose
 
-A **Design Reference** is any external artifact the user names that describes **what the new work should look like or do** — a UI/HTML prototype folder, a mockup, a wireframe, a Figma/Sketch export, a screenshot, a detailed spec document (`.docx`, `.xlsx`, `.pptx`, `.pdf`), or a reference implementation living outside the repo.
+A Design Reference is any external artifact the user names that describes what the new work should look like or do — a UI/HTML prototype folder, a mockup, a wireframe, a Figma/Sketch export, a screenshot, a detailed spec document (`.docx`, `.xlsx`, `.pptx`, `.pdf`), or a reference implementation living outside the repo.
 
-It is **NOT** the same as a Context Project artifact (captured at `planning/workspace-detection.md` Step 4.7), which describes **how the CURRENT system already works**. A design reference describes the **target state**. Both can be present at once.
+It is NOT the same as a Context Project artifact (captured at `planning/workspace-detection.md` Step 4.7), which describes how the CURRENT system already works. A design reference describes the target state. Both can be present at once.
 
 > **Why this file exists**: a design reference that is *acknowledged but never opened* is worse than one never mentioned — the workflow proceeds with false confidence that it is grounded, generates code that contradicts the design, and the mismatch surfaces only as a defect after the code is written and reviewed. Every rule below exists to close that gap.
 
@@ -12,9 +12,9 @@ It is **NOT** the same as a Context Project artifact (captured at `planning/work
 
 **It asks the user nothing, at any stage.** No prompt, no opt-in, no `[Answer]:` tag, no approval checkpoint, no blocking gate, no "confirm before continuing". The framework's existing question set and existing gates are completely unchanged — none are added, none are extended.
 
-This guardrail is **purely reactive and silent**: it fires only when the user *volunteers* a path, document, screenshot, or URL in input they were already giving. What it changes is not what is asked of the user — it is what the model MUST do on its own: register the reference, **actually read it**, and ground design and code against it automatically.
+This guardrail is **purely reactive and silent**: it fires only when the user *volunteers* a path, document, screenshot, or URL in input they were already giving. What it changes is not what is asked of the user — it is what the model MUST do on its own: register the reference, actually read it, and ground design and code against it automatically.
 
-**When something needs the user's attention** — a reference that contradicts an approved artifact, or a capability the design shows that is outside the current scope — you **REPORT it and continue**. State it plainly in the stage's output and log it in `runtime-artifacts/audit.md`. **Do NOT turn it into a question, and do NOT halt the workflow waiting for an answer.** The user can redirect you if they disagree; that is their existing prerogative at the stage's own approval point, not a new gate this guardrail introduces.
+**When something needs the user's attention** — a reference that contradicts an approved artifact, or a capability the design shows that is outside the current scope — you REPORT it and continue. State it plainly in the stage's output and log it in `runtime-artifacts/audit.md`. Do NOT turn it into a question, and do NOT halt the workflow waiting for an answer. The user can redirect you if they disagree; that is their existing prerogative at the stage's own approval point, not a new gate this guardrail introduces.
 
 ## Where the Registry Lives
 
@@ -40,15 +40,15 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
   never asked how closely. It is read like any Figma link, and DR-9 sets how strictly it is followed.
   A Figma link volunteered anywhere else is a `Figma design` row.
 - **Governs**: which requirements, stories, or components this reference is authoritative for — be specific; `all` is acceptable only when the reference genuinely covers the whole epic
-- **Read?**: `` only once **DR-2** is satisfied. `` is a **blocking** state, never a resting state.
+- **Read?**: `` only once **DR-2** is satisfied. `` is a blocking state, never a resting state.
 
 ---
 
 ## DR-1 — REGISTER every reference the user volunteers, the moment it is named (MANDATORY)
 
-The registry is created **on first use, not by asking**. Whenever a user's input at **ANY** stage — an epic description, a clarifying-question answer, a request-changes message, a remediation comment, a pasted screenshot — names an external file path, folder path, or URL that describes the target state, you MUST **immediately** add a row to `## Design References` (creating the section if absent) and log it in `runtime-artifacts/audit.md`.
+The registry is created on first use, not by asking. Whenever a user's input at ANY stage — an epic description, a clarifying-question answer, a request-changes message, a remediation comment, a pasted screenshot — names an external file path, folder path, or URL that describes the target state, you MUST immediately add a row to `## Design References` (creating the section if absent) and log it in `runtime-artifacts/audit.md`.
 
-There is **no stage at which references stop being registrable** — a reference volunteered during remediation is registered exactly like one named in the opening request.
+There is no stage at which references stop being registrable — a reference volunteered during remediation is registered exactly like one named in the opening request.
 
 **Trigger detection is mechanical, not judgement-based.** Treat as a design reference any user input containing:
 - an absolute or relative filesystem path (`D:\...`, `/mnt/...`, `./design/`, `\\share\...`)
@@ -60,7 +60,7 @@ There is **no stage at which references stop being registrable** — a reference
 
 ## DR-2 — READ the content. Verifying a path exists is NOT reading it. (MANDATORY)
 
-Marking a reference `Read? ` requires opening its **actual content**. The following are explicitly **NOT** sufficient and MUST NOT be recorded as having read the reference:
+Marking a reference `Read? ` requires opening its actual content. The following are explicitly NOT sufficient and MUST NOT be recorded as having read the reference:
 
 |  Not reading |  Reading |
 |---|---|
@@ -70,17 +70,17 @@ Marking a reference `Read? ` requires opening its **actual content**. The follow
 | Viewing a screenshot and noting "it's a dropdown" | Identifying every control, grouping, state, and interaction it shows |
 
 **For a UI prototype specifically**, you MUST open — for every component in scope — the markup, the styles, and the behaviour file (e.g. `*.component.html`, `*.component.ts`, `*.component.css`), and extract:
-- the actual **control types** (is it a plain `<select>`, or a searchable grouped combobox? single-select or multi-select checkboxes?)
+- the actual control types (is it a plain `<select>`, or a searchable grouped combobox? single-select or multi-select checkboxes?)
 - **grouping, ordering, labels, icons** actually shown
 - **interaction behaviour** (search/filter, click-outside-to-close, keyboard support, empty states)
 - **custom CSS classes** used, and whether they exist in the live app's global styles
-- any capability present in the prototype that is **outside** the current requirements/ACs — flag it, never silently build it and never silently drop it
+- any capability present in the prototype that is outside the current requirements/ACs — flag it, never silently build it and never silently drop it
 
 Record what was extracted in the stage's own artifact (`requirements.md` grounding notes, `components.md`, or the code-generation plan) — not merely in `runtime-artifacts/audit.md`.
 
 ## DR-3 — A binary format is never a reason to defer
 
-`.docx` / `.xlsx` / `.pptx` cannot be opened by the Read tool. This is a **known, solved** problem, not a blocker:
+`.docx` / `.xlsx` / `.pptx` cannot be opened by the Read tool. This is a known, solved problem, not a blocker:
 
 - `.docx` → unzip, read `word/document.xml`, strip tags
 - `.xlsx` → unzip, read `xl/sharedStrings.xml` + `xl/worksheets/sheet*.xml`
@@ -92,16 +92,16 @@ Record what was extracted in the stage's own artifact (`requirements.md` groundi
   (layout, text, variables) of every frame that governs a component. No provider connected → ask for
   an export, or for Figma to be connected, per `ui-ux-mockups.md` Step 7 item 2.
 
-Deferring a reference to a later stage **because of its file format** is a DR-2 violation.
+Deferring a reference to a later stage because of its file format is a DR-2 violation.
 
 ## DR-4 — Read it in the stage where it is named. "Deferred to a later stage" is BANNED as an outcome.
 
-If a user answers a clarifying question by pointing at a document ("the widget names are in `X.docx`"), that answer is **not received** until the document is read. You MUST read it before generating that stage's artifact and before closing the stage.
+If a user answers a clarifying question by pointing at a document ("the widget names are in `X.docx`"), that answer is not received until the document is read. You MUST read it before generating that stage's artifact and before closing the stage.
 
 - Recording `Q6: C — deferred to reference doc X` and proceeding to write `requirements.md`
-- Reading X **now**, folding its actual content into the answer, and writing `requirements.md` grounded in it
+- Reading X now, folding its actual content into the answer, and writing `requirements.md` grounded in it
 
-Never present a stage-completion message while a registered reference is still unread — but do not stop and ask about it either: **just read it, then continue**.
+Never present a stage-completion message while a registered reference is still unread — but do not stop and ask about it either: just read it, then continue.
 
 ## DR-5 — Re-consult automatically before ANY design or code artifact (MANDATORY)
 
@@ -114,20 +114,20 @@ Before generating artifacts at each of these stages, re-open the registered refe
 | **Code Generation** (`dev-implement`, every story) | Every component the story builds |
 | **`ticket-implement`** (bug / enhancement) | Any component the ticket touches |
 
-The generated artifact (or code-generation plan) MUST state, **per component**, one of exactly two things:
+The generated artifact (or code-generation plan) MUST state, per component, one of exactly two things:
 
 ```
 Design reference: <path>/<file> — grounded (searchable grouped combobox, multi-select positions, icons)
 Design reference: none covers this component — built from ACs only
 ```
 
-Every component must carry one of those two lines. **"I already looked at that folder in an earlier stage" is NOT grounding** — earlier stages may have read only the parts within *their* scope (see DR-2's folder-names-vs-content distinction).
+Every component must carry one of those two lines. "I already looked at that folder in an earlier stage" is NOT grounding — earlier stages may have read only the parts within *their* scope (see DR-2's folder-names-vs-content distinction).
 
-This is a self-check you perform and satisfy on your own. It is **not** a checkpoint, and it never pauses the workflow or prompts the user.
+This is a self-check you perform and satisfy on your own. It is not a checkpoint, and it never pauses the workflow or prompts the user.
 
 ## DR-6 — Contradictions are REPORTED, not asked about
 
-When a design reference contradicts an already-approved artifact (requirements, stories, ACs, or an earlier design decision), first determine which one wins using **DR-8 (Precedence)** below — the answer is NOT always "the reference". Then:
+When a design reference contradicts an already-approved artifact (requirements, stories, ACs, or an earlier design decision), first determine which one wins using DR-8 (Precedence) below — the answer is NOT always "the reference". Then:
 
 1. **Apply the DR-8 winner.**
 2. **Say so plainly in the stage's output**: what each side said, which one you followed, and why (unreconciled gap vs. recorded decision). One or two lines — a statement, not a question.
@@ -137,7 +137,7 @@ When a design reference contradicts an already-approved artifact (requirements, 
 
 The user retains full control at the stage's own existing approval point — they can redirect you there. This guardrail adds no new place for them to have to intervene.
 
-**Same rule for out-of-scope capabilities**: when a design reference shows a capability outside the current requirements/ACs, do NOT build it and do NOT silently ignore it — **state that you saw it and excluded it as out of scope**, log it, and **record the exclusion as a reconciliation (DR-8)** so no later stage re-adds it. No question.
+**Same rule for out-of-scope capabilities**: when a design reference shows a capability outside the current requirements/ACs, do NOT build it and do NOT silently ignore it — state that you saw it and excluded it as out of scope, log it, and record the exclusion as a reconciliation (DR-8) so no later stage re-adds it. No question.
 
 ## DR-8 — PRECEDENCE: a reconciled framework artifact outranks the raw reference (MANDATORY)
 
@@ -172,16 +172,16 @@ The user retains full control at the stage's own existing approval point — the
 **At every DR-5 re-consult, read the Reconciliations table FIRST.** Any point listed there is settled — the raw reference does not reopen it. Only points *absent* from that table are grounded fresh from the reference.
 
 **Precedence summary (highest first):**
-1. A **recorded reconciliation** — a deliberate, traceable decision
-2. The **design reference** — on any point no artifact has reconciled
-3. The **framework artifact's generic wording** — where no reference covers the point at all
+1. A recorded reconciliation — a deliberate, traceable decision
+2. The design reference — on any point no artifact has reconciled
+3. The framework artifact's generic wording — where no reference covers the point at all
 
 **AIRE-generated mockups** (HTML or Figma) are built from the approved acceptance criteria, so for them the criteria
 decide behaviour and scope, and the mockup decides only the layout, wording and visual detail the
 criteria leave open. A difference in behaviour between such a mockup and an AC is resolved in favour of
 the AC. It is never treated as the DR-6 "reference wins" case.
 
-**Never** let a later stage silently reverse an earlier deliberate decision, and **never** let a generic AC restatement suppress a design detail nobody ever considered. DR-8 separates those two cases; everything else in this file assumes it has been applied.
+**Never** let a later stage silently reverse an earlier deliberate decision, and never let a generic AC restatement suppress a design detail nobody ever considered. DR-8 separates those two cases; everything else in this file assumes it has been applied.
 
 ## DR-9 — EXACT-MATCH Figma designs are followed 100% (MANDATORY)
 
@@ -219,10 +219,10 @@ user brings as context is the design to build, so no stage may decide against wh
 
 ## DR-7 — The registry survives the session
 
-`## Design References` lives in `runtime-artifacts/aire-state.md`, so it is read by every later session, every `dev-implement` run, and every `ticket-implement` run. On resume, read the section and use it — and, as everywhere else, **ask the user nothing** about it.
+`## Design References` lives in `runtime-artifacts/aire-state.md`, so it is read by every later session, every `dev-implement` run, and every `ticket-implement` run. On resume, read the section and use it — and, as everywhere else, ask the user nothing about it.
 
-When a user supplies a reference **late** (e.g. during remediation, after a defect forced it), you MUST still register it, and additionally:
-- assess which **already-completed** stories/components it invalidates, and **state that list** in your output and in `runtime-artifacts/audit.md` — a report, not a question
+When a user supplies a reference late (e.g. during remediation, after a defect forced it), you MUST still register it, and additionally:
+- assess which already-completed stories/components it invalidates, and state that list in your output and in `runtime-artifacts/audit.md` — a report, not a question
 - do not silently limit its application to the story currently in hand
 
 ---

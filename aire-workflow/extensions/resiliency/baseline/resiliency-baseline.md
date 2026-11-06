@@ -7,16 +7,16 @@ resilience best practices) and apply to workloads on any cloud provider. The rul
 **Enforcement**: At each applicable stage, the model MUST verify compliance with these rules before presenting the stage completion message to the user.
 
 ### Blocking Resiliency Finding Behavior
-A **blocking resiliency finding** means:
+A blocking resiliency finding means:
 1. The finding MUST be listed in the stage completion message under a "Resiliency Findings" section with the RESILIENCY rule ID and description
 2. The stage MUST NOT present the "Continue to Next Stage" option until all blocking findings are resolved
 3. The model MUST present only the "Request Changes" option with a clear explanation of what needs to change
 4. The finding MUST be logged in `runtime-artifacts/audit.md` with the RESILIENCY rule ID, description, and stage context
 
-If a RESILIENCY rule is not applicable to the current project (e.g., RESILIENCY-07 when no stateful data exists), mark it as **N/A** in the compliance summary — this is not a blocking finding.
+If a RESILIENCY rule is not applicable to the current project (e.g., RESILIENCY-07 when no stateful data exists), mark it as N/A in the compliance summary — this is not a blocking finding.
 
 ### Default Enforcement
-All rules in this document are **blocking** by default. If any rule's verification criteria are not met, it is a blocking resiliency finding — follow the blocking finding behavior defined above.
+All rules in this document are blocking by default. If any rule's verification criteria are not met, it is a blocking resiliency finding — follow the blocking finding behavior defined above.
 
 ### Verification Criteria Format
 Verification items in this document are plain bullet points describing compliance checks. They are distinct from the `- [ ]` / `- [x]` progress-tracking checkboxes used in stage plan files. Each item should be evaluated as compliant or non-compliant during review.
@@ -112,7 +112,7 @@ The user's selected RTO/RPO targets MUST be documented in the requirements outpu
 ## Question: Change Management Process
 How should production changes for this workload be governed? aire will conform the design to your answer rather than inventing a process.
 
-A) Use our existing organizational change management process — provide the name/tool (e.g., ServiceNow, Jira Change, internal CAB). aire will reference it and ensure deployable artifacts fit that process (change records, approval gates).
+A) Use our existing organizational change management process — provide the name/tool (e.g., ServiceNow, internal CAB). aire will reference it and ensure deployable artifacts fit that process (change records, approval gates).
 
 B) No formal process exists yet — aire should propose a lightweight change management process (change record + approval + rollback note) for the team to adopt.
 

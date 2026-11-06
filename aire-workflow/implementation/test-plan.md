@@ -1,15 +1,15 @@
 
 # Test Plan (ve — per story, black-box, MANUAL test steps)
 
-**Purpose**: For **ONE story/ticket**, produce the complete **Test Plan artifact set** as
-**manual, executable-by-a-human test steps** covering every test plan that applies to that story.
+**Purpose**: For ONE story/ticket, produce the complete Test Plan artifact set as
+manual, executable-by-a-human test steps covering every test plan that applies to that story.
 
-**Owner**: ve. This file is loaded and executed by the **`/ve-implement` skill**
+**Owner**: ve. This file is loaded and executed by the `/ve-implement` skill
 (`aire-workflow/agents/ve-implement-agent.md`).
 
 **Two invocation paths, same content:**
 - **STANDALONE** — ve types `/ve-implement <story>` on their own schedule. This is the only path that
-  produces a ve **sign-off**; only `ve-list-work` can approve a plan, close a tested item or send it to
+  produces a ve sign-off; only `ve-list-work` can approve a plan, close a tested item or send it to
   Bug fixing (`common/status-model.md`).
 - **WORKFLOW MODE, at the STOP CHECKPOINT** — the framework invokes the skill **once per story of
   the cycle**, before any code is generated (`CLAUDE.md` Step 1.2, `bug-fix.md` /
@@ -17,10 +17,10 @@
   `implementation/test-plans-checkpoint.md`). The plans are reviewed there at that stage's own
   2-option approval gate and published before any code exists — on an epic cycle through the cycle's
   `[TEST]` PR into the Base Branch, on a bug or enhancement cycle on the cycle branch
-  (`common/branching-strategy.md` Section 7). 🔴 That approval is **scope approval, not ve sign-off** — and an
+  (`common/branching-strategy.md` Section 7). That approval is scope approval, not ve sign-off — and an
   approved plan is never regenerated or overwritten later to match the code.
 
-**🔴 WRITTEN EARLY, EXECUTED ON DEV.** These steps are *authored* as soon as the design stages finish
+**WRITTEN EARLY, EXECUTED ON DEV.** These steps are *authored* as soon as the design stages finish
 (no code needed). They are *executed* by the Verification Engineer once the item is **deployed to the
 DEV environment** — its PR approved twice and merged into the development branch, the team's CI/CD
 deployment done, and the item moved to `Ready for Testing` (a bug: `Resolved`) on the board
@@ -29,9 +29,9 @@ deployment instructions** — the team's pipeline owns them, and they trace to n
 Just state the dependency in the System Under Test block below. Never write a step that depends on a
 locally built instance, a developer's machine, or a staging/production deployment.
 
-**🔴 BLACK-BOX — NEVER READ APPLICATION SOURCE CODE.** ve runs **in parallel with development**:
+**BLACK-BOX — NEVER READ APPLICATION SOURCE CODE.** ve runs **in parallel with development**:
 when this file executes, the story's code may not exist yet, may be half-written, or may sit on
-an unmerged branch. Every test step is derived from the story's **Acceptance Criteria** and the
+an unmerged branch. Every test step is derived from the story's Acceptance Criteria and the
 documents listed under Inputs — never from implementation code.
 
 ---
@@ -43,10 +43,10 @@ documents listed under Inputs — never from implementation code.
   story exists — typically while the developer is still building it.
 - **This file never runs a git command.** It is the authority for WHAT test content to generate.
   Whatever git happens around it is the caller's, and depends on the mode:
-  **STANDALONE** — `ve-implement-agent.md` Step 3 and Step 5 publish around this file's execution:
+  STANDALONE — `ve-implement-agent.md` Step 3 and Step 5 publish around this file's execution:
   the `[TEST]` PR on an epic cycle, the `ve/…` branch and PR on a bug or enhancement cycle.
-  🔴 **WORKFLOW** (the STOP CHECKPOINT test-plans stage, or an implement workflow
-  backfilling a missing plan) — **no branch, no commit, no push, no PR**. The files are written where
+  WORKFLOW (the STOP CHECKPOINT test-plans stage, or an implement workflow
+  backfilling a missing plan) — no branch, no commit, no push, no PR. The files are written where
   the caller says (on an epic cycle, its open `.aire-test-plans/` worktree) and the caller publishes
   them.
 
@@ -56,16 +56,16 @@ documents listed under Inputs — never from implementation code.
 
 | # | Source | What it gives you |
 |---|--------|-------------------|
-| 1 | **The tracker story itself** (`getJiraIssue` / `az boards work-item show` / `gh issue view`, per `common/tracker-sync.md` Section 8, when the story has a non-LOCAL Tracker ID) | Authoritative summary, description, **acceptance criteria** |
-| 2 | `spec/plans/stories.md` | Story detail + AC (source of truth when there is no non-LOCAL Tracker ID) |
+| 1 | **The tracker story itself** (`az boards work-item show`, per `common/tracker-sync.md` Section 8) | Authoritative summary, description, **acceptance criteria** |
+| 2 | `spec/plans/stories.md` | Story detail + AC |
 | 3 | `spec/plans/requirements.md` | REQ-IDs the story `Covers`, NFR targets |
 | 4 | `spec/plans/epic-brief.md` | What the epic/ticket is meant to deliver |
 | 5 | `spec/plans/**` (functional / NFR / NFR-design / infrastructure) | Interfaces, endpoints, data shapes, performance & security targets, deployment topology |
 | 6 | `spec/plans/atlas-deep-dive.md` + the flat RE docs under `spec/plans/` (if present) | Existing external interfaces, APIs, architecture of the system under test |
 | 7 | `runtime-artifacts/aire-state.md` | `## Story Tracker` (Story ID ↔ Tracker ID ↔ title), `## Tracker`, `## Branching` |
 
-**🔴 Explicitly OUT OF BOUNDS**: application source files, unit tests, diffs, PRs, commits — and
-**build configuration too** (`package.json`, `pom.xml`, `Dockerfile`, `docker-compose.yml`, CI
+**Explicitly OUT OF BOUNDS**: application source files, unit tests, diffs, PRs, commits — and
+build configuration too (`package.json`, `pom.xml`, `Dockerfile`, `docker-compose.yml`, CI
 files). This file generates no build instructions, so there is nothing they could be needed for.
 If a detail you need is not in the inputs above, write the step with an explicit
 ` TO CONFIRM: [what you need]` marker — never guess it from code, and never read code to fill it.
@@ -74,8 +74,8 @@ If a detail you need is not in the inputs above, write the step with an explicit
 
 ## Output Location (per story)
 
-All artifacts for a story go into their **own folder**, named from the story's **Tracker ID and
-title** — `<TICKET-ID>-<title-kebab-case>` — and placed in the cycle's **Test Plan Folder**
+All artifacts for a story go into their own folder, named from the story's **Tracker ID and
+title** — `<TICKET-ID>-<title-kebab-case>` — and placed in the cycle's Test Plan Folder
 (`## Branching`; `common/branching-strategy.md` Section 7.1):
 
 ```
@@ -84,28 +84,27 @@ test-plans/<TICKET-ID>-<title-kebab-case>/              ← bug or enhancement c
 ```
 
 Examples:
-- `test-plans/PROJ-50-payment-portal/PROJ-101-user-can-reset-password/`
-- `test-plans/PROJ-50-payment-portal/AT-256-health-check-endpoint/`
-- `test-plans/PROJ-123-login-timeout/` (a bug cycle)
+- `test-plans/4800-payment-portal/4821-user-can-reset-password/`
+- `test-plans/4800-payment-portal/4822-health-check-endpoint/`
+- `test-plans/4840-login-timeout/` (a bug cycle)
 
-If the story has **no non-LOCAL Tracker ID** (local-only story), use the Story ID instead:
-`story-1.2-<story-title-kebab-case>`. Below, "the story's folder" means this path; on an epic cycle it
-is written inside the open `.aire-test-plans/` worktree (Section 7.2).
+Below, "the story's folder" means this path; on an epic cycle it is written inside the open
+`.aire-test-plans/` worktree (Section 7.2).
 
-**🔴 One folder per story — never write another story's artifacts into it, and never overwrite an
+**One folder per story — never write another story's artifacts into it, and never overwrite an
 existing story folder.** If the folder already exists, this story's Test Plan artifacts have
-already been generated: STANDALONE, report that and ask whether to **refresh** (regenerate) or
-**stop**; in WORKFLOW MODE, reuse the existing plan as-is and report it as reused (never ask, never
+already been generated: STANDALONE, report that and ask whether to refresh (regenerate) or
+stop; in WORKFLOW MODE, reuse the existing plan as-is and report it as reused (never ask, never
 overwrite).
 
 ---
 
 ## Step 1: Resolve the Story and Extract Acceptance Criteria
 
-1. Resolve the story's **Tracker ID**, **title**, and **Story ID** from the `## Story Tracker`.
-2. If a non-LOCAL Tracker ID exists, fetch the issue per `common/tracker-sync.md` Section 8 and use its description/AC as
-   authoritative. Otherwise use `stories.md`.
-3. Extract the **numbered acceptance criteria** list (`AC-1`, `AC-2`, …) and the REQ-IDs the story
+1. Resolve the story's Tracker ID, title, and Story ID from the `## Story Tracker`.
+2. Fetch the work item per `common/tracker-sync.md` Section 8 and use its description/AC as
+   authoritative, with `stories.md` for story detail.
+3. Extract the numbered acceptance criteria list (`AC-1`, `AC-2`, …) and the REQ-IDs the story
    covers. Every test step you write later must trace back to one of these.
 4. Record the resolved folder: the story's folder from Output Location above.
 
@@ -114,7 +113,7 @@ overwrite).
 ## Step 2: Determine Which Test Plans Apply to THIS Story
 
 Assess the story's AC, requirements, and design artifacts and decide which of the plans below
-apply. **Only generate the applicable ones** — mark the rest `N/A` with a one-line reason in the
+apply. Only generate the applicable ones — mark the rest `N/A` with a one-line reason in the
 summary.
 
 | Test Plan | Applies when | Artifact file |
@@ -151,9 +150,9 @@ Present the applicability decision to ve before writing files:
 
 Wait for ve's answer.
 
-🔴 **WORKFLOW MODE exception** (`ve-implement-agent.md` Mode Detection — invoked by the STOP CHECKPOINT
-test-plans stage, or by an implement workflow backfilling a missing plan): **do NOT wait.** Present the
-applicability table as an **announcement** and proceed straight to Step 4. The invoking stage owns the
+**WORKFLOW MODE exception** (`ve-implement-agent.md` Mode Detection — invoked by the STOP CHECKPOINT
+test-plans stage, or by an implement workflow backfilling a missing plan): do NOT wait. Present the
+applicability table as an announcement and proceed straight to Step 4. The invoking stage owns the
 approval (or, when backfilling, has no approval gate), and the
 applicability decision is derived from the story's own acceptance criteria — there is nothing here only
 a human could decide.
@@ -162,7 +161,7 @@ a human could decide.
 
 ## Step 3: Manual Test Case Format (MANDATORY for every generated step)
 
-Every test case in every artifact uses **this exact structure**. These are steps a **human tester
+Every test case in every artifact uses this exact structure. These are steps a **human tester
 executes by hand** — no code, no test framework, no scripts.
 
 ```markdown
@@ -207,7 +206,7 @@ Rules for writing the steps:
 For each  plan from Step 2, create its artifact file in the story folder. Each file opens with a
 short purpose + scope block, then lists test cases in the Step 3 format.
 
-**🔴 Every plan below targets the DEV environment** described in the **System Under Test** block —
+**Every plan below targets the DEV environment** described in the System Under Test block —
 DEV base URL, DEV data, DEV accounts. Do not reference a local instance or a staging/production URL.
 
 **Every generated artifact opens with the same short System Under Test block** (a precondition, not
@@ -228,7 +227,7 @@ a build manual):
 > dev team** — report it and do not log functional failures against a build without the change.
 ```
 
-- **`integration-test-steps.md`** — cases that exercise a **boundary between two components** from
+- **`integration-test-steps.md`** — cases that exercise a boundary between two components from
   the outside: service A's endpoint causing an observable effect that service B, the datastore, a
   queue or a third-party surfaces. Derive the boundaries from the design/reverse-engineering
   artifacts, never from code.
@@ -257,7 +256,7 @@ a build manual):
 # Test Plan Summary — [TICKET-ID] [Story title]
 
 **Story**: [Story ID N.M] — [title]
-**Tracker ID**: [TICKET-ID](<site>/browse/TICKET-ID)   (or `—` for a local-only story)
+**Tracker ID**: [TICKET-ID](https://dev.azure.com/<org>/<project>/_workitems/edit/TICKET-ID)
 **Generated**: [ISO 8601 timestamp — from a real clock]
 **Generated by**: [session email]
 **Source of truth**: Acceptance criteria (black-box) — no application source code was read
@@ -291,7 +290,7 @@ a build manual):
 - TO CONFIRM: [each unresolved detail, with who should answer it]
 ```
 
-**🔴 The AC coverage check is a checkpoint**: if any acceptance criterion has zero test cases, do not
+**The AC coverage check is a checkpoint**: if any acceptance criterion has zero test cases, do not
 present completion — add the missing cases first.
 
 ---
@@ -311,13 +310,13 @@ present completion — add the missing cases first.
 > soon as the story is merged into the development branch and deployed to DEV
 ```
 
-**🔴 Confirm-first checkpoint — do not finish silently.** Immediately after the message above, ask:
+**Confirm-first checkpoint — do not finish silently.** Immediately after the message above, ask:
 
-> 🔴 **WORKFLOW MODE exception** (`ve-implement-agent.md` Mode Detection): **SKIP this checkpoint
+> **WORKFLOW MODE exception** (`ve-implement-agent.md` Mode Detection): **SKIP this checkpoint
 > entirely.** The STOP CHECKPOINT test-plans stage approves the whole set at its own gate once every
 > story's plan is written (an implement workflow backfilling a missing plan has no approval gate).
 > Record `**Approve / Request Changes checkpoint**: deferred to the caller (workflow mode)` in the
-> Step 7 audit entry and hand control straight back to the caller. 🔴 Never present this content as
+> Step 7 audit entry and hand control straight back to the caller. Never present this content as
 > ve-signed-off: ve's own standalone `/ve-implement` run and `ve-list-work` remain the only sign-off
 > path.
 
@@ -330,8 +329,8 @@ present completion — add the missing cases first.
 [Answer]:
 ```
 
-- On **Approve** → proceed to **Step 7** (log the run in `runtime-artifacts/audit.md`).
-- On **Request Changes** → ask what to adjust (which plan, which case, what's missing), apply the
+- On Approve → proceed to Step 7 (log the run in `runtime-artifacts/audit.md`).
+- On Request Changes → ask what to adjust (which plan, which case, what's missing), apply the
   change, regenerate the affected artifact(s) and the coverage table, then re-present this same
   Step 6 completion message and checkpoint. Never close the run without landing on this checkpoint first.
 
@@ -339,13 +338,13 @@ present completion — add the missing cases first.
 
 ## Step 7: Log the Run in runtime-artifacts/audit.md
 
-🔴 **Which file** (`common/parallel-work-state.md`): **standalone mode** runs in parallel with the
+**Which file** (`common/parallel-work-state.md`): standalone mode runs in parallel with the
 developers' branches, so it appends to its own fragment
-**`runtime-artifacts/stories/ve-<TICKET-ID>/audit.md`** (with `**Story**: "ve-<TICKET-ID>"`) and never
+`runtime-artifacts/stories/ve-<TICKET-ID>/audit.md` (with `**Story**: "ve-<TICKET-ID>"`) and never
 the shared `runtime-artifacts/audit.md`, so it cannot conflict with any story PR or with Verification
 Engineer decisions on the docs branch. On a bug or enhancement cycle the fragment rides the `ve/…`
 PR; on an epic cycle it is committed on the epic branch (through `.aire-docs/` when it exists) —
-never on the `[TEST]` PR, which carries test plans only. **Workflow mode** writes wherever the invoking
+never on the `[TEST]` PR, which carries test plans only. Workflow mode writes wherever the invoking
 workflow writes: the shared file at the STOP checkpoint (a docs-branch writer), the invoking story's
 fragment (in `.aire-docs/` on an epic cycle) when `dev-implement` / `epic-enhancement` / `epic-bugfix` /
 `pr-fix` backfill a plan. Before the standalone
@@ -358,7 +357,7 @@ Append (never rewrite) one entry to that file:
 **Timestamp**: [ISO 8601 — real clock]
 **User Email**: [current session email — read live from the session context]
 **User Input**: "[complete raw user input]"
-**Story**: "[Story ID N.M] — [title] — [PROJ-XXX](<site>/browse/PROJ-XXX) or local Story ID"
+**Story**: "[Story ID N.M] — [title] — [4821](https://dev.azure.com/<org>/<project>/_workitems/edit/4821)"
 **Output folder**: `[the story's folder — Output Location]`
 **Verification Engineer branch / PR**: "<test-plans/<cycle>[-<n>] → [TEST] PR <url> into <Base Branch> | ve/<TICKET-ID>-<title-kebab> → PR <url> into <Bug Branch | Enhancement Branch>>" — STANDALONE only; in WORKFLOW mode write exactly "none — workflow mode, files written for <caller> and published by it"
 **Test plans generated**: "[list of applicable plans, with case counts] — N/A plans: [list with reasons]"
@@ -370,49 +369,49 @@ Append (never rewrite) one entry to that file:
 ---
 ```
 
-Write a tracker-linked story as a clickable Markdown link (JIRA/ADO/GITHUB, per `common/tracker-sync.md`),
-never bare text. Use the local Story ID for local-only stories.
+Write a tracker-linked story as a clickable Markdown link to its ADO work item URL,
+never bare text.
 
-**🔴 This audit entry is the ONLY framework state this file writes.** It never touches the Story
+**This audit entry is the ONLY framework state this file writes.** It never touches the Story
 Tracker, story status, or tracker status — those remain `ve-list-work`'s job.
 
 ---
 
 ## Critical Rules
 
-- 🔴 **Never read application source code, and never read build configuration either.** All test
+- **Never read application source code, and never read build configuration either.** All test
   steps come from acceptance criteria, requirements, design artifacts, the tracker story, and
   documented external interfaces. This file does NOT generate build instructions — the project's
   own build docs own that — so there is no reason to open `package.json`, `pom.xml`, a Dockerfile
   or anything similar.
-- 🔴 **Manual test steps only.** This file produces human-executable test cases — it does NOT
+- **Manual test steps only.** This file produces human-executable test cases — it does NOT
   generate, run, or reference automated test scripts. It never touches application code. The
   branch, commit and PR that carry these artifacts in STANDALONE mode (the epic cycle's `[TEST]` PR,
   or a bug/enhancement cycle's `ve/…` PR) come from `ve-implement-agent.md` Step 3 and Step 5 around
-  this file's execution. 🔴 In WORKFLOW mode there is no branch and no PR — the files are written where
+  this file's execution. In WORKFLOW mode there is no branch and no PR — the files are written where
   the caller says and the caller publishes them.
   Either way, this file itself defines content, not git steps.
-- 🔴 **One story per run**, into its own folder in the cycle's Test Plan Folder (Output Location).
+- **One story per run**, into its own folder in the cycle's Test Plan Folder (Output Location).
   Never overwrite another story's folder or touch another cycle's Test Plan Folder; standalone, ask
   before refreshing an existing one (workflow mode reuses it).
-- 🔴 **Every test case traces to an AC; every AC has ≥1 test case.** The coverage check in the
+- **Every test case traces to an AC; every AC has ≥1 test case.** The coverage check in the
   summary is a blocking checkpoint.
-- 🔴 **Runs in parallel with development.** Never wait for the DEV's code, branch, PR, or merge to
+- **Runs in parallel with development.** Never wait for the DEV's code, branch, PR, or merge to
   *author* these steps.
-- 🔴 **The system under test is the DEV environment.** The Verification Engineer *executes* these
+- **The system under test is the DEV environment.** The Verification Engineer *executes* these
   steps once the item is merged into the development branch, deployed to DEV by the team's CI/CD and
   moved to `Ready for Testing` (a bug: `Resolved`) on the board. Every precondition, URL and account
   must reflect DEV. Never write a step that assumes a local build, a developer's machine, or a
   staging/production deployment.
-- 🔴 **Never generate build or deployment instructions.** They are identical for every story, trace
+- **Never generate build or deployment instructions.** They are identical for every story, trace
   to no acceptance criterion, and belong to the team's pipeline. Each artifact only states the
-  **System Under Test** precondition (DEV URL, merged PR, deployed-build check, services, test data).
-- 🔴 **Unknowns are marked ` TO CONFIRM`**, never invented and never resolved by reading code.
-- 🔴 **Never touch the Story Tracker, story status, or tracker status here.** Status changes are the
+  System Under Test precondition (DEV URL, merged PR, deployed-build check, services, test data).
+- **Unknowns are marked ` TO CONFIRM`**, never invented and never resolved by reading code.
+- **Never touch the Story Tracker, story status, or tracker status here.** Status changes are the
   `ve-list-work` skill's job (its local Option B).
-- 🔴 **Never close the run without the Step 6 Approve / Request Changes checkpoint.** On Request Changes,
+- **Never close the run without the Step 6 Approve / Request Changes checkpoint.** On Request Changes,
   fix the plan, regenerate the coverage table, and re-present the checkpoint — never finish silently.
-- 🔴 **Always log the run in `runtime-artifacts/audit.md` (Step 7), append-only**, once the checkpoint is Approved. This is
+- **Always log the run in `runtime-artifacts/audit.md` (Step 7), append-only**, once the checkpoint is Approved. This is
   the only file this skill writes outside the story's folder.
-- 🔴 Timestamps come from a real clock in ISO 8601; the framework version `[N]` is read live from
+- Timestamps come from a real clock in ISO 8601; the framework version `[N]` is read live from
   the canonical line in `CLAUDE.md`.

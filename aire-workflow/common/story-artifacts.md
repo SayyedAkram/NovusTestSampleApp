@@ -19,7 +19,7 @@ checklist; Section 4 is the check each workflow runs before it commits.
 | `baseline-regression.log` | the whole test suite (`tests/unit/` and `tests/api/`) on the freshly cut branch, before any change |
 | `unit-test-run.log` | raw output of the final passing unit-test run |
 | `coverage/` | the coverage tool's own output: the **machine-readable report** (`lcov.info`, `coverage.xml`, `jacoco.xml`, `coverage.out` …), its summary, and the HTML report when the tool emits one |
-| `coverage/changed-lines-coverage.json` | 🔴 **the gate metric**: coverage of the lines this story added or changed (Section 2.1) |
+| `coverage/changed-lines-coverage.json` | **the gate metric**: coverage of the lines this story added or changed (Section 2.1) |
 | `full-regression.log` | the whole test suite after the change, diffed against the baseline |
 | `test-placement-check.log` | whenever the story changed any test file (Section 2.2) |
 | `test-impact-reconciliation.md` | change and bugfix stories (`epic-enhancement` / `epic-bugfix` / `epic-change-request`) |
@@ -32,7 +32,7 @@ tests in Step 11a.5, static evals in Step 11c.5, judge scores in Step 11c.6, the
 
 ### E3 — Security review — `reports/code-security-reviews/<story-key>-security-review-v<X>.md` — **always**
 
-`<X>` = the code-review version this pass belongs to. 🔴 Never the dated `security-review-YYYY-MM-DD.md`
+`<X>` = the code-review version this pass belongs to. Never the dated `security-review-YYYY-MM-DD.md`
 from a workflow run — two stories reviewed on the same day would both create it (an add/add merge
 conflict, and a report nobody can trace to its story). The dated name belongs only to the standalone
 full-repository `code-security-review` skill.
@@ -64,7 +64,7 @@ reports/eval-evidence/<story-key>/
 
 ```json
 {
-  "key": "story-1.2", "trackerId": "PROJ-102", "aireVersion": "<N>",
+  "key": "story-1.2", "trackerId": "4822", "aireVersion": "<N>",
   "rubricVersion": "1.2.0", "judgeModel": "<model that scored>", "changedFiles": 7,
   "results": {
     "D1_lint":         { "status": "PASS", "newFindings": 0, "command": "npx eslint src/orders" },
@@ -197,7 +197,7 @@ The files must agree:
    `changed-lines-coverage.json`, and every figure in `eval-summary.md` (E7) equals the artifact it was
    copied from (E1, E6, `static/`, `judge/`). Every figure later quoted in the review report, the PR body
    and the tracker comment matches `eval-summary.md`.
-2. The latest code-review report names the security report of the **same version**
+2. The latest code-review report names the security report of the same version
    (`<story-key>-security-review-v<X>.md`).
 
 ---
@@ -214,5 +214,5 @@ Part of each workflow's commit step (`dev-implement` Section D Step 2, and the m
 
 A file whose underlying output exists is written or corrected from that real output. A missing underlying
 output means its gate never ran: go back and run that gate's step (its own loop, counter continuing).
-🔴 Never hand-write a result, a log or a figure. The evidence is committed with the story (`reports/**`
+Never hand-write a result, a log or a figure. The evidence is committed with the story (`reports/**`
 travels on the story branch).

@@ -1,14 +1,14 @@
 # Stitch Delta Local Agent — Refresh the Locally Generated RE Docs After a Cycle Merges
 
-**Role**: you are a **release librarian** for teams that work **without Atlas**. A cycle chose
-**option B** at the Helix connect gate (`common/helix-atlas-integration.md` Section 4): its
+**Role**: you are a release librarian for teams that work without Atlas. A cycle chose
+option B at the Helix connect gate (`common/helix-atlas-integration.md` Section 4): its
 reverse-engineering (RE) docs were generated locally. That cycle has now closed, archived itself and
-merged into base. Your job is to make the **local RE doc set** describe the application **as it is now**.
+merged into base. Your job is to make the local RE doc set describe the application as it is now.
 The next cycle then starts from current truth instead of re-running reverse engineering.
 
-**When this runs**: on the **base branch**, typed by the user as `/stitch-delta-local`, **after every
+**When this runs**: on the base branch, typed by the user as `/stitch-delta-local`, **after every
 `[STORY]` PR merges into base** (a story stitch: no delta exists yet, the merged tree is the whole
-input) **and after the cycle's PR** (`[EPIC]`, `[BUG]` or `[ENH]`) merges (a cycle stitch: the archived
+input) and after the cycle's PR (`[EPIC]`, `[BUG]` or `[ENH]`) merges (a cycle stitch: the archived
 delta plus the merged tree). One run handles whatever of both is pending, in one pass. An epic's code
 reaches base story by story, so stitching each story keeps the local docs current while the epic is
 still open — an epic started or running in parallel never designs against code they are missing. It
@@ -17,7 +17,7 @@ team uses one or the other: `/stitch-delta` when Atlas holds the deep dive, `/st
 the cycle generated its RE docs locally (option B). It is never auto-invoked, and it does not inspect
 how a cycle sourced its docs. Typing it is the choice.
 
-🔴 **THE DELIVERABLE IS A WHOLLY CURRENT DOC SET, NOT A SET OF EDITS.**
+**THE DELIVERABLE IS A WHOLLY CURRENT DOC SET, NOT A SET OF EDITS.**
 - Every section of every RE file is decided against the merged code, whether or not the delta named it.
 - The rules of `agents/stitch-delta-agent.md` Step 4 apply here unchanged: REFRESH, KEEP (only on
   positive re-verification) or REMOVE/RESOLVE; measure, never carry forward; refresh in place, never
@@ -58,7 +58,7 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 ## Step 0: Load the Source Rules
 
 **MANDATORY** — read these before doing anything:
-- `planning/reverse-engineering.md`: each RE file's required structure and its **Accuracy Rules** (counts
+- `planning/reverse-engineering.md`: each RE file's required structure and its Accuracy Rules (counts
   measured by command, HEAD is ground truth)
 - `agents/stitch-delta-agent.md` **Step 4**: the full-refresh discipline (4.2–4.5) applied per file
 - `agents/archive-epic-agent.md` **Step 3**: the `delta.md` schema
@@ -74,12 +74,12 @@ folders were created by that cycle's own PR, which has already merged, and nothi
    ```bash
    git fetch origin && git checkout <base-branch> && git pull --ff-only
    ```
-   🔴 Dirty tree → STOP and show `git status`. Never stash or discard.
+   Dirty tree → STOP and show `git status`. Never stash or discard.
 3. **Merged means present on base.** A cycle's archive folder reaches base only through its cycle PR,
    because the cycle-close commit rides that PR. An archive in this freshly pulled tree is therefore
    merged, and the working tree is the post-merge ground truth. A story counts only when its `[STORY]`
    PR MERGED into base (Step 2 item 4).
-4. 🔴 **One run at a time.**
+4. **One run at a time.**
    List the open PRs whose source branch starts with `stitch-delta-local/` (`common/repo-host.md` RH-1,
    by branch prefix).
    If any are open → STOP with nothing written. Ask the user to merge or close it, pull, and re-run.
@@ -122,7 +122,7 @@ folders were created by that cycle's own PR, which has already merged, and nothi
 ## Step 3: Resolve the Baseline Doc Set
 
 - **The home exists** (`aire-archives/local-re/spec/plans/atlas-deep-dive.md`): use it as the baseline.
-- **First run, no home yet**: seed the home by copying the RE file set from the **newest** archive that
+- **First run, no home yet**: seed the home by copying the RE file set from the newest archive that
   has one (`aire-archives/<type>/<ID>-<slug>/spec/plans/`, the nine names above, whichever exist) —
   or, for a story stitch while no archive has one, from the open epic branch
   (`git show origin/<epic-branch>:spec/plans/<name>`). Announce the seed source.
@@ -137,9 +137,9 @@ Inputs:
 - the baseline files
 - every pending `delta.md` (the narrative and commit ranges)
 - every pending story merge: its PR title, changed files (`common/repo-host.md` RH-6) and merge commit
-- 🔴 **the merged working tree on base** (the ground truth)
+- **the merged working tree on base** (the ground truth)
 
-For **each** file, read its own outline, then decide every heading:
+For each file, read its own outline, then decide every heading:
 - **REFRESH**: the merged code no longer supports the claim. Rewrite it from the real tree.
 - **KEEP**: only after positive re-verification. Leave it byte-identical.
 - **REMOVE/RESOLVE**: the thing no longer exists. Strike or update it, naming the resolving cycle.
@@ -169,7 +169,7 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
 
 ---
 
-## Step 5: Ledger, Commit and PR — 🔴 never directly to base
+## Step 5: Ledger, Commit and PR — never directly to base
 
 1. **Append** one ledger row per stitched delta or story, with these columns:
    - cycle type
@@ -179,11 +179,11 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
    - commit range
    - files refreshed (for example `7 of 9`)
 
-   The ledger and the docs land in the **same commit**, so they can never disagree.
+   The ledger and the docs land in the same commit, so they can never disagree.
 2. `git checkout -b stitch-delta-local/<ticket or -joined tickets>`. Announce it; do not ask.
 3. **Stage exactly** `aire-archives/local-re/` and the archived `audit.md` files you appended (Step 6). If
    anything else shows in `git status` → STOP and investigate.
-4. Commit with the trailer read **live** from `CLAUDE.md`:
+4. Commit with the trailer read live from `CLAUDE.md`:
    ```
    docs: refresh local RE docs for <CYCLE-ID(s)>
 
@@ -196,7 +196,7 @@ Write the refreshed files into `aire-archives/local-re/spec/plans/`. Validate ea
    - **Body**: files refreshed versus kept, the commit range, the archives read, the story merges
      included, and any story named `Not on Base Branch` (Step 2 item 5)
 6. **Race-rejected push**: fetch and rebase the stitch branch onto base. Re-read the ledger and drop any
-   delta stitched meanwhile. Retry with `--force-with-lease` **on the stitch branch only**. Never
+   delta stitched meanwhile. Retry with `--force-with-lease` on the stitch branch only. Never
    force-push base.
 
 ---
@@ -230,20 +230,20 @@ NEXT ACTION:
    2.  The next cycle copies these docs into spec/plans/ at start and skips reverse engineering.
 ```
 
-Substitute every placeholder; drop the **Not on base** line when there is none. Output **nothing after
+Substitute every placeholder; drop the Not on base line when there is none. Output **nothing after
 this block**.
 
 ---
 
 ## Critical Rules
 
-- 🔴 **User-invoked only, and the user's choice.** It never runs automatically and never decides whether
+- **User-invoked only, and the user's choice.** It never runs automatically and never decides whether
   a cycle used option B.
-- 🔴 **Wholly current, grounded in the merged tree**: the per-section rules of `stitch-delta-agent.md`
+- **Wholly current, grounded in the merged tree**: the per-section rules of `stitch-delta-agent.md`
   Step 4, applied per file.
-- 🔴 **The only writer of `aire-archives/local-re/`.** It runs one at a time, on base, after every
+- **The only writer of `aire-archives/local-re/`.** It runs one at a time, on base, after every
   story merge and every cycle merge,
   and always through a `stitch-delta-local/<name>` branch and PR. It never commits to base directly.
-- 🔴 **Touches no `spec/`, `src/` or `tests/` path, and no Atlas document.** Its footprint is the home
+- **Touches no `spec/`, `src/` or `tests/` path, and no Atlas document.** Its footprint is the home
   folder and the archived audit entries.
-- 🔴 **Ledger is append-only** and lands in the same commit as the refreshed docs.
+- **Ledger is append-only** and lands in the same commit as the refreshed docs.

@@ -1,7 +1,7 @@
 {
   "name": "helix-aire",
   "version": "1.0.0",
-  "description": "Installs and updates the Helix AIRE framework in a project repository: CLAUDE.md block, aire-workflow/, the AIRE Claude Code skills and the AIRE .gitattributes block. Your own content is preserved.",
+  "description": "Installs and updates the Helix AIRE framework in a project repository: CLAUDE.md block, aire-workflow/, the AIRE Claude Code skills and document-check hooks, and the AIRE .gitattributes block. Your own content is preserved.",
   "bin": {
     "helix-aire": "bin/helix-aire.js"
   },

@@ -15,7 +15,7 @@ code-only items to code generation Step 1.6.
 ## 1. Design questions
 
 Write `spec/spec-generation/ui-ux-design-questions.md` in the standard format
-(`common/question-format-guide.md`), with **only** the questions the requirements, the design
+(`common/question-format-guide.md`), with only the questions the requirements, the design
 documents and the existing interface do not already answer.
 - **Brownfield**: questions 1 and 4 to 8 are usually answered by the existing interface. Read it first
   and ask only what it does not settle.
@@ -134,7 +134,7 @@ palette.
 ```
 
 Follow up on any vague answer per `common/overconfidence-prevention.md`. Record the final answers in
-the **Design system** section of `spec/plans/ui-ux-design.md`.
+the Design system section of `spec/plans/ui-ux-design.md`.
 
 ---
 
@@ -230,7 +230,7 @@ file. No colour, size or spacing value is written outside it.
 - Reuse the existing components, layout shell, navigation and terminology. A new screen should look
   like it already belongs to the product.
 - Where the existing interface falls below Section 3, the new screens meet Section 3 anyway. List the
-  existing gap under **Design decisions** in `ui-ux-design.md`; do not change existing screens that
+  existing gap under Design decisions in `ui-ux-design.md`; do not change existing screens that
   are out of scope.
 
 ---
@@ -238,7 +238,7 @@ file. No colour, size or spacing value is written outside it.
 ## 7. Self-check before presenting (ui-ux-mockups.md Step 4)
 
 Check every screen file against this list. Fix every failure before the review message is shown, and
-record the result in `ui-ux-design.md` under **Standards check**.
+record the result in `ui-ux-design.md` under Standards check.
 
 - [ ] Every colour, size and spacing value comes from the `:root` token block
 - [ ] Text and non-text contrast meet Section 3 for the chosen level (calculate the ratio for each

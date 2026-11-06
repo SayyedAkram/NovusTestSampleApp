@@ -4,20 +4,20 @@
 (after the system-level design stages complete or are skipped, before any Code Generation). This is
 the moment the workflow hands off to development and Verification Engineer.
 
-**Load and emit this** at Step 4 of the STOP CHECKPOINT (after the design commit). Emit the block below **verbatim**, with
-every placeholder substituted from real values — never ship an unsubstituted placeholder. 🔴 **Emit
+**Load and emit this** at Step 4 of the STOP CHECKPOINT (after the design commit). Emit the block below verbatim, with
+every placeholder substituted from real values — never ship an unsubstituted placeholder. **Emit
 nothing else**: no notes, caveats, tips or summary before or after it, and no extra lines inside it.
-Anything else worth keeping goes to `runtime-artifacts/audit.md`. Then **HALT** and wait for the user
+Anything else worth keeping goes to `runtime-artifacts/audit.md`. Then HALT and wait for the user
 to type `dev-implement`.
 
 ```markdown
 # Design Done — Ready to Build
 
  **[N] user stories created** during Planning.
-[IF stories were pushed to the configured tracker:]
- **On [TRACKER TYPE] [PROJECT_KEY / org-repo / org-project]** — stories [TICKET-101 … TICKET-1NN][, all linked to Parent Epic [EPIC-ID] — include this clause ONLY if `## Tracker` records an Epic (not `none`)].
-[IF Type: LOCAL, or stories were NOT pushed:]
- Tracked locally only (not pushed to an external tracker).
+[IF stories were pushed to Azure DevOps Boards:]
+ **On Azure DevOps [organization / project]** — stories [first work item ID … last work item ID][, all linked to Parent Epic [EPIC-ID] — include this clause ONLY if `## Tracker` records an Epic (not `none`)].
+[IF stories were NOT pushed:]
+ Tracked locally only (not pushed to Azure DevOps Boards).
 
  Dependency Graph: [M] stories are ready to start now (no unfinished prerequisites).
  Design stages: [list which ran vs were skipped].

@@ -8,21 +8,21 @@
 
 ## WHAT THIS WORKFLOW IS
 
-A **story PR that a human rejected** — a `[STORY]`, `[BUG]` or `[ENH]` PR into the base (development)
+A story PR that a human rejected — a `[STORY]`, `[BUG]` or `[ENH]` PR into the base (development)
 branch (a bug or enhancement cycle's ticket is its single story) — comes back to the framework through
 this ONE keyword. The workflow:
 
-1. asks **which PR** to fix (skipped when the PR number is typed with the keyword),
+1. asks which PR to fix (skipped when the PR number is typed with the keyword),
 2. harvests every unresolved human review comment on that PR (developer, Verification Engineer, or any
    other reviewer),
-3. triages each comment into a **Feedback Ledger**, fixes the actionable ones on the PR's own head
+3. triages each comment into a Feedback Ledger, fixes the actionable ones on the PR's own head
    branch,
 4. **re-runs the COMPLETE gate chain of the workflow that originally built the story**
    (`dev-implement` / `bug-fix-implement` / `enhancement-implement`) — baseline, unit tests + coverage,
    API contract tests, test placement, full regression, static evals, the J1/J2 judge score checkpoint, the
    test-plan check, automated Code Review with the Security
    Baseline pass, auto-remediation,
-5. pushes the fix **to the same PR** (never a new PR, never a force-push), refreshes the PR's
+5. pushes the fix to the same PR (never a new PR, never a force-push), refreshes the PR's
    `## Tests & Review` section, replies to every comment it acted on, re-requests review, and hands back.
 
 It never merges the PR, never approves it, never resolves a review thread and never dismisses a
@@ -34,7 +34,7 @@ review — those stay human actions.
 
 ### 1.1 What "rejected" means here
 
-A PR is **rejected** when it is still **OPEN** and a human has signalled that it must change before it
+A PR is rejected when it is still OPEN and a human has signalled that it must change before it
 can merge. Any of these signals makes it a `pr-fix` candidate:
 
 | Signal | Where it lives | Typical author |
@@ -42,15 +42,15 @@ can merge. Any of these signals makes it a `pr-fix` candidate:
 | A **Request changes** review | GitHub: a `CHANGES_REQUESTED` review · Azure Repos: a reviewer vote of `-5` (waiting for author) or `-10` (rejected) — `common/repo-host.md` Section 3 | Verification Engineer, a second developer, a tech lead |
 | A **Comment** review or inline line comments asking for a change | GitHub: PR reviews / review threads · Azure Repos: comment threads with a file context | the developer who ran `dev-implement` (see the identity note below), Verification Engineer, any reviewer |
 | A top-level PR conversation comment asking for a change | GitHub: PR conversation comments · Azure Repos: comment threads with no file context | anyone |
-| A **Verification Engineer rejection on the tracker while the PR is still open** — the `Verification Engineer rejected the story` comment + `ve-rejected` label written by `ve-list-work` Option B | Tracker item (JIRA/ADO/GITHUB) or the local Story Tracker | Verification Engineer (normal on bug/enhancement cycles, where sign-off happens on the bug/enhancement branch **before** the PR merges) |
+| A **Verification Engineer rejection on the tracker while the PR is still open** — the `Verification Engineer rejected the story` comment + `ve-rejected` label written by `ve-list-work` Option B | The ADO work item | Verification Engineer (normal on bug/enhancement cycles, where sign-off happens on the bug/enhancement branch **before** the PR merges) |
 
-🔴 **Identity note — the developer's own comments ARE human feedback.** `dev-implement`, `pr-generator`
+**Identity note — the developer's own comments ARE human feedback.** `dev-implement`, `pr-generator`
 and the AUTO-MODE `pr-review` all act under the developer's own identity on the repo host, so the
-developer is the PR author. GitHub will not let them submit a formal **Request changes** on their own
+developer is the PR author. GitHub will not let them submit a formal Request changes on their own
 PR, and on Azure Repos the minimum-reviewers policy does not count the author's own vote by default. A developer therefore
 rejects their story PR with comments and inline comments. This workflow
 never skips a comment because its author is the PR author; it tells human comments apart from the
-framework's own output **by record, not by login** (Step 4.3).
+framework's own output by record, not by login (Step 4.3).
 
 ### 1.2 Developer rejection scenarios
 
@@ -106,23 +106,23 @@ framework's own output **by record, not by login** (Step 4.3).
 approval prompt: harvesting, triage, the fix plan (announced, not approved), the fix, the full gate
 chain, the review, remediation, the commit, the push, the PR update, the replies and the handoff.
 
-There are exactly **three** sanctioned stops — none of them an approval of the framework's own work:
+There are exactly three sanctioned stops — none of them an approval of the framework's own work:
 
-1. **Step 6 Clarification** — asked **only** when the Feedback Ledger contains AMEND-AC or CONFLICT
+1. **Step 6 Clarification** — asked only when the Feedback Ledger contains AMEND-AC or CONFLICT
    items. A human reviewer asking to change an approved contract, or two reviewers disagreeing, is a
    human decision the framework must not make alone. Asked once, as one inline block.
 2. **Step 2.6 Archived-cycle recovery** — asked only when the bug/enhancement cycle archive has already
    run on the PR's head branch.
 3. **Retry-limit halts (SH-4)** inherited from the owning workflow — halts, not questions.
 
-A user who volunteers a correction mid-run is an **interrupt** — apply it, record it in the Feedback
+A user who volunteers a correction mid-run is an interrupt — apply it, record it in the Feedback
 Ledger and the audit trail, and continue. Never turn it into a standing gate.
 
 ---
 
-## 🔴 SINGLE-SESSION EXECUTION — NO FORKS, NO DELEGATION
+## SINGLE-SESSION EXECUTION — NO FORKS, NO DELEGATION
 
-This workflow runs **from start to finish in the session where the user typed `pr-fix`**. It is the
+This workflow runs from start to finish in the session where the user typed `pr-fix`. It is the
 same rule `workflows/dev-implement.md` Step 1.7 enforces, restated here because this workflow re-runs
 that workflow's gates:
 
@@ -130,12 +130,12 @@ that workflow's gates:
   no general-purpose / Explore / Plan subagent, no Workflow-tool orchestration, no background or remote
   agent, no second Claude Code session, no `claude -p` subprocess. Harvesting, triage, planning,
   coding, every gate, the Code Review pass, remediation, the commit, the push, the PR update and the
-  replies are all done **by this session's own tool calls**.
+  replies are all done by this session's own tool calls.
 - The `agents/*.md` files this workflow loads (`code-security-review-agent.md`,
-  `ve-implement-agent.md`) are **procedures executed inline in this session** — never spawned as
-  subagents. The Code Review pass is kept read-only **by discipline** (no `Edit`/`Write` on `src/**` or
+  `ve-implement-agent.md`) are procedures executed inline in this session — never spawned as
+  subagents. The Code Review pass is kept read-only by discipline (no `Edit`/`Write` on `src/**` or
   `tests/**` during the review pass), never by spawning a read-only subagent.
-- Skills this workflow invokes (`ve-implement`, `pr-review`) run **inline** via the Skill tool.
+- Skills this workflow invokes (`ve-implement`, `pr-review`) run inline via the Skill tool.
 - Long test suites run through this session's own shell. A command may run in the background only if
   this session waits for it to finish before advancing — a gate never advances on a result it has not
   read.
@@ -167,7 +167,7 @@ per loop, independent per-loop counters, every attempt logged with its root caus
 with the Retry-Limit Report, a stall ends the budget early, no weakening of any check.
 
 - **Counters are per pr-fix round.** A new `pr-fix` invocation on a PR starts a new round (Step 2.7)
-  with fresh counters. **Resuming a halted round** continues that round's counters (SH-2), except the loop
+  with fresh counters. Resuming a halted round continues that round's counters (SH-2), except the loop
   that halted: the developer's manual fix and hand-back (`pr-fix <n>` again) grants it a fresh budget.
 - The loops re-run here keep their owning-workflow IDs (SH-LOOP-1 … 4, 6, 8, 9 and 10, Step 11 table), plus:
 
@@ -175,9 +175,9 @@ with the Retry-Limit Report, a stall ends the budget early, no weakening of any 
 |---|---|---|---|
 | **SH-LOOP-5** | Feedback Resolution Verification | Step 12 | Every FIX-CODE, FIX-TEST and applied AMEND-AC ledger item is demonstrably satisfied by the head diff, with `file:line` evidence |
 
-The Retry-Limit Report is the **Self-Heal Limit message in `common/self-heal-limit-guidance.md` Section 2**,
+The Retry-Limit Report is the Self-Heal Limit message in `common/self-heal-limit-guidance.md` Section 2,
 emitted verbatim with one extra line under `Branch:` — `PR:        #<n> (<url>) — pr-fix round <R>` —
-the "HOW TO FIX IT YOURSELF" steps from its Section 3 playbook row, and **resume keyword = `pr-fix <n>`**.
+the "HOW TO FIX IT YOURSELF" steps from its Section 3 playbook row, and resume keyword = `pr-fix <n>`.
 Typing `pr-fix <n>` again after a manual fix is a hand-back: Step 2.7 resumes the in-progress round and
 applies the resume protocol of Section 4 (check the manual change, reject forbidden shortcuts, keep the
 developer's code, fresh budget for the halted loop only).
@@ -193,7 +193,7 @@ Every audit entry written by this workflow carries the owning workflow's fields 
 **Timestamp**: [ISO 8601 from ONE real clock command]
 **User Email**: [current session email — read live from the session context]
 **User Input**: "[Complete raw user input - never summarized]"
-**TRACKER ITEM**: "[clickable tracker link, or the local Story ID]"
+**TRACKER ITEM**: "[clickable ADO work item link]"
 **Epic Link**: "[full Parent Epic URL from ## Tracker, or "none"]"
 **AIRE VERSION**: "[read live from the "AIRE Framework Version" line in CLAUDE.md]"
 **PR**: "[#<n> — <PR URL>]"
@@ -207,7 +207,7 @@ Every audit entry written by this workflow carries the owning workflow's fields 
 Self-healing entries also add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**:`. Append only,
 to the END of the file.
 
-## 🔴 PARALLEL-SAFE STATE — THIS PR WRITES ONLY ITS STORY'S FRAGMENT (`common/parallel-work-state.md`)
+## PARALLEL-SAFE STATE — THIS PR WRITES ONLY ITS STORY'S FRAGMENT (`common/parallel-work-state.md`)
 
 A `pr-fix` round commits on a PR head while other PRs merge into the same base branch. So it
 **never writes the shared `runtime-artifacts/audit.md` or `runtime-artifacts/aire-state.md`**:
@@ -218,20 +218,20 @@ A `pr-fix` round commits on a PR head while other PRs merge into the same base b
   branch through the worktree (Section 4 item 3) — never to the head branch. `[BUG]` / `[ENH]` PRs keep
   their documents on their own branch, as before.
 
-- Every audit entry goes to **`runtime-artifacts/stories/<story-key>/audit.md`** — the story's existing
+- Every audit entry goes to `runtime-artifacts/stories/<story-key>/audit.md` — the story's existing
   fragment (`story-<N.M>`, `bug-<ID>`, `enhancement-<ID>`), plus `**Story**:`. Step 1 entries are held
   until Step 2 resolves the story key.
 - The Story Tracker row, `## PR Feedback Rounds`, progress and SH counters go to
-  **`runtime-artifacts/stories/<story-key>/state.md`**.
-- This overrides every mention of those two shared paths below. Reads use the **resolved view**.
-- A PR head that already carries shared-file edits is corrected by the **State Isolation Check**
+  `runtime-artifacts/stories/<story-key>/state.md`.
+- This overrides every mention of those two shared paths below. Reads use the resolved view.
+- A PR head that already carries shared-file edits is corrected by the State Isolation Check
   (Section 5.5) before this round's commit: it moves them into the fragment and restores the shared
   files.
 - Step 3's merge of the target branch into the head can therefore never conflict on bookkeeping.
 
 ---
 
-## Step 0 — 🔴 Single-Session Check (MANDATORY, before anything else)
+## Step 0 — Single-Session Check (MANDATORY, before anything else)
 
 Determine whether this run is the user's own interactive session or a fork / subagent (signals: the
 run's own instructions say it is a fork or a subagent, tell it to "execute directly" or not to spawn
@@ -260,15 +260,15 @@ agents, or the Agent tool is unavailable to it).
    Which PR should I fix? (number or URL)
 
    #    Type     Story            Review decision     Unresolved threads   Head → Target
-   142  [STORY]  Story 1.2 PROJ-102  CHANGES_REQUESTED   4                    story/PROJ-102-1.2-… → epic/PROJ-50-…
-   151  [BUG]    PROJ-123         REVIEW_REQUIRED     2                    bug/PROJ-123-… → main
+   142  [STORY]  Story 1.2 4822   CHANGES_REQUESTED   4                    story/1.2-… → epic/4800-…
+   151  [BUG]    4840             REVIEW_REQUIRED     2                    bug/4840-… → main
 
    [Answer]:
    ```
    On Azure Repos show PRs as `!<n>` and the review decision as the normalised "changes requested"
    when any reviewer vote is `-5` or `-10` (RH-2, `common/repo-host.md` Section 3).
    Sort changes-requested first, then by unresolved-thread count. If there are no candidates, say so
-   and stop. **Never guess the PR** — wait for the answer, and log it verbatim.
+   and stop. Never guess the PR — wait for the answer, and log it verbatim.
 
 ## Step 2 — Resolve the PR, the story and the preconditions
 
@@ -293,7 +293,7 @@ agents, or the Agent tool is unavailable to it).
    user to commit or stash them; never stash or discard them yourself.
 5. **Tracker**: resolve the story's `Tracker ID` from the Story Tracker / `## Tracker`.
 6. **Archived-cycle check (bug/enhancement PRs)**: after Step 3 checks out the head branch, if
-   `runtime-artifacts/aire-state.md` or `spec/` is missing there **and**
+   `runtime-artifacts/aire-state.md` or `spec/` is missing there and
    `aire-archives/{bugs|enhancements}/<ID>-<slug>/` exists, the cycle archive already ran on this PR.
    The gates cannot re-run without the live `spec/`, `reports/` and `runtime-artifacts/`. Ask once:
    ```
@@ -309,11 +309,11 @@ agents, or the Agent tool is unavailable to it).
 7. **Round number** — round states: `in-progress` (before this round's commit) → `pushed` (its
    `pr-fix round <R>` commit is on the PR head) → `complete` (Steps 15–17 done; recorded locally and
    carried by the next commit). R = 1 + the number of `pushed` or `complete` rounds for this PR in the
-   **resolved** `## PR Feedback Rounds` (the story's fragment
+   resolved `## PR Feedback Rounds` (the story's fragment
    `runtime-artifacts/stories/<story-key>/state.md` plus the shared section —
    `common/parallel-work-state.md` Section 4). A round recorded `pushed` (or an `in-progress` round
    whose commit is already on the PR head) was interrupted after its push — resume it from Step 15. If
-   that table has an **in-progress** round for this PR, resume it: reload its Feedback Ledger and SH
+   that table has an in-progress round for this PR, resume it: reload its Feedback Ledger and SH
    counters and continue from the gate it stopped at, skipping every gate the ledger records as passed.
    Announce which.
 
@@ -328,7 +328,7 @@ agents, or the Agent tool is unavailable to it).
      (the other story's ACs are as binding as this one's). A conflict whose correct resolution
      cannot be derived from the specs → abort the merge (`git merge --abort`), HALT, and report the
      files and the competing intents.
-   - 🔴 Never `git rebase` a pushed branch, never `git push --force`.
+   - Never `git rebase` a pushed branch, never `git push --force`.
 3. Log the head SHA before and after, and the merge result.
 
 ## Step 4 — Harvest the feedback
@@ -336,9 +336,8 @@ agents, or the Agent tool is unavailable to it).
 1. **Harvest with `common/repo-host.md` RH-7** (per `## Repo Host`) — every review thread (resolved,
    outdated, file and line, its comments), every review or reviewer vote, and every PR-level comment,
    normalised as RH-7 describes. The rules below use only those normalised terms.
-2. **Tracker feedback**: on a non-LOCAL tracker, read the story's tracker comments created after the PR
-   was opened and keep those starting `Verification Engineer rejected the story`. On LOCAL, read the
-   rejection note in the Story Tracker / the audit trail.
+2. **Tracker feedback**: read the story's work item comments created after the PR
+   was opened and keep those starting `Verification Engineer rejected the story`.
 3. **Separate human feedback from the framework's own output — by record, never by login**:
    - **Exclude as framework output**: every review and review comment whose ID the audit trail records
      as an AUTO-MODE `pr-review` post (the owning workflow's auto PR review step, and Step 16 of earlier
@@ -422,15 +421,15 @@ and the complete raw answer.
 
 ## Step 7 — Apply approved contract amendments (only for AMEND-AC items answered A)
 
-A contract change moves every artifact that encodes it **together**, in this order, each change
+A contract change moves every artifact that encodes it together, in this order, each change
 announced and logged as a reconciliation citing the FB-ID and the comment URL:
 
 1. The AC in `spec/plans/stories.md` (bug/enhancement: the single story section), and the tracker item's
-   description / AC field via `common/tracker-sync.md` (LOCAL: the local story only).
+   description / AC field via `common/tracker-sync.md`.
 2. The covered REQ text in `spec/plans/requirements.md`, only if the requirement itself changed.
-3. The manual test plan — invoke the `ve-implement` skill in **WORKFLOW MODE**, scoped to the amended
+3. The manual test plan — invoke the `ve-implement` skill in WORKFLOW MODE, scoped to the amended
    AC(s); it re-derives those cases with AC traceability. Never hand-edit the plan to match code.
-4. `spec/plans/architecture.md` only if a **design decision** changed (`implementation/architecture-doc.md`).
+4. `spec/plans/architecture.md` only if a design decision changed (`implementation/architecture-doc.md`).
 
 These edits ride this round's commit.
 
@@ -440,7 +439,7 @@ The full-regression gate diffs against a baseline, and that baseline must descri
 it is now.
 
 - **Reuse** the story's existing `baseline-regression.log` and `reports/eval-evidence/<story-key>/static/baseline/` (committed on the head branch under
-  `reports/unit-test-evidence/<story-key>/`) **only if** Step 3 merged nothing **and**
+  `reports/unit-test-evidence/<story-key>/`) only if Step 3 merged nothing and
   `git merge-base origin/<target> HEAD` equals the base SHA recorded in the original run's evidence
   manifest. Record `baseline: reused (<sha>)`.
 - **Otherwise recapture**, in this session, at the current merge-base, using a throw-away worktree in
@@ -467,20 +466,20 @@ Write `spec/spec-generation/<story-key>-pr-fix-round-<R>.md`:
 - nothing that is not traceable to a ledger item — no opportunistic refactors.
 
 Re-read the file from disk to confirm it exists, then announce it and log it under a plain heading
-(`## pr-fix Round <R> — Plan Finalized (auto-approved, no gate)`). **Never ask for approval.**
+(`## pr-fix Round <R> — Plan Finalized (auto-approved, no gate)`). Never ask for approval.
 
 ## Step 10 — Apply the fixes
 
 Execute the plan exactly, marking each step `[x]` as it completes. Application code goes in `src/` (or
 the recorded `## Code Root`), unit tests under the repo-root `tests/unit/`, nothing in `spec/` except
 Step 7's contract edits. A needed deviation → revise the plan file, announce what changed and why, log
-it, continue. 🔴 **Fix the code, never the check**: SH-6 forbids deleting, skipping or weakening a
+it, continue. **Fix the code, never the check**: SH-6 forbids deleting, skipping or weakening a
 test, lowering the coverage minimum or editing an approved test plan to make feedback "pass".
 
 ## Step 11 — Re-run the COMPLETE gate chain
 
-Run every code gate of the owning workflow, **in its order, exactly as that workflow defines it**,
-against the **whole story** — its full diff versus `git merge-base origin/<target> HEAD`, not only this
+Run every code gate of the owning workflow, in its order, exactly as that workflow defines it,
+against the whole story — its full diff versus `git merge-base origin/<target> HEAD`, not only this
 round's fix. A reviewer's comment fixed in one place must not have broken an AC somewhere else in the
 same story.
 
@@ -502,10 +501,10 @@ Round-specific rules:
   evidence for this head.
 - **Change, bugfix and Change Request stories** (a `[STORY]` PR whose story has
   `spec/plans/change-story-<N.M>.md` or `spec/plans/bugfix-story-<N.M>.md`, raised by `epic-enhancement` /
-  `epic-bugfix`, **or** whose `**Change Request**:` field names a bundle
+  `epic-bugfix`, or whose `**Change Request**:` field names a bundle
   `spec/plans/change-requests/CR-<n>/`, raised by `epic-change-request`): also honour that
-  document's **Test Change Authorization list** in the regression gate and run
-  `workflows/epic-enhancement.md` **Step 12 (Test Impact Reconciliation, SH-LOOP-6)** after the chain —
+  document's Test Change Authorization list in the regression gate and run
+  `workflows/epic-enhancement.md` Step 12 (Test Impact Reconciliation, SH-LOOP-6) after the chain —
   for a bugfix story including its reproduction check (`workflows/epic-bugfix.md` Step 14), and for a
   Change Request story including its stale-trace check (`common/change-request-rules.md` CR5: every
   amended requirement has a story tracing to its new version). A reviewer comment that needs an earlier
@@ -521,7 +520,7 @@ evidence (and the test that proves it, where one exists) in the ledger.
 
 - Every item resolved → Step 13.
 - Any item not resolved → fix it, then re-enter Step 11 at the earliest gate the change affects,
-  **continuing** those loops' existing counters (SH-2). One fix-and-reverify cycle is one SH-LOOP-5
+  continuing those loops' existing counters (SH-2). One fix-and-reverify cycle is one SH-LOOP-5
   attempt; cap 3; exhaustion → SH-4 HALT naming each unresolved FB-ID.
 
 ## Step 13 — Automated Code Review, security review, auto-remediation
@@ -530,9 +529,9 @@ Execute the owning workflow's review block — Code Review → verdict routing �
 unchanged, with these additions:
 - The review produces the next report version `v[X+1]` under `reports/reviews/`; its Phase 0 mode is
   whatever `implementation/code-review.md` Phase 0 selects from the report history.
-- Pass the Feedback Ledger in as review input. The report adds a **Review Feedback Resolution** table
-  (FB-ID → class → status → `file:line`), and a FIX-* item the review finds unresolved is a 🔴 finding.
-- The Phase 2.5 security pass stays **diff-scoped to the whole story**; its 🔴/🟠 findings become
+- Pass the Feedback Ledger in as review input. The report adds a Review Feedback Resolution table
+  (FB-ID → class → status → `file:line`), and a FIX-* item the review finds unresolved is a Blocker finding.
+- The Phase 2.5 security pass stays diff-scoped to the whole story; its Blocker/High findings become
   `SEC-ISS-XXX` findings.
 - Findings → the auto-remediate loop (SH-LOOP-4), max 3 rounds, re-running the unit-test, regression,
   static-eval steps and the judge score checkpoint the fix touches, then re-reviewing. The review runs inline and read-only by discipline
@@ -552,7 +551,7 @@ unchanged, with these additions:
 2. **Commit** on the head branch, once the evidence set of `common/story-artifacts.md` is present for
    this round — the fix, tests, Step 7 contract edits, refreshed evidence, the ledger and summary, and
    the story's state fragment `runtime-artifacts/stories/<story-key>/` with this round recorded `pushed`
-   in `## PR Feedback Rounds` — nothing unrelated, and 🔴 never the shared `runtime-artifacts/audit.md` /
+   in `## PR Feedback Rounds` — nothing unrelated, and never the shared `runtime-artifacts/audit.md` /
    `aire-state.md` (run the State Isolation Check, `common/parallel-work-state.md` Section 5.5, first).
    For a `[STORY]` PR the head-branch commit holds the code and tests only (Docs Isolation Check,
    `common/branching-strategy.md` Section 4 item 4); the evidence, ledger, summary, contract edits and
@@ -565,7 +564,7 @@ unchanged, with these additions:
 3. **Pull before push, then push**: run `workflows/dev-implement.md` Section D Step 4 with this branch =
    `<head-branch>` and target = the PR's base branch — except that when a merge brings in changes under
    `src/**` or `tests/**`, re-run Step 11 onward once instead of only the unit suite. Then
-   `git push origin <head-branch>`. 🔴 Never `--force`. If the push is still rejected because the remote
+   `git push origin <head-branch>`. Never `--force`. If the push is still rejected because the remote
    moved again, HALT and report.
 
 ## Step 15 — Update the PR
@@ -574,7 +573,7 @@ unchanged, with these additions:
    of its `## Tests & Review` section with this round's results (from `resolution-summary.md`), and add
    or update a `## Review Feedback Rounds` section (one row per round: round, date, commit, fixed /
    answered / declined / deferred counts, link to `resolution-summary.md`). Write it back with
-   RH-4 (Azure Repos: mind the 4,000-character description cap), then **read it back and confirm both sections landed** — record
+   RH-4 (Azure Repos: mind the 4,000-character description cap), then read it back and confirm both sections landed — record
    only what the read-back shows.
 2. **Labels**: confirm `ai-generated` and `aire-anx-v[N]` are still present (RH-5 list); re-add any that are missing (RH-5 add).
 3. **Reply to every ledger item except those still open**, each reply starting with the marker line:
@@ -590,7 +589,7 @@ unchanged, with these additions:
    - Tracker rejection by the Verification Engineer → a tracker comment via `common/tracker-sync.md`
      Section 10, leading with
      `pr-fix round <R>: the Verification Engineer findings were addressed in PR <url>`.
-   - 🔴 **Never resolve a thread and never dismiss a review** — the reviewer decides whether the reply
+   - **Never resolve a thread and never dismiss a review** — the reviewer decides whether the reply
      satisfies them.
 4. **Re-request review** from every human reviewer who left feedback this round and is not the PR
    author (`common/repo-host.md` RH-8, "Re-request a review").
@@ -598,7 +597,7 @@ unchanged, with these additions:
 
 ## Step 16 — Automated PR review
 
-Invoke the `pr-review` skill in **AUTO MODE** on the updated PR (the owning workflow's auto PR review
+Invoke the `pr-review` skill in AUTO MODE on the updated PR (the owning workflow's auto PR review
 step, unchanged): a plain COMMENT review, no prompt. Record its review ID and URL in the audit trail as
 framework output, so later rounds exclude it at Step 4.3.
 
@@ -607,8 +606,8 @@ framework output, so later rounds exclude it at Step 4.3.
 1. **Status does not change.** The story stays `In Progress` (a bug stays `Active`); the next moves are
    the board moves after the merge and DEV deploy (`common/status-model.md` S4, B7). Do not remove a
    `ve-rejected` label — `ve-list-work` removes it on approval.
-2. **Tracker comment** (non-LOCAL, automatic): `AIRE pr-fix round <R>: PR <url> updated — <x> fixed,
-   <y> answered, <z> declined, <w> deferred.` Verify it landed. LOCAL: note it in the Story Tracker.
+2. **Tracker comment** (automatic): `AIRE pr-fix round <R>: PR <url> updated — <x> fixed,
+   <y> answered, <z> declined, <w> deferred.` Verify it landed.
 3. **Story Tracker row** (in the fragment): `PR` unchanged, `Merged` = `no`, `Recorded` = now.
 4. **`## PR Feedback Rounds`** in the story's fragment `runtime-artifacts/stories/<story-key>/state.md`
    (never the shared file) — mark this round complete. For a `[STORY]` PR, commit and push it in
@@ -655,29 +654,29 @@ Log which variant was shown.
 
 ## Critical Rules
 
-- 🔴 **APPROVED PACKAGE VERSIONS ONLY.** A fix that installs a package follows
+- **APPROVED PACKAGE VERSIONS ONLY.** A fix that installs a package follows
   `implementation/package-dependencies-doc.md` Section 6: an approved row at its exact version, or an
   unlisted package looked up live, installed exact, recorded and announced.
-- 🔴 **ONE QUESTION IN A NORMAL RUN — WHICH PR.** Step 6 (AMEND-AC / CONFLICT) and Step 2.6 (archived
+- **ONE QUESTION IN A NORMAL RUN — WHICH PR.** Step 6 (AMEND-AC / CONFLICT) and Step 2.6 (archived
   cycle) are the only other questions, and only when their condition holds. Never ask to approve the
   plan, the review, the push, the PR update or the replies.
-- 🔴 **SINGLE SESSION.** Everything runs in the invoking session. No forks, no subagents, no
+- **SINGLE SESSION.** Everything runs in the invoking session. No forks, no subagents, no
   background or remote agents, no `claude -p`. A run inside a fork halts at Step 0.
-- 🔴 **SAME PR, SAME BRANCH, NO HISTORY REWRITE.** Fixes are commits on the PR's head branch. Never
+- **SAME PR, SAME BRANCH, NO HISTORY REWRITE.** Fixes are commits on the PR's head branch. Never
   open a second PR, never rebase a pushed branch, never force-push.
-- 🔴 **THE WHOLE GATE CHAIN, EVERY ROUND, ON THE WHOLE STORY.** No gate is skipped because it passed
+- **THE WHOLE GATE CHAIN, EVERY ROUND, ON THE WHOLE STORY.** No gate is skipped because it passed
   before or because the fix "only touched one line".
-- 🔴 **HUMANS OWN THE CONTRACT.** A comment that changes an approved AC is applied only after the Step 6
+- **HUMANS OWN THE CONTRACT.** A comment that changes an approved AC is applied only after the Step 6
   decision, and then every artifact that encodes the AC moves together (Step 7). Never rewrite a test
   plan to match code.
-- 🔴 **DECLINE NEEDS A CITED RULE; SH-6 STILL BINDS.** A reviewer cannot authorise skipping a test or
+- **DECLINE NEEDS A CITED RULE; SH-6 STILL BINDS.** A reviewer cannot authorise skipping a test or
   lowering the coverage minimum through a PR comment — decline it and cite the rule.
-- 🔴 **FRAMEWORK OUTPUT IS EXCLUDED BY RECORD, NOT BY LOGIN.** The developer's own comments are human
+- **FRAMEWORK OUTPUT IS EXCLUDED BY RECORD, NOT BY LOGIN.** The developer's own comments are human
   feedback even though they share the PR author's identity.
-- 🔴 **NEVER MERGE, APPROVE, RESOLVE OR DISMISS.** Those are the reviewers' actions.
-- 🔴 **STATUS STAYS `In Progress` (a bug: `Active`).** The later moves belong to people on the board and
+- **NEVER MERGE, APPROVE, RESOLVE OR DISMISS.** Those are the reviewers' actions.
+- **STATUS STAYS `In Progress` (a bug: `Active`).** The later moves belong to people on the board and
   to `ve-list-work` (`common/status-model.md`).
-- 🔴 **EVERY AUDIT ENTRY** carries `User Email`, `TRACKER ITEM`, `Epic Link`, `AIRE VERSION`, `PR` and
-  `PR-FIX ROUND`; **every commit** carries the `AIRE-Version: [N]` trailer, read live from `CLAUDE.md`.
-- 🔴 **BOUNDED.** Every loop is capped at 3 attempts per round (SH-1 … SH-7); exhaustion halts with the
+- **EVERY AUDIT ENTRY** carries `User Email`, `TRACKER ITEM`, `Epic Link`, `AIRE VERSION`, `PR` and
+  `PR-FIX ROUND`; every commit carries the `AIRE-Version: [N]` trailer, read live from `CLAUDE.md`.
+- **BOUNDED.** Every loop is capped at 3 attempts per round (SH-1 … SH-7); exhaustion halts with the
   Retry-Limit Report and nothing is pushed past a failing gate.

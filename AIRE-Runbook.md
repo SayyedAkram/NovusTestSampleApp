@@ -24,7 +24,7 @@ ways**.
 | | **Way 1 (Local)** | **Way 2 (Helix MCP)** | **Way 3 ( Helix Enterprise Studio Build)** |
 |---|---|---|---|
 | **You work in** | Claude Code (terminal, desktop app or IDE) inside your repository | Claude Code in your repository, with the **Helix MCP** connected | *(TBD)* |
-| **Where the Epic comes from** | You create it (`/intent-intake`, `/intent-refinement`) or point to one in Jira, Azure DevOps or GitHub | **Fetched from your Helix ATLAS solution** when it exists there otherwise created with `/intent-intake` and `/intent-refinement` | *(TBD)* |
+| **Where the Epic comes from** | You create it (`/intent-intake`, `/intent-refinement`) or point to one in Azure DevOps | **Fetched from your Helix ATLAS solution** when it exists there otherwise created with `/intent-intake` and `/intent-refinement` | *(TBD)* |
 | **Existing-system description** | Reverse engineering runs locally (when no deep dive is in the repository) | **Deep dive fetched from ATLAS** when it exists there otherwise reverse engineering generates it | *(TBD)* |
 | **Where it runs** | Your machine | Your machine | *(TBD)* |
 | **Read** | **Way 1** (Phases 0–2, Steps 1–16) | **Way 2** (Steps 1–8) | *(TBD)* |
@@ -75,16 +75,17 @@ framework can build from.
 
 1. **Get the framework into your repository.** Ask an HELIX AIRE maintainer to add your repository to the
    subscriber registry. An installation pull request arrives carrying `CLAUDE.md`, `aire-workflow/`,
-   `.claude/skills/`, the AIRE section of `.gitattributes` and `.aire-version`. **Review and merge it.**
+   `.claude/skills/`, the AIRE section of `.gitattributes`, `.claude/settings.json` and `.aire-version`.
+   In `.claude/settings.json` only the AIRE document-check hook entries are merged in; your own settings
+   and hooks are kept. **Review and merge it.**
    Later framework versions arrive the same way, as update pull requests.
 2. **Install the prerequisites** (full instructions in the README's Prerequisites section of the HELIX AIRE repo):
 
    | Tool | 
    |---|
    | Claude Code (CLI, desktop app or IDE extension)  | 
-   | GitHub CLI `gh` (repository on GitHub, or GitHub Issues tracker) | 
-   | Atlassian MCP server |  
-   | Azure CLI + `azure-devops` extension (repository on Azure Repos, or Azure DevOps tracker) | 
+   | GitHub CLI `gh` (repository on GitHub) | 
+   | Azure CLI + `azure-devops` extension (Azure DevOps Boards, and pull requests when the repository is on Azure Repos) | 
 
 
 3. **Turn off Claude Code's built-in `code-review` skill.** AIRE has its own `code-review` workflow and the
@@ -108,14 +109,14 @@ Skip Steps 2 and 3 if your Epic already exists in your tracker.
    notes, a Confluence page) or would rather explain in plain English.
 2. **Answer the six baseline fields:** the outcome, how success is measured, the success signal, what is
    out of scope, the known constraints, and your confidence with the open unknowns.
-3. **Confirm the draft.** The skill creates an Epic in Jira, Azure DevOps or GitHub, labelled
+3. **Confirm the draft.** The skill creates an Epic in Azure DevOps, labelled
    `intent-intake`.
 
 The skill first asks what to create: an **Epic**, an **Enhancement story** or a **Change request story**.
 The two story types are created as stories, never as Epics, labelled `intent-intake` plus
 `enhancement` or `change-request`. A change request story is linked to the Epic you name; an
-enhancement story stands alone. Build an enhancement story with `ticket-implement <KEY>`; apply a
-change request story with `epic-change-request <KEY>`. `/intent-refinement` refines either story type the same way as an Epic.
+enhancement story stands alone. Build an enhancement story with `ticket-implement <TICKET-ID>`; apply a
+change request story with `epic-change-request <TICKET-ID>`. `/intent-refinement` refines either story type the same way as an Epic.
 
 **What you get:** a baseline Epic 
 
@@ -155,10 +156,8 @@ components are needed.
 2. **Type one of:** to provide the Intent
 
    ```
-   Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42                  # Jira
-   Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4821     # Azure DevOps
-   Using AIRE, https://github.com/my-org/my-repo/issues/42                    # GitHub
-   Using AIRE, <a plain description of what to build>                         # Local only
+   Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4800     # Azure DevOps
+   Using AIRE, <a plain description of what to build>
    ```
    
 
@@ -166,7 +165,8 @@ components are needed.
    - **Welcome message**, stamped with the framework version.
    - **Resume check:** If `runtime-artifacts/aire-state.md` already exists, the workflow resumes where it
      stopped instead of starting over.
-   - **Tracker question:** JIRA, ADO, GITHUB or LOCAL. Asked once per Cycle.
+   - **Azure DevOps project:** the organization and project are taken from the Epic link, and asked
+     once in the chat only if they cannot be derived.
    - **Epic capture:** The Epic is recorded as the Parent Epic and copied into `spec/plans/epic-brief.md`.
    - **Project Type Detection:** New (greenfield) or existing (brownfield) codebase.
    - **Deep dive check** (for existing codebases).
@@ -188,7 +188,7 @@ components are needed.
      **If you give a Figma link in part 2**, the framework builds the screens exactly as the Figma
      frames show them: layout, spacing, sizes, colours, fonts, text, icons and images. It reads the
      frames through the Figma MCP, so Figma must be connected (see
-     [README Prerequisite 7](README.md#7-figma-mcp-connection)). After building each screen, the
+     [README Prerequisite 8](README.md#8-figma-mcp-connection)). After building each screen, the
      framework checks it against its frame, element by element, and it fixes any difference before the
      code is committed. If a frame fails an accessibility check that only a visual change would fix
      (for example, low text contrast), the screen is still built as drawn, and the gap is reported
@@ -233,8 +233,8 @@ D) Other (please describe after [Answer]: tag below)
 Choose **Request Changes** and say what to change in the chat. The framework revises the document and
 presents the checkpoint again. It never moves on without your explicit approval.
 
-**Chat-only questions** — three questions are always asked in the chat, never in a file: the tracker,
-whether to push the cycle's artifacts to ATLAS, and the context folders.
+**Chat-only questions** — two questions are always asked in the chat, never in a file: whether to push
+the cycle's artifacts to ATLAS, and the context folders.
 
 
 > **Sessions are disposable.** Every answer, approval and stage is recorded in
@@ -306,8 +306,7 @@ back to these identifiers.
    be covered by at least one story.
 3. **Approve the story set.** On **Approve & Continue**:
    - Each story is created in your tracker, set to **ToDo**, labelled with the AIRE
-     version, linked to the Parent Epic, and its tracker ID is written back. For Local, nothing leaves the
-     repository.
+     version, linked to the Parent Epic, and its tracker ID is written back.
    - **Dependency Graph (automatic):** the framework works out which stories need which others first,
      writes `spec/plans/dependency-graph.yml`, and shows which stories can start now. Stories, personas
      and graph are committed and pushed together.
@@ -431,7 +430,7 @@ story changes the user interface.
 - The framework checks that Figma is connected. If it is not, it stops, shows the setup steps (the
   same as the README's "Figma MCP connection" prerequisite), and lets you connect it or switch this
   cycle to HTML mockups.
-- It adds a page named after the cycle (for example `PROJ-12 — Customer Portal`) to your Figma file.
+- It adds a page named after the cycle (for example `4800 — Customer Portal`) to your Figma file.
   If you wrote `new`, it first asks before creating a new file in your Figma account. It never changes
   any other page.
 - It uses your team's Figma library when there is one. Otherwise it creates the colour tokens as
@@ -466,7 +465,7 @@ The `[TEST]` pull request into the base branch (for example, a development branc
    Epic branch: each run commits the story's state, audit and evidence to it while the code goes on
    the story branch.
 
-2. **Type** `dev-implement` exactly as shown, then name the story — its tracker key (`PROJ-102`) or its
+2. **Type** `dev-implement` exactly as shown, then name the story — its work item ID (`4822`) or its
    number (`1.2`).
 3. **The run proceeds on its own:**
 
@@ -528,7 +527,7 @@ The statuses, and who moves each one, are defined in `aire-workflow/common/statu
    whether to move any Ready for Testing story to **In Testing** — name the ones you are picking up.
 2. **Move the story to In Testing** (step 1, or on the board) and execute its test plan in the DEV environment. The test plans are
    on the base branch, under `test-plans/<EPIC-ID>-<title>/`.
-3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, PROJ-103 reject`.
+3. Type `/ve-list-work` and choose **B**, with one decision per item, for example `1.1 approve, 4823 reject`.
    - **Approve:** `ve-approved` label, story moves to **Closed**.
    - **Reject:** `ve-rejected` label, story moves to **Bug fixing**, and `/raise-defect` opens with the
      story linked. The bug is created in **New**.
@@ -676,7 +675,7 @@ the **deep dive** independently.
 
 1. **Run `/intent-intake`** and then **`/intent-refinement`**, exactly as in Way 1 (Steps 2 and 3). They create
    and refine the Epic in your tracker.
-2. **Keep the Epic reference** (for example its Jira link). You use it to start the workflow in Step 3.
+2. **Keep the Epic reference** (for example its Azure DevOps link). You use it to start the workflow in Step 3.
 
 ---
 
@@ -688,12 +687,11 @@ branch (for example `develop`), as in Way 1, Step 4.
 **Type the keyword that matches your situation:**
 
 ```
-Using AIRE, implement the epic from Helix                       # Situations A and C: the Epic is on ATLAS
-Using AIRE, https://yoursite.atlassian.net/browse/PROJ-42       # Situation B: the Epic you created in Step 2
+Using AIRE, implement the epic from Helix                                  # Situations A and C: the Epic is on ATLAS
+Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4800     # Situation B: the Epic you created in Step 2
 ```
 
 **Work through Workspace Detection.** The order is the same as Way 1, Step 4, with these differences:
-- **Tracker question:** JIRA, ADO, GITHUB or LOCAL, asked once, as in Way 1.
 - **Epic capture:** in Situations A and C the Epic comes **from ATLAS through the Helix MCP**, not from a
   tracker fetch. It is copied verbatim into `spec/plans/epic-brief.md`, with its source recorded. In
   Situation B it is read from the tracker link, as in Way 1.
@@ -827,11 +825,6 @@ cannot start before its prerequisites merge, and a cycle cannot close before its
 
 **Q: Can the framework merge a pull request for me?**
 A: No. Story, bug, enhancement, Epic and stitch pull requests are always merged by a person.
-
-**Q: We don't use Jira, Azure DevOps or GitHub Issues. Can we still use AIRE?**
-A: Yes. Choose **LOCAL** at the tracker question. The Story Tracker in `runtime-artifacts/aire-state.md`
-becomes the record and nothing is sent to an external tracker. Pull requests still go through your repo host (GitHub or
-Azure Repos, whichever hosts `origin`).
 
 **Q: Do we have to produce UI mockups?**
 A: No. The UI/UX mockups stage is optional and is offered at Requirements Analysis. If you already have

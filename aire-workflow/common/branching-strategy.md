@@ -6,8 +6,8 @@
 
 ```text
 develop  (the Base Branch = the team's development branch; its CI/CD deploys to DEV)
- ├── epic/PROJ-50-payment-portal     ← DOCS ONLY: spec/, runtime-artifacts/, reports/
- ├── test-plans/PROJ-50-payment-portal ← TEST PLANS ONLY: [TEST] PR into develop (Section 7)
+ ├── epic/4800-payment-portal        ← DOCS ONLY: spec/, runtime-artifacts/, reports/
+ ├── test-plans/4800-payment-portal  ← TEST PLANS ONLY: [TEST] PR into develop (Section 7)
  ├── story/1.1-user-registration     ← CODE ONLY: cut from develop, [STORY] PR into develop
  ├── story/1.2-login-endpoint        ← cut from develop
  └── story/2.1-profile-page          ← cut from develop once 1.1 is merged into it
@@ -21,7 +21,7 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
   cycle end `archive-epic` moves those documents into `aire-archives/` and raises the `[EPIC]` PR, which
   carries only the archive.
 - **Story branches** → one per story at `dev-implement`, cut from the refreshed Base Branch, carrying
-  **only code and unit tests** (`src/` or the recorded Code Root, `tests/unit/`). Their PRs target the
+  only code and unit tests (`src/` or the recorded Code Root, `tests/unit/`). Their PRs target the
   Base Branch.
 - **Docs worktree** → during a story run the epic branch is checked out beside the code at
   `.aire-docs/` (Section 4), so the run's documents are committed to the epic branch while its code is
@@ -34,7 +34,7 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
 
 ## 1. Epic Branch Creation (at workflow start — automatic)
 
-Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resume check and Parent Epic capture. **Skip** if `## Branching` already exists in `runtime-artifacts/aire-state.md` (resumed project) — verify the recorded epic branch still exists and switch to it.
+Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resume check and Parent Epic capture. Skip if `## Branching` already exists in `runtime-artifacts/aire-state.md` (resumed project) — verify the recorded epic branch still exists and switch to it.
 
 1. Record the **Base Branch**: `git branch --show-current` — the development branch the story PRs merge into and the epic branch is cut from. It is NOT assumed to be `main` or `develop`; use whatever the repo is on, and announce it plainly so a wrong start is caught now:
    ```text
@@ -42,13 +42,13 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
    (If your development branch is a different one, say so now.)
    ```
    A correction is an interrupt: switch to the named branch (it must exist on origin), re-record it, log the raw response.
-2. **Approval policy check (non-blocking)**: read the Base Branch's required approvals with `common/repo-host.md` RH-11. Fewer than **2**, or not readable → warn once, log it, continue:
+2. **Approval policy check (non-blocking)**: read the Base Branch's required approvals with `common/repo-host.md` RH-11. Fewer than 2, or not readable → warn once, log it, continue:
    ```text
    Note: <base> does not require 2 approvals on a pull request (found: <n | not readable>).
    AIRE never approves or merges — ask a repo admin to set a 2-approval branch policy.
    ```
 3. Derive the epic branch name:
-   - Epic ID + title available (from `## Tracker` / epic-brief): `epic/<EPIC-ID>-<kebab-case-epic-title>` (e.g., `epic/PROJ-50-payment-portal` for JIRA, `epic/4821-payment-portal` for an ADO/GitHub numeric Epic ID). Truncate the title part to keep the whole name ≤ 60 chars.
+   - Epic ID + title available (from `## Tracker` / epic-brief): `epic/<EPIC-ID>-<kebab-case-epic-title>` (e.g., `epic/4800-payment-portal`). Truncate the title part to keep the whole name ≤ 60 chars.
    - No Epic provided (plain natural-language request): derive a short kebab slug from the intent. ** AUTOMATIC — do NOT ask the user to confirm the derived name**; announce it instead (` Epic branch: <name> (docs only, cut from <base>)`). The user can rename it later with an ordinary git command if they dislike it.
 4. Create it automatically (working tree must be clean; if not, show `git status` and ask how to proceed — that is the ONLY question in this section):
    ```
@@ -59,9 +59,9 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
    ```markdown
    ## Branching
    - Base Branch: develop         (the development branch — story PRs merge here)
-   - Epic Branch: epic/PROJ-50-payment-portal   (docs only)
+   - Epic Branch: epic/4800-payment-portal   (docs only)
    - Docs Worktree: .aire-docs
-   - Test Plan Folder: test-plans/PROJ-50-payment-portal/   (on the Base Branch — Section 7)
+   - Test Plan Folder: test-plans/4800-payment-portal/   (on the Base Branch — Section 7)
    - Epic PR: (not raised — raised by archive-epic at cycle end)
    ```
 6. Log the creation (name, base branch, the policy check result) in `runtime-artifacts/audit.md`.
@@ -69,8 +69,8 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
 
 ## 2. Epic Branch Commit & Push (after requirements.md approval — Requirements Analysis Step 10)
 
-1. Commit the Planning artifacts produced so far (`spec/` requirements, state, audit) on the **epic branch**.
-2. Push the epic branch to origin (`git push origin <epic-branch>`). **🔴 Do NOT raise an Epic → Base PR at this point.** The `[EPIC]` PR is raised by `archive-epic` at cycle end, once every story is `Closed`, and carries only the archive.
+1. Commit the Planning artifacts produced so far (`spec/` requirements, state, audit) on the epic branch.
+2. Push the epic branch to origin (`git push origin <epic-branch>`). Do NOT raise an Epic → Base PR at this point. The `[EPIC]` PR is raised by `archive-epic` at cycle end, once every story is `Closed`, and carries only the archive.
 3. Log the commit hash and push confirmation in runtime-artifacts/audit.md.
 4. The epic branch keeps receiving document commits all cycle long (planning, design, and every story run's state, audit and evidence through the docs worktree). It never receives code or test plans — those go to the Base Branch through Section 7.
 
@@ -78,16 +78,16 @@ Runs during Workspace Detection, AFTER the runtime-artifacts/aire-state.md resum
 
 Runs after Story Selection resolves the story and the Doability Gate passes, BEFORE any code generation.
 
-1. Derive the story branch name automatically: `story/<N.M>-<kebab-case-story-title>` (prefix with the story's Tracker ID when it is JIRA-style and non-LOCAL, e.g., `story/PROJ-102-1.2-login-endpoint`; for a bare numeric ADO/GitHub ID, which reads poorly as a prefix, keep the Story ID `N.M` as the prefix instead and mention the Tracker ID in the PR body per `common/tracker-sync.md` Section 11 — e.g., `story/1.2-login-endpoint`). ** AUTOMATIC — do NOT ask the user to confirm or override the name.** The name is fully determined by the story ID and title, so announce it (` Story branch: <name> (cut from <base>)`) and create it. The only exception is a name collision with an existing branch — then append a short disambiguating suffix automatically and announce that too. Never generate code on the Base Branch or the epic branch.
+1. Derive the story branch name automatically: `story/<N.M>-<kebab-case-story-title>` (the Story ID `N.M` is the prefix — a bare numeric work item ID reads poorly as one — and the Tracker ID is mentioned in the PR body per `common/tracker-sync.md` Section 11 — e.g., `story/1.2-login-endpoint`). ** AUTOMATIC — do NOT ask the user to confirm or override the name.** The name is fully determined by the story ID and title, so announce it (` Story branch: <name> (cut from <base>)`) and create it. The only exception is a name collision with an existing branch — then append a short disambiguating suffix automatically and announce that too. Never generate code on the Base Branch or the epic branch.
 2. Refresh first — ALWAYS: `git fetch origin`.
 3. **Dependency-merge check**:
    - Read the story's `requires` from `dependency-graph.yml`.
-   - For EACH prerequisite story, determine whether its PR has been **MERGED into the Base Branch** (its live state via `common/repo-host.md` RH-2, or `git branch -r --merged origin/<base>` listing its story branch). In the normal `dev-implement` flow the Doability Gate ran first and already checked this live (`implementation/story-selection.md` Step 4) — the gate never merges anything itself, so anything still unmerged here is exactly what the Doability Gate already stopped on. This check stays as a safety net (e.g. a merge reverted between the gate and the branch cut). A prerequisite's **status** is never proof of a merge (`common/tracker-sync.md` Section 4.1).
+   - For EACH prerequisite story, determine whether its PR has been MERGED into the Base Branch (its live state via `common/repo-host.md` RH-2, or `git branch -r --merged origin/<base>` listing its story branch). In the normal `dev-implement` flow the Doability Gate ran first and already checked this live (`implementation/story-selection.md` Step 4) — the gate never merges anything itself, so anything still unmerged here is exactly what the Doability Gate already stopped on. This check stays as a safety net (e.g. a merge reverted between the gate and the branch cut). A prerequisite's status is never proof of a merge (`common/tracker-sync.md` Section 4.1).
    - **Case A — no prerequisites, or ALL prerequisites merged into the Base Branch**: cut from the refreshed Base Branch:
      ```
      git checkout -b story/<N.M>-<kebab-title> origin/<base>
      ```
-   - **Case B — one or more prerequisites NOT yet merged**:  **WARN AND STOP** (mandatory — never proceed, never offer an alternative base):
+   - **Case B — one or more prerequisites NOT yet merged**:  WARN AND STOP (mandatory — never proceed, never offer an alternative base):
      ```
       Cannot start Story [N.M] yet.
         It depends on story [X.Y], whose PR is NOT yet merged into <base> —
@@ -96,7 +96,7 @@ Runs after Story Selection resolves the story and the Doability Gate passes, BEF
      Get story [X.Y]'s PR approved and merged into <base> first, then run `dev-implement`
         again to start Story [N.M]. (Unmerged prerequisites: [list all])
      ```
-     Do NOT create a story branch. Do NOT cut from the unmerged dependency's branch. Log the warning, revert the story's status from `In Progress` back to `ToDo` in the Story Tracker (and the external tracker, verified) since development is not starting, and END the `dev-implement` run — the user re-invokes it after the merge.
+     Do NOT create a story branch. Do NOT cut from the unmerged dependency's branch. Log the warning, revert the story's status from `In Progress` back to `ToDo` in the Story Tracker (and on the ADO board, verified) since development is not starting, and END the `dev-implement` run — the user re-invokes it after the merge.
 4. Verify the branch is active (`git branch --show-current`), record the story branch name + base used in the story's fragment audit, and carry it forward as the commit/push/PR target. (This is a self-check, not a user prompt.)
 
 ## 4. The Docs Worktree (every story run on an epic cycle)
@@ -161,7 +161,7 @@ into the development branch.
      read with `git show <ref>:<path>` and listed with `git ls-tree -r --name-only <ref> -- <folder>`,
      no checkout. Test plans are read per Section 7.3.
    - **Write through the worktree.** Only when the skill writes to the epic branch (Story Tracker
-     rows, audit, a LOCAL bug record, its own audit fragment): open `.aire-docs/` on it per item 1,
+     rows, audit, its own audit fragment): open `.aire-docs/` on it per item 1,
      write and commit per item 3, then close it per item 6. `raise-defect` writes no audit at all, and
      removes `.aire-docs/` after every bug it raises, even one it found already open (its Phase 4
      step 6a).
@@ -183,7 +183,7 @@ into the development branch.
    test ! -e .aire-docs                               # the folder must be gone
    ```
    Nothing is lost: every document is on `origin/<epic-branch>`, and the next run, or the resume,
-   adds it again (item 1). 🔴 Never `--force` on the run's own files: they are committed first.
+   adds it again (item 1). Never `--force` on the run's own files: they are committed first.
    - Files still listed after the run's own commit → they are not this run's: log each path, then
      `git worktree remove --force .aire-docs`, as item 1 does.
    - The folder still there after the remove (on Windows, usually a file held open by another
@@ -192,10 +192,10 @@ into the development branch.
 
 ## 5. Story PR (dev-implement Section D)
 
-- Invoke **`pr-generator`** passing the **Base Branch** from `## Branching` as the proposed target; it asks the developer which branch the PR goes into. The PR title carries the **`[STORY]`** prefix (pr-generator applies it).
+- Invoke `pr-generator` passing the Base Branch from `## Branching` as the proposed target; it asks the developer which branch the PR goes into. The PR title carries the `[STORY]` prefix (pr-generator applies it).
 - The PR needs two approvals under the Base Branch's policy; humans approve and merge. After the merge the team's CI/CD deploys it to DEV, and the developer moves the story to `Ready for Testing` on the board (`common/status-model.md` S4).
 - After the merge, stories that `require` this one become cuttable from the Base Branch (Case A).
-- 🔴 **After every story PR merges into the Base Branch, stitch it**: on the Base Branch run
+- **After every story PR merges into the Base Branch, stitch it**: on the Base Branch run
   `/stitch-delta` (`/stitch-delta-local` when the cycle's `## Existing-System Context` records
   `Source: local-generation` or `local-re`). The existing-system docs then describe the Base Branch as
   it is, so an epic started or running in parallel never designs against code that is missing from
@@ -205,55 +205,55 @@ into the development branch.
 
 ## Rules
 
-- 🔴 The epic branch is created automatically at workflow start and carries documents only; code lives only on story branches, cut from the refreshed Base Branch.
-- 🔴 ALWAYS run the dependency-merge check; when any prerequisite is unmerged, WARN AND STOP (Case B). NEVER cut a story branch from an unmerged dependency branch, and never proceed silently.
-- 🔴 A story branch never contains `spec/`, `runtime-artifacts/`, `reports/`, `aire-archives/` or `test-plans/` changes (Docs Isolation Check); the epic branch never changes code or test plans (it still holds earlier cycles' plans, untouched, from the Base Branch it was cut from).
-- 🔴 Test plans reach the Base Branch only through Section 7 — an epic cycle's `[TEST]` PR, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR — and a cycle writes only inside its own Test Plan Folder.
-- 🔴 Branch names (epic and story) are derived and created **automatically — never confirmed with the user**; they are announced. Only a dirty working tree (epic branch creation) still asks.
-- 🔴 Story PRs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the **Base Branch** by default. Pass it explicitly to `pr-generator` — invoked this way it runs in **workflow mode** and pushes and opens the PR **automatically** (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed **`[STORY]`**, **`[BUG]`**, **`[ENH]`** or **`[EPIC]`** accordingly — pr-generator enforces this.
-- 🔴 AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
-- 🔴 Record every branch created (name, base, chooser's raw response) in the audit and keep `## Branching` in runtime-artifacts/aire-state.md current.
+- The epic branch is created automatically at workflow start and carries documents only; code lives only on story branches, cut from the refreshed Base Branch.
+- ALWAYS run the dependency-merge check; when any prerequisite is unmerged, WARN AND STOP (Case B). NEVER cut a story branch from an unmerged dependency branch, and never proceed silently.
+- A story branch never contains `spec/`, `runtime-artifacts/`, `reports/`, `aire-archives/` or `test-plans/` changes (Docs Isolation Check); the epic branch never changes code or test plans (it still holds earlier cycles' plans, untouched, from the Base Branch it was cut from).
+- Test plans reach the Base Branch only through Section 7 — an epic cycle's `[TEST]` PR, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR — and a cycle writes only inside its own Test Plan Folder.
+- Branch names (epic and story) are derived and created automatically — never confirmed with the user; they are announced. Only a dirty working tree (epic branch creation) still asks.
+- Story PRs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the Base Branch by default. Pass it explicitly to `pr-generator` — invoked this way it runs in workflow mode and pushes and opens the PR automatically (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed `[STORY]`, `[BUG]`, `[ENH]` or `[EPIC]` accordingly — pr-generator enforces this.
+- AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
+- Record every branch created (name, base, chooser's raw response) in the audit and keep `## Branching` in runtime-artifacts/aire-state.md current.
 
 ---
 
 ## 6. Bug Branch Model (`bug-fix` / `bug-fix-implement`)
 
-The bug flow uses **ONE branch for the entire cycle** — no epic branch, no story branches:
+The bug flow uses ONE branch for the entire cycle — no epic branch, no story branches:
 
 ```text
 develop (the Base Branch — the development branch the workflow started on; its CI/CD deploys to DEV)
- └── bug/PROJ-123-login-timeout      ← created at bug-fix start; ALL docs + code live here
+ └── bug/4840-login-timeout          ← created at bug-fix start; ALL docs + code live here
 ```
 
-1. **Creation** (during `bug-fix` workspace detection, automatic): record the base branch (`git branch --show-current` — never assume `main`), then `git fetch origin && git checkout -b bug/<TICKET-ID>-<kebab-case-ticket-title>` (whole name ≤ 60 chars; clean working tree required, else show `git status` and ask; for `Type: LOCAL`, `<TICKET-ID>` is the locally-minted `BUG-LOCAL-N` per `common/tracker-sync.md` Section 8). Record in `runtime-artifacts/aire-state.md`:
+1. **Creation** (during `bug-fix` workspace detection, automatic): record the base branch (`git branch --show-current` — never assume `main`), then `git fetch origin && git checkout -b bug/<TICKET-ID>-<kebab-case-ticket-title>` (whole name ≤ 60 chars; clean working tree required, else show `git status` and ask). Record in `runtime-artifacts/aire-state.md`:
    ```markdown
    ## Branching
    - Base Branch: develop
-   - Bug Branch: bug/PROJ-123-login-timeout
-   - Test Plan Folder: test-plans/PROJ-123-login-timeout/   (rides the [BUG] PR — Section 7)
+   - Bug Branch: bug/4840-login-timeout
+   - Test Plan Folder: test-plans/4840-login-timeout/   (rides the [BUG] PR — Section 7)
    - Bug PR: (pending — raised by bug-fix-implement after code review approval)
    ```
    Skip creation if `## Branching` already records a Bug Branch (resumed bug) — verify it exists and switch to it. A bug sent back to `Active` after a failed retest (`common/status-model.md` B9) is fixed in a new cycle on `bug/<TICKET-ID>-<kebab-title>-r2` (`-r3`, …), because the first cycle's branch has already merged. Log in runtime-artifacts/audit.md.
-2. **Single PR, at the END**: no PR is raised at requirements approval. `bug-fix-implement` raises the one PR — via **`pr-generator`**, target = the recorded **Base Branch**, title prefixed **`[BUG]`** — only after the automated code review's verdict is clean (findings are auto-remediated and re-reviewed until they are — there is no approval gate).
-3. **Rules**: 🔴 never cut story branches in the bug flow; 🔴 never commit to the base branch directly; 🔴 the `[BUG]` PR targets the Base Branch (there is no epic branch to target); 🔴 record the PR URL in `## Branching` (`Bug PR: <url>`) and log every branching action in runtime-artifacts/audit.md.
+2. **Single PR, at the END**: no PR is raised at requirements approval. `bug-fix-implement` raises the one PR — via `pr-generator`, target = the recorded Base Branch, title prefixed `[BUG]` — only after the automated code review's verdict is clean (findings are auto-remediated and re-reviewed until they are — there is no approval gate).
+3. **Rules**: never cut story branches in the bug flow; never commit to the base branch directly; the `[BUG]` PR targets the Base Branch (there is no epic branch to target); record the PR URL in `## Branching` (`Bug PR: <url>`) and log every branching action in runtime-artifacts/audit.md.
 
 ---
 
 ## 7. Test Plans on the Base Branch
 
 The manual test plans are the one document that reaches the Base Branch during a cycle, and they stay
-there after it. They live in their own root, `test-plans/`, with **one folder per cycle**. A cycle
+there after it. They live in their own root, `test-plans/`, with one folder per cycle. A cycle
 writes only inside its own folder, so several epics running in parallel from the same Base Branch can
 never touch the same file, and their test-plan PRs cannot conflict.
 
 ```text
 develop
  └── test-plans/
-     ├── PROJ-50-payment-portal/              ← an epic: one sub-folder per story
-     │   ├── PROJ-101-user-can-reset-password/
-     │   └── PROJ-102-login-endpoint/
-     ├── PROJ-77-reporting/                   ← a second epic in parallel — never touches the first
-     └── PROJ-123-login-timeout/              ← a bug or enhancement: the ticket's own plan
+     ├── 4800-payment-portal/                 ← an epic: one sub-folder per story
+     │   ├── 4821-user-can-reset-password/
+     │   └── 4822-login-endpoint/
+     ├── 4850-reporting/                      ← a second epic in parallel — never touches the first
+     └── 4840-login-timeout/                  ← a bug or enhancement: the ticket's own plan
 ```
 
 ### 7.1 The folders
@@ -267,7 +267,7 @@ develop
   - epic cycle: `<Test Plan Folder><TICKET-ID>-<title>/` (`implementation/test-plan.md` "Output
     Location" names the `<TICKET-ID>-<title>` part);
   - bug or enhancement cycle: the Test Plan Folder itself, `test-plans/<TICKET-ID>-<title>/`.
-- 🔴 A cycle writes only inside its own Test Plan Folder, and never edits, moves or deletes another
+- A cycle writes only inside its own Test Plan Folder, and never edits, moves or deletes another
   cycle's folder. There is no shared index file under `test-plans/`.
 
 ### 7.2 Epic cycles — publishing through the `[TEST]` PR
@@ -316,7 +316,7 @@ gate, so the procedure asks nothing.
    PR URL in the caller's audit (a story run: its own fragment). Audit and state never ride the
    test-plan branch — they are committed on the epic branch, through `.aire-docs/` when it exists.
 
-At the STOP CHECKPOINT the worktree opens (items 1–2) **before the first plan is written**, so a
+At the STOP CHECKPOINT the worktree opens (items 1–2) before the first plan is written, so a
 Request Changes edit lands there too. Items 4–6 run after the design commit (`CLAUDE.md` MANDATORY STOP
 Step 3).
 
@@ -331,7 +331,7 @@ Every reader — the implement workflows' test-plan check, `ve-implement`, `ve-l
    **Bug or enhancement cycle**: the cycle branch.
 3. Read with `git show <ref>:<path>`, list with `git ls-tree -r --name-only <ref> -- <folder>`.
 
-A plan is present when that ref has it. 🔴 Never read an epic cycle's test plans from the epic branch.
+A plan is present when that ref has it. Never read an epic cycle's test plans from the epic branch.
 
 ### 7.4 Bug and enhancement cycles
 

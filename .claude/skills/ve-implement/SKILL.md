@@ -3,7 +3,7 @@ name: ve-implement
 description: >
   Verification Engineer Test Plan for ONE story, run in PARALLEL with development. Test Plan is not a stage
   of the development workflow — it lives here. Resolves a story, reads its acceptance criteria from
-  the configured tracker (JIRA/ADO/GITHUB) / stories.md plus requirements.md and the implementation design artifacts — never application
+  Azure DevOps Boards / stories.md plus requirements.md and the implementation design artifacts — never application
   source code — and writes that story's Test Plan artifacts as MANUAL test steps
   (integration, E2E, API, contract, security, performance, accessibility — whichever apply; there is
   no build-verification artifact, each plan opens with a System Under Test precondition block instead)
@@ -32,27 +32,13 @@ description: >
   backfill a genuinely absent plan. Content and rigour are identical in both modes; WORKFLOW MODE
   output is NOT Verification Engineer sign-off.
 when_to_use: >
-  Trigger when the user says: "/ve-implement 1.2", "/ve-implement PROJ-123", "/ve-implement",
+  Trigger when the user says: "/ve-implement 1.2", "/ve-implement 4821", "/ve-implement",
   "Test Plan for story 1.2", "generate test steps for story 1.2",
-  "manual test cases for PROJ-123", "test plan for this story",
+  "manual test cases for 4821", "test plan for this story",
   "test cases from acceptance criteria", "Verification Engineer this story", "run ve-implement", "ve-implement".
 allowed-tools: Read Grep Glob Bash Write
 ---
 
-# 🧪 ve Implement — Test Plan (per story)
+# ve-implement — Verification Engineer Test Plan (per story)
 
-Load and execute the agent instructions from:
-
-```
-aire-workflow/agents/ve-implement-agent.md
-```
-
-Read that file completely and follow every step defined in it.
-
-🔴 **FIRST resolve the mode** (`ve-implement-agent.md` → **Mode Detection**): **STANDALONE** (ve typed
-the trigger) runs every step as written; **WORKFLOW** (`mode: workflow`, with the story passed in —
-by the STOP CHECKPOINT for every story of the cycle, or by `dev-implement` /
-`bug-fix-implement` / `enhancement-implement` to backfill a missing plan) skips the story-picker, the
-branch, the Approve/Request-Changes checkpoint and the push/PR — and touches git not at all.
-🔴 In either mode, never overwrite a test plan that was approved at the STOP CHECKPOINT.
-
+Load `aire-workflow/agents/ve-implement-agent.md` and follow it exactly.
