@@ -188,13 +188,17 @@ reviews them, and checks whether they have merged.
    - **Code: Read & write** — needed when your repository is on Azure Repos, for pull requests.
 
    Microsoft's guide: <https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate>
-3. Add the DevOps extension and sign in. Paste the PAT when prompted:
+3. Add the DevOps extension. **Run this command in your terminal:**
 
    ```bash
    az extension add --name azure-devops
+   ```
+4. Sign in to Azure DevOps. **Run this command in your terminal**, and paste the PAT when prompted:
+
+   ```bash
    az devops login --organization https://annexus.visualstudio.com/
    ```
-4. Check it worked: `az boards work-item show --id <work-item-id> --org https://annexus.visualstudio.com/`
+5. Check it worked by running this command in your terminal: `az boards work-item show --id <work-item-id> --org https://annexus.visualstudio.com/`
    prints the work item. When the repository is on Azure Repos,
    `az repos show --repository <repo> --org https://annexus.visualstudio.com/ --project <project>`
    prints the repository.
