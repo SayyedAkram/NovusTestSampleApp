@@ -1110,6 +1110,13 @@ takes only the ID of its change request story.
 > Engineer and Developers) sitting together, as in the Epic journey. A changed requirement amends the
 > requirements, stories, design and test plans, so the pod reviews and approves the change together.
 
+> **Note:** `epic-enhancement` and `epic-bugfix` follow the same role mapping as the
+> [Bug-Fix Journey](#the-bug-fix-journey) and the [Enhancement Journey](#the-enhancement-journey): the
+> developer runs them. Once the amended test plans are committed and pushed on the test-plan branch
+> `test-plans/<EPIC-ID>-<epic-title>`, the Verification Engineer checks out
+> that branch, takes a pull and reviews them. Any change is made with `/ve-list-work` Option C, which
+> commits and pushes it on the same branch.
+
 ---
 
 ## Fixing a Rejected Pull Request
