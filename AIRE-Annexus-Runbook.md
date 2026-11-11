@@ -506,7 +506,7 @@ git status            # must be clean
 | 9 | **Code review** | Every acceptance criterion and covered requirement is checked against the code, plus the Security Baseline on the changed code. Blocker and High findings are fixed and re-reviewed automatically (up to 3 rounds). Report: `reports/reviews/story-N.M-code-review-v<X>.md` |
 | 10 | **Commit** | Every evidence file must exist, follow its format and agree with the scorecard. The commit carries an `AIRE-Version:` trailer. If the story's real changes overlap a story still in flight, the run stops before the commit and names the pull request to merge first |
 | 11 | **Pull request** | You are asked which branch the pull request goes into (the base branch is the recommended option). A `[STORY]` pull request is raised there with the scorecard, test and review results in its description, labelled `ai-generated` and `aire-anx-v<version>`, followed by an automatic review comment |
-| 12 | **Handoff** | The story **stays In Progress**. The closing message names the pull request, the next steps and the stitch command to run after the merge, and suggests `code-review` and `remediate` if you want a deeper look |
+| 12 | **Handoff** | The story **stays In Progress**. The closing message names the pull request, the next steps and the stitch command to run after the merge|
 
 
 ### Step 15: Self-Healing Limit and Manual Resolution
