@@ -53,7 +53,7 @@ items are tracked in Azure DevOps Boards.
 | Role | Responsibilities |
 |---|---|
 | **Intent Architect** | Shapes the Epic, bug or enhancement, starts the workflow, answers the planning questions, approves the requirements and the stories, and closes the cycle |
-| **Architect** | Answers the design questions and approves each design document, the package versions and the architecture |
+| **Architect** | Answers the design questions and approves each design document and the package versions |
 | **Developer** | Builds one story at a time with `dev-implement`, addresses review comments with `pr-fix`, and reviews and merges pull requests together with the Verification Engineer |
 | **Verification Engineer** | Owns and approves the test plans, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
 
@@ -88,7 +88,7 @@ items are tracked in Azure DevOps Boards.
 ## 1.3 File Structure
 
 | Location | Contents | 
-|---|---|---|
+|---|---|
 | `src/` | All application code  | 
 | `tests/unit/`, `tests/api/` | Unit tests and API contract tests| 
 | `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` at close | 
@@ -103,7 +103,7 @@ items are tracked in Azure DevOps Boards.
 ## 1.4 Process Selection
 
 | Situation | Command |
-|---|---|---|
+|---|---|
 | An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill | 
 | An Epic to build (new or existing codebase) | `using aire annexus implement <Epic link>` | 
 | A bug ticket | `ticket-implement <TICKET-ID>`, answer **A** | 
@@ -550,7 +550,7 @@ never through the evals.
 
 ### Step 16: Story Pull Request Review and Merge
 
-**Who:** Developer and Architect
+**Who:** Developer and Verification Engineer
 
 1. **Read the pull request:** the scorecard, the test and review results in the description, and the
    automatic review comment (Blocker and Issue findings only).
@@ -558,7 +558,7 @@ never through the evals.
    `pr-fix <PR-NUMBER>` (Part 7). It fixes the same branch and updates the same pull request.
 3. **Approve and merge manually.** The base branch should require two approvals. A story that depends
    on this one can start only after this merge.
-4. **After CI/CD deploys the merge to the DEV environment, move the story to Ready for Testing on the board.** AIRE never
+4. **After the merge, move the story to Ready for Testing on the board.** AIRE never
    makes this move. The Verification Engineer picks the story up from there (Part 6).
 
 ### Step 17: Story Stitch
@@ -584,7 +584,7 @@ commands in full.
 
 ### Step 18: Verification Engineer Testing
 
-Runs in parallel with development: as soon as a story is deployed to the DEV environment and moved to Ready for
+Runs in parallel with development: as soon as a story is merged and moved to Ready for
 Testing, the Verification Engineer tests it while the developer builds the next one. The
 procedure is described in [Part 6](#part-6-verification-engineer-procedures): move the story to In
 Testing, run the test plan in the DEV environment, then use `/ve-list-work` Option B to approve (Closed) or reject
@@ -690,7 +690,7 @@ using aire annexus implement https://dev.azure.com/myorg/MyProject/_workitems/ed
 
 | Step | Way 2 behaviour |
 |---|---|
-| 3d Epic capture | In Situations A and C the Epic is copied verbatim from ATLAS into `spec/plans/epic-brief.md`, with a provenance block naming its source |
+| 3 Epic capture | In Situations A and C the Epic is copied verbatim from ATLAS into `spec/plans/epic-brief.md`, with a provenance block naming its source |
 | 4 Existing-system truth | The deep dive is fetched verbatim from ATLAS. ATLAS content is read-only: a contradiction between ATLAS and a plan is reported, ATLAS is followed, and the AIRE document is amended |
 | 4 Connect checkpoint | Answer `A` when Helix is not connected or has no deep dive. Connect it (or create the deep dive on ATLAS) and start again. `B` generates documents locally, as in Way 1 |
 | 5 ATLAS artifact question | Answer `yes` to mirror the cycle's artifacts to a team folder on ATLAS |
@@ -718,7 +718,7 @@ flowchart TD
     C -->|"yes"| D["Fix: baseline, plan, code, every eval,<br/>review, [BUG] pull request"]
     D --> E["Human review; pr-fix if changes are requested"]
     E --> F["/archive-epic on the bug branch<br/>after approval, before merge"]
-    F --> G["Merge, deploy to the DEV environment,<br/>developer moves the bug to Resolved"]
+    F --> G["Merge; developer moves<br/>the bug to Resolved"]
     G --> H["Stitch on the base branch"]
     G --> I["Verification Engineer retests:<br/>Closed, or back to Active"]
 ```
@@ -845,7 +845,7 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
    removes the live folders, and commits into the open pull request.
    *Why after approval:* a rejected pull request is fixed by `pr-fix` on the same branch, which still
    needs those folders. *Why before merge:* the archive must land with the fix.
-4. **Merge the `[BUG]` pull request** manually. CI/CD deploys it to the DEV environment.
+4. **Merge the `[BUG]` pull request** manually.
 5. **The developer moves the bug to Resolved on the board.**
 6. **Stitch** on the base branch: `git checkout develop`, `git pull`, then `/stitch-delta-local` (or
    `/stitch-delta`). Merge its `[STITCH]` pull request.
@@ -916,7 +916,7 @@ The same order as the bug journey (Part 3, Step 4):
 1. Review. `pr-fix` for requested changes. Test-plan edits committed on the enhancement branch.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
-3. Merge manually. CI/CD deploys to the DEV environment.
+3. Merge manually.
 4. **The developer moves the ticket to Ready for Testing on the board.**
 5. Stitch on the base branch and merge the `[STITCH]` pull request.
 6. The Verification Engineer moves it to In Testing, tests it in the DEV environment and records the decision with
@@ -993,7 +993,7 @@ request into the base branch.
 13. **Commit and a `[STORY]` pull request** into the base branch, with the change impact in its
     description, and an automatic review.
 14. **Afterwards:** review and merge manually (`pr-fix` if rejected), stitch (Part 2, Step 17), and the
-    developer moves the change story to Ready for Testing after the deploy to the DEV environment. The Verification
+    developer moves the change story to Ready for Testing after the merge. The Verification
     Engineer tests it like any story.
 
 ## 5.2 Bug Fix within an Epic
@@ -1030,7 +1030,7 @@ Use it for a defect in work this Epic built, typically a bug the Verification En
     and the reproduction test failed on the baseline, passes now and is committed.
 14. **Code review** of the bugfix criteria and the criterion that was broken, then a **`[STORY]` pull
     request** into the base branch with the defect provenance in its description.
-15. **Afterwards:** merge manually, stitch, then after the deploy to the DEV environment the developer moves **the bug to
+15. **Afterwards:** merge manually, stitch, then the developer moves **the bug to
     Resolved and the originating story back to Ready for Testing** on the board. The Verification
     Engineer retests with `/ve-list-work` (Part 6).
 
@@ -1131,7 +1131,7 @@ touching code, branches or status.
 
 ## 6.3 Story Testing Procedure
 
-1. A developer merges a story, CI/CD deploys it to the DEV environment, and the developer moves it to **Ready for
+1. A developer merges a story and moves it to **Ready for
    Testing**.
 2. `/ve-list-work` → **A**. Name the story to move it to **In Testing** (or move it on the board).
 3. Execute its test plan in the DEV environment.
@@ -1167,7 +1167,7 @@ flowchart TD
     R -->|"approve: not a bug"| Z["Closed"]
     R -->|"reject: it is a bug"| C
     N -->|"no"| D["Fix, evals, pull request,<br/>human review and merge"]
-    D --> E["Deploy to the DEV environment; developer moves the bug<br/>to Resolved and the story to Ready for Testing"]
+    D --> E["Developer moves the bug to Resolved<br/>and the story to Ready for Testing"]
     E --> F["Verification Engineer retests,<br/>/ve-list-work B"]
     F -->|"approve"| Z
     F -->|"reject, with a comment"| C
@@ -1413,9 +1413,9 @@ approve package-dependencies.md at the design handoff
 **Developer**
 
 ```
-dev-implement                   build one story (from the clean, pulled base branch)
+dev-implement                   build one story (from the clean, pulled epic branch)
 pr-fix <PR-NUMBER>              fix review comments on an AIRE pull request
-                                merge after two approvals; after the deploy to the DEV environment move the story to Ready for Testing
+                                merge after two approvals, then move the story to Ready for Testing
 /stitch-delta-local             after every story merge (Way 2: /stitch-delta)
 ticket-implement <ID>           a bug (A) or enhancement (B) outside an open Epic
 epic-enhancement <ID|text>      a behaviour change inside an open Epic
@@ -1478,7 +1478,7 @@ limits, stories run in parallel.
 
 **Q: Can the framework merge a pull request, or move a story to Ready for Testing, for us?**
 A: No. Every pull request is merged by a person, and Ready for Testing (stories) and Resolved (bugs)
-are moved by the developer on the board after the deploy to the DEV environment.
+are moved by the developer on the board after the merge.
 
 **Q: Several developers want to work at once. How?**
 A: Each developer uses their own clone and runs `dev-implement` on a different ready story, following
