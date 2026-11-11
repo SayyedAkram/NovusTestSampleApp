@@ -120,8 +120,8 @@ organization and project ONCE — from the pasted Epic link, else an Azure Repos
 question (`common/tracker-sync.md` Section 1). Skip and reuse if `## Tracker` already exists
 (resumed project).
 
-Users typically start with "using aire" + an existing ADO Epic link or ID. If provided, record it in the
-`## Tracker` block in `runtime-artifacts/aire-state.md` (schema: `common/tracker-sync.md` Section 1 —
+Users typically start with "using aire annexus implement" + an existing ADO Epic link or ID. If
+provided, record it in the `## Tracker` block in `runtime-artifacts/aire-state.md` (schema: `common/tracker-sync.md` Section 1 —
 Parent Epic, Epic URL, Organization, Project). Rules:
 - **Fetch the Epic content** per `common/tracker-sync.md` Section 2 into
   `spec/plans/epic-brief.md` — primary input to Requirements Analysis and User Stories.

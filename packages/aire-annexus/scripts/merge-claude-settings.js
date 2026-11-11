@@ -2,7 +2,7 @@
 'use strict';
 
 // Merges the framework's Claude Code hooks (the framework's own .claude/settings.json) into a
-// repository's .claude/settings.json with the same code helix-aire uses, so the distribution pull
+// repository's .claude/settings.json with the same code aire-annexus uses, so the distribution pull
 // request and the CLI write the same file. Used by .github/workflows/distribute-framework.yml.
 //
 // Usage: node scripts/merge-claude-settings.js <framework-root> <target-repo-root>
@@ -20,7 +20,7 @@ function main([frameworkRoot, targetRoot]) {
   }
   try {
     const hooks = parseFrameworkHooks(fs.readFileSync(path.join(frameworkRoot, SETTINGS_REL), 'utf8'));
-    checkPathSafe(targetRoot, SETTINGS_REL, 'file'); // never write through a symlink, as helix-aire does not
+    checkPathSafe(targetRoot, SETTINGS_REL, 'file'); // never write through a symlink, as aire-annexus does not
     const target = path.join(targetRoot, SETTINGS_REL);
     const res = mergeClaudeSettings(readFileOrNull(target), hooks);
     if (res.action !== 'unchanged') atomicWriteFile(target, res.content);

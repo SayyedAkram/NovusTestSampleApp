@@ -270,7 +270,10 @@
       "path": "spec/spec-generation/story-generation.md",
       "when": "epicCycle",
       "requires": ["requirements"],
-      "patterns": [{ "re": "How many user stories should I create for this work\\?", "msg": "missing the mandatory number-of-stories question (user-stories.md Step 3)" }],
+      "patterns": [
+        { "re": "How many user stories should I create for this work\\?", "msg": "missing the mandatory number-of-stories question (user-stories.md Step 3)" },
+        { "re": "Any Design References to be attached in the story\\?", "msg": "missing the mandatory design reference question (user-stories.md Step 3)" }
+      ],
       "done": {
         "forbid": [{ "re": "^\\[Answer\\]:[ \\t]*$", "msg": "has an unanswered [Answer]: tag" }]
       }

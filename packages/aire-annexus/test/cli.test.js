@@ -1,7 +1,7 @@
 'use strict';
 
 // End to end: builds the REAL framework payload from this repo, then drives the
-// helix-aire binary as a user would.
+// aire-annexus binary as a user would.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,13 +13,13 @@ const { tmpRepo, write, read, exists, rm, snapshot } = require('./helpers');
 const { CLAUDE_START, CLAUDE_END } = require('../lib/blocks');
 const { normHash } = require('../lib/fsutil');
 
-// Files helix-aire merges into the user's own copy instead of copying them.
+// Files aire-annexus merges into the user's own copy instead of copying them.
 const MERGED = new Set(['CLAUDE.md', '.gitattributes', '.claude/settings.json']);
 const hasAireHooks = (r) => read(r, '.claude/settings.json').includes('aire-workflow/hooks/check-docs.cjs');
 
 const PKG_DIR = path.join(__dirname, '..');
-const BIN = path.join(PKG_DIR, 'bin', 'helix-aire.js');
-const payloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-aire-payload-'));
+const BIN = path.join(PKG_DIR, 'bin', 'aire-annexus.js');
+const payloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aire-annexus-payload-'));
 
 test.before(() => {
   const r = spawnSync(process.execPath, [path.join(PKG_DIR, 'scripts', 'build-payload.js'), '--out', payloadDir], { encoding: 'utf8' });
@@ -31,14 +31,14 @@ function cli(args, cwd) {
   return spawnSync(process.execPath, [BIN, ...args], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, HELIX_AIRE_PAYLOAD_DIR: payloadDir },
+    env: { ...process.env, AIRE_ANNEXUS_PAYLOAD_DIR: payloadDir },
   });
 }
 
 test('help, version and usage errors', () => {
   const h = cli(['--help'], os.tmpdir());
   assert.equal(h.status, 0);
-  assert.match(h.stdout, /helix-aire init/);
+  assert.match(h.stdout, /aire-annexus init/);
   const v = cli(['--version'], os.tmpdir());
   assert.equal(v.status, 0);
   assert.match(v.stdout, /Helix AIRE framework v\d+(\.\d+)*/);
@@ -98,7 +98,7 @@ test('init and update print the proprietary banner with the live framework versi
     assert.equal(res.status, 0, res.stderr);
     assert.ok(res.stdout.includes(`Helix-AIRE V${meta.frameworkVersion}`), cmd);
     assert.ok(res.stdout.includes('PROPERTY OF 3PILLAR GLOBAL, INC. - CONFIDENTIAL & PROPRIETARY'), cmd);
-    assert.ok(res.stdout.indexOf('PROPRIETARY') < res.stdout.indexOf(`helix-aire ${cmd} -`), 'banner comes first');
+    assert.ok(res.stdout.indexOf('PROPRIETARY') < res.stdout.indexOf(`aire-annexus ${cmd} -`), 'banner comes first');
   }
 });
 
@@ -124,7 +124,7 @@ test('a refusal exits 1 and says nothing was changed', (t) => {
 });
 
 test('a payload built for another package version is refused', (t) => {
-  const stale = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-aire-stale-'));
+  const stale = fs.mkdtempSync(path.join(os.tmpdir(), 'aire-annexus-stale-'));
   const r = tmpRepo();
   t.after(() => { rm(stale); rm(r); });
   fs.cpSync(payloadDir, stale, { recursive: true });
@@ -132,9 +132,9 @@ test('a payload built for another package version is refused', (t) => {
   const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
   meta.packageVersion = '0.0.1';
   fs.writeFileSync(metaPath, JSON.stringify(meta));
-  const res = spawnSync(process.execPath, [BIN, 'init'], { cwd: r, encoding: 'utf8', env: { ...process.env, HELIX_AIRE_PAYLOAD_DIR: stale } });
+  const res = spawnSync(process.execPath, [BIN, 'init'], { cwd: r, encoding: 'utf8', env: { ...process.env, AIRE_ANNEXUS_PAYLOAD_DIR: stale } });
   assert.equal(res.status, 1);
-  assert.match(res.stderr, /built for helix-aire 0\.0\.1/);
+  assert.match(res.stderr, /built for aire-annexus 0\.0\.1/);
   assert.deepEqual(fs.readdirSync(r), ['.git']);
 });
 
@@ -142,7 +142,7 @@ test('run from the git clone (npm link): framework read live from the clone, no 
   const r = tmpRepo();
   t.after(() => rm(r));
   const env = { ...process.env };
-  delete env.HELIX_AIRE_PAYLOAD_DIR;
+  delete env.AIRE_ANNEXUS_PAYLOAD_DIR;
   const res = spawnSync(process.execPath, [BIN, 'init'], { cwd: r, encoding: 'utf8', env });
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /Framework source: git clone at /);
@@ -157,25 +157,25 @@ test('run from the git clone (npm link): framework read live from the clone, no 
 
 test('an installed copy (node_modules, or no scripts/) is never mistaken for a clone', (t) => {
   const { findSourceRepo } = require('../lib/source');
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-aire-detect-'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'aire-annexus-detect-'));
   t.after(() => rm(base));
-  // A project that has AIRE installed and helix-aire in node_modules.
+  // A project that has AIRE installed and aire-annexus in node_modules.
   write(base, 'CLAUDE.md', '**AIRE Framework Version: 1.0**\n');
   write(base, '.gitattributes', '\n');
   write(base, 'aire-workflow/a.md', 'a\n');
   write(base, '.claude/skills/s/SKILL.md', 's\n');
-  write(base, 'node_modules/helix-aire/scripts/build-payload.js', '');
-  assert.equal(findSourceRepo(path.join(base, 'node_modules', 'helix-aire')), null);
-  write(base, 'packages/helix-aire/package.json', '{}');
-  assert.equal(findSourceRepo(path.join(base, 'packages', 'helix-aire')), null, 'no scripts/ => not a clone');
-  write(base, 'packages/helix-aire/scripts/build-payload.js', '');
-  assert.equal(findSourceRepo(path.join(base, 'packages', 'helix-aire')), path.resolve(base));
+  write(base, 'node_modules/aire-annexus/scripts/build-payload.js', '');
+  assert.equal(findSourceRepo(path.join(base, 'node_modules', 'aire-annexus')), null);
+  write(base, 'packages/aire-annexus/package.json', '{}');
+  assert.equal(findSourceRepo(path.join(base, 'packages', 'aire-annexus')), null, 'no scripts/ => not a clone');
+  write(base, 'packages/aire-annexus/scripts/build-payload.js', '');
+  assert.equal(findSourceRepo(path.join(base, 'packages', 'aire-annexus')), path.resolve(base));
   assert.equal(findSourceRepo(PKG_DIR), path.resolve(PKG_DIR, '..', '..'));
 });
 
 test('missing payload gives a clear error', () => {
   const res = spawnSync(process.execPath, [BIN, 'init'], {
-    cwd: os.tmpdir(), encoding: 'utf8', env: { ...process.env, HELIX_AIRE_PAYLOAD_DIR: path.join(os.tmpdir(), 'no-such-payload') },
+    cwd: os.tmpdir(), encoding: 'utf8', env: { ...process.env, AIRE_ANNEXUS_PAYLOAD_DIR: path.join(os.tmpdir(), 'no-such-payload') },
   });
   assert.equal(res.status, 1);
   assert.match(res.stderr, /payload not found.*npm link/);

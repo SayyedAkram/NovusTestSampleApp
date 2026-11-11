@@ -45,7 +45,7 @@ function makePayload({ version = '1.0', packageVersion, tree, claude, gitattribu
 }
 
 function tmpRepo({ git = true } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-aire-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aire-annexus-test-'));
   if (git) fs.mkdirSync(path.join(dir, '.git'));
   return dir;
 }

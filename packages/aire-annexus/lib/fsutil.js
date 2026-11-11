@@ -76,7 +76,7 @@ function checkPathSafe(root, rel, expect) {
     if (!st) return { exists: false };
     const shown = segs.slice(0, i + 1).join('/');
     if (st.isSymbolicLink()) {
-      throw new HelixError(`${shown} is a symbolic link. helix-aire does not write through symlinks; replace it with a real ${i < segs.length - 1 || expect === 'dir' ? 'directory' : 'file'} and re-run.`);
+      throw new HelixError(`${shown} is a symbolic link. aire-annexus does not write through symlinks; replace it with a real ${i < segs.length - 1 || expect === 'dir' ? 'directory' : 'file'} and re-run.`);
     }
     if (i < segs.length - 1) {
       if (!st.isDirectory()) throw new HelixError(`${shown} exists but is not a directory, so ${rel} cannot be written.`);
@@ -91,7 +91,7 @@ function checkPathSafe(root, rel, expect) {
 
 function atomicWriteFile(abs, buf) {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  const tmp = `${abs}.helix-aire-${process.pid}.tmp`;
+  const tmp = `${abs}.aire-annexus-${process.pid}.tmp`;
   fs.writeFileSync(tmp, buf);
   if (process.platform !== 'win32' && abs.endsWith('.sh')) fs.chmodSync(tmp, 0o755);
   try {

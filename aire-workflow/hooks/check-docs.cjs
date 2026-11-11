@@ -1021,7 +1021,7 @@ function newMarkerProblems(manifest, ctx, rel, before, after) {
   return uniq(problems);
 }
 
-// Claude Code hook handlers. The hook configuration lives in .claude/settings.json; helix-aire merges it
+// Claude Code hook handlers. The hook configuration lives in .claude/settings.json; aire-annexus merges it
 // into a project's settings. A passing check prints nothing. Exit 1 means the checker failed;
 // PreToolUse is configured with onFailure "block", so a failure never lets a write through.
 //

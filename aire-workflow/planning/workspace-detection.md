@@ -157,8 +157,15 @@ Create `runtime-artifacts/aire-state.md`:
 - **Structure patterns**: See code-generation.md Critical Rules
 
 ## Stage Progress
-[Will be populated as workflow progresses]
+- [ ] Workspace Detection
 ```
+
+**Stage Progress lines**: tick a stage `[x]` only when every one of its steps is done. Workspace
+Detection is done only after Step 4.7, once `## Branching` is recorded. A run that halts part-way (for
+example at the Helix MCP gate, Step 3) keeps the line unticked and says where it stopped:
+`- [ ] Workspace Detection (halted at the Helix MCP gate, awaiting A/B)`. Never write a ticked line for
+a partly done stage, such as `- [x] Workspace Detection - steps 1, 2 done`: the document check hook
+reads any ticked stage line as the whole stage complete and blocks when its documents are missing.
 
 ## Step 4.5: Create the Epic Branch (automatic)
 

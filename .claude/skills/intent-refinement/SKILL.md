@@ -142,7 +142,7 @@ regardless of how confident you are that the label is already applied**:
  **Next Step**
 ```
 followed by the line for the item:
-- **Epic** — `To start building this Epic, type: using aire implement [the Epic's work item URL or ID]`
+- **Epic** — `To start building this Epic, type: using aire annexus implement [the Epic's work item URL or ID]`
 - **Enhancement story** — `To build it, type: ticket-implement [TICKET-ID]`
 - **Change request story** — `To apply it, type: epic-change-request [TICKET-ID] (its Epic's cycle must be open)`
 

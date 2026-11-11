@@ -348,7 +348,8 @@ Runs in the refreshed docs worktree, exactly where `dev-implement` Story Selecti
 story branch name needs the tracker ID. Only the claim is committed here.
 
 1. **Tracker item** (`common/tracker-sync.md`): no ticket →
-   create a Story (Section 3 labels/fields, `Built with AIRE v[N]` footer, status `ToDo`) linked to the
+   create a Story (Section 3 labels/fields — AC in the Acceptance Criteria field only, never in the
+   description — `Built with AIRE v[N]` footer, status `ToDo`) linked to the
    Parent Epic (Section 6); ticket given → use it and link it to the Parent Epic if not linked yet; its
    live status must be `ToDo` or `In Progress` (anything later → stop: it is past development). Verify.
 2. **Re-check the story number** against `origin/<epic-branch>` (E13); renumber if taken.

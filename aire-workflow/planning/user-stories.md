@@ -157,6 +157,33 @@ Embed EXACTLY this question in the plan (fill in the computed values — never l
 - When the user accepts, use `[X]`. If the user gives a different number, use theirs — but if it would break the parallelism rule (fewer than `team_size` independent stories) or force oversized/undersized stories, flag the trade-off during Step 9/10 analysis and confirm before generation.
 - Record the agreed value as `target_story_count` in `runtime-artifacts/aire-state.md`. The Generation phase (Part 2) MUST create this many stories (adjusting only if Step 9/10 analysis or the Step 18.5 coverage check proves a different count is required — log any deviation and its reason in runtime-artifacts/audit.md).
 
+### MANDATORY QUESTION — Design Reference Links for the Stories (always included)
+
+**Every generated question set MUST also include this question**, worded exactly as below — no
+explanation added to the question text, and **no `Other` option** (the one exception to
+`common/question-format-guide.md`'s mandatory `Other`):
+
+```
+## Question: Design References
+Any Design References to be attached in the story?
+
+A) Yes — paste the link(s) after [Answer]:, one per line
+
+B) No
+
+[Answer]:
+```
+
+- **Links given** (A, or links pasted with no letter) → every answer line must be a link (`http://` or
+  `https://`). Anything that is not a link → one follow-up question in the same format; never guess
+  a link. Record them in `runtime-artifacts/aire-state.md` as
+  `story_design_references:` followed by one `- <link>` line per link, in the order given. Register each
+  link in `## Design References` as `common/design-reference-grounding.md` DR-1 already requires.
+- **No** (B, `no` or `none`) → record `story_design_references: none`.
+- The links are added to the Description of EVERY story this stage pushes to the ADO board, under a
+  `Design References:` section (Part 3 Step 26, `common/tracker-sync.md` Section 3). With `none`, no
+  story description carries a `Design References:` section at all.
+
 **Question categories to evaluate** (consider ALL categories):
 - **User Personas** - Ask about user types, roles, characteristics, and motivations
 - **Story Granularity** - Ask about appropriate level of detail, story size, and breakdown approach
@@ -427,8 +454,8 @@ truth for the actual `az boards` commands, not re-derived here.
   Store the answer in `## Tracker` (Parent Epic / Epic URL / Organization / Project) before pushing. If the answer has no Epic, record `Parent Epic: none` and skip Step 26b entirely.
 
 ## Step 26: Create the Work Items
-- [ ] For each story, create a work item per `common/tracker-sync.md` Section 3: `az boards work-item create --type "User Story"` with the AC as an HTML checklist field, `System.Tags` including `ai-generated;aire-anx-v[N]`, and the description ending with the footer `Built with AIRE v[N]`.
-- [ ] **VERIFY** each creation succeeded; capture the returned work item ID.
+- [ ] For each story, create a work item per `common/tracker-sync.md` Section 3: `az boards work-item create --type "User Story"` with the AC as an HTML checklist in the board's Acceptance Criteria field (named in `### Field Map` under `## Tracker`), `System.Tags` including `ai-generated;aire-anx-v[N]`, and the description holding only the story narrative, the `Design References:` section (only when `story_design_references` in `runtime-artifacts/aire-state.md` lists links — Step 3) and the footer `Built with AIRE v[N]`. **Never put the acceptance criteria in the description** — they go in the Acceptance Criteria field only. With `story_design_references: none`, the description has NO `Design References:` section.
+- [ ] **VERIFY** each creation succeeded (the AC in the Acceptance Criteria field, none in the description; the `Design References:` section present with exactly the recorded links, or absent when `none`); capture the returned work item ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
 
 ## Step 26a: Move Each Story to `ToDo` (MANDATORY)
