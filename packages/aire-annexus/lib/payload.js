@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { HelixError, normalizeEol, normHash, isSafeRel, toAbs } = require('./fsutil');
+const { AireError, normalizeEol, normHash, isSafeRel, toAbs } = require('./fsutil');
 const { buildManagedGitattributes } = require('./blocks');
 const { SETTINGS_REL, parseFrameworkHooks } = require('./settings');
 
@@ -35,12 +35,12 @@ function skillOf(rel) {
 function createPayload({ files, packageVersion, sourceCommit = 'unknown', sourceDirty = false }) {
   const claudeBuf = files.get('CLAUDE.md');
   const gaBuf = files.get('.gitattributes');
-  if (!claudeBuf) throw new HelixError('Payload is missing CLAUDE.md.');
-  if (!gaBuf) throw new HelixError('Payload is missing .gitattributes.');
+  if (!claudeBuf) throw new AireError('Payload is missing CLAUDE.md.');
+  if (!gaBuf) throw new AireError('Payload is missing .gitattributes.');
 
   const claudeMdBody = normalizeEol(claudeBuf).toString('utf8').replace(/^\uFEFF/, '');
   const frameworkVersion = readFrameworkVersion(claudeMdBody);
-  if (!frameworkVersion) throw new HelixError('Payload CLAUDE.md has no "**AIRE Framework Version: N**" line.');
+  if (!frameworkVersion) throw new AireError('Payload CLAUDE.md has no "**AIRE Framework Version: N**" line.');
   const gaText = normalizeEol(gaBuf).toString('utf8').replace(/^\uFEFF/, '');
   const gitattributesBlock = buildManagedGitattributes(gaText);
 
@@ -49,7 +49,7 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
   for (const [rel, buf] of files) {
     if (rel === 'CLAUDE.md' || rel === '.gitattributes' || rel === SETTINGS_REL) continue;
     if (!isTreePath(rel)) {
-      throw new HelixError(`Payload file "${rel}" is outside aire-workflow/ and .claude/skills/<skill>/.`);
+      throw new AireError(`Payload file "${rel}" is outside aire-workflow/ and .claude/skills/<skill>/.`);
     }
     const norm = normalizeEol(buf);
     tree.set(rel, { buf: norm, hash: normHash(norm) });
@@ -57,7 +57,7 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
     if (s) skills.add(s);
   }
   if (![...tree.keys()].some((r) => r.startsWith('aire-workflow/'))) {
-    throw new HelixError('Payload has no aire-workflow/ files.');
+    throw new AireError('Payload has no aire-workflow/ files.');
   }
   // The hooks merged into the user's .claude/settings.json; absent in frameworks that predate them.
   const settingsBuf = files.get(SETTINGS_REL);
@@ -78,27 +78,27 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
 function loadPayload(dir) {
   const metaPath = path.join(dir, 'payload.json');
   if (!fs.existsSync(metaPath)) {
-    throw new HelixError(`Framework payload not found at ${dir}. Reinstall aire-annexus, or install it from an AIRE-Annexus git clone with npm link.`);
+    throw new AireError(`Framework payload not found at ${dir}. Reinstall aire-annexus, or install it from an AIRE-Annexus git clone with npm link.`);
   }
   let meta;
   try {
     meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
   } catch (e) {
-    throw new HelixError(`Framework payload metadata is unreadable (${e.message}). Reinstall aire-annexus.`);
+    throw new AireError(`Framework payload metadata is unreadable (${e.message}). Reinstall aire-annexus.`);
   }
   if (!meta || typeof meta.files !== 'object' || meta.files === null) {
-    throw new HelixError('Framework payload metadata has no file list. Reinstall aire-annexus.');
+    throw new AireError('Framework payload metadata has no file list. Reinstall aire-annexus.');
   }
   const files = new Map();
   for (const [rel, hash] of Object.entries(meta.files)) {
-    if (!isSafeRel(rel)) throw new HelixError(`Framework payload lists an unsafe path "${rel}".`);
+    if (!isSafeRel(rel)) throw new AireError(`Framework payload lists an unsafe path "${rel}".`);
     let buf;
     try {
       buf = fs.readFileSync(toAbs(path.join(dir, 'files'), rel));
     } catch (e) {
-      throw new HelixError(`Framework payload file "${rel}" is missing. Reinstall aire-annexus.`);
+      throw new AireError(`Framework payload file "${rel}" is missing. Reinstall aire-annexus.`);
     }
-    if (normHash(buf) !== hash) throw new HelixError(`Framework payload file "${rel}" is corrupted (hash mismatch). Reinstall aire-annexus.`);
+    if (normHash(buf) !== hash) throw new AireError(`Framework payload file "${rel}" is corrupted (hash mismatch). Reinstall aire-annexus.`);
     files.set(rel, buf);
   }
   const payload = createPayload({
@@ -108,7 +108,7 @@ function loadPayload(dir) {
     sourceDirty: meta.sourceDirty,
   });
   if (meta.frameworkVersion && meta.frameworkVersion !== payload.frameworkVersion) {
-    throw new HelixError(`Framework payload metadata says v${meta.frameworkVersion} but its CLAUDE.md says v${payload.frameworkVersion}. Rebuild the package.`);
+    throw new AireError(`Framework payload metadata says v${meta.frameworkVersion} but its CLAUDE.md says v${payload.frameworkVersion}. Rebuild the package.`);
   }
   return payload;
 }

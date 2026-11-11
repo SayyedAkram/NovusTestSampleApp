@@ -7,7 +7,7 @@
 // What aire-annexus owns (same model as distribute-framework.yml):
 //   aire-workflow/                exact mirror of the framework (files it no longer ships are removed)
 //   .claude/skills/<aire-skill>/  exact mirror per AIRE skill; every other skill is the user's and never touched
-//   CLAUDE.md                     only the HELIX-AIRE block at the top
+//   CLAUDE.md                     only the aire-annexus block at the top
 //   .gitattributes                only the "# === AIRE" block
 //   .claude/settings.json         only the hook handlers that run aire-workflow/hooks/check-docs.cjs
 //   .aire-version                 version stamp (same format as distribute-framework.yml)
@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  HelixError, normHash, lstatOrNull, readFileOrNull, toAbs, checkPathSafe, atomicWriteFile, walkFiles,
+  AireError, normHash, lstatOrNull, readFileOrNull, toAbs, checkPathSafe, atomicWriteFile, walkFiles,
 } = require('./fsutil');
 const { mergeClaudeMd, mergeGitattributes } = require('./blocks');
 const { SETTINGS_REL, mergeClaudeSettings } = require('./settings');
@@ -59,7 +59,7 @@ function isFrameworkSourceRepo(root) {
 function resolveClaudeMd(root, warnings) {
   const matches = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.name.toLowerCase() === 'claude.md');
   for (const e of matches) {
-    if (!e.isFile()) throw new HelixError(`${e.name} exists but is not a regular file (directory or symlink).`);
+    if (!e.isFile()) throw new AireError(`${e.name} exists but is not a regular file (directory or symlink).`);
   }
   const exact = matches.find((e) => e.name === 'CLAUDE.md');
   const others = matches.filter((e) => e.name !== 'CLAUDE.md').map((e) => e.name);
@@ -68,7 +68,7 @@ function resolveClaudeMd(root, warnings) {
     return 'CLAUDE.md';
   }
   if (others.length > 1) {
-    throw new HelixError(`Found several differently-cased CLAUDE.md files (${others.join(', ')}). Keep one and re-run.`);
+    throw new AireError(`Found several differently-cased CLAUDE.md files (${others.join(', ')}). Keep one and re-run.`);
   }
   return others[0] || null;
 }
@@ -78,18 +78,18 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   const warnings = [];
 
   // ── Target checks ────────────────────────────────────────────────────
-  if (!lstatOrNull(targetDir)) throw new HelixError(`Target directory does not exist: ${targetDir}`);
+  if (!lstatOrNull(targetDir)) throw new AireError(`Target directory does not exist: ${targetDir}`);
   const root = fs.realpathSync(targetDir);
-  if (!fs.statSync(root).isDirectory()) throw new HelixError(`Target is not a directory: ${targetDir}`);
+  if (!fs.statSync(root).isDirectory()) throw new AireError(`Target is not a directory: ${targetDir}`);
   if (isFrameworkSourceRepo(root)) {
-    throw new HelixError('The target is the Helix AIRE framework source repository itself. Run aire-annexus inside a project repository.');
+    throw new AireError('The target is the AIRE Annexus framework source repository itself. Run aire-annexus inside a project repository.');
   }
   const gitRoot = findGitRoot(root);
   if (!gitRoot) {
     warnings.push('The target is not inside a git repository. AIRE needs git (branches, commits, pull requests); run "git init" before you start a cycle.');
   } else if (path.resolve(gitRoot) !== path.resolve(root)) {
     if (!force) {
-      throw new HelixError(`The target is a sub-folder of the git repository at ${gitRoot}. AIRE expects CLAUDE.md and aire-workflow/ at the repository root. Re-run from ${gitRoot}, or pass --force to install here anyway.`);
+      throw new AireError(`The target is a sub-folder of the git repository at ${gitRoot}. AIRE expects CLAUDE.md and aire-workflow/ at the repository root. Re-run from ${gitRoot}, or pass --force to install here anyway.`);
     }
     warnings.push(`Installing into a sub-folder of the git repository at ${gitRoot} (--force).`);
   }
@@ -109,14 +109,14 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   const installed = stampText !== null || Boolean(lstatOrNull(path.join(root, 'aire-workflow')));
 
   if (command === 'init' && installed) {
-    throw new HelixError(`Helix AIRE${installedVersion ? ` v${installedVersion}` : ''} is already installed here. Run "aire-annexus update" instead.`);
+    throw new AireError(`AIRE Annexus${installedVersion ? ` v${installedVersion}` : ''} is already installed here. Run "aire-annexus update" instead.`);
   }
   if (command === 'update' && !installed) {
-    throw new HelixError('Helix AIRE is not installed in this repository. Run "aire-annexus init" first.');
+    throw new AireError('AIRE Annexus is not installed in this repository. Run "aire-annexus init" first.');
   }
   if (installedVersion && compareVersions(payload.frameworkVersion, installedVersion) < 0) {
     if (!force) {
-      throw new HelixError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this aire-annexus carries. Update your AIRE-Annexus clone (git pull), or pass --force to downgrade.`);
+      throw new AireError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this aire-annexus carries. Update your AIRE-Annexus clone (git pull), or pass --force to downgrade.`);
     }
     warnings.push(`Downgrading AIRE v${installedVersion} to v${payload.frameworkVersion} (--force).`);
   }
@@ -170,7 +170,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
     warnings.push(`${renameFrom} was renamed to CLAUDE.md. On this file system git may keep tracking the old name; record the rename with: git rm --cached "${renameFrom}" && git add CLAUDE.md`);
   }
   if (claude.action === 'adopted-legacy') {
-    warnings.push('CLAUDE.md held an older AIRE copy without the HELIX-AIRE markers; it was replaced by the AIRE block. If it also had project notes, restore them from git (git diff CLAUDE.md) below the HELIX-AIRE:END line.');
+    warnings.push('CLAUDE.md held an older AIRE copy without the aire-annexus markers; it was replaced by the AIRE block. If it also had project notes, restore them from git (git diff CLAUDE.md) below the aire-annexus:END line.');
   }
   const claudeChanged = claude.action !== 'unchanged' || Boolean(renameFrom);
 

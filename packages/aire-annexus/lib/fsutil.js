@@ -4,10 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-class HelixError extends Error {
+class AireError extends Error {
   constructor(message) {
     super(message);
-    this.name = 'HelixError';
+    this.name = 'AireError';
   }
 }
 
@@ -76,14 +76,14 @@ function checkPathSafe(root, rel, expect) {
     if (!st) return { exists: false };
     const shown = segs.slice(0, i + 1).join('/');
     if (st.isSymbolicLink()) {
-      throw new HelixError(`${shown} is a symbolic link. aire-annexus does not write through symlinks; replace it with a real ${i < segs.length - 1 || expect === 'dir' ? 'directory' : 'file'} and re-run.`);
+      throw new AireError(`${shown} is a symbolic link. aire-annexus does not write through symlinks; replace it with a real ${i < segs.length - 1 || expect === 'dir' ? 'directory' : 'file'} and re-run.`);
     }
     if (i < segs.length - 1) {
-      if (!st.isDirectory()) throw new HelixError(`${shown} exists but is not a directory, so ${rel} cannot be written.`);
+      if (!st.isDirectory()) throw new AireError(`${shown} exists but is not a directory, so ${rel} cannot be written.`);
     } else if (expect === 'file' && !st.isFile()) {
-      throw new HelixError(`${shown} exists but is not a regular file.`);
+      throw new AireError(`${shown} exists but is not a regular file.`);
     } else if (expect === 'dir' && !st.isDirectory()) {
-      throw new HelixError(`${shown} exists but is not a directory.`);
+      throw new AireError(`${shown} exists but is not a directory.`);
     }
   }
   return { exists: true };
@@ -121,7 +121,7 @@ function walkFiles(rootAbs) {
 }
 
 module.exports = {
-  HelixError,
+  AireError,
   isBinary,
   normalizeEol,
   sha256,

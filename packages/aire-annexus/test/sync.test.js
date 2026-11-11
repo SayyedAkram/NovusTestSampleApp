@@ -207,7 +207,7 @@ test('refusals write nothing: broken markers, file-in-place-of-folder', (t) => {
   write(r, 'CLAUDE.md', `${CLAUDE_START}\nno end marker\n`);
   write(r, '.claude/skills/mine/SKILL.md', 'x\n');
   const before = snapshot(r);
-  assert.throws(() => sync(r, P1, 'init'), /broken HELIX-AIRE markers/);
+  assert.throws(() => sync(r, P1, 'init'), /broken aire-annexus markers/);
   assert.deepEqual(snapshot(r), before);
 
   const r2 = tmpRepo();

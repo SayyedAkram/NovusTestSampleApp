@@ -5,7 +5,7 @@
 // user's and keeps its place. A changed file is re-serialised as JSON with its own indent unit, line
 // endings and UTF-8 BOM; other hand layout (e.g. arrays kept on one line) is not preserved.
 
-const { HelixError } = require('./fsutil');
+const { AireError } = require('./fsutil');
 const { decodeText, detectEol, BOM } = require('./blocks');
 
 const SETTINGS_REL = '.claude/settings.json';
@@ -26,16 +26,16 @@ function parseFrameworkHooks(text) {
   try {
     v = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (e) {
-    throw new HelixError(`${FRAMEWORK} is not valid JSON (${e.message}).`);
+    throw new AireError(`${FRAMEWORK} is not valid JSON (${e.message}).`);
   }
-  if (!isObj(v) || !isObj(v.hooks) || !Object.keys(v.hooks).length) throw new HelixError(`${FRAMEWORK} needs a non-empty "hooks" object.`);
+  if (!isObj(v) || !isObj(v.hooks) || !Object.keys(v.hooks).length) throw new AireError(`${FRAMEWORK} needs a non-empty "hooks" object.`);
   const extra = Object.keys(v).filter((k) => k !== 'hooks' && k !== '$schema');
-  if (extra.length) throw new HelixError(`${FRAMEWORK} may hold only "hooks" (found ${extra.join(', ')}); nothing else is distributed.`);
+  if (extra.length) throw new AireError(`${FRAMEWORK} may hold only "hooks" (found ${extra.join(', ')}); nothing else is distributed.`);
   for (const [event, groups] of Object.entries(v.hooks)) {
-    if (!Array.isArray(groups) || !groups.length) throw new HelixError(`${FRAMEWORK}: "${event}" must be a non-empty array.`);
+    if (!Array.isArray(groups) || !groups.length) throw new AireError(`${FRAMEWORK}: "${event}" must be a non-empty array.`);
     for (const g of groups) {
       if (!isObj(g) || !Array.isArray(g.hooks) || !g.hooks.length || !g.hooks.every(isAireHandler)) {
-        throw new HelixError(`${FRAMEWORK}: every "${event}" handler must run ${CHECKER}.`);
+        throw new AireError(`${FRAMEWORK}: every "${event}" handler must run ${CHECKER}.`);
       }
     }
   }
@@ -75,10 +75,10 @@ function mergeClaudeSettings(existingBuf, frameworkHooks) {
   try {
     settings = JSON.parse(text);
   } catch (e) {
-    throw new HelixError(`${SETTINGS_REL} is not valid JSON (${e.message}). Fix it and re-run; aire-annexus does not rewrite a file it cannot parse.`);
+    throw new AireError(`${SETTINGS_REL} is not valid JSON (${e.message}). Fix it and re-run; aire-annexus does not rewrite a file it cannot parse.`);
   }
-  if (!isObj(settings)) throw new HelixError(`${SETTINGS_REL} is not a JSON object.`);
-  if (settings.hooks !== undefined && !isObj(settings.hooks)) throw new HelixError(`${SETTINGS_REL}: "hooks" is not an object.`);
+  if (!isObj(settings)) throw new AireError(`${SETTINGS_REL} is not a JSON object.`);
+  if (settings.hooks !== undefined && !isObj(settings.hooks)) throw new AireError(`${SETTINGS_REL}: "hooks" is not an object.`);
 
   // Every event stays where it is; in an event the framework hooks, the AIRE groups go after the
   // user's own. Events new to the file are appended.
@@ -86,7 +86,7 @@ function mergeClaudeSettings(existingBuf, frameworkHooks) {
   let hadAire = false;
   for (const [event, groups] of Object.entries(settings.hooks || {})) {
     if (!Array.isArray(groups)) {
-      if (event in frameworkHooks) throw new HelixError(`${SETTINGS_REL}: hooks.${event} is not an array.`);
+      if (event in frameworkHooks) throw new AireError(`${SETTINGS_REL}: hooks.${event} is not an array.`);
       hooks[event] = groups;
       continue;
     }

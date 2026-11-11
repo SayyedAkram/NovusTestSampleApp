@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { HelixError } = require('./fsutil');
+const { AireError } = require('./fsutil');
 const { loadPayload, createPayload } = require('./payload');
 const { findSourceRepo, collectSourceFiles, sourceGitInfo, expectedPackageMinor } = require('./source');
 const { planSync, applyPlan } = require('./sync');
@@ -10,7 +10,7 @@ const { bannerLines } = require('./banner');
 
 const PKG = require('../package.json');
 
-const HELP = `aire-annexus ${PKG.version} - install and update the Helix AIRE framework
+const HELP = `aire-annexus ${PKG.version} - install and update the AIRE Annexus framework
 
 Usage:
   aire-annexus init   [options]   Install AIRE into this repository
@@ -57,7 +57,7 @@ function resolvePayload({ payloadDir, pkgDir }) {
 
 function checkBundled(payload, label) {
   if (payload.packageVersion !== PKG.version) {
-    throw new HelixError(`The bundled framework payload was built for aire-annexus ${payload.packageVersion}, but this is aire-annexus ${PKG.version}. Reinstall aire-annexus.`);
+    throw new AireError(`The bundled framework payload was built for aire-annexus ${payload.packageVersion}, but this is aire-annexus ${PKG.version}. Reinstall aire-annexus.`);
   }
   return { payload, sourceLabel: `${label} (commit ${String(payload.sourceCommit).slice(0, 12)})`, notices: [] };
 }
@@ -97,7 +97,7 @@ function describe(plan, dryRun) {
   const w = (now, would) => (dryRun ? would : now);
   const lines = [];
   const p = plan.payload;
-  lines.push(`aire-annexus ${plan.command} - Helix AIRE framework v${p.frameworkVersion} (aire-annexus ${p.packageVersion})${dryRun ? '  [dry run: nothing written]' : ''}`);
+  lines.push(`aire-annexus ${plan.command} - AIRE Annexus framework v${p.frameworkVersion} (aire-annexus ${p.packageVersion})${dryRun ? '  [dry run: nothing written]' : ''}`);
   lines.push(`Target: ${plan.root}`);
   if (plan.sourceLabel) lines.push(`Framework source: ${plan.sourceLabel}`);
   if (plan.previousVersion && plan.previousVersion !== p.frameworkVersion) lines.push(`Installed version: v${plan.previousVersion} -> v${p.frameworkVersion}`);
@@ -179,7 +179,7 @@ function run(argv, { payloadDir, pkgDir, out = console.log, err = console.error 
   try {
     if (opts.version) {
       const { payload, sourceLabel } = resolvePayload({ payloadDir, pkgDir });
-      out(`aire-annexus ${PKG.version} - Helix AIRE framework v${payload.frameworkVersion}, from ${sourceLabel}`);
+      out(`aire-annexus ${PKG.version} - AIRE Annexus framework v${payload.frameworkVersion}, from ${sourceLabel}`);
       return 0;
     }
     if (!opts.command) {
@@ -205,11 +205,11 @@ function run(argv, { payloadDir, pkgDir, out = console.log, err = console.error 
     if (plan.changed && !opts.dryRun) {
       out('');
       out('Done. Review the changes (git diff), then commit them.');
-      if (plan.command === 'init') out('Next: set up the prerequisites in the Helix AIRE README, then open Claude Code here and type "using aire annexus implement".');
+      if (plan.command === 'init') out('Next: set up the prerequisites in the AIRE Annexus README, then open Claude Code here and type "using aire annexus implement".');
     }
     return 0;
   } catch (e) {
-    if (e instanceof HelixError) {
+    if (e instanceof AireError) {
       err(`aire-annexus: ${e.message}`);
       err('Nothing was changed.');
       return 1;

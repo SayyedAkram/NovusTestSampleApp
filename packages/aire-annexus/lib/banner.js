@@ -18,7 +18,7 @@ function indent(text) {
 function bannerLines(frameworkVersion) {
   const body = [
     '',
-    center(`Helix-AIRE V${frameworkVersion}`),
+    center(`AIRE Annexus V${frameworkVersion}`),
     center('by 3Pillar Global'),
     '',
     indent('Copyright © 2026 3Pillar Global, Inc. All Rights Reserved.'),

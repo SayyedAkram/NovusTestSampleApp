@@ -1,6 +1,6 @@
-# HELIX AIRE RUNBOOK
+# AIRE ANNEXUS RUNBOOK
 
-**Prepared by:** Helix AIRE v1 Team
+**Prepared by:** AIRE Annexus v1 Team
 **Date:** 2026-11-06
 
 ---
@@ -42,7 +42,7 @@ Installation details are in the [README](README.md).
 
 # Part 1: Reference Information
 
-Helix AIRE is a Agentic framework. It takes a business intent
+AIRE Annexus is a Agentic framework. It takes a business intent
 through requirements, user stories, design, development and testing, and turns it into a fully
 reviewed product. Each stage produces documents that the pod reviews and approves before the next
 stage begins, and every decision is recorded in an audit trail kept in the project repository. Work

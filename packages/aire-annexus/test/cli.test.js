@@ -41,7 +41,7 @@ test('help, version and usage errors', () => {
   assert.match(h.stdout, /aire-annexus init/);
   const v = cli(['--version'], os.tmpdir());
   assert.equal(v.status, 0);
-  assert.match(v.stdout, /Helix AIRE framework v\d+(\.\d+)*/);
+  assert.match(v.stdout, /AIRE Annexus framework v\d+(\.\d+)*/);
   assert.equal(cli([], os.tmpdir()).status, 2);
   assert.equal(cli(['install'], os.tmpdir()).status, 2);
   assert.equal(cli(['init', '--bogus'], os.tmpdir()).status, 2);
@@ -96,7 +96,7 @@ test('init and update print the proprietary banner with the live framework versi
   for (const cmd of ['init', 'update']) {
     const res = cli([cmd], r);
     assert.equal(res.status, 0, res.stderr);
-    assert.ok(res.stdout.includes(`Helix-AIRE V${meta.frameworkVersion}`), cmd);
+    assert.ok(res.stdout.includes(`AIRE Annexus V${meta.frameworkVersion}`), cmd);
     assert.ok(res.stdout.includes('PROPERTY OF 3PILLAR GLOBAL, INC. - CONFIDENTIAL & PROPRIETARY'), cmd);
     assert.ok(res.stdout.indexOf('PROPRIETARY') < res.stdout.indexOf(`aire-annexus ${cmd} -`), 'banner comes first');
   }
