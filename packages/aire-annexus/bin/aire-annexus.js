@@ -4,9 +4,9 @@
 const path = require('path');
 const { run } = require('../lib/cli');
 
-// HELIX_AIRE_PAYLOAD_DIR is for the package's own tests. Normal use: the AIRE-Annexus
+// AIRE_ANNEXUS_PAYLOAD_DIR is for the package's own tests. Normal use: the AIRE-Annexus
 // clone this package lives in (git clone + npm link), else the bundled payload/.
 process.exitCode = run(process.argv.slice(2), {
-  payloadDir: process.env.HELIX_AIRE_PAYLOAD_DIR || null,
+  payloadDir: process.env.AIRE_ANNEXUS_PAYLOAD_DIR || null,
   pkgDir: path.join(__dirname, '..'),
 });

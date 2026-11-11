@@ -18,8 +18,8 @@ test('fresh repo: init installs everything; update is a no-op; second init refus
   assert.equal(read(r, 'aire-workflow/common/a.md'), 'a v1.0\n');
   assert.equal(read(r, '.claude/skills/archive-epic/references/x.md'), 'ref\n');
   assert.ok(read(r, '.gitattributes').includes('*.sh text eol=lf'));
-  assert.match(read(r, '.aire-version'), /^AIRE Framework Version: 1\.0\nSource: helix-aire@1\.0\.0 \(commit abc123\)\nDistributed: /);
-  assert.ok(!exists(r, '.helix-aire'), 'no manifest or backup folder');
+  assert.match(read(r, '.aire-version'), /^AIRE Framework Version: 1\.0\nSource: aire-annexus@1\.0\.0 \(commit abc123\)\nDistributed: /);
+  assert.ok(!exists(r, '.aire-annexus'), 'no manifest or backup folder');
   assert.ok(!exists(r, '.gitignore'), '.gitignore is never touched');
 
   const before = snapshot(r);
@@ -27,14 +27,14 @@ test('fresh repo: init installs everything; update is a no-op; second init refus
   assert.equal(again.changed, false);
   assert.deepEqual(snapshot(r), before, 'a no-op update must not touch any file, not even the timestamp');
 
-  assert.throws(() => sync(r, P1, 'init'), /already installed.*helix-aire update/);
+  assert.throws(() => sync(r, P1, 'init'), /already installed.*aire-annexus update/);
 });
 
 test('update on a repo that was never installed is refused', (t) => {
   const r = tmpRepo();
   t.after(() => rm(r));
   write(r, 'CLAUDE.md', 'mine\n');
-  assert.throws(() => sync(r, P1, 'update'), /not installed.*helix-aire init/);
+  assert.throws(() => sync(r, P1, 'update'), /not installed.*aire-annexus init/);
   assert.equal(read(r, 'CLAUDE.md'), 'mine\n');
 });
 
@@ -290,7 +290,7 @@ test('an interrupted init is finished by update', (t) => {
 test('target that is the framework source repo is refused', (t) => {
   const r = tmpRepo();
   t.after(() => rm(r));
-  write(r, 'packages/helix-aire/package.json', JSON.stringify({ name: 'helix-aire' }));
+  write(r, 'packages/aire-annexus/package.json', JSON.stringify({ name: 'aire-annexus' }));
   assert.throws(() => planSync({ targetDir: r, payload: P1, command: 'init' }), /framework source repository/);
 });
 

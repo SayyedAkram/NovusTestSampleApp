@@ -1,6 +1,6 @@
 'use strict';
 
-// The framework payload: the exact files helix-aire installs, bundled into the
+// The framework payload: the exact files aire-annexus installs, bundled into the
 // package at build time (scripts/build-payload.js) as payload/files/** plus
 // payload/payload.json (version, source commit, per-file hashes).
 
@@ -78,16 +78,16 @@ function createPayload({ files, packageVersion, sourceCommit = 'unknown', source
 function loadPayload(dir) {
   const metaPath = path.join(dir, 'payload.json');
   if (!fs.existsSync(metaPath)) {
-    throw new HelixError(`Framework payload not found at ${dir}. Reinstall helix-aire, or install it from an AIRE-Annexus git clone with npm link.`);
+    throw new HelixError(`Framework payload not found at ${dir}. Reinstall aire-annexus, or install it from an AIRE-Annexus git clone with npm link.`);
   }
   let meta;
   try {
     meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
   } catch (e) {
-    throw new HelixError(`Framework payload metadata is unreadable (${e.message}). Reinstall helix-aire.`);
+    throw new HelixError(`Framework payload metadata is unreadable (${e.message}). Reinstall aire-annexus.`);
   }
   if (!meta || typeof meta.files !== 'object' || meta.files === null) {
-    throw new HelixError('Framework payload metadata has no file list. Reinstall helix-aire.');
+    throw new HelixError('Framework payload metadata has no file list. Reinstall aire-annexus.');
   }
   const files = new Map();
   for (const [rel, hash] of Object.entries(meta.files)) {
@@ -96,9 +96,9 @@ function loadPayload(dir) {
     try {
       buf = fs.readFileSync(toAbs(path.join(dir, 'files'), rel));
     } catch (e) {
-      throw new HelixError(`Framework payload file "${rel}" is missing. Reinstall helix-aire.`);
+      throw new HelixError(`Framework payload file "${rel}" is missing. Reinstall aire-annexus.`);
     }
-    if (normHash(buf) !== hash) throw new HelixError(`Framework payload file "${rel}" is corrupted (hash mismatch). Reinstall helix-aire.`);
+    if (normHash(buf) !== hash) throw new HelixError(`Framework payload file "${rel}" is corrupted (hash mismatch). Reinstall aire-annexus.`);
     files.set(rel, buf);
   }
   const payload = createPayload({

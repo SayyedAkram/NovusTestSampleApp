@@ -31,7 +31,7 @@ flowchart TD
     REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional."]
 
     %% Planning
-    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with an Azure DevOps link, <br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
+    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>using aire annexus implement &lt;epic reference&gt;</b><br/>with an Azure DevOps link, <br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
     TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework takes the Azure DevOps project from the Epic link.<br/>It records the Parent Epic, copies the Epic content into <b>epic-brief.md."]
     WD --> BRANCH["<b>The framework creates the Epic branch</b><br/>named <b>epic/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, cut from the current branch,<br/>which is your base branch (for example, a development branch) that story PRs merge into.<br/>Both are recorded in runtime-artifacts/aire-state.md.<br/>The Epic branch holds only the cycle's documents; code goes on story branches."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
@@ -180,7 +180,7 @@ flowchart TD
     REFINE --> EPIC_READY["The Epic is fully detailed and ready to build.<br/>Both intent skills are optional."]
 
     %% Planning
-    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>Using AIRE, &lt;epic reference&gt;</b><br/>with a tracker link<br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
+    EPIC_READY --> TRIGGER["<b>The user starts the framework</b><br/>by typing <b>using aire annexus implement &lt;epic reference&gt;</b><br/>with a tracker link<br/>or a request to implement an Epic present on ATLAS fetched through the Helix MCP."]
     TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework takes the Azure DevOps project from the Epic link, records the Parent Epic,<br/>copies the Epic into <b>epic-brief.md</b>, finds the existing code,<br/>and records where that code lives (the Code Root)."]
     WD --> ATLAS{"<b>Existing-system truth</b><br/>Is spec/plans/atlas-deep-dive.md already here?<br/>If not, does ATLAS hold a deep dive, that can be fetched through the Helix MCP?"}
     ATLAS -->|"Found locally"| REUSE["The deep dive is reused as it is."]
@@ -808,7 +808,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    START["A cycle starts<br/>(an Epic with Using AIRE,<br/>or a bug or enhancement with ticket-implement)"]
+    START["A cycle starts<br/>(an Epic with using aire annexus implement<br/>or a bug or enhancement with ticket-implement)"]
     START --> HOME{"Does aire-archives/local-re/<br/>hold stitched local Reverse Engineering documents?"}
     HOME -->|"Yes: scenario 4"| RESTORE["Copy them into spec/plans/"]
     HOME -->|"No"| LOCAL{"Is atlas-deep-dive.md<br/>already in the repository?"}

@@ -1,6 +1,6 @@
 'use strict';
 
-// Marker-block merging for the two files helix-aire shares with the user:
+// Marker-block merging for the two files aire-annexus shares with the user:
 // CLAUDE.md (AIRE block on top, user content below) and .gitattributes
 // (AIRE block appended, user entries kept). Only the text between the markers
 // is ever replaced; every byte outside it is preserved, including the file's
@@ -8,7 +8,7 @@
 
 const { HelixError, isBinary } = require('./fsutil');
 
-const CLAUDE_START = '<!-- HELIX-AIRE:START - managed by helix-aire, do not edit inside this block. Put your project instructions below the HELIX-AIRE:END line. -->';
+const CLAUDE_START = '<!-- HELIX-AIRE:START - managed by aire-annexus, do not edit inside this block. Put your project instructions below the HELIX-AIRE:END line. -->';
 const CLAUDE_END = '<!-- HELIX-AIRE:END -->';
 const CLAUDE_START_RE = /^<!-- HELIX-AIRE:START\b.*-->\s*$/;
 const CLAUDE_END_RE = /^<!-- HELIX-AIRE:END\b.*-->\s*$/;
@@ -73,7 +73,7 @@ function findBlock(lines, startRe, endRe) {
 
 function assertNoMarkers(lines, startRe, endRe, label) {
   if (lines.some((l) => startRe.test(l) || endRe.test(l))) {
-    throw new HelixError(`${label} contains a line that looks like a helix-aire marker; the payload is invalid.`);
+    throw new HelixError(`${label} contains a line that looks like a aire-annexus marker; the payload is invalid.`);
   }
 }
 

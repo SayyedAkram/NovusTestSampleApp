@@ -35,7 +35,8 @@ X) Other (please describe after [Answer]: tag below)
 ```
 
 **CRITICAL**:
-- "Other" is MANDATORY as the LAST option for every question
+- "Other" is MANDATORY as the LAST option for every question — except the User Stories Design
+  References question (`planning/user-stories.md` Step 3), which has only A) Yes and B) No
 - Only include meaningful options - don't make up options to fill slots
 - Use as many or as few options as make sense (minimum 2 + Other)
 - **Each option must be separated by a blank line** so strict CommonMark renderers (IntelliJ, PyCharm, etc.) display them on separate lines instead of collapsing them into a single paragraph

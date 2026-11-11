@@ -42,6 +42,28 @@ Log the resolution (and, when asked, the question and the complete raw answer) i
 `### Status Map` under `## Tracker` and verify it against the board per `common/status-model.md`
 Section 5. Ask only about a state or column the board does not have.
 
+**Field Map (right after the Status Map — no question)**: check the project's story work item type
+for its own Acceptance Criteria field, so a story's acceptance criteria are written there and never
+into its description (Section 3).
+1. Read the fields of the `User Story` type:
+   `az devops invoke --org "<org-url>" --area wit --resource workItemTypesField --route-parameters project="<project>" type="User Story" --api-version 7.1 -o json`
+   (fallback: `az rest --method GET --resource 499b84ac-1321-427f-aa17-267ca6975798 --url "<org-url>/<project>/_apis/wit/workitemtypes/User%20Story/fields?api-version=7.1"`).
+2. The Acceptance Criteria field is the one whose `referenceName` is
+   `Microsoft.VSTS.Common.AcceptanceCriteria`; otherwise a field whose `name` is `Acceptance Criteria`
+   (compared ignoring case and spaces). The Description field is `System.Description`.
+3. Record it under `## Tracker`:
+   ```markdown
+   ### Field Map
+   - User Story: Description=System.Description · Acceptance Criteria=<referenceName> — verified <ISO timestamp>
+   ```
+4. **No Acceptance Criteria field on the type** → stop, and never fall back to the description:
+   `Work item type "User Story" in <project> has no Acceptance Criteria field. Add it to the type
+   (Organization settings → Boards → Process → <process> → User Story → add the Acceptance Criteria
+   field to the form), then continue.` Wait, re-read the fields and continue. Log the result.
+
+A recorded `## Tracker` with no `### Field Map` (written by an earlier version) → run this check before
+the next story is created or its acceptance criteria are updated, record it and log it.
+
 ---
 
 ## 2. Parent Epic Capture
@@ -69,15 +91,40 @@ Record in `## Tracker`:
 
 ## 3. Story Creation at Push Time (User Stories Part 3)
 
-Runs once per approved story, immediately after the Story Set Approval.
+Runs once per approved story, immediately after the Story Set Approval. Every other flow that creates
+a story on the board (`epic-enhancement`, `epic-change-request`) uses this same command.
+
+**Acceptance criteria go in the Acceptance Criteria field ONLY.** The board has its own Description and
+Acceptance Criteria sections, so each is filled with its own content:
+
+| Field | Holds | Never holds |
+|---|---|---|
+| Description (`System.Description`) | the story narrative (As a … I want … so that …) as HTML, then the `Design References:` section (only when links are recorded — below), then the footer `Built with AIRE v[N]` | the acceptance criteria, an "Acceptance Criteria" heading, or any AC item |
+| Acceptance Criteria (the `### Field Map` field) | every acceptance criterion of the story, numbered as in `stories.md`, as an HTML checklist | the narrative or the footer |
+
+The Acceptance Criteria field name comes from `### Field Map` under `## Tracker` (Section 1) — never
+hardcoded. No `### Field Map` recorded → run the Field Map check in Section 1 first.
+
+**Design References section** (the stories pushed by User Stories Part 3): read
+`story_design_references` in `runtime-artifacts/aire-state.md`, recorded from the User Stories design
+reference question (`planning/user-stories.md` Step 3).
+- **Links recorded** → add this section to the description, after the narrative and before the footer,
+  every link exactly as the user gave it, in the order given:
+  ```html
+  <p><b>Design References:</b></p>
+  <ul><li><a href="<link 1>"><link 1></a></li><li><a href="<link 2>"><link 2></a></li></ul>
+  ```
+- **`none`, or not recorded** → no `Design References:` section, no heading, no empty list.
+- Stories created by any other flow (`epic-enhancement`, `epic-change-request`) carry no
+  `Design References:` section — the question belongs to the User Stories push only.
 
 ```bash
 STORY_WI_ID=$(az boards work-item create \
   --type "User Story" \
   --title "Story N.M: <Story Title>" \
-  --description "<story narrative + AC as HTML><p>Built with AIRE v[N]</p>" \
+  --description "<story narrative as HTML — NO acceptance criteria>[<Design References: section — only when links are recorded>]<p>Built with AIRE v[N]</p>" \
   --project "{PROJECT}" \
-  --fields "Microsoft.VSTS.Common.AcceptanceCriteria=<AC as HTML checklist>" \
+  --fields "<Acceptance Criteria field from ### Field Map>=<AC as HTML checklist>" \
            "System.Tags=ai-generated;aire-anx-v[N]" \
   --query "id" -o tsv)
 
@@ -87,8 +134,21 @@ az boards work-item relation add --id "$STORY_WI_ID" \
 # move to ToDo per Section 4 — state AND the column named ToDo (status-model Section 5)
 az boards work-item update --id "$STORY_WI_ID" --state "<ToDo state>" --fields "<column field>=<ToDo column>" --project "{PROJECT}"
 ```
-Verify creation (`az boards work-item show --id "$STORY_WI_ID"`) and the parent link before continuing.
-`$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.
+Verify creation (`az boards work-item show --id "$STORY_WI_ID" -o json`) and the parent link before
+continuing: the Acceptance Criteria field holds every AC of the story, and `System.Description` holds
+the narrative and footer with no AC in it, and the `Design References:` section holds exactly the
+recorded links — or is absent when `story_design_references` is `none`. An AC found in the description,
+or a missing, extra or unwanted `Design References:` section → rewrite the description correctly
+(`az boards work-item update --id "$STORY_WI_ID" --description "<narrative>[<design references>]<footer>"`),
+then verify again. `$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.
+
+### 3.1 Updating a story's acceptance criteria
+
+Any flow that changes a story's acceptance criteria on the board (an `epic-change-request` spec-only
+amendment, `story-audit` filling an AC gap) writes them to the Acceptance Criteria field only, as the
+complete new list — never into the description:
+`az boards work-item update --id X --project "{PROJECT}" --fields "<Acceptance Criteria field>=<full AC list as HTML checklist>"`.
+Verify by re-reading the item: the field holds the new list and the description holds no AC.
 
 **Write-back**: update `stories.md` and the Story Tracker `Tracker ID` column with the returned work
 item ID.
@@ -232,6 +292,8 @@ work item number reads poorly as one; mention the Tracker ID in the branch's PR 
 
 - ADO Project Resolution (Section 1) runs EXACTLY ONCE per project, at workspace detection, before
   Parent Epic Capture. Never re-run it once `## Tracker` exists.
+- A story's acceptance criteria live ONLY in the board's Acceptance Criteria field (`### Field Map`,
+  Section 1) — never in the description, never in both (Sections 3 and 3.1).
 - Every transition/assignment/link is VERIFIED after the call (re-read the work item) — never assume
   success from a non-error exit code alone.
 - NEVER silently update only the local Story Tracker, and never silently update only the board

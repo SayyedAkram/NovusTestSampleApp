@@ -257,9 +257,9 @@ jobs:
           # .claude/settings.json — MERGE, never a blind overwrite: the subscriber's file may hold
           # their own permissions and hooks. The hooks in this repo's .claude/settings.json (the
           # handlers that run aire-workflow/hooks/check-docs.cjs) are added or replaced, by the same
-          # code helix-aire uses.
+          # code aire-annexus uses.
           # A settings file that is not valid JSON stops this repo's update rather than being rewritten.
-          node "$SRC/packages/helix-aire/scripts/merge-claude-settings.js" "$SRC" "$TGT"
+          node "$SRC/packages/aire-annexus/scripts/merge-claude-settings.js" "$SRC" "$TGT"
 
           # Top-level framework paths that were renamed or dropped. The mirror only ever
           # WRITES the current paths, so it can never remove one that was renamed away —

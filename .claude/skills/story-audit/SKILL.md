@@ -118,6 +118,9 @@ for approval before writing to the board.
 2. **Show the full updated description** to the user for review.
 3. **Confirm before writing**: "Update [KEY] with these improvements? (yes / no)"
 4. On yes, update the work item with `az boards work-item update`. Verify success.
+   **For a Story, acceptance criteria go in the board's Acceptance Criteria field only, never in the
+   description** (`aire-workflow/common/tracker-sync.md` Sections 1 Field Map and 3.1): write the
+   complete AC list to that field, and keep the description free of AC.
 5. Report: "Updated [KEY]."
 
 ---

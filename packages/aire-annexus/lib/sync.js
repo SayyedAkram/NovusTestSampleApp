@@ -4,7 +4,7 @@
 // operation without writing anything; any refusal happens there, so a refused
 // run leaves the repo untouched. applyPlan() then executes the plan.
 //
-// What helix-aire owns (same model as distribute-framework.yml):
+// What aire-annexus owns (same model as distribute-framework.yml):
 //   aire-workflow/                exact mirror of the framework (files it no longer ships are removed)
 //   .claude/skills/<aire-skill>/  exact mirror per AIRE skill; every other skill is the user's and never touched
 //   CLAUDE.md                     only the HELIX-AIRE block at the top
@@ -46,10 +46,10 @@ function findGitRoot(start) {
 }
 
 function isFrameworkSourceRepo(root) {
-  const pj = readFileOrNull(path.join(root, 'packages', 'helix-aire', 'package.json'));
+  const pj = readFileOrNull(path.join(root, 'packages', 'aire-annexus', 'package.json'));
   if (!pj) return false;
   try {
-    return JSON.parse(pj.toString('utf8')).name === 'helix-aire';
+    return JSON.parse(pj.toString('utf8')).name === 'aire-annexus';
   } catch (_) {
     return false;
   }
@@ -82,7 +82,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   const root = fs.realpathSync(targetDir);
   if (!fs.statSync(root).isDirectory()) throw new HelixError(`Target is not a directory: ${targetDir}`);
   if (isFrameworkSourceRepo(root)) {
-    throw new HelixError('The target is the Helix AIRE framework source repository itself. Run helix-aire inside a project repository.');
+    throw new HelixError('The target is the Helix AIRE framework source repository itself. Run aire-annexus inside a project repository.');
   }
   const gitRoot = findGitRoot(root);
   if (!gitRoot) {
@@ -109,14 +109,14 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   const installed = stampText !== null || Boolean(lstatOrNull(path.join(root, 'aire-workflow')));
 
   if (command === 'init' && installed) {
-    throw new HelixError(`Helix AIRE${installedVersion ? ` v${installedVersion}` : ''} is already installed here. Run "helix-aire update" instead.`);
+    throw new HelixError(`Helix AIRE${installedVersion ? ` v${installedVersion}` : ''} is already installed here. Run "aire-annexus update" instead.`);
   }
   if (command === 'update' && !installed) {
-    throw new HelixError('Helix AIRE is not installed in this repository. Run "helix-aire init" first.');
+    throw new HelixError('Helix AIRE is not installed in this repository. Run "aire-annexus init" first.');
   }
   if (installedVersion && compareVersions(payload.frameworkVersion, installedVersion) < 0) {
     if (!force) {
-      throw new HelixError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this helix-aire carries. Update your AIRE-Annexus clone (git pull), or pass --force to downgrade.`);
+      throw new HelixError(`This repository has AIRE v${installedVersion}, newer than the v${payload.frameworkVersion} this aire-annexus carries. Update your AIRE-Annexus clone (git pull), or pass --force to downgrade.`);
     }
     warnings.push(`Downgrading AIRE v${installedVersion} to v${payload.frameworkVersion} (--force).`);
   }
@@ -170,7 +170,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
     warnings.push(`${renameFrom} was renamed to CLAUDE.md. On this file system git may keep tracking the old name; record the rename with: git rm --cached "${renameFrom}" && git add CLAUDE.md`);
   }
   if (claude.action === 'adopted-legacy') {
-    warnings.push('CLAUDE.md held an older AIRE copy without helix-aire markers; it was replaced by the AIRE block. If it also had project notes, restore them from git (git diff CLAUDE.md) below the HELIX-AIRE:END line.');
+    warnings.push('CLAUDE.md held an older AIRE copy without the HELIX-AIRE markers; it was replaced by the AIRE block. If it also had project notes, restore them from git (git diff CLAUDE.md) below the HELIX-AIRE:END line.');
   }
   const claudeChanged = claude.action !== 'unchanged' || Boolean(renameFrom);
 
@@ -186,7 +186,7 @@ function planSync({ targetDir, payload, command, force = false, now = new Date()
   // ── Version stamp (rewritten only when something changed) ────────────
   const stampHead = [
     `AIRE Framework Version: ${payload.frameworkVersion}`,
-    `Source: helix-aire@${payload.packageVersion} (commit ${payload.sourceCommit}${payload.sourceDirty ? ', with uncommitted changes' : ''})`,
+    `Source: aire-annexus@${payload.packageVersion} (commit ${payload.sourceCommit}${payload.sourceDirty ? ', with uncommitted changes' : ''})`,
   ];
   const curHead = stampText ? stampText.replace(/\r\n/g, '\n').split('\n').slice(0, 2) : [];
   const contentChanged = ops.length > 0 || claudeChanged || ga.action !== 'unchanged' || settings.action !== 'unchanged';
@@ -240,7 +240,7 @@ function applyPlan(plan) {
   if (plan.claude.changed) {
     const target = path.join(root, 'CLAUDE.md');
     if (plan.claude.renameFrom) {
-      const tmp = path.join(root, `.CLAUDE.md.helix-aire-${process.pid}.tmp`);
+      const tmp = path.join(root, `.CLAUDE.md.aire-annexus-${process.pid}.tmp`);
       fs.writeFileSync(tmp, plan.claude.content);
       fs.unlinkSync(path.join(root, plan.claude.renameFrom));
       fs.renameSync(tmp, target);

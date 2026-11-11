@@ -50,7 +50,7 @@ HELIX AIRE is an adaptive, AI-driven software development workflow framework. It
   +-------------------------------------------------------+
   | In Claude Code, inside your project, type:            |
   |                                                       |
-  |     Using AIRE, <epic reference>                      |
+  |     using aire annexus implement <epic reference>     |
   |                                                       |
   | An Azure DevOps Epic link, a plain description of     |
   | what to build, or a request to implement an Epic      |
@@ -69,7 +69,7 @@ HELIX AIRE is an adaptive, AI-driven software development workflow framework. It
 ```
 
 If your Epic already exists, either in your tracker or in Atlas, skip the two intent skills and start
-at "Using AIRE".
+at "using aire annexus implement".
 
 For the detailed, step-by-step flow of every workflow, see
 [aire-workflow/aire-workflow-diagram.md](aire-workflow/aire-workflow-diagram.md).
@@ -107,7 +107,7 @@ Set these up **before** you install the framework. Every user does this once, on
 
 ### 2. Node.js and npm
 
-Needed only if you install the framework with the [`helix-aire` package](#option-b-the-helix-aire-package)
+Needed only if you install the framework with the [`aire-annexus` package](#option-b-the-aire-annexus-package)
 (Option B). npm, the Node.js package manager, is installed together with Node.js, so one installer gives
 you both.
 
@@ -260,16 +260,16 @@ steps, and lets you connect it or switch the cycle to HTML mockups.
 There are two ways to get the framework. Pick **one** per project repository, do not mix them. Set up
 the [prerequisites](#prerequisites-before-installing-the-framework) first.
 
-| | Option A: distribution pull requests | Option B: the `helix-aire` CLI |
+| | Option A: distribution pull requests | Option B: the `aire-annexus` CLI |
 |---|---|---|
 | Who sets it up | A Helix Aire maintainer registers your repository once | You (User), from your own machine |
-| How updates arrive | A pull request opens in your repository after every helix aire framework change | You run `helix-aire update` on terminal |
+| How updates arrive | A pull request opens in your repository after every helix aire framework change | You run `aire-annexus update` on terminal |
 
 
 ### Option A: distribution pull requests
 
 (Your repository must have CI/CD enabled for this method. If it does not, use
-[Option B](#option-b-the-helix-aire-package) instead.)
+[Option B](#option-b-the-aire-annexus-package) instead.)
 
 The framework is distributed from this repository to every team repository that subscribes to it, as
 pull requests.
@@ -298,9 +298,9 @@ Changes to the README or other documentation never trigger an update. Your own c
 `.claude/skills/` and your own `.gitattributes` entries are left untouched.
 
 Once the installation pull request is merged, check that the [prerequisites](#prerequisites-before-installing-the-framework) are set
-up, then type `Using AIRE` in Claude Code.
+up, then type `using aire annexus implement <epic>` in Claude Code.
 
-### Option B: the `helix-aire` Package
+### Option B: the `aire-annexus` Package
 
 Use this option when you want to install and update the framework yourself, from your own machine.
 
@@ -309,7 +309,7 @@ Use this option when you want to install and update the framework yourself, from
 | Tool | Official download | Why |
 |------|-------------------|-----|
 | Git | <https://git-scm.com/downloads> | Downloads this repository ([Prerequisite 1](#1-git)) |
-| Node.js 18 or later, which includes npm | <https://nodejs.org/en/download> (choose **LTS**) | Runs the `helix-aire` command ([Prerequisite 2](#2-nodejs-and-npm)) |
+| Node.js 18 or later, which includes npm | <https://nodejs.org/en/download> (choose **LTS**) | Runs the `aire-annexus` command ([Prerequisite 2](#2-nodejs-and-npm)) |
 
 Then open a new terminal and check all three commands print a version:
 
@@ -333,7 +333,7 @@ terminal.
 2. Go to the CLI folder inside the cloned repo:
 
    ```bash
-   cd AIRE-Annexus/packages/helix-aire
+   cd AIRE-Annexus/packages/aire-annexus
    ```
 
 3. Install it. npm downloads the packages the CLI needs into this folder:
@@ -342,7 +342,7 @@ terminal.
    npm install
    ```
 
-4. Link the CLI globally, so the `helix-aire` command works from any folder. On macOS or Linux, a
+4. Link the CLI globally, so the `aire-annexus` command works from any folder. On macOS or Linux, a
    "permission denied" (`EACCES`) error here is covered in [Prerequisite 2](#2-nodejs-and-npm):
 
    ```bash
@@ -352,7 +352,7 @@ terminal.
 5. Verify:
 
    ```bash
-   helix-aire --version
+   aire-annexus --version
    ```
 
    It prints the CLI version, the framework version, and the clone it reads the framework from.
@@ -361,7 +361,7 @@ terminal.
 
    ```bash
    cd /path/to/your/project
-   helix-aire init
+   aire-annexus init
    ```
 
 7. Commit what it added: `CLAUDE.md`, `.gitattributes`, `aire-workflow/`, `.claude/skills/`,
@@ -388,7 +388,7 @@ What `init` changes in your project:
 2. Reinstall and relink the CLI, so it picks up new dependencies and changes:
 
    ```bash
-   cd packages/helix-aire
+   cd packages/aire-annexus
    npm install
    npm link
    ```
@@ -397,7 +397,7 @@ What `init` changes in your project:
 
    ```bash
    cd /path/to/your/project
-   helix-aire update
+   aire-annexus update
    ```
 
    It changes only what the framework changed. Your content in `CLAUDE.md`, your own skills and your
@@ -406,11 +406,11 @@ What `init` changes in your project:
 
 4. Commit the changes.
 
-**Mac and Linux:** if `helix-aire` reports "permission denied", run
-`chmod +x packages/helix-aire/bin/helix-aire.js` in the clone, then try again.
+**Mac and Linux:** if `aire-annexus` reports "permission denied", run
+`chmod +x packages/aire-annexus/bin/aire-annexus.js` in the clone, then try again.
 
 Once installed, check that the rest of the [prerequisites](#prerequisites-before-installing-the-framework) are set up, then type
-`Using AIRE` in Claude Code.
+`using aire annexus implement <epic>` in Claude Code.
 
 ---
 
@@ -441,8 +441,8 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
    - `.mcp.json` 
 4. **Get the repository subscribed:** Ask a HELIX AIRE maintainer to add the project repository to
    the subscriber registry, as in [Step 1: one-time setup](#step-1-one-time-setup). Or skip steps 4
-   and 5 and install AIRE yourself with the [`helix-aire` CLI](#option-b-the-helix-aire-package):
-   `helix-aire init`.
+   and 5 and install AIRE yourself with the [`aire-annexus` CLI](#option-b-the-aire-annexus-package):
+   `aire-annexus init`.
 5. **Merge the installation pull request:** `[AIRE] First-time framework installation (v<N>)` arrives with
    `CLAUDE.md`, `aire-workflow/`, `.claude/skills/`, `.gitattributes`, `.claude/settings.json` (the
    AIRE document-check hook entries are merged in; your own settings and hooks are kept) and
@@ -452,12 +452,12 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
 
 ## Usage
 
-Start any piece of work by typing "Using AIRE," followed by the Epic:
+Start any piece of work by typing "using aire annexus implement" followed by the Epic:
 
 ```
-Using AIRE, https://dev.azure.com/myorg/MyProject/_workitems/edit/4800     # Azure DevOps
-Using AIRE, implement the epic from Helix                                  # Atlas through the Helix MCP
-Using AIRE, <a plain description of what to build>
+using aire annexus implement https://dev.azure.com/myorg/MyProject/_workitems/edit/4800   # Azure DevOps
+using aire annexus implement the epic from Helix                                          # Atlas through the Helix MCP
+using aire annexus implement <a plain description of what to build>
 ```
 
 From there:
@@ -607,7 +607,7 @@ This is the full path for a new piece of work, from idea to merged Epic.
 | Step | Owner |
 |---|---|
 | Capture and refine the intent (`intent-intake`, `intent-refinement`) | Intent Architect | 
-| Start the framework (`Using AIRE, <epic reference>`) | Intent Architect | 
+| Start the framework (`using aire annexus implement <epic reference>`) | Intent Architect | 
 | Requirements Analysis: answer the questions, approve `requirements.md` | Intent Architect |
 | User Stories: pod size and Story Approval | Intent Architect | 
 | Application Design and the system-level design stages | Architect | 
@@ -644,7 +644,7 @@ ends with the keyword that builds or applies it.
 
 ### Step 3: start the workflow
 
-Open Claude Code in your project and type "Using AIRE," followed by the Epic link
+Open Claude Code in your project and type "using aire annexus implement" followed by the Epic link
 or tell it to fetch epic using Helix MCP.
 
 The workflow then:

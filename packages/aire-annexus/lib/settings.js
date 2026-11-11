@@ -1,6 +1,6 @@
 'use strict';
 
-// .claude/settings.json is shared with the user. helix-aire owns only the hook handlers that run the
+// .claude/settings.json is shared with the user. aire-annexus owns only the hook handlers that run the
 // AIRE document checker (aire-workflow/hooks/check-docs.cjs); every other key, event and handler is the
 // user's and keeps its place. A changed file is re-serialised as JSON with its own indent unit, line
 // endings and UTF-8 BOM; other hand layout (e.g. arrays kept on one line) is not preserved.
@@ -75,7 +75,7 @@ function mergeClaudeSettings(existingBuf, frameworkHooks) {
   try {
     settings = JSON.parse(text);
   } catch (e) {
-    throw new HelixError(`${SETTINGS_REL} is not valid JSON (${e.message}). Fix it and re-run; helix-aire does not rewrite a file it cannot parse.`);
+    throw new HelixError(`${SETTINGS_REL} is not valid JSON (${e.message}). Fix it and re-run; aire-annexus does not rewrite a file it cannot parse.`);
   }
   if (!isObj(settings)) throw new HelixError(`${SETTINGS_REL} is not a JSON object.`);
   if (settings.hooks !== undefined && !isObj(settings.hooks)) throw new HelixError(`${SETTINGS_REL}: "hooks" is not an object.`);

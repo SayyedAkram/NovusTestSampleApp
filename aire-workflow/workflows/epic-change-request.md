@@ -560,14 +560,16 @@ and announce, if either was taken.
 Runs before the spec writes, so the CR story's `**Tracker ID**:` is known when `stories.md` is written.
 
 1. **Tracker item** (`common/tracker-sync.md`): create the CR
-   story linked to the Parent Epic (Section 6 labels/fields, `Built with AIRE v[N]` footer), left in the
+   story linked to the Parent Epic (Section 3 labels/fields — AC in the Acceptance Criteria field only,
+   never in the description — Section 6 link, `Built with AIRE v[N]` footer), left in the
    mapped ToDo status (`common/status-model.md` S1). Verify. Do not move it to In Progress and
    do not assign it — `dev-implement` claims it. (Spec-only path: no tracker item is created.)
 2. **Story Tracker row** in the shared `runtime-artifacts/aire-state.md`: Story `<N.M>`,
    `ToDo`, `Requires` from the bundle, `Recorded` set.
 3. **Comment on every affected story's tracker item**:
    `Requirement amended by CR-<n>: <REQ-IDs@vN>. Delivered by Story <N.M>.` (spec-only: `Acceptance
-   criteria amended by CR-<n>: <AC list>.`, with the AC text updated on the item).
+   criteria amended by CR-<n>: <AC list>.`, with the AC text updated in the item's Acceptance Criteria
+   field per `common/tracker-sync.md` Section 3.1 — never in its description).
 4. **Comment on the change-request story**: `Applied by CR-<n>: <REQ-IDs@vN>. Delivered by
    Story <N.M> (<Tracker ID>).` (spec-only: `Applied by CR-<n>: <REQ-IDs@vN>. Stories <X.Y, …> amended
    in place; nothing to build.`), and link the CR story to it as related
