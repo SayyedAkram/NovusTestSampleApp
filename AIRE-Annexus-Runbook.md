@@ -456,9 +456,9 @@ This runs once for the whole Epic, in this order.
     Dependency Graph: 4 stories are ready to start now (no unfinished prerequisites).
     Design stages: Functional Design, NFR Requirements, NFR Design ran; Infrastructure Design skipped.
     Manual test plans: 12 of 12 stories — test-plans/4800-payment-portal/ ...
-    Test plans PR: <url> — [TEST] PR into develop, carrying only the test plans.
+    Test plans PR: <url> — [TEST] PR into <base branch>, carrying only the test plans.
     Epic branch: epic/4800-payment-portal — design artifacts committed and pushed (a1b2c3d).
-    Story PRs merge into: develop
+    Story PRs merge into: <base branch>
    ...
    Type `dev-implement` EXACTLY as shown
    ```
@@ -561,7 +561,7 @@ HOW TO FIX IT YOURSELF
 **Who:** Developer · **Branch:** the base branch, after the merge
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -571,7 +571,7 @@ Epic running in parallel, or the next one, never designs against code the docume
 
 - `/stitch-delta-local` refreshes `aire-archives/local-re/spec/plans/` and raises a `[STITCH]` pull
   request. Merge it manually.
-- `/stitch-delta` refreshes the whole ATLAS deep dive and its "Synced to" line. No pull request.
+- `/stitch-delta` refreshes the whole ATLAS deep dive. No pull request.
 
 Skip it for a new project's first cycle (there is no existing-system document yet). The same applies
 after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 9 explains both
@@ -583,15 +583,14 @@ Runs in parallel with development: as soon as a story is merged and moved to Rea
 Testing, the Verification Engineer tests it while the developer builds the next one. The
 procedure is described in [Part 6](#part-6-verification-engineer-procedures): move the story to In
 Testing, run the test plan in the DEV environment, then use `/ve-list-work` Option B to approve (Closed) or reject
-(Bug fixing, with `/raise-defect`).
+(Raise bug with `/raise-defect`).
 
-Bugs raised against Epic stories are fixed with `epic-bugfix` (Part 5.2).
 
 ### Step 19: Remaining Stories and Mid-Epic Changes
 
 Steps 14 to 18 are repeated for every story. A behaviour change, a defect or a changed requirement
 that arrives while the Epic is open is handled by the mid-epic workflows in
-[Part 5](#part-5-mid-epic-changes). Never edit `stories.md` or an approved test plan by
+[Part 5](#part-5-mid-epic-changes). Never edit any spec by
 hand.
 
 ### Implementation Completion Criteria
@@ -640,7 +639,7 @@ Review and merge the `[EPIC]` pull request manually. The base branch now holds
 **Who:** Intent Architect · **Branch:** the base branch, after the Epic pull request merges
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -705,19 +704,6 @@ defect in what an open Epic built is fixed with `epic-bugfix`, Part 5.2.) The wh
 test plan and code) runs on one branch, `bug/<TICKET-ID>-<title>`, and ends in one `[BUG]` pull
 request.
 
-```mermaid
-flowchart TD
-    A["ticket-implement 4840<br/>answer A) Bug fix"] --> B["Analysis: bug branch, existing-system truth,<br/>requirements, impact analysis, AI-origin detection,<br/>one story, design, test plan"]
-    B --> C{"Continue to bug fix<br/>implementation now?"}
-    C -->|"no"| P["Paused; ticket-implement 4840 resumes"]
-    C -->|"yes"| D["Fix: baseline, plan, code, every eval,<br/>review, [BUG] pull request"]
-    D --> E["Human review; pr-fix if changes are requested"]
-    E --> F["/archive-epic on the bug branch<br/>after approval, before merge"]
-    F --> G["Merge; developer moves<br/>the bug to Resolved"]
-    G --> H["Stitch on the base branch"]
-    G --> I["Verification Engineer retests:<br/>Closed, or back to Active"]
-```
-
 **Responsibilities:**
 
 | Step | Owner |
@@ -734,7 +720,7 @@ flowchart TD
 **Branch:** your base branch, clean and pulled · **Type:** `ticket-implement <TICKET-ID>`
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -842,7 +828,7 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
    needs those folders. *Why before merge:* the archive must land with the fix.
 4. **Merge the `[BUG]` pull request** manually.
 5. **The developer moves the bug to Resolved on the board.**
-6. **Stitch** on the base branch: `git checkout develop`, `git pull`, then `/stitch-delta-local` (or
+6. **Stitch** on the base branch: `git checkout <base branch>`, `git pull`, then `/stitch-delta-local` (or
    `/stitch-delta`). Merge its `[STITCH]` pull request.
 7. **The Verification Engineer retests** in the DEV environment and records the result with `/ve-list-work` Option B:
    - `approve` → the bug moves to **Closed**.
@@ -1151,24 +1137,6 @@ touching code, branches or status.
 The developer then fixes it with `epic-bugfix` (while the Epic is open) or `ticket-implement`
 (otherwise).
 
-## 6.5 Defect Lifecycle
-
-```mermaid
-flowchart TD
-    A["Verification Engineer finds a bug<br/>while testing a story In Testing"] --> B["/raise-defect: bug created in New,<br/>story moves to Bug fixing"]
-    B --> C["Developer starts the fix<br/>(epic-bugfix or ticket-implement):<br/>bug moves to Active automatically"]
-    C --> N{"Not reproducible, or contradicts<br/>the approved requirements?"}
-    N -->|"yes, developer agrees"| R["In-Revision, with a comment;<br/>Verification Engineer decides in /ve-list-work B"]
-    R -->|"approve: not a bug"| Z["Closed"]
-    R -->|"reject: it is a bug"| C
-    N -->|"no"| D["Fix, evals, pull request,<br/>human review and merge"]
-    D --> E["Developer moves the bug to Resolved<br/>and the story to Ready for Testing"]
-    E --> F["Verification Engineer retests,<br/>/ve-list-work B"]
-    F -->|"approve"| Z
-    F -->|"reject, with a comment"| C
-```
-
-When the last open bug of a story is Closed, the same decision closes the story.
 
 ---
 
