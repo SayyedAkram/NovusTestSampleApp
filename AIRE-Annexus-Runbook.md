@@ -543,11 +543,6 @@ HOW TO FIX IT YOURSELF
    what you changed, re-runs every eval from the first one on your code, and, when everything
    passes, reviews, commits and raises the pull request itself. The halted eval gets 3 fresh attempts.
 
-The evals reject shortcuts: deleting, skipping or `xfail`-ing a test, a new suppression comment, an
-ignore entry, a relaxed tool configuration, or an edited approved test plan. If you believe the
-requirement itself is wrong, raise it with the story owner. That goes through `epic-change-request`,
-never through the evals.
-
 ### Step 16: Story Pull Request Review and Merge
 
 **Who:** Developer and Verification Engineer
