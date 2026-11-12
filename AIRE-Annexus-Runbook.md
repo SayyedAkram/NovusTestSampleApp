@@ -30,12 +30,10 @@ Installation details are in the [README](README.md).
 - [Part 5: Mid-Epic Changes](#part-5-mid-epic-changes)
 - [Part 6: Verification Engineer Procedures](#part-6-verification-engineer-procedures)
 - [Part 7: Rejected Pull Request Resolution](#part-7-rejected-pull-request-resolution)
-- [Part 8: On-Demand Code Review and Remediation](#part-8-on-demand-code-review-and-remediation)
-- [Part 9: Existing-System Documentation Maintenance](#part-9-existing-system-documentation-maintenance)
-- [Part 10: AI-Origin Defect Detection](#part-10-ai-origin-defect-detection)
-- [Part 11: Skills and Keywords Reference](#part-11-skills-and-keywords-reference)
-- [Part 12: Troubleshooting](#part-12-troubleshooting)
-- [Part 13: Quick Reference](#part-13-quick-reference)
+- [Part 8: Existing-System Documentation Maintenance](#part-8-existing-system-documentation-maintenance)
+- [Part 9: AI-Origin Defect Detection](#part-9-ai-origin-defect-detection)
+- [Part 10: Skills and Keywords Reference](#part-10-skills-and-keywords-reference)
+- [Part 11: Quick Reference](#part-11-quick-reference)
 - [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
@@ -574,7 +572,7 @@ Epic running in parallel, or the next one, never designs against code the docume
 - `/stitch-delta` refreshes the whole ATLAS deep dive. No pull request.
 
 Skip it for a new project's first cycle (there is no existing-system document yet). The same applies
-after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 9 explains both
+after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 8 explains both
 commands in full.
 
 ### Step 18: Verification Engineer Testing
@@ -765,7 +763,7 @@ Runs on its own, with an approval at each document:
    questions. Approve `requirements.md`. It is committed on the bug branch.
 6. **Impact analysis.** The root cause, the affected files and the defective line ranges, each with
    file and line evidence, in `spec/plans/impact-analysis.md`.
-7. **AI-origin detection** (automatic, see Part 10). Each defective line is traced to the commit that
+7. **AI-origin detection** (automatic, see Part 9). Each defective line is traced to the commit that
    wrote it. If any was AI-generated, the bug gets the `ai-generated-defect` tag automatically. The bug
    is linked to the story, bug or enhancement that introduced the code, with a comment
    (`Caused by work item #4821 — <reason>`).
@@ -988,7 +986,7 @@ Use it for a defect in work this Epic built, typically a bug the Verification En
    requirement it breaks), how to trigger it, the environment and the severity.
 2. **Locate it:** the root cause with exact file and line ranges, how far it reaches, and the paths,
    acceptance criteria and tests mapped to the stories that own them.
-3. **AI-origin detection and the cause link** (automatic, see Part 10). The bug is tagged
+3. **AI-origin detection and the cause link** (automatic, see Part 9). The bug is tagged
    `ai-generated-defect` when any defective line was AI-generated, and linked to the originating story
    with a comment. The originating story gets a comment too.
 4. **Routing:** if the originating story's pull request is still open, or it is being built, the run
@@ -1172,37 +1170,7 @@ change through `/ve-list-work` Option C), or a pull request AIRE did not raise.
 
 ---
 
-# Part 8: On-Demand Code Review and Remediation
-
-Both run automatically inside every implement workflow. You can also run them yourself. They never
-start on their own outside those workflows. After a story's pull request is raised, AIRE suggests them.
-
-**`code-review`** (read-only)
-
-1. Type `code-review` and choose **a)** a specific story (`story 1.2`) or **b)** `all stories`.
-2. It checks two things only: whether every acceptance criterion and covered requirement is met by the
-   code as written, and whether the changed code meets the Security Baseline. Findings are Blocker (not
-   met, or broken) or High (partially met, or a Critical/High security issue on the changed code). Zero
-   findings is a normal result.
-3. Report: `reports/reviews/story-N.M-code-review-v<X>.md` or `all-stories-code-review-v<X>.md`. Story
-   statuses do not change.
-
-**`remediate`** (edits code)
-
-1. Type `remediate`. It lists the newest review reports. Choose one.
-2. It shows the backlog and **asks you to confirm the scope** before changing anything. Every Blocker and
-   High finding must be fixed unless you explicitly defer it.
-3. For each finding: fix, unit test, green. Then the full regression once. The report is annotated in
-   place.
-4. It recommends a re-review (required if a Blocker was fixed) and offers to raise a pull request of the
-   changes through `pr-generator`.
-
-For a full-codebase security audit (not limited to one story's changes), use `/code-security-review`
-(Part 11).
-
----
-
-# Part 9: Existing-System Documentation Maintenance
+# Part 8: Existing-System Documentation Maintenance
 
 Every cycle on an existing codebase plans against a description of the existing system. Stitching keeps
 that description true to the merged code, so the next cycle (or one running in parallel) never designs
@@ -1254,7 +1222,7 @@ project (there is nothing to stitch yet).
 
 ---
 
-# Part 10: AI-Origin Defect Detection
+# Part 9: AI-Origin Defect Detection
 
 When a bug goes through the bug flow (Part 3) or `epic-bugfix` (Part 5.2), the framework works out
 whether the code that caused it was AI-generated. It is answered from git history, never by guessing,
@@ -1287,7 +1255,7 @@ and the unit of attribution is the **defective line**, not the file.
 
 ---
 
-# Part 11: Skills and Keywords Reference
+# Part 10: Skills and Keywords Reference
 
 Start a skill with `/<name>` or by describing what you want.
 
@@ -1318,39 +1286,11 @@ Start a skill with `/<name>` or by describing what you want.
 | `epic-bugfix <TICKET-ID or description>` | A defect in what an open Epic built |
 | `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
 | `pr-fix [PR-NUMBER]` | Review comments on an AIRE pull request |
-| `code-review` | A read-only review of one story or all stories |
-| `remediate` | Fix the findings of a review report |
 | `bug-fix-implement` | Resume a stopped bug fix (normally reached through `ticket-implement`) |
 
 ---
 
-# Part 12: Troubleshooting
-
-| Symptom | Cause | Resolution |
-|---|---|---|
-| `dev-implement` stops: "Cannot start Story N.M yet ... depends on story X.Y, whose PR is NOT yet merged" | A prerequisite story is not merged into the base branch | Get that pull request approved and merged, then type `dev-implement` again. Pick another ready story meanwhile |
-| `dev-implement` refuses the story you typed | It is already past ToDo (someone else claimed it, or it is in testing), or it is not a story of this Epic | Pick another story. Check the board |
-| The run stops before the commit, naming another story's pull request | This story's real changes overlap a story still in flight | Merge the named pull request first, then type `dev-implement` again |
-| "SELF-HEALING LIMIT REACHED" | An eval still fails after 3 attempts | Follow the message: reproduce, fix by hand, do not commit, type the resume keyword (Part 2, Step 15) |
-| "These changes would pass the gate by weakening it" | Your manual fix deleted, skipped or weakened a test, or suppressed a finding | Revert those changes, fix the real problem, type the resume keyword again |
-| "HELIX MCP REQUIRED, connect Atlas to continue" | Existing codebase, and no deep dive locally or on ATLAS | Way 1: answer `B`. Way 2: answer `A`, connect Helix or create the deep dive, start again |
-| `Board "<board>" has no column named "<status>"` | Your Azure DevOps board lacks a column AIRE needs | Add the column in Board settings, Columns, then say continue |
-| `az` commands fail, or "run az login first" | Azure CLI not signed in, or the PAT expired | `az login` / `az devops login`, then continue |
-| A push fails during a commit step | Network, permissions, or a protected branch | Push the named branch yourself, then continue. The Verification Engineer cannot start until the design and `[TEST]` pushes are on origin |
-| "AIRE document check: ..." messages | A document is missing a prerequisite, or is malformed | Usually nothing: AIRE fixes it. If it repeats, run `node aire-workflow/hooks/check-docs.cjs status` |
-| A write is blocked by the document check | The document's prerequisites are missing or unfinished | Finish the earlier stage (answer its questions, approve it) first |
-| "Removed a leftover .aire-docs/ ..." | A previous story run ended without closing the docs worktree | Nothing. Everything committed was already on origin. Never move or rename `.aire-docs/` |
-| The working tree must be clean | A cycle or story branch cannot be cut over uncommitted changes | Commit, stash or discard your changes, then retry |
-| `ticket-implement` says an Epic cycle is open here | This clone holds an open Epic | **A)** deliver it inside the Epic, or **B)** run it from a separate clone |
-| A keyword did nothing | It was described in your own words | Type the keyword exactly, for example `dev-implement` |
-| `code-review` behaves like a different tool | Claude Code's built-in `code-review` skill is still on | Turn it off ([README Prerequisite 5](README.md#5-turn-off-claude-codes-built-in-code-review-skill)) and restart Claude Code |
-| Figma steps fail | The Figma MCP is not connected in this session | `/mcp`, select figma, Authenticate. Or switch the cycle to HTML mockups when asked |
-| A different Epic is already recorded | The clone holds another cycle's state | Choose which to keep when asked. Never delete `runtime-artifacts/` by hand |
-| A merged story fails testing | A merged pull request cannot be updated | Reject it in `/ve-list-work` and raise a defect. Fix it with `epic-bugfix` |
-
----
-
-# Part 13: Quick Reference
+# Part 11: Quick Reference
 
 ## 13.1 Commands by Role
 
@@ -1383,7 +1323,6 @@ pr-fix <PR-NUMBER>              fix review comments on an AIRE pull request
 ticket-implement <ID>           a bug (A) or enhancement (B) outside an open Epic
 epic-enhancement <ID|text>      a behaviour change inside an open Epic
 epic-bugfix <ID|text>           a defect inside an open Epic; afterwards bug to Resolved, story to Ready for Testing
-code-review / remediate         on demand
 ```
 
 **Verification Engineer**
