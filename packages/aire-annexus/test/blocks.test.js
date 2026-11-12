@@ -60,7 +60,7 @@ test('CLAUDE.md: re-merge with same framework is unchanged', () => {
 });
 
 test('CLAUDE.md: broken markers are refused', () => {
-  assert.throws(() => mergeClaudeMd(b(`${CLAUDE_START}\nno end\n`), FW), /broken HELIX-AIRE markers/);
+  assert.throws(() => mergeClaudeMd(b(`${CLAUDE_START}\nno end\n`), FW), /broken aire-annexus markers/);
   assert.throws(() => mergeClaudeMd(b(`${CLAUDE_END}\n${CLAUDE_START}\n`), FW), /end marker comes before/);
   assert.throws(() => mergeClaudeMd(b(`${CLAUDE_START}\n${CLAUDE_END}\n${CLAUDE_START}\n${CLAUDE_END}\n`), FW), /2 start/);
 });

@@ -1,6 +1,6 @@
-# HELIX AIRE RUNBOOK
+# AIRE ANNEXUS RUNBOOK
 
-**Prepared by:** Helix AIRE v1 Team
+**Prepared by:** AIRE Annexus v1 Team
 **Date:** 2026-11-06
 
 ---
@@ -30,19 +30,17 @@ Installation details are in the [README](README.md).
 - [Part 5: Mid-Epic Changes](#part-5-mid-epic-changes)
 - [Part 6: Verification Engineer Procedures](#part-6-verification-engineer-procedures)
 - [Part 7: Rejected Pull Request Resolution](#part-7-rejected-pull-request-resolution)
-- [Part 8: On-Demand Code Review and Remediation](#part-8-on-demand-code-review-and-remediation)
-- [Part 9: Existing-System Documentation Maintenance](#part-9-existing-system-documentation-maintenance)
-- [Part 10: AI-Origin Defect Detection](#part-10-ai-origin-defect-detection)
-- [Part 11: Skills and Keywords Reference](#part-11-skills-and-keywords-reference)
-- [Part 12: Troubleshooting](#part-12-troubleshooting)
-- [Part 13: Quick Reference](#part-13-quick-reference)
+- [Part 8: Existing-System Documentation Maintenance](#part-8-existing-system-documentation-maintenance)
+- [Part 9: AI-Origin Defect Detection](#part-9-ai-origin-defect-detection)
+- [Part 10: Skills and Keywords Reference](#part-10-skills-and-keywords-reference)
+- [Part 11: Quick Reference](#part-11-quick-reference)
 - [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
 # Part 1: Reference Information
 
-Helix AIRE is a Agentic framework. It takes a business intent
+AIRE Annexus is a Agentic framework. It takes a business intent
 through requirements, user stories, design, development and testing, and turns it into a fully
 reviewed product. Each stage produces documents that the pod reviews and approves before the next
 stage begins, and every decision is recorded in an audit trail kept in the project repository. Work
@@ -53,7 +51,7 @@ items are tracked in Azure DevOps Boards.
 | Role | Responsibilities |
 |---|---|
 | **Intent Architect** | Shapes the Epic, bug or enhancement, starts the workflow, answers the planning questions, approves the requirements and the stories, and closes the cycle |
-| **Architect** | Answers the design questions and approves each design document, the package versions and the architecture |
+| **Architect** | Answers the design questions and approves each design document and the package versions |
 | **Developer** | Builds one story at a time with `dev-implement`, addresses review comments with `pr-fix`, and reviews and merges pull requests together with the Verification Engineer |
 | **Verification Engineer** | Owns and approves the test plans, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
 
@@ -88,7 +86,7 @@ items are tracked in Azure DevOps Boards.
 ## 1.3 File Structure
 
 | Location | Contents | 
-|---|---|---|
+|---|---|
 | `src/` | All application code  | 
 | `tests/unit/`, `tests/api/` | Unit tests and API contract tests| 
 | `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` at close | 
@@ -103,7 +101,7 @@ items are tracked in Azure DevOps Boards.
 ## 1.4 Process Selection
 
 | Situation | Command |
-|---|---|---|
+|---|---|
 | An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill | 
 | An Epic to build (new or existing codebase) | `using aire annexus implement <Epic link>` | 
 | A bug ticket | `ticket-implement <TICKET-ID>`, answer **A** | 
@@ -193,39 +191,47 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
    using aire annexus implement 4800                                                         # an Epic ID (the project name is asked if it cannot be derived)
    ```
 
-3. **Workspace Detection runs.** It always runs in this order. Most of it is automatic. What you see
-   and answer is listed for each item.
+3. **Workspace Detection runs.** It always runs in the order below. Most of it is automatic, and
+   each point says when you are asked something.
 
-   | # | What happens | What you see or answer |
-   |---|---|---|
-   | a | **Welcome message**, stamped with the framework version | Nothing to answer |
-   | b | **Resume check.** If `runtime-artifacts/aire-state.md` exists, the workflow resumes instead of starting over | A "Welcome back" summary with the next step |
-   | c | **Azure DevOps project.** The organization and project are taken from the Epic link, else from an Azure Repos `origin`. The board's columns are mapped to the statuses (Part 1.2) | Asked once in the chat only if they cannot be derived. Asked which team if the project has several |
-   | d | **Epic capture.** The Epic is recorded as the Parent Epic and its content copied into `spec/plans/epic-brief.md` | If a different Epic is already recorded, you are asked which to keep. No Epic: nothing is asked now. Stories are linked later only if you give one |
-   | e | **Code scan.** New (greenfield) or existing (brownfield) codebase. On brownfield, where the code lives is recorded as the Code Root | Nothing to answer |
-   | f | **Existing-system truth** (brownfield, or a migration or integration) | See Step 4 |
-   | g | **Base branch.** The branch you are on is recorded as the base branch | `Base Branch: develop — story and bug PRs merge here...` Say so now if that is wrong. A note appears if the branch does not require two approvals |
-   | h | **Epic branch.** `epic/<EPIC-ID>-<title>` is cut from the base branch and recorded with the test plan folder `test-plans/<EPIC-ID>-<title>/` | Announced, never asked |
-   | i | **ATLAS artifact question** (chat) | See Step 5 |
-   | j | **Context question** (chat) | See Step 6 |
-
-4. Workspace Detection ends with a completion message and moves on by itself: to reverse engineering
-   (brownfield with nothing to reuse) or to Requirements Analysis.
+   - **First, the welcome message appears.** It is stamped with the framework version. You do not
+     need to answer anything.
+   - **Next, the framework checks whether this project was started before.** If
+     `runtime-artifacts/aire-state.md` already exists, the work is not started over. You see a
+     "Welcome back" summary with the current phase, the current stage, the last completed step and the
+     next step, and you choose A) continue where you left off or B) review an earlier stage. If the
+     file does not exist, a new cycle starts and every point below runs.
+   - **Then your base branch is brought up to date with the remote.** The framework fetches from
+     `origin` and fast-forwards your local base branch, so it works against the latest merged code. If
+     you have uncommitted changes, or your branch and the remote have diverged, nothing is overwritten:
+     the framework shows you the situation and asks whether to stash, commit or continue as you are.
+   - **Next, the Epic is captured.** The Epic you gave is recorded as the Parent Epic, and its content
+     is copied into `spec/plans/epic-brief.md`. That file is the main input for requirements and
+     stories. If a different Epic is already recorded from an earlier run, you are asked which one to
+     keep.
+   - **Then the framework scans the repository to find out whether the project is greenfield or
+     brownfield.** It looks for source code files, build files such as `package.json` or `pom.xml`,
+     and a project structure. No existing code means a greenfield (new) project. Existing code means a
+     brownfield project. On a brownfield project, the framework also records where the existing code
+     lives as the **Code Root** in `runtime-artifacts/aire-state.md`.
+   - **Then the base branch is recorded and announced.** The branch you started on is recorded as the
+     base branch.
+   - **Next, the Epic branch is created.** `epic/<EPIC-ID>-<title>`, for example
+     `epic/4800-payment-portal`, is cut from the base branch. It holds the cycle's documents only,
+     never code.
 
 ### Step 4: Existing-System Documentation (Existing Codebases Only)
 
-**Runs:** automatically during Workspace Detection, on an existing codebase, or when the Epic describes
-a migration, re-platform, port, legacy rewrite or integration with an existing system. A greenfield
+**Runs:** automatically during Workspace Detection, on an existing codebase. A greenfield
 project with no existing system skips it silently.
 
-AIRE never re-derives a description of the system that already exists and has been reviewed. It looks
-in this order:
+It looks in this order:
 
 | # | What the framework finds | What happens |
 |---|---|---|
 | 1 | `aire-archives/local-re/spec/plans/` holds local documents kept current by `/stitch-delta-local` | Copied into `spec/plans/` and reused. Reverse engineering is skipped |
 | 2 | `spec/plans/atlas-deep-dive.md` already in the repository | Reused as it is. ATLAS is not contacted. Reverse engineering is skipped |
-| 3 | (Way 2) ATLAS holds a deep dive and the Helix MCP is connected | Copied verbatim into `spec/plans/atlas-deep-dive.md`, with its source recorded. Reverse engineering is skipped |
+| 3 | ATLAS holds a deep dive and the Helix MCP is connected | Copied verbatim into `spec/plans/atlas-deep-dive.md`, with its source recorded. Reverse engineering is skipped |
 | 4 | None of the above | **The Helix connect checkpoint** (below) |
 
 **The Helix connect checkpoint** stops the workflow with exactly two options:
@@ -242,19 +248,17 @@ in this order:
 ```
 
 - **Way 1 (local): answer `B`.** Reverse engineering then runs (below), and the cycle is recorded as
-  working without ATLAS, so it closes with `/stitch-delta-local`.
+  working without ATLAS, so it closes with `/stitch-delta-local` skill.
 - **Way 2: answer `A`**, connect Helix or create the deep dive on ATLAS, then type `using aire annexus implement <epic>` again.
 
 **Reverse engineering** (after `B`):
 
-1. The framework analyses every package and writes the business overview, architecture, code
+1. The framework analyses the code base and writes the business overview, architecture, code
    structure, API documentation, component inventory, interaction diagrams, technology stack,
    dependencies and code quality documents into `spec/plans/`. Each one carries a banner stating
    that it was derived locally without ATLAS.
-2. **Review and approve** (Request Changes or Approve & Continue). The workflow waits for you.
+2. **Review and approve** (Request Changes or Approve & Continue). You review the documentation and approve it.
 
-**Outcome:** a description of the current system that every later stage builds the change
-against. On brownfield, every design document records the change from it, never a fresh design.
 
 ### Step 5: ATLAS Artifact Synchronisation
 
@@ -269,11 +273,9 @@ through the Helix MCP? (yes/no)
 
 | Answer | What happens |
 |---|---|
-| **yes** | A team-visible folder named after the cycle (for example `4800-payment-portal`) is created on ATLAS, and before every commit the framework mirrors the documents, plans, state and evidence it wrote into it. Code, tests and `spec/context-project/` are never sent. A failed upload is retried at the next commit and never blocks the work |
+| **yes** | A team-visible folder named after the cycle (for example `4800-payment-portal`) is created on ATLAS, and before every commit the framework uploads the documents, plans, state and evidence it wrote into it. Code and tests are never sent. |
 | **no** | Everything stays in the repository only |
 
-In Way 1, answer `no`. This question is about what AIRE **sends** to ATLAS. Step 4 is about what it
-**reads** from ATLAS.
 
 ### Step 6: Context Documents
 
@@ -302,23 +304,19 @@ spec/context-project/
 - Answer each part with the exact path (file or folder) or `no`. A `no` to one part does not skip the
   other. Only the paths you give are read. Nothing is scanned automatically.
 - Every path or design link you give is registered as a design reference. AIRE reads its actual
-  content in the stage that needs it and, when it disagrees with an approved document, follows the
-  reference and says so plainly.
+  content in the stage that needs it.
 - **A Figma link** in part 2 means the screens are built exactly as the Figma frames show them (layout,
-  spacing, sizes, colours, fonts, text, icons and images), read through the Figma MCP. After building
+  spacing, sizes, colours, fonts, text, icons and images), read through the Figma MCP (make sure you connect figma mcp before this stage). After building
   each screen the framework compares it with its frame, element by element, and fixes every difference
-  before the commit. An accessibility gap that only a visual change would fix (for example low contrast)
-  is built as drawn and reported in the pull request, so the design can be fixed in Figma.
+  before the commit.
 
 ### Step 7: Requirements Analysis
 
 **Who:** Intent Architect · **Checkpoint:** Request Changes / Approve & Continue
 
-1. The framework reads `epic-brief.md` (plus the existing-system documents on brownfield) and picks a
-   depth: **minimal** for a clear, simple request, **standard** for normal work, **comprehensive** for
-   complex or high-risk work.
+1. The framework reads `epic-brief.md` (plus the existing-system documents on brownfield).
 2. **Answer the questions** in `spec/spec-generation/requirement-verification-questions.md` and reply
-   `done`. Expect follow-ups if an answer is ambiguous.
+   `done`.
 3. The same file asks which **optional extensions** to turn on. The Security Baseline (16 rules) is
    always on and is never asked.
 
@@ -326,52 +324,29 @@ spec/context-project/
    |---|---|
    | Resiliency | Resilience rules (timeouts, retries, degradation) enforced in design and code |
    | Property-based testing | Property-based tests alongside the unit tests |
-   | UI/UX mockups | A mockup stage at the design handoff (Step 13), see the table below |
+   | UI/UX mockups | A mockup stage at the design handoff (Step 13)|
 
-   **The UI/UX mockups question:**
-
-   | Your answer | What happens at Step 13 |
-   |---|---|
-   | **A) Yes, design mockups with Claude Design for review** | Every screen the stories touch is designed as an HTML mockup in `spec/plans/ui-ux/` and reviewed with you |
-   | **B) Yes, design it in Figma** | Paste your project's Figma file link after `[Answer]:`, or write `new`. A page for this cycle is added to that file (a new file is created only after asking you), and every screen is designed there |
-   | **C) No, designs already exist** | Put them in `spec/context-project/new-references/` (or paste a Figma link) and give the path. They are used instead of mockups |
-   | **D) No, skip this step** | No mockup stage. Choose this when the work has no user interface |
-
-   If you already gave designs at the context question, this question only asks whether to design the
-   screens your designs do not cover.
-4. **Review `spec/plans/requirements.md`.** Every requirement has a permanent identifier such as
-   `REQ-F-03` (functional) or `REQ-NF-02` (non-functional).
-5. **Approve.** The planning documents are committed and pushed on the Epic branch. No pull request is
-   raised.
-
-**Outcome:** the agreed definition of *what* to build. Every story, test case and review finding
-later traces back to these identifiers.
-
-> **Note:** A requirement corrected at this stage costs one edit. After stories are built, the same
-> correction requires an `epic-change-request` (Part 5.3).
+4. **Review `spec/plans/requirements.md`.**  with the whole pod.
+5. On your **approval** the planning documents are committed and pushed on the Epic branch.
 
 ### Step 8: User Stories
 
 **Who:** Intent Architect · **Checkpoint:** Story Set Approval (Request Changes / Approve & Continue)
 
-1. **Answer the pod-size question** in `spec/spec-generation/team-size-question.md`: how many
+1. **Answer the Developer-size question** in `spec/spec-generation/team-size-question.md`: how many
    developers will build the stories. It is asked once per cycle and reused. Stories are sized so that
-   at least that many can be built in parallel.
+   at least that many stories can be built in parallel.
 2. **Answer the story plan questions** in `spec/spec-generation/story-generation.md` and reply `done`.
-   The plan is announced, not approved separately.
-3. All stories are generated in one pass into `spec/plans/stories.md`, with `spec/plans/personas.md`.
+3. All stories are generated into `spec/plans/stories.md`, with `spec/plans/personas.md`.
    Every story has:
    - a user-story narrative and numbered acceptance criteria.
-   - `Covers:` the REQ-IDs it implements (every requirement must be covered by at least one story).
+   - `Covers:` the requirement it implements (every requirement must be covered by at least one story).
    - `Touches:` the files and components it will create or change.
 4. **Review the story set and choose:**
    - **Request Changes:** say what to change. The set is revised and presented again.
-   - **Approve & Continue:** every story is created in Azure DevOps as a User Story, set to **ToDo**,
-     tagged `aire-anx-v<version>`, with `Built with AIRE v<version>` at the end of its description, and
-     linked to the Parent Epic. Its work item ID is written back to the Story Tracker. Each creation and
-     link is verified by reading it back.
-
-**Outcome:** an approved story set, on the board, linked to the Epic.
+   - **Approve & Continue:** every story is created in Azure DevOps board as a User Story, set to **ToDo**,
+     tagged with `aire-anx-v<version>` and
+     linked to the Parent Epic. 
 
 ### Step 9: Dependency Graph
 
@@ -384,16 +359,13 @@ later traces back to these identifiers.
 3. It writes `spec/plans/dependency-graph.yml`, adds `Requires` to every story, and shows the waves and
    one suggested lane per developer, with the stories that can start now.
 4. `stories.md`, `personas.md`, `dependency-graph.yml`, the state and the audit are committed and pushed
-   to the Epic branch together. If the push fails, push the Epic branch yourself before continuing.
+   to the Epic branch together.
 
-If an inferred dependency is wrong, say so in the chat. The graph is corrected and the correction
-logged.
 
 ### Step 10: Workflow Planning
 
 The framework decides which design stages this Epic needs, and at what depth, and records the reasons
-in `spec/plans/executions.md` with a diagram of the plan. It shows the plan and continues. You can add
-or remove a stage at any point by saying so.
+in `spec/plans/executions.md` with a diagram of the plan. It shows the plan and continues. 
 
 ### Step 11: Application Design (Conditional)
 
@@ -427,7 +399,7 @@ Azure DevOps holds every story at **ToDo**, linked to the Parent Epic.
 **Who:** Architect · **Checkpoint:** one per stage, Request Changes / Continue to Next Stage
 
 These stages run once for the whole Epic, and only the ones Workflow Planning selected. Each writes its
-questions to a file under `spec/spec-generation/`, waits for `done`, writes its document to
+questions to a file under `spec/spec-generation/`, writes its document to
 `spec/plans/`, and waits for your decision. No code is written here.
 
 | Stage | Runs when | Document |
@@ -447,22 +419,18 @@ in), test plans
 
 This runs once for the whole Epic, in this order.
 
-1. **Package versions** (`spec/plans/package-dependencies.md`, approval). Every package and runtime the
+1. **Package versions** (`spec/plans/package-dependencies.md`). Every package the
    code will use, at the latest stable version looked up live from its registry. Existing packages keep
    their installed version, with the latest shown beside it. Approve, or Request Changes. Code
-   generation installs only these versions. A package that was missed is added at its latest stable
-   version and named in the pull request.
-2. **Architecture** (`spec/plans/architecture.md`, automatic). Assembled from the approved design
-   documents and the existing-system documents, never authored fresh. A skipped stage is stated as
-   skipped. It always contains a System Context diagram and a Component Architecture diagram (plus an
-   entity diagram when a data store changes). The file-level independence of parallel stories is
-   checked again against the real file layout.
-3. **Judge rubrics** (`spec/plans/judge-rubrics.md`, automatic). The J1 architecture rubric derived
+   generation installs only these versions.
+2. **Architecture** (`spec/plans/architecture.md`). Assembled from the approved design
+   documents and the existing-system documents. It always contains a System Context diagram and a Component Architecture diagram (plus an
+   entity diagram when a data store changes).
+3. **Judge rubrics** (`spec/plans/judge-rubrics.md`). The J1 architecture rubric derived
    from `architecture.md`, and the J2 security rubric from the OWASP Top 10 (2025). Every story is
    scored against these.
-4. **UI/UX mockups** (only when opted in and a story changes the user interface, see
-   [UI/UX Mockup Stage](#uiux-mockup-stage) below).
-5. **Test plans for every story** (approval), before any code exists:
+4. **UI/UX mockups** (only when opted in).
+5. **Test plans for every story**, before any code exists:
    - one folder per story: `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`.
    - manual test steps for whichever kinds apply (integration, end to end, API, contract, security,
      performance, accessibility), each test case traced to an acceptance criterion.
@@ -473,9 +441,9 @@ This runs once for the whole Epic, in this order.
    **Review the whole set with the Verification Engineer** and choose Request Changes or Continue to
    Next Stage.
 6. **Commit and push** (automatic). The design documents go to the Epic branch. The test plans go to
-   the base branch in their own `[TEST]` pull request (`test-plans/<cycle>` into `develop`), which
-   carries nothing else. **Get the `[TEST]` pull request approved and merged** like any other. Until it
-   merges the Verification Engineer reads the plans on its branch. Every later test-plan change in this
+   the base branch in their own `[TEST]` pull request, which
+   carries only test plans . **Get the `[TEST]` pull request approved and merged**. After it
+   merges the Verification Engineer can read the tests from the base branch. Every later test-plan change in this
    Epic goes through the same `[TEST]` pull request, reused while it is open.
 7. **Development handoff.** The framework shows one message and stops:
 
@@ -486,9 +454,9 @@ This runs once for the whole Epic, in this order.
     Dependency Graph: 4 stories are ready to start now (no unfinished prerequisites).
     Design stages: Functional Design, NFR Requirements, NFR Design ran; Infrastructure Design skipped.
     Manual test plans: 12 of 12 stories — test-plans/4800-payment-portal/ ...
-    Test plans PR: <url> — [TEST] PR into develop, carrying only the test plans.
+    Test plans PR: <url> — [TEST] PR into <base branch>, carrying only the test plans.
     Epic branch: epic/4800-payment-portal — design artifacts committed and pushed (a1b2c3d).
-    Story PRs merge into: develop
+    Story PRs merge into: <base branch>
    ...
    Type `dev-implement` EXACTLY as shown
    ```
@@ -496,62 +464,22 @@ This runs once for the whole Epic, in this order.
    **Code generation never starts on its own.** Nothing happens until a developer types
    `dev-implement`.
 
-#### UI/UX Mockup Stage
-
-**Who:** Intent Architect · **Checkpoint:** Request Changes / Continue to Next Stage
-
-1. **Answer the design questions,** if any. The framework reads the requirements, stories, design
-   documents and (on existing codebases) the current interface first, then writes
-   `spec/spec-generation/ui-ux-design-questions.md` with only the points still open: visual basis,
-   supported screen sizes, accessibility level (WCAG 2.2 AA minimum), information density, navigation,
-   feedback style, loading style, brand colour and tone. If nothing is open, no file is written.
-2. **The mockups are built** in `spec/plans/ui-ux/`: an `index.html` linking every screen, and one
-   self-contained HTML file per screen covering its default, empty, loading, error and success states.
-   They are designed with Claude Design's guidance and stay local. On a new product with no brand, the
-   first screen may be shown in two or three directions first, for you to pick one.
-3. **Review them.** `index.html` opens in your browser and `spec/plans/ui-ux-design.md` summarises the
-   screens. Request Changes as often as needed. Continue to Next Stage approves them as the design
-   reference for every story they cover.
-
-**If you chose Figma:**
-
-- The framework checks that Figma is connected. If it is not, it stops, shows the setup steps, and lets
-  you connect it or switch this cycle to HTML mockups.
-- It adds a page named after the cycle (for example `4800 — Payment Portal`) to your Figma file and
-  never changes any other page. With `new`, it asks before creating a file in your account.
-- It uses your team's Figma library when there is one. Otherwise it creates the colour tokens as Figma
-  variables and builds reusable components. Every screen, state and screen size gets its own frame.
-- Review the page in Figma. Ask for changes in the chat, or edit the page yourself and say so.
-- Once approved, the Figma page is the design: `dev-implement` reads the frames when it builds each
-  story, so **Figma must be connected in the developer's session too**.
-
-### Design Completion Criteria
-
-- The Epic branch also holds the design documents that ran, `package-dependencies.md`,
-  `architecture.md`, `judge-rubrics.md` and, when opted in, `ui-ux-design.md` with `ui-ux/` (in Figma
-  mode, links to the cycle's Figma page).
-- A `[TEST]` pull request into the base branch holds one test plan folder per story. Merge it.
-- `runtime-artifacts/aire-state.md` says `Design complete — awaiting dev-implement`.
-
 ---
 
 ## Phase 3: Implementation
 
 ### Step 14: Story Implementation
 
-**Who:** Developer · **Branch:** any, usually the base branch (the run switches branches itself) ·
+**Who:** Developer · **Branch:** epic branch ·
 **Type:** `dev-implement`
 
 **Prerequisites:**
 
 ```bash
-git checkout develop
+git checkout <epic branch>
 git pull
 git status            # must be clean
 ```
-
-You do not need to check out the Epic branch. The run opens it beside your code as `.aire-docs/`,
-writes the story's state, audit and evidence there, and closes it at the end.
 
 **Procedure:**
 
@@ -566,42 +494,22 @@ writes the story's state, audit and evidence there, and closes it at the end.
 | # | Stage | What happens |
 |---|---|---|
 | 1 | **Doability check** | Every story this one requires must have its pull request **merged** into the base branch, checked live. If one is not, the run stops and names each one with its pull request state. Get it merged, then type `dev-implement` again. AIRE never merges anything to unblock itself |
-| 2 | **Claim** | The story moves to **In Progress** on the board and in the Story Tracker and is assigned to you. The first story of the Epic also moves the Epic to In Progress |
+| 2 | **Status Update** | The story moves to **In Progress** on the board and in the Story Tracker and is assigned to you. The first story of the Epic also moves the Epic to In Progress |
 | 3 | **Story branch** | The base branch is refreshed and `story/N.M-<title>` is cut from it, announced, never asked |
 | 4 | **Baseline** | The full test suite runs and the static evals take a baseline **before any code is written**, so existing failures and findings are never blamed on this story |
 | 5 | **Test plan check** | The story's approved test plan is read from the base branch (or the open `[TEST]` pull request). It is read, never rewritten |
 | 6 | **Plan** | The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`, each step tagged with the requirements and acceptance criteria it serves |
 | 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups or Figma frames, the interface is built from them and checked against them |
-| 8 | **Gates** | The checks in the table below, each with up to 3 self-healing attempts |
+| 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the J1 and J2 judge scores (at least 0.85) and the scorecard. Each eval gets up to 3 self-healing attempts |
 | 9 | **Code review** | Every acceptance criterion and covered requirement is checked against the code, plus the Security Baseline on the changed code. Blocker and High findings are fixed and re-reviewed automatically (up to 3 rounds). Report: `reports/reviews/story-N.M-code-review-v<X>.md` |
 | 10 | **Commit** | Every evidence file must exist, follow its format and agree with the scorecard. The commit carries an `AIRE-Version:` trailer. If the story's real changes overlap a story still in flight, the run stops before the commit and names the pull request to merge first |
 | 11 | **Pull request** | You are asked which branch the pull request goes into (the base branch is the recommended option). A `[STORY]` pull request is raised there with the scorecard, test and review results in its description, labelled `ai-generated` and `aire-anx-v<version>`, followed by an automatic review comment |
-| 12 | **Handoff** | The story **stays In Progress**. The closing message names the pull request, the next steps and the stitch command to run after the merge, and suggests `code-review` and `remediate` if you want a deeper look |
+| 12 | **Handoff** | The story **stays In Progress**. The closing message names the pull request, the next steps and the stitch command to run after the merge|
 
-**The gates** (each one must pass before the next runs):
-
-| Gate | Passes when | Evidence |
-|---|---|---|
-| Unit tests and coverage | Every test passes and **at least 90 percent of the changed lines** are covered | `reports/unit-test-evidence/<story-key>/` |
-| API contract tests | Every endpoint the story adds or changes is tested for success response, status codes, 401 and 403, request validation, response schema and error format. Not applicable when no endpoint changed | `reports/api-contract-test-evidence/<story-key>/` |
-| Test placement | Every new test sits in its mirrored folder under `tests/unit/` or `tests/api/` | `test-placement-check.log` |
-| Full test suite | The whole suite runs again and is compared with the baseline. Only tests that passed before and fail now count | `full-regression.log` vs `baseline-regression.log` |
-| Static evals | Lint, type check, security analysis, dependency vulnerabilities, secrets in the diff, complexity and licences, run with the project's own tools. Only new findings in changed files count. Findings are fixed, never suppressed | `reports/eval-evidence/<story-key>/static/` |
-| Judge score checkpoint | J1 (architecture) and J2 (security) both score **at least 0.85**. A low score is fixed at the lines it cites and scored again. J1 is not applicable only when there is no architecture document | `reports/eval-evidence/<story-key>/judge/` |
-| Scorecard | `eval.json` and `eval-summary.md` record every gate and agree with the evidence | `reports/eval-evidence/<story-key>/` |
-
-The framework never deletes, skips or weakens a test, never suppresses a finding, and never edits the
-rubric or `architecture.md` to make a gate pass. If a gate still fails after 3 attempts, the run stops
-with the self-heal limit message (Step 15).
-
-> **Parallel development.** Every developer can run `dev-implement` on a different ready story at the
-> same time, following the suggested lanes in the dependency graph. Each run writes its own state and
-> audit, and parallel stories never touch the same file, so neither the documents nor the pull
-> requests conflict. Use one clone per developer.
 
 ### Step 15: Self-Healing Limit and Manual Resolution
 
-If a gate is still failing after 3 attempts (or the attempts stop making progress), the run halts. It
+If an eval is still failing after 3 attempts (or the attempts stop making progress), the run halts. It
 commits nothing, pushes nothing, raises no pull request and moves nothing on the board. It shows one
 message:
 
@@ -630,17 +538,12 @@ HOW TO FIX IT YOURSELF
    (`git diff`). Keep, adjust or revert them.
 2. Fix the problem yourself on the story branch. Do **not** commit, push or open the pull request.
 3. Type the resume keyword the message names (`dev-implement` here). The run detects the halt, checks
-   what you changed, re-runs every gate from the first code gate on your code, and, when everything
-   passes, reviews, commits and raises the pull request itself. The halted gate gets 3 fresh attempts.
-
-The gate rejects shortcuts: deleting, skipping or `xfail`-ing a test, a new suppression comment, an
-ignore entry, a relaxed tool configuration, or an edited approved test plan. If you believe the
-requirement itself is wrong, raise it with the story owner. That goes through `epic-change-request`,
-never through the gate.
+   what you changed, re-runs every eval from the first one on your code, and, when everything
+   passes, reviews, commits and raises the pull request itself. The halted eval gets 3 fresh attempts.
 
 ### Step 16: Story Pull Request Review and Merge
 
-**Who:** Developer and reviewers
+**Who:** Developer and Verification Engineer
 
 1. **Read the pull request:** the scorecard, the test and review results in the description, and the
    automatic review comment (Blocker and Issue findings only).
@@ -648,7 +551,7 @@ never through the gate.
    `pr-fix <PR-NUMBER>` (Part 7). It fixes the same branch and updates the same pull request.
 3. **Approve and merge manually.** The base branch should require two approvals. A story that depends
    on this one can start only after this merge.
-4. **After CI/CD deploys the merge to DEV, move the story to Ready for Testing on the board.** AIRE never
+4. **After the merge, move the story to Ready for Testing on the board.** AIRE never
    makes this move. The Verification Engineer picks the story up from there (Part 6).
 
 ### Step 17: Story Stitch
@@ -656,7 +559,7 @@ never through the gate.
 **Who:** Developer · **Branch:** the base branch, after the merge
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -666,27 +569,26 @@ Epic running in parallel, or the next one, never designs against code the docume
 
 - `/stitch-delta-local` refreshes `aire-archives/local-re/spec/plans/` and raises a `[STITCH]` pull
   request. Merge it manually.
-- `/stitch-delta` refreshes the whole ATLAS deep dive and its "Synced to" line. No pull request.
+- `/stitch-delta` refreshes the whole ATLAS deep dive. No pull request.
 
 Skip it for a new project's first cycle (there is no existing-system document yet). The same applies
-after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 9 explains both
+after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 8 explains both
 commands in full.
 
 ### Step 18: Verification Engineer Testing
 
-Runs in parallel with development: as soon as a story is deployed to DEV and moved to Ready for
+Runs in parallel with development: as soon as a story is merged and moved to Ready for
 Testing, the Verification Engineer tests it while the developer builds the next one. The
 procedure is described in [Part 6](#part-6-verification-engineer-procedures): move the story to In
-Testing, run the test plan on DEV, then use `/ve-list-work` Option B to approve (Closed) or reject
-(Bug fixing, with `/raise-defect`).
+Testing, run the test plan in the DEV environment, then use `/ve-list-work` Option B to approve (Closed) or reject
+(Raise bug with `/raise-defect`).
 
-Bugs raised against Epic stories are fixed with `epic-bugfix` (Part 5.2).
 
 ### Step 19: Remaining Stories and Mid-Epic Changes
 
 Steps 14 to 18 are repeated for every story. A behaviour change, a defect or a changed requirement
 that arrives while the Epic is open is handled by the mid-epic workflows in
-[Part 5](#part-5-mid-epic-changes). Never edit `stories.md` or an approved test plan by
+[Part 5](#part-5-mid-epic-changes). Never edit any spec by
 hand.
 
 ### Implementation Completion Criteria
@@ -735,7 +637,7 @@ Review and merge the `[EPIC]` pull request manually. The base branch now holds
 **Who:** Intent Architect · **Branch:** the base branch, after the Epic pull request merges
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -780,7 +682,7 @@ using aire annexus implement https://dev.azure.com/myorg/MyProject/_workitems/ed
 
 | Step | Way 2 behaviour |
 |---|---|
-| 3d Epic capture | In Situations A and C the Epic is copied verbatim from ATLAS into `spec/plans/epic-brief.md`, with a provenance block naming its source |
+| 3 Epic capture | In Situations A and C the Epic is copied verbatim from ATLAS into `spec/plans/epic-brief.md`, with a provenance block naming its source |
 | 4 Existing-system truth | The deep dive is fetched verbatim from ATLAS. ATLAS content is read-only: a contradiction between ATLAS and a plan is reported, ATLAS is followed, and the AIRE document is amended |
 | 4 Connect checkpoint | Answer `A` when Helix is not connected or has no deep dive. Connect it (or create the deep dive on ATLAS) and start again. `B` generates documents locally, as in Way 1 |
 | 5 ATLAS artifact question | Answer `yes` to mirror the cycle's artifacts to a team folder on ATLAS |
@@ -800,19 +702,6 @@ defect in what an open Epic built is fixed with `epic-bugfix`, Part 5.2.) The wh
 test plan and code) runs on one branch, `bug/<TICKET-ID>-<title>`, and ends in one `[BUG]` pull
 request.
 
-```mermaid
-flowchart TD
-    A["ticket-implement 4840<br/>answer A) Bug fix"] --> B["Analysis: bug branch, existing-system truth,<br/>requirements, impact analysis, AI-origin detection,<br/>one story, design, test plan"]
-    B --> C{"Continue to bug fix<br/>implementation now?"}
-    C -->|"no"| P["Paused; ticket-implement 4840 resumes"]
-    C -->|"yes"| D["Fix: baseline, plan, code, every gate,<br/>review, [BUG] pull request"]
-    D --> E["Human review; pr-fix if changes are requested"]
-    E --> F["/archive-epic on the bug branch<br/>after approval, before merge"]
-    F --> G["Merge, deploy to DEV,<br/>developer moves the bug to Resolved"]
-    G --> H["Stitch on the base branch"]
-    G --> I["Verification Engineer retests:<br/>Closed, or back to Active"]
-```
-
 **Responsibilities:**
 
 | Step | Owner |
@@ -829,7 +718,7 @@ flowchart TD
 **Branch:** your base branch, clean and pulled · **Type:** `ticket-implement <TICKET-ID>`
 
 ```bash
-git checkout develop
+git checkout <base branch>
 git pull
 ```
 
@@ -874,7 +763,7 @@ Runs on its own, with an approval at each document:
    questions. Approve `requirements.md`. It is committed on the bug branch.
 6. **Impact analysis.** The root cause, the affected files and the defective line ranges, each with
    file and line evidence, in `spec/plans/impact-analysis.md`.
-7. **AI-origin detection** (automatic, see Part 10). Each defective line is traced to the commit that
+7. **AI-origin detection** (automatic, see Part 9). Each defective line is traced to the commit that
    wrote it. If any was AI-generated, the bug gets the `ai-generated-defect` tag automatically. The bug
    is linked to the story, bug or enhancement that introduced the code, with a comment
    (`Caused by work item #4821 — <reason>`).
@@ -914,7 +803,7 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
    list, those lines go through AI-origin detection too.
 4. **The fix**, with unit tests that reproduce the defect, at least 90 percent coverage of the changed
    lines, and API contract tests when an endpoint changes.
-5. **The same gates as `dev-implement`** (Part 2, Step 14): test placement, full test suite against the
+5. **The same evals as `dev-implement`** (Part 2, Step 14): test placement, full test suite against the
    baseline, static evals, J1 and J2 at 0.85 or more, scorecard. Each self-heals up to 3 attempts. If
    one cannot be fixed, the run halts as in Part 2, Step 15 and you resume with `ticket-implement
    <TICKET-ID>`.
@@ -935,11 +824,11 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
    removes the live folders, and commits into the open pull request.
    *Why after approval:* a rejected pull request is fixed by `pr-fix` on the same branch, which still
    needs those folders. *Why before merge:* the archive must land with the fix.
-4. **Merge the `[BUG]` pull request** manually. CI/CD deploys it to DEV.
+4. **Merge the `[BUG]` pull request** manually.
 5. **The developer moves the bug to Resolved on the board.**
-6. **Stitch** on the base branch: `git checkout develop`, `git pull`, then `/stitch-delta-local` (or
+6. **Stitch** on the base branch: `git checkout <base branch>`, `git pull`, then `/stitch-delta-local` (or
    `/stitch-delta`). Merge its `[STITCH]` pull request.
-7. **The Verification Engineer retests** in DEV and records the result with `/ve-list-work` Option B:
+7. **The Verification Engineer retests** in the DEV environment and records the result with `/ve-list-work` Option B:
    - `approve` → the bug moves to **Closed**.
    - `reject` → the bug moves back to **Active** with a mandatory comment saying what still fails. The
      developer runs `ticket-implement <TICKET-ID>` again. Because the first branch has merged, the re-fix
@@ -994,7 +883,7 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 1. The ticket moves to **In Progress**, is assigned to you and tagged with the version.
 2. Baseline, implementation plan (the impact analysis is checked again against the current code), code
    with unit tests (90 percent of changed lines) and API contract tests.
-3. The same gates as `dev-implement`, code review with automatic remediation, then the commit
+3. The same evals as `dev-implement`, code review with automatic remediation, then the commit
    (`[ENH][<TICKET-ID>]`) and an **`[ENH]` pull request** into the branch you choose (base
    recommended), with an automatic review.
 4. The ticket **stays In Progress**.
@@ -1006,10 +895,10 @@ The same order as the bug journey (Part 3, Step 4):
 1. Review. `pr-fix` for requested changes. Test-plan edits committed on the enhancement branch.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
-3. Merge manually. CI/CD deploys to DEV.
+3. Merge manually.
 4. **The developer moves the ticket to Ready for Testing on the board.**
 5. Stitch on the base branch and merge the `[STITCH]` pull request.
-6. The Verification Engineer moves it to In Testing, tests it on DEV and records the decision with
+6. The Verification Engineer moves it to In Testing, tests it in the DEV environment and records the decision with
    `/ve-list-work` Option B: **Closed**, or **Bug fixing** with a defect raised through `/raise-defect`.
 
 ---
@@ -1075,7 +964,7 @@ request into the base branch.
    Amended test plans go through the Epic's `[TEST]` pull request. The Verification Engineer reviews
    them there and changes them with `/ve-list-work` Option C.
 10. **Build:** the application change, then the authorised test updates, then new tests.
-11. **Gates** as in `dev-implement`, plus **test impact reconciliation**: the changes to tests and
+11. **Evals** as in `dev-implement`, plus **test impact reconciliation**: the changes to tests and
     specifications must match the authorization list exactly, and every new or amended acceptance
     criterion must have a test case.
 12. **Code review** of the change story's criteria plus every amended criterion, with automatic
@@ -1083,7 +972,7 @@ request into the base branch.
 13. **Commit and a `[STORY]` pull request** into the base branch, with the change impact in its
     description, and an automatic review.
 14. **Afterwards:** review and merge manually (`pr-fix` if rejected), stitch (Part 2, Step 17), and the
-    developer moves the change story to Ready for Testing after the DEV deploy. The Verification
+    developer moves the change story to Ready for Testing after the merge. The Verification
     Engineer tests it like any story.
 
 ## 5.2 Bug Fix within an Epic
@@ -1097,7 +986,7 @@ Use it for a defect in work this Epic built, typically a bug the Verification En
    requirement it breaks), how to trigger it, the environment and the severity.
 2. **Locate it:** the root cause with exact file and line ranges, how far it reaches, and the paths,
    acceptance criteria and tests mapped to the stories that own them.
-3. **AI-origin detection and the cause link** (automatic, see Part 10). The bug is tagged
+3. **AI-origin detection and the cause link** (automatic, see Part 9). The bug is tagged
    `ai-generated-defect` when any defective line was AI-generated, and linked to the originating story
    with a comment. The originating story gets a comment too.
 4. **Routing:** if the originating story's pull request is still open, or it is being built, the run
@@ -1116,11 +1005,11 @@ Use it for a defect in work this Epic built, typically a bug the Verification En
     `[TEST]` pull request, for the Verification Engineer to review.
 12. **The fix**, with the reproduction and missed-case tests. Lines changed beyond the defective ranges
     get their own provenance check.
-13. **Gates** as in `dev-implement`, plus **test impact reconciliation**: only authorised test changes,
+13. **Evals** as in `dev-implement`, plus **test impact reconciliation**: only authorised test changes,
     and the reproduction test failed on the baseline, passes now and is committed.
 14. **Code review** of the bugfix criteria and the criterion that was broken, then a **`[STORY]` pull
     request** into the base branch with the defect provenance in its description.
-15. **Afterwards:** merge manually, stitch, then after the DEV deploy the developer moves **the bug to
+15. **Afterwards:** merge manually, stitch, then the developer moves **the bug to
     Resolved and the originating story back to Ready for Testing** on the board. The Verification
     Engineer retests with `/ve-list-work` (Part 6).
 
@@ -1221,10 +1110,10 @@ touching code, branches or status.
 
 ## 6.3 Story Testing Procedure
 
-1. A developer merges a story, CI/CD deploys it to DEV, and the developer moves it to **Ready for
+1. A developer merges a story and moves it to **Ready for
    Testing**.
 2. `/ve-list-work` → **A**. Name the story to move it to **In Testing** (or move it on the board).
-3. Execute its test plan on DEV.
+3. Execute its test plan in the DEV environment.
 4. `/ve-list-work` → **B**:
    - passes → `<story> approve` → **Closed**.
    - fails → `<story> reject` → **Bug fixing**, and `/raise-defect` opens with the story linked.
@@ -1246,24 +1135,6 @@ touching code, branches or status.
 The developer then fixes it with `epic-bugfix` (while the Epic is open) or `ticket-implement`
 (otherwise).
 
-## 6.5 Defect Lifecycle
-
-```mermaid
-flowchart TD
-    A["Verification Engineer finds a bug<br/>while testing a story In Testing"] --> B["/raise-defect: bug created in New,<br/>story moves to Bug fixing"]
-    B --> C["Developer starts the fix<br/>(epic-bugfix or ticket-implement):<br/>bug moves to Active automatically"]
-    C --> N{"Not reproducible, or contradicts<br/>the approved requirements?"}
-    N -->|"yes, developer agrees"| R["In-Revision, with a comment;<br/>Verification Engineer decides in /ve-list-work B"]
-    R -->|"approve: not a bug"| Z["Closed"]
-    R -->|"reject: it is a bug"| C
-    N -->|"no"| D["Fix, gates, pull request,<br/>human review and merge"]
-    D --> E["Deploy to DEV; developer moves the bug<br/>to Resolved and the story to Ready for Testing"]
-    E --> F["Verification Engineer retests,<br/>/ve-list-work B"]
-    F -->|"approve"| Z
-    F -->|"reject, with a comment"| C
-```
-
-When the last open bug of a story is Closed, the same decision closes the story.
 
 ---
 
@@ -1288,7 +1159,7 @@ AIRE raised.
    | Decline (breaks the Security Baseline or `architecture.md`, or asks to skip a test, suppress a finding or lower the coverage bar) | Not applied. The reply cites the rule |
    | Defer (another story, or new scope) | Not applied. The reply recommends `/raise-defect` or a new story |
 
-4. It fixes the work on the same branch, re-runs **every gate** of the workflow that built it, plus a
+4. It fixes the work on the same branch, re-runs **every eval** of the workflow that built it, plus a
    check that each requested fix is really made, then code review with automatic remediation.
 5. It commits, pushes to the **same** pull request, refreshes the results in the description, replies
    to each comment, and posts an automatic review.
@@ -1299,37 +1170,7 @@ change through `/ve-list-work` Option C), or a pull request AIRE did not raise.
 
 ---
 
-# Part 8: On-Demand Code Review and Remediation
-
-Both run automatically inside every implement workflow. You can also run them yourself. They never
-start on their own outside those workflows. After a story's pull request is raised, AIRE suggests them.
-
-**`code-review`** (read-only)
-
-1. Type `code-review` and choose **a)** a specific story (`story 1.2`) or **b)** `all stories`.
-2. It checks two things only: whether every acceptance criterion and covered requirement is met by the
-   code as written, and whether the changed code meets the Security Baseline. Findings are Blocker (not
-   met, or broken) or High (partially met, or a Critical/High security issue on the changed code). Zero
-   findings is a normal result.
-3. Report: `reports/reviews/story-N.M-code-review-v<X>.md` or `all-stories-code-review-v<X>.md`. Story
-   statuses do not change.
-
-**`remediate`** (edits code)
-
-1. Type `remediate`. It lists the newest review reports. Choose one.
-2. It shows the backlog and **asks you to confirm the scope** before changing anything. Every Blocker and
-   High finding must be fixed unless you explicitly defer it.
-3. For each finding: fix, unit test, green. Then the full regression once. The report is annotated in
-   place.
-4. It recommends a re-review (required if a Blocker was fixed) and offers to raise a pull request of the
-   changes through `pr-generator`.
-
-For a full-codebase security audit (not limited to one story's changes), use `/code-security-review`
-(Part 11).
-
----
-
-# Part 9: Existing-System Documentation Maintenance
+# Part 8: Existing-System Documentation Maintenance
 
 Every cycle on an existing codebase plans against a description of the existing system. Stitching keeps
 that description true to the merged code, so the next cycle (or one running in parallel) never designs
@@ -1381,7 +1222,7 @@ project (there is nothing to stitch yet).
 
 ---
 
-# Part 10: AI-Origin Defect Detection
+# Part 9: AI-Origin Defect Detection
 
 When a bug goes through the bug flow (Part 3) or `epic-bugfix` (Part 5.2), the framework works out
 whether the code that caused it was AI-generated. It is answered from git history, never by guessing,
@@ -1414,7 +1255,7 @@ and the unit of attribution is the **defective line**, not the file.
 
 ---
 
-# Part 11: Skills and Keywords Reference
+# Part 10: Skills and Keywords Reference
 
 Start a skill with `/<name>` or by describing what you want.
 
@@ -1445,39 +1286,11 @@ Start a skill with `/<name>` or by describing what you want.
 | `epic-bugfix <TICKET-ID or description>` | A defect in what an open Epic built |
 | `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
 | `pr-fix [PR-NUMBER]` | Review comments on an AIRE pull request |
-| `code-review` | A read-only review of one story or all stories |
-| `remediate` | Fix the findings of a review report |
 | `bug-fix-implement` | Resume a stopped bug fix (normally reached through `ticket-implement`) |
 
 ---
 
-# Part 12: Troubleshooting
-
-| Symptom | Cause | Resolution |
-|---|---|---|
-| `dev-implement` stops: "Cannot start Story N.M yet ... depends on story X.Y, whose PR is NOT yet merged" | A prerequisite story is not merged into the base branch | Get that pull request approved and merged, then type `dev-implement` again. Pick another ready story meanwhile |
-| `dev-implement` refuses the story you typed | It is already past ToDo (someone else claimed it, or it is in testing), or it is not a story of this Epic | Pick another story. Check the board |
-| The run stops before the commit, naming another story's pull request | This story's real changes overlap a story still in flight | Merge the named pull request first, then type `dev-implement` again |
-| "SELF-HEALING LIMIT REACHED" | A gate still fails after 3 attempts | Follow the message: reproduce, fix by hand, do not commit, type the resume keyword (Part 2, Step 15) |
-| "These changes would pass the gate by weakening it" | Your manual fix deleted, skipped or weakened a test, or suppressed a finding | Revert those changes, fix the real problem, type the resume keyword again |
-| "HELIX MCP REQUIRED, connect Atlas to continue" | Existing codebase, and no deep dive locally or on ATLAS | Way 1: answer `B`. Way 2: answer `A`, connect Helix or create the deep dive, start again |
-| `Board "<board>" has no column named "<status>"` | Your Azure DevOps board lacks a column AIRE needs | Add the column in Board settings, Columns, then say continue |
-| `az` commands fail, or "run az login first" | Azure CLI not signed in, or the PAT expired | `az login` / `az devops login`, then continue |
-| A push fails during a commit step | Network, permissions, or a protected branch | Push the named branch yourself, then continue. The Verification Engineer cannot start until the design and `[TEST]` pushes are on origin |
-| "AIRE document check: ..." messages | A document is missing a prerequisite, or is malformed | Usually nothing: AIRE fixes it. If it repeats, run `node aire-workflow/hooks/check-docs.cjs status` |
-| A write is blocked by the document check | The document's prerequisites are missing or unfinished | Finish the earlier stage (answer its questions, approve it) first |
-| "Removed a leftover .aire-docs/ ..." | A previous story run ended without closing the docs worktree | Nothing. Everything committed was already on origin. Never move or rename `.aire-docs/` |
-| The working tree must be clean | A cycle or story branch cannot be cut over uncommitted changes | Commit, stash or discard your changes, then retry |
-| `ticket-implement` says an Epic cycle is open here | This clone holds an open Epic | **A)** deliver it inside the Epic, or **B)** run it from a separate clone |
-| A keyword did nothing | It was described in your own words | Type the keyword exactly, for example `dev-implement` |
-| `code-review` behaves like a different tool | Claude Code's built-in `code-review` skill is still on | Turn it off ([README Prerequisite 5](README.md#5-turn-off-claude-codes-built-in-code-review-skill)) and restart Claude Code |
-| Figma steps fail | The Figma MCP is not connected in this session | `/mcp`, select figma, Authenticate. Or switch the cycle to HTML mockups when asked |
-| A different Epic is already recorded | The clone holds another cycle's state | Choose which to keep when asked. Never delete `runtime-artifacts/` by hand |
-| A merged story fails testing | A merged pull request cannot be updated | Reject it in `/ve-list-work` and raise a defect. Fix it with `epic-bugfix` |
-
----
-
-# Part 13: Quick Reference
+# Part 11: Quick Reference
 
 ## 13.1 Commands by Role
 
@@ -1503,14 +1316,13 @@ approve package-dependencies.md at the design handoff
 **Developer**
 
 ```
-dev-implement                   build one story (from the clean, pulled base branch)
+dev-implement                   build one story (from the clean, pulled epic branch)
 pr-fix <PR-NUMBER>              fix review comments on an AIRE pull request
-                                merge after two approvals; after the DEV deploy move the story to Ready for Testing
+                                merge after two approvals, then move the story to Ready for Testing
 /stitch-delta-local             after every story merge (Way 2: /stitch-delta)
 ticket-implement <ID>           a bug (A) or enhancement (B) outside an open Epic
 epic-enhancement <ID|text>      a behaviour change inside an open Epic
 epic-bugfix <ID|text>           a defect inside an open Epic; afterwards bug to Resolved, story to Ready for Testing
-code-review / remediate         on demand
 ```
 
 **Verification Engineer**
@@ -1561,47 +1373,29 @@ review the test plans at the design handoff; merge the [TEST] pull request
 
 # Frequently Asked Questions
 
-**Q: Do we have to follow this exact order?**
-A: Yes, for the parts the framework enforces. Code cannot start before the design handoff, a story
-cannot start before its prerequisites merge, and a cycle cannot close before its archive. Within those
-limits, stories run in parallel.
-
-**Q: Can the framework merge a pull request, or move a story to Ready for Testing, for us?**
-A: No. Every pull request is merged by a person, and Ready for Testing (stories) and Resolved (bugs)
-are moved by the developer on the board after the DEV deploy.
+**Q: Can the framework merge a pull request for us?**
+A: No. Every pull request is merged by a person.
 
 **Q: Several developers want to work at once. How?**
-A: Each developer uses their own clone and runs `dev-implement` on a different ready story, following
-the dependency graph's lanes. Parallel stories never touch the same file, and each run keeps its own
+A: Each developer uses their own clone and runs `dev-implement` on a different story that can be developed parallely, following
+the dependency graph. Parallel stories never touch the same file, and each run keeps its own
 state, so nothing conflicts.
 
 **Q: I closed my session in the middle of a stage. Did I lose anything?**
-A: No. Open Claude Code in the same repository and type what you typed to start. The state and audit
+A: No. Open Claude Code in the same repository and type continue. The state and audit
 files in the repository carry everything.
 
 **Q: Can I edit `stories.md`, `requirements.md` or an approved test plan by hand?**
 A: No. `dev-implement` builds against the approved acceptance criteria and test plan. Use
 `epic-change-request` when a requirement changed, `epic-enhancement` for a small behaviour change, and
-`/ve-list-work` Option C for a test plan.
-
-**Q: Do we have to produce UI mockups?**
-A: No. The mockup stage is offered at Requirements Analysis. If you already have wireframes or designs,
-place them in `spec/context-project/new-references/` (or give a Figma link) and the framework builds
-from them.
-
-**Q: A gate keeps failing. Can I lower the coverage bar or skip a test?**
-A: No. Gates are never skipped or weakened. Fix the cause by hand and hand the work back with the
-resume keyword (Part 2, Step 15).
+`/ve-list-work` Option C for a test plan change.
 
 **Q: We do not use ATLAS. Is anything missing?**
 A: No. Answer `B` at the Helix connect checkpoint and `no` to the ATLAS artifact question, and use
-`/stitch-delta-local` wherever this runbook says stitch. The local documents carry forward from cycle
+`/stitch-delta-local` wherever this runbook says to stitch. The local documents carry forward from cycle
 to cycle in `aire-archives/local-re/`.
 
 **Q: Where is the record of what happened in a cycle?**
 A: `aire-archives/<epics, bugs or enhancements>/<ID>-<name>/` on the base branch: every document, every
-piece of evidence, the state and the complete audit trail. The test plans stay in `test-plans/`.
+piece of evidence, the state and the complete audit trail. The test plans stay in `test-plans/` folder at root.
 
-**Q: How do we get a newer framework version?**
-A: Option A repositories receive an `[AIRE] Framework update` pull request. Merge it. Option B
-repositories run `aire-annexus update` (see the [README](README.md#updating-to-the-latest-framework)).

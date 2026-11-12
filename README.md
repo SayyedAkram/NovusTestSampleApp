@@ -1,6 +1,6 @@
-# Helix AIRE
+# AIRE Annexus
 
-HELIX AIRE is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Work is tracked in Azure DevOps Boards.
+AIRE Annexus is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Work is tracked in Azure DevOps Boards.
 
 ---
 
@@ -262,8 +262,8 @@ the [prerequisites](#prerequisites-before-installing-the-framework) first.
 
 | | Option A: distribution pull requests | Option B: the `aire-annexus` CLI |
 |---|---|---|
-| Who sets it up | A Helix Aire maintainer registers your repository once | You (User), from your own machine |
-| How updates arrive | A pull request opens in your repository after every helix aire framework change | You run `aire-annexus update` on terminal |
+| Who sets it up | An AIRE Annexus maintainer registers your repository once | You (User), from your own machine |
+| How updates arrive | A pull request opens in your repository after every AIRE Annexus framework change | You run `aire-annexus update` on terminal |
 
 
 ### Option A: distribution pull requests
@@ -279,7 +279,7 @@ pull requests.
 1. The team creates a GitHub personal access token that can push branches and open pull requests on
    their own repository: a fine-grained token with "Contents" and "Pull requests" set to read and write, or a
    classic token with the `repo` scope.
-2. A HELIX AIRE maintainer stores that token as an Actions secret in this repository (Settings, then
+2. An AIRE Annexus maintainer stores that token as an Actions secret in this repository (Settings, then
    Secrets and variables, then Actions), named `AIRE_PAT_<TEAM_OR_REPO>`.
 3. The maintainer adds the repository to the subscriber registry, `.github/aire-subscribers.yml`: the
    `repo`, the `token_secret` (the secret's name, never the token itself) and, optionally, the
@@ -439,7 +439,7 @@ clean out v0.5 first, then get your repository added to the subscriber list and 
      `spec/context-project/new-references/` so AIRE can read it (see [Context Project](#context-project));
    - `docs/` (the documents v0.5 generated). AIRE does not read them, keep them as history if needed.
    - `.mcp.json` 
-4. **Get the repository subscribed:** Ask a HELIX AIRE maintainer to add the project repository to
+4. **Get the repository subscribed:** Ask an AIRE Annexus maintainer to add the project repository to
    the subscriber registry, as in [Step 1: one-time setup](#step-1-one-time-setup). Or skip steps 4
    and 5 and install AIRE yourself with the [`aire-annexus` CLI](#option-b-the-aire-annexus-package):
    `aire-annexus init`.

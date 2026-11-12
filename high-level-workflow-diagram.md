@@ -1,10 +1,10 @@
-# Helix-AIRE Lifecycle
+# AIRE Annexus Lifecycle
 
 ```mermaid
 flowchart TD
     INTENT["<div style='text-align:left'><b>Intent</b><br/>The <b>Intent Architect</b> creates a clear intent using the framework's<br/><b>/intent-intake</b> and <b>/intent-refinement</b> skills</div>"]
 
-    INTENT --> START["<div style='text-align:left'>Intent Architect starts <b>the Helix-AIRE framework</b> by typing:<br/><b>using aire annexus implement</b> epic X (an Azure DevOps Epic link, or <b>the epic from Helix</b> for an Epic held in <b>ATLAS</b>)</div>"]
+    INTENT --> START["<div style='text-align:left'>Intent Architect starts <b>the AIRE Annexus framework</b> by typing:<br/><b>using aire annexus implement</b> epic X (an Azure DevOps Epic link, or <b>the epic from Helix</b> for an Epic held in <b>ATLAS</b>)</div>"]
 
     START --> INTAKE["<div style='text-align:left'>- AIRE retrieves epic X through the <b>Helix MCP or from Azure DevOps Boards</b> and records it in <b>epic-brief.md</b><br/>- For a brownfield system, current-system knowledge is gathered from <b>ATLAS</b> and recorded in <b>atlas-deep-dive.md</b></div>"]
 

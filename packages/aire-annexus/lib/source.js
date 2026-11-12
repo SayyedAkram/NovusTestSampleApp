@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { HelixError, normalizeEol, toAbs, walkFiles, lstatOrNull } = require('./fsutil');
+const { AireError, normalizeEol, toAbs, walkFiles, lstatOrNull } = require('./fsutil');
 const { isTreePath, VERSION_RE } = require('./payload');
 const { SETTINGS_REL } = require('./settings');
 
@@ -54,7 +54,7 @@ function collectSourceFiles(repoRoot) {
     for (const f of SINGLE_FILES) rels.add(f); // a missing one is skipped below
     for (const base of ['aire-workflow', '.claude/skills']) {
       const { files, links } = walkFiles(toAbs(repoRoot, base));
-      if (links.length) throw new HelixError(`Symbolic links are not allowed in the framework: ${links.map((l) => `${base}/${l}`).join(', ')}`);
+      if (links.length) throw new AireError(`Symbolic links are not allowed in the framework: ${links.map((l) => `${base}/${l}`).join(', ')}`);
       for (const f of files) rels.add(`${base}/${f}`);
     }
   }
@@ -63,10 +63,10 @@ function collectSourceFiles(repoRoot) {
     if (JUNK.has(path.posix.basename(rel))) continue;
     const st = lstatOrNull(toAbs(repoRoot, rel));
     if (!st) continue; // tracked but deleted in the working tree
-    if (st.isSymbolicLink()) throw new HelixError(`Symbolic links are not allowed in the framework: ${rel}`);
+    if (st.isSymbolicLink()) throw new AireError(`Symbolic links are not allowed in the framework: ${rel}`);
     if (!st.isFile()) continue;
     if (!SINGLE_FILES.has(rel) && !isTreePath(rel)) {
-      throw new HelixError(`${rel} is not inside aire-workflow/ or a .claude/skills/<skill>/ folder`);
+      throw new AireError(`${rel} is not inside aire-workflow/ or a .claude/skills/<skill>/ folder`);
     }
     files.set(rel, normalizeEol(fs.readFileSync(toAbs(repoRoot, rel))));
   }

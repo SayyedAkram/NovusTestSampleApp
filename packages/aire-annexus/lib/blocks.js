@@ -6,12 +6,12 @@
 // is ever replaced; every byte outside it is preserved, including the file's
 // line-ending style and UTF-8 BOM.
 
-const { HelixError, isBinary } = require('./fsutil');
+const { AireError, isBinary } = require('./fsutil');
 
-const CLAUDE_START = '<!-- HELIX-AIRE:START - managed by aire-annexus, do not edit inside this block. Put your project instructions below the HELIX-AIRE:END line. -->';
-const CLAUDE_END = '<!-- HELIX-AIRE:END -->';
-const CLAUDE_START_RE = /^<!-- HELIX-AIRE:START\b.*-->\s*$/;
-const CLAUDE_END_RE = /^<!-- HELIX-AIRE:END\b.*-->\s*$/;
+const CLAUDE_START = '<!-- aire-annexus:START - managed by aire-annexus, do not edit inside this block. Put your project instructions below the aire-annexus:END line. -->';
+const CLAUDE_END = '<!-- aire-annexus:END -->';
+const CLAUDE_START_RE = /^<!-- aire-annexus:START\b.*-->\s*$/;
+const CLAUDE_END_RE = /^<!-- aire-annexus:END\b.*-->\s*$/;
 
 // Same markers the framework's own .gitattributes (and distribute-framework.yml) use,
 // so repos installed by either channel are recognised. The start pattern is exact:
@@ -30,9 +30,9 @@ const BOM = '\uFEFF';
 
 function decodeText(buf, label) {
   if (buf.length >= 2 && ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff))) {
-    throw new HelixError(`${label} is UTF-16 encoded. Convert it to UTF-8 and re-run.`);
+    throw new AireError(`${label} is UTF-16 encoded. Convert it to UTF-8 and re-run.`);
   }
-  if (isBinary(buf)) throw new HelixError(`${label} contains binary data; refusing to merge into it.`);
+  if (isBinary(buf)) throw new AireError(`${label} contains binary data; refusing to merge into it.`);
   let text = buf.toString('utf8');
   const bom = text.startsWith(BOM);
   if (bom) text = text.slice(1);
@@ -73,7 +73,7 @@ function findBlock(lines, startRe, endRe) {
 
 function assertNoMarkers(lines, startRe, endRe, label) {
   if (lines.some((l) => startRe.test(l) || endRe.test(l))) {
-    throw new HelixError(`${label} contains a line that looks like a aire-annexus marker; the payload is invalid.`);
+    throw new AireError(`${label} contains a line that looks like an aire-annexus marker; the payload is invalid.`);
   }
 }
 
@@ -95,7 +95,7 @@ function mergeClaudeMd(existingBuf, frameworkBody) {
   const lines = splitLines(text);
   const found = findBlock(lines, CLAUDE_START_RE, CLAUDE_END_RE);
   if (found.status === 'invalid') {
-    throw new HelixError(`CLAUDE.md has broken HELIX-AIRE markers (${found.reason}). Leave exactly one "<!-- HELIX-AIRE:START ... -->" line and one "${CLAUDE_END}" line after it, then re-run.`);
+    throw new AireError(`CLAUDE.md has broken aire-annexus markers (${found.reason}). Leave exactly one "<!-- aire-annexus:START ... -->" line and one "${CLAUDE_END}" line after it, then re-run.`);
   }
   if (found.status === 'one') {
     const merged = [...lines.slice(0, found.start), ...block, ...lines.slice(found.end + 1)];
@@ -118,7 +118,7 @@ function mergeClaudeMd(existingBuf, frameworkBody) {
 function buildManagedGitattributes(frameworkText) {
   const lines = splitLines(frameworkText.replace(/\r\n/g, '\n'));
   const found = findBlock(lines, GA_START_RE, GA_END_RE);
-  if (found.status === 'invalid') throw new HelixError(`The framework .gitattributes has invalid AIRE markers (${found.reason}).`);
+  if (found.status === 'invalid') throw new AireError(`The framework .gitattributes has invalid AIRE markers (${found.reason}).`);
   const trim = (arr) => {
     const a = [...arr];
     while (a.length && a[0].trim() === '') a.shift();
@@ -152,7 +152,7 @@ function mergeGitattributes(existingBuf, blockLines) {
   const lines = splitLines(text);
   const found = findBlock(lines, GA_START_RE, GA_END_RE);
   if (found.status === 'invalid') {
-    throw new HelixError(`.gitattributes has broken AIRE markers (${found.reason}). Leave exactly one "# === AIRE ..." line and one "${GA_DEFAULT_END}" line after it, then re-run.`);
+    throw new AireError(`.gitattributes has broken AIRE markers (${found.reason}). Leave exactly one "# === AIRE ..." line and one "${GA_DEFAULT_END}" line after it, then re-run.`);
   }
   if (found.status === 'one') {
     const merged = [...lines.slice(0, found.start), ...blockLines, ...lines.slice(found.end + 1)];

@@ -10,7 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { HelixError, readFileOrNull, atomicWriteFile, checkPathSafe } = require('../lib/fsutil');
+const { AireError, readFileOrNull, atomicWriteFile, checkPathSafe } = require('../lib/fsutil');
 const { SETTINGS_REL, parseFrameworkHooks, mergeClaudeSettings } = require('../lib/settings');
 
 function main([frameworkRoot, targetRoot]) {
@@ -27,7 +27,7 @@ function main([frameworkRoot, targetRoot]) {
     console.log(`${SETTINGS_REL}: ${res.action}${res.hooksDisabled ? ' (warning: "disableAllHooks" is true, so the AIRE document checks will not run)' : ''}`);
     return 0;
   } catch (e) {
-    if (!(e instanceof HelixError) && e.code !== 'ENOENT') throw e;
+    if (!(e instanceof AireError) && e.code !== 'ENOENT') throw e;
     console.error(e.message);
     return 1;
   }

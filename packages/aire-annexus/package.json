@@ -1,7 +1,7 @@
 {
   "name": "aire-annexus",
   "version": "1.0.0",
-  "description": "Installs and updates the Helix AIRE framework in a project repository: CLAUDE.md block, aire-workflow/, the AIRE Claude Code skills and document-check hooks, and the AIRE .gitattributes block. Your own content is preserved.",
+  "description": "Installs and updates the AIRE Annexus framework in a project repository: CLAUDE.md block, aire-workflow/, the AIRE Claude Code skills and document-check hooks, and the AIRE .gitattributes block. Your own content is preserved.",
   "bin": {
     "aire-annexus": "bin/aire-annexus.js"
   },
@@ -32,6 +32,6 @@
     "url": "https://github.com/3PillarGlobal/AIRE-Annexus",
     "directory": "packages/aire-annexus"
   },
-  "author": "3Pillar Global - Helix AIRE",
+  "author": "3Pillar Global - AIRE Annexus",
   "license": "UNLICENSED"
 }
