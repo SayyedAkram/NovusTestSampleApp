@@ -1373,47 +1373,29 @@ review the test plans at the design handoff; merge the [TEST] pull request
 
 # Frequently Asked Questions
 
-**Q: Do we have to follow this exact order?**
-A: Yes, for the parts the framework enforces. Code cannot start before the design handoff, a story
-cannot start before its prerequisites merge, and a cycle cannot close before its archive. Within those
-limits, stories run in parallel.
-
-**Q: Can the framework merge a pull request, or move a story to Ready for Testing, for us?**
-A: No. Every pull request is merged by a person, and Ready for Testing (stories) and Resolved (bugs)
-are moved by the developer on the board after the merge.
+**Q: Can the framework merge a pull request for us?**
+A: No. Every pull request is merged by a person.
 
 **Q: Several developers want to work at once. How?**
-A: Each developer uses their own clone and runs `dev-implement` on a different ready story, following
-the dependency graph's lanes. Parallel stories never touch the same file, and each run keeps its own
+A: Each developer uses their own clone and runs `dev-implement` on a different story that can be developed parallely, following
+the dependency graph. Parallel stories never touch the same file, and each run keeps its own
 state, so nothing conflicts.
 
 **Q: I closed my session in the middle of a stage. Did I lose anything?**
-A: No. Open Claude Code in the same repository and type what you typed to start. The state and audit
+A: No. Open Claude Code in the same repository and type continue. The state and audit
 files in the repository carry everything.
 
 **Q: Can I edit `stories.md`, `requirements.md` or an approved test plan by hand?**
 A: No. `dev-implement` builds against the approved acceptance criteria and test plan. Use
 `epic-change-request` when a requirement changed, `epic-enhancement` for a small behaviour change, and
-`/ve-list-work` Option C for a test plan.
-
-**Q: Do we have to produce UI mockups?**
-A: No. The mockup stage is offered at Requirements Analysis. If you already have wireframes or designs,
-place them in `spec/context-project/new-references/` (or give a Figma link) and the framework builds
-from them.
-
-**Q: An eval keeps failing. Can I lower the coverage bar or skip a test?**
-A: No. Evals are never skipped or weakened. Fix the cause by hand and hand the work back with the
-resume keyword (Part 2, Step 15).
+`/ve-list-work` Option C for a test plan change.
 
 **Q: We do not use ATLAS. Is anything missing?**
 A: No. Answer `B` at the Helix connect checkpoint and `no` to the ATLAS artifact question, and use
-`/stitch-delta-local` wherever this runbook says stitch. The local documents carry forward from cycle
+`/stitch-delta-local` wherever this runbook says to stitch. The local documents carry forward from cycle
 to cycle in `aire-archives/local-re/`.
 
 **Q: Where is the record of what happened in a cycle?**
 A: `aire-archives/<epics, bugs or enhancements>/<ID>-<name>/` on the base branch: every document, every
-piece of evidence, the state and the complete audit trail. The test plans stay in `test-plans/`.
+piece of evidence, the state and the complete audit trail. The test plans stay in `test-plans/` folder at root.
 
-**Q: How do we get a newer framework version?**
-A: Option A repositories receive an `[AIRE] Framework update` pull request. Merge it. Option B
-repositories run `aire-annexus update` (see the [README](README.md#updating-to-the-latest-framework)).
