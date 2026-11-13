@@ -472,7 +472,8 @@ PASS/FAIL in that folder's `evidence-manifest.md`. A failure → fix → re-run 
      to the epic branch (`common/branching-strategy.md` Section 4 item 3);
    - the test-plan commit, push and `[TEST]` PR into the Base Branch for Step 9.3's test-plan edits
      (Section 7.2 items 4–6);
-   - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix; the PR body also
+   - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix, work item = the change
+     story's Tracker ID (linked per `common/repo-host.md` RH-12); the PR body also
      carries a `## Change Impact` section (affected stories and amended ACs, the Test Change
      Authorization list) — read the body back and verify it landed.
 3. **Before the handoff**: log which variant is shown, commit and push the fragment through

@@ -475,7 +475,8 @@ recorded in that folder's `evidence-manifest.md`.
      the bugfix document and the evidence in `.aire-docs/` and push them to the epic branch
      (`common/branching-strategy.md` Section 4 item 3); then the test-plan commit, push and `[TEST]` PR
      into the Base Branch (Section 7.2 items 4–6);
-   - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix; the PR body also carries
+   - `pr-generator` in WORKFLOW MODE, target = the Base Branch, `[STORY]` prefix, work item = the bug
+     ticket (the story's Tracker ID, linked per `common/repo-host.md` RH-12); the PR body also carries
      a `## Defect Provenance` section (overall verdict, the verdict table, label/link actions,
      reproduction evidence) — read it back and verify it landed.
 3. **Before the handoff**: log it, commit and push the fragment through `.aire-docs/`, then close the
