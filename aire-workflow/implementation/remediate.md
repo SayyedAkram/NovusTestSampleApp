@@ -2,7 +2,7 @@
 
 **Purpose**: Fix defects identified in a code-review report — story-wise (from a `<story-key>` report — `story-*`, `bug-*` or `enhancement-*`) or across all stories (from an `all-stories` report) — using fix → unit test → green — and annotate the report in place with resolution evidence.
 
-> **Report format intake** (matches what `implementation/code-review.md` produces): issues are named `ISS-XXX` (story reports), `S[N.M]-ISS-XXX` (all-stories reports), or **`SEC-ISS-XXX`** (Security Baseline findings from the review's Phase 2.5), each tied to a specific **AC/Requirement** or **SECURITY-XX rule**, with ONLY two severities — **Blocker** (AC/requirement Not Met, a defect that breaks it, or a Critical security violation) and **High** (AC/requirement Partially Met / deviates from spec, or a High security violation). There are no Medium / Low findings; the report's `##  Security — Advisory (non-blocking)` section is **out of scope here**.
+> **Report format intake** (matches what `implementation/code-review.md` produces): issues are named `ISS-XXX` (story reports), `S[N.M]-ISS-XXX` (all-stories reports), **`SEC-ISS-XXX`** (Security Baseline findings from the review's Phase 2.5) or **`CG-ISS-XXX`** (coding-guideline findings from Phase 2.6), each tied to a specific **AC/Requirement**, **SECURITY-XX rule** or **coding guideline file**, with ONLY two severities — **Blocker** (AC/requirement Not Met, a defect that breaks it, or a Critical security violation) and **High** (AC/requirement Partially Met / deviates from spec, a High security violation, or a broken coding guideline). There are no Medium / Low findings; the report's `##  Security — Advisory (non-blocking)` section is **out of scope here**.
 
 **Recommended execution**: Run as a code-editing workflow, scoped strictly to the issues in the named report.
 
@@ -44,7 +44,7 @@ Read the chosen report end-to-end before touching code.
 ## Step 3 — Build Remediation Backlog & Confirm Scope
 - [ ] Build a backlog from the report: `{id, severity, ac/requirement, file:line, summary}` (issue IDs are `ISS-XXX`, or `S[N.M]-ISS-XXX` in all-stories reports — keep the ID exactly as the report names it)
 - [ ] **Skip already-resolved items** — any issue already carrying a `Status:  Resolved` marker (re-entrant; surface the skipped count)
-- [ ] **Severity scope**: reports contain only Blocker + High — BOTH are MANDATORY to fix (an issue is always an unmet/partially-met AC or requirement, or a Security Baseline violation)
+- [ ] **Severity scope**: reports contain only Blocker + High — BOTH are MANDATORY to fix (an issue is always an unmet/partially-met AC or requirement, a Security Baseline violation, or a broken coding guideline)
 - [ ] ** `SEC-ISS-XXX` issues are security-baseline findings** from the review's Phase 2.5 — fix them exactly like any other Blocker/High, using the SECURITY-XX rule, the violated verification criterion and the remediation the report gives. NEVER "fix" one by suppressing it — no `// nosec`, no `eslint-disable-next-line security/*`, no allowlist widening, no downgrading it to advisory. Suppression is not remediation; the finding must be closed in the code
 - [ ] **Ignore the report's `##  Security — Advisory (non-blocking)` section entirely** — Medium/Low findings and pre-existing violations on untouched lines are deliberately NOT in scope here (they belong to `/raise-defect`). Pulling them in restarts the churn loop the severity scope exists to prevent
 - [ ] **Scope confirmation depends on how this was invoked**:
@@ -64,7 +64,7 @@ Read the chosen report end-to-end before touching code.
 
 ## Step 4 — Remediate Per Issue
 
-Iterate the backlog in severity order (Blocker → High). For EACH issue:
+Iterate the backlog in severity order (Blocker → High). Every fix follows the team's coding guidelines, re-read at their latest version (`implementation/code-generation.md` Step 1.8). For EACH issue:
 - [ ] 1. **Apply the fix**: follow the report's "Suggested Fix" when sound; deviate only with a logged justification
 - [ ] 2. Write/Update a unit test that reproduces the defect scenario against the fixed code; run it — must pass
 - [ ] If the issue is non-testable — pure rename/doc — note this explicitly instead of a test

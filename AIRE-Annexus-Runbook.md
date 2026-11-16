@@ -91,9 +91,9 @@ items are tracked in Azure DevOps Boards.
 | `tests/unit/`, `tests/api/` | Unit tests and API contract tests| 
 | `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` at close | 
 | `spec/spec-generation/` | Question files and generation plans | 
-| `spec/context-project/` | Additional Documents or wireframes provided by the pod: `existing-knowledge/` and `new-references/` | 
+| `spec/context-project/` | Additional Documents or wireframes provided by the pod: `existing-knowledge/` and `new-references/`, and the team's coding standards in `coding-guidelines/` | 
 | `test-plans/<cycle>/` | The manual test plans | 
-| `reports/` | Evidence only: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/` | 
+| `reports/` | Evidence only: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (written only by the hooks) | 
 | `runtime-artifacts/` | `aire-state.md` (state), `audit.md` (audit trail) and `stories/<key>/` (one folder per story run) | 
 | `aire-archives/` | One folder per closed cycle, the stitch ledger, and `local-re/` (the local existing-system documents) |
 
@@ -279,9 +279,9 @@ through the Helix MCP? (yes/no)
 
 ### Step 6: Context Documents
 
-**Who:** Intent Architect · **Answer:** a path or `no` for each part, in the chat
+**Who:** Intent Architect · **Answer:** a path or `no` for parts 1 and 2, `yes` or `no` for part 3, in the chat
 
-Before answering, place any documents you want AIRE to read in the two folders it has just created:
+Before answering, place any documents you want AIRE to read in the three folders it has just created:
 
 ```
 spec/context-project/
@@ -291,6 +291,8 @@ spec/context-project/
   new-references/              what to build
     wireframes/checkout-flow.png
     api-spec.yaml
+  coding-guidelines/           your team's coding standards, as .md files
+    naming-conventions.md
 ```
 
 ```
@@ -299,10 +301,17 @@ spec/context-project/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
    A Figma design can be given as its figma.com/design/... link instead.
+3) Coding guidelines: your team's coding standards as .md files.
+   Place under spec/context-project/coding-guidelines/
+   e.g. spec/context-project/coding-guidelines/naming-conventions.md
 ```
 
-- Answer each part with the exact path (file or folder) or `no`. A `no` to one part does not skip the
-  other. Only the paths you give are read. Nothing is scanned automatically.
+- Answer parts 1 and 2 with the exact path (file or folder) or `no`, and part 3 with `yes` or `no`. A
+  `no` to one part does not skip the others. For parts 1 and 2 only the paths you give are read.
+- **Coding guidelines** (part 3): all generated code uses every `.md` file in
+  `spec/context-project/coding-guidelines/` as its coding guidelines, and stories name files the way
+  they say. Add or change the files at any time; the latest version is always used. An empty folder
+  changes nothing.
 - Every path or design link you give is registered as a design reference. AIRE reads its actual
   content in the stage that needs it.
 - **A Figma link** in part 2 means the screens are built exactly as the Figma frames show them (layout,
@@ -744,8 +753,9 @@ ticket-implement 4840
    ```
 
    Answer **A**. Only A or B is accepted.
-4. **The two context questions** (asked once for the whole ticket): existing-knowledge paths, and
-   reference materials for the new work. Answer with exact paths or B) No.
+4. **The three context questions** (asked once for the whole ticket): existing-knowledge paths,
+   reference materials for the new work, and coding guidelines (files under
+   `spec/context-project/coding-guidelines/`). Answer with exact paths, A) Yes, or B) No.
 
 ## Step 2: Analysis
 
@@ -848,7 +858,7 @@ tests the enhancement as a story instead of retesting a bug.
 ## Step 1: Initiation
 
 From the clean, pulled base branch, type `ticket-implement <TICKET-ID>` and answer **B) Enhancement**.
-The resume check, the Epic-open question and the two context questions work as in Part 3, Step 1.
+The resume check, the Epic-open question and the three context questions work as in Part 3, Step 1.
 Pointing it at a Bug-type work item gives a warning and asks you to confirm or switch to the bug flow.
 
 > **Note:** An Enhancement story created with `/intent-intake` (and refined with `/intent-refinement`)

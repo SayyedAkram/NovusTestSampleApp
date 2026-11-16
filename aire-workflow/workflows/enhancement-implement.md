@@ -277,7 +277,7 @@ CHECKPOINT (CLAUDE.md) — scoped to ONE enhancement instead of a whole epic. Lo
    existing-system baseline. Version it and log it in audit.md. Then write
    `spec/plans/judge-rubrics.md` when it is absent or its version differs
    (`implementation/architecture-doc.md` Section 6).
-3. **THE ENHANCEMENT'S MANUAL TEST PLAN (MANDATORY — ONE approval, before any code)** per
+3. **THE ENHANCEMENT'S MANUAL TEST PLAN (MANDATORY — automatic, before any code)** per
    `implementation/test-plans-checkpoint.md` (UI/UX mockups run first when that extension is enabled).
    These are the LAST design artifacts of the cycle and the last thing written before any code exists.
    For this one ticket:
@@ -289,12 +289,10 @@ CHECKPOINT (CLAUDE.md) — scoped to ONE enhancement instead of a whole epic. Lo
      into the Base Branch.
    - **Blocking coverage check**: every acceptance criterion has ≥ 1 manual test case. A gap is fixed
      here, not deferred.
-   - **Then present the standardized 2-option completion message and WAIT** for `Request Changes` /
-     `Continue to Next Stage` — DO NOT proceed to the Verification Engineer HANDOFF BREAK until the user
-     confirms. Log the prompt and the complete raw response in runtime-artifacts/audit.md.
+   - **Then proceed straight to the Verification Engineer HANDOFF BREAK** — it pushes the plan on the
+     enhancement branch and its message tells the Verification Engineer to review it there. Ask nothing.
    This is scope derivation, NOT the Verification Engineer's sign-off — the Verification Engineer
-   still runs `/ve-implement` and `ve-list-work` independently, and only `ve-list-work` can approve a
-   test plan or close the ticket.
+   changes the plan with `ve-list-work` Option C, and only `ve-list-work` can close the ticket.
 
 ---
 
@@ -313,13 +311,14 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
  **Ticket**: [TICKET-ID] — [title]
  **Impact**: [N] files identified in spec/plans/impact-analysis.md
  Design stages: [list which ran vs were skipped]
- Manual test plan: `test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
+ Manual test plan: `test-plans/[TICKET-ID]-[title]/`, written at this checkpoint, so the test
    plan exists before a line of the code does.
  Branch: enhancement/[TICKET-ID]-[title] (cut from [base branch]) — analysis + design **committed and pushed** ([commit hash])
 
-> **<u>Verification Engineer — the manual test plan is already on the enhancement branch.</u>**
-> `test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the
-> enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
+> **<u>Verification Engineer — the manual test plan is pushed to `enhancement/[TICKET-ID]-[title]`.</u>**
+> Review `test-plans/[TICKET-ID]-[title]/` on that branch. Changes needed? Run `/ve-list-work` and
+> pick **C** — it updates the plan on the enhancement branch and pushes it (the `[ENH]` PR picks it
+> up). Once the enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
 > test plan, then use `ve-list-work` to close the ticket or send it to `Bug fixing`.
 
 > ** <u>**DEV — continue with the implementation plan and code generation**</u>**
@@ -389,7 +388,7 @@ Same as the bug flow: discover and run the entire repo's test suite (`tests/unit
 
 ## Step 11 — Implementation Plan ( announced, not gated)
 
-1. Build the plan from `spec/plans/impact-analysis.md` + the design artifacts, using `code-generation.md`'s Part 1 planning format (checkboxed steps), including its Step 1.6 UI/UX design standards when UI/UX Mockups is enabled and the enhancement touches the interface, ending with the mandatory Unit Test & Coverage step, the API Contract Tests (Step 13.2), the Test Placement check (Step 13.5), the Full Regression Gate (Step 14), the Static Evals (Step 14.2) and the Judge Score Checkpoint (Step 14.3). ** GROUND THE PLAN in the previously generated docs** — every step MUST trace back to the ticket's acceptance criteria, `spec/plans/enhancement-brief.md`, `requirements.md`, the impact analysis, and any design artifacts; never invent scope, files, or behavior not backed by them. ** REQ-ID THREAD**: tag every plan step with the REQ-ID(s)/AC(s) it implements and self-check that every REQ-ID from `requirements.md` and every AC of the single story appears in ≥1 step before presenting the plan (`common/requirements-traceability.md` Rules 5 & 7).
+1. Build the plan from `spec/plans/impact-analysis.md` + the design artifacts, using `code-generation.md`'s Part 1 planning format (checkboxed steps), including its Step 1.6 UI/UX design standards when UI/UX Mockups is enabled and the enhancement touches the interface and its Step 1.8 coding guidelines, ending with the mandatory Unit Test & Coverage step, the API Contract Tests (Step 13.2), the Test Placement check (Step 13.5), the Full Regression Gate (Step 14), the Static Evals (Step 14.2) and the Judge Score Checkpoint (Step 14.3). ** GROUND THE PLAN in the previously generated docs** — every step MUST trace back to the ticket's acceptance criteria, `spec/plans/enhancement-brief.md`, `requirements.md`, the impact analysis, and any design artifacts; never invent scope, files, or behavior not backed by them. ** REQ-ID THREAD**: tag every plan step with the REQ-ID(s)/AC(s) it implements and self-check that every REQ-ID from `requirements.md` and every AC of the single story appears in ≥1 step before presenting the plan (`common/requirements-traceability.md` Rules 5 & 7).
 2. **Re-validate the impact analysis against current code.** If the plan must touch files NOT in the impact analysis, add them to `spec/plans/impact-analysis.md` first .
 3. ** Announce the plan and proceed — NO approval gate**:
    1. **Log the finalized plan** in `runtime-artifacts/audit.md` (ISO 8601 timestamp) under a plain heading — e.g. `## Implementation Plan — Finalized (auto-approved, no gate) (Enhancement [TICKET-ID])` — with the plan path, the step count and the REQ/AC trace summary. The word "GATE" must NOT appear in the heading.
@@ -403,7 +402,7 @@ Same as the bug flow: discover and run the entire repo's test suite (`tests/unit
 
 ## Step 12 — Generate the Enhancement
 
-Execute the approved plan step by step on the enhancement branch, marking each checkbox `[x]` in the same interaction it completes. ** All application code goes into `src/`** (or the recorded `## Code Root` — `common/directory-structure.md`) and nothing into `spec/`. UNIT TESTS GO IN THE REPO-ROOT `tests/unit/` TREE AND API CONTRACT TESTS IN `tests/api/`, both mirroring `src/` — NEVER UNDER `src/` AND NEVER UNDER THE CODE ROOT. The `## Code Root` remapping applies to application code ONLY — a brownfield repo whose code lives in `app/` or `packages/api/src` still writes its tests to the repo-root `tests/`, never `app/tests/` or `packages/api/src/tests/`. ** PLAN FIDELITY**: implement EXACTLY the announced plan — no unplanned files, features, refactors, or scope drift. If a deviation is genuinely needed, revise the plan document (Step 11), announce the revision (what changed and why) in your output and in runtime-artifacts/audit.md, and continue — never applied silently, and never via an approval prompt. Write code to the workspace root per the existing project structure. Log progress in runtime-artifacts/audit.md.
+Execute the approved plan step by step on the enhancement branch, marking each checkbox `[x]` in the same interaction it completes. ** All application code goes into `src/`** (or the recorded `## Code Root` — `common/directory-structure.md`) and nothing into `spec/`. UNIT TESTS GO IN THE REPO-ROOT `tests/unit/` TREE AND API CONTRACT TESTS IN `tests/api/`, both mirroring `src/` — NEVER UNDER `src/` AND NEVER UNDER THE CODE ROOT. The `## Code Root` remapping applies to application code ONLY — a brownfield repo whose code lives in `app/` or `packages/api/src` still writes its tests to the repo-root `tests/`, never `app/tests/` or `packages/api/src/tests/`. ** PLAN FIDELITY**: implement EXACTLY the announced plan — no unplanned files, features, refactors, or scope drift. If a deviation is genuinely needed, revise the plan document (Step 11), announce the revision (what changed and why) in your output and in runtime-artifacts/audit.md, and continue — never applied silently, and never via an approval prompt. No emoji in code or tests (`implementation/code-generation.md` Generation Phase Rules). Write code to the workspace root per the existing project structure. Log progress in runtime-artifacts/audit.md.
 
 ## Step 13 — Unit Tests + Coverage Gate (`implementation/code-generation.md` Step 11a)
 
@@ -433,7 +432,7 @@ Execute Step 11c.6 in full against `spec/plans/judge-rubrics.md` (written at Ste
 
 ## Step 14.5 — Test Plan Check (`implementation/code-generation.md` Step 11d)
 
-`test-plans/<TICKET-ID>-<title>/` (the enhancement's Test Plan Folder, `common/branching-strategy.md` Section 7.4) was already generated and approved at Step 8.5 Item 3 and is already committed on the enhancement branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (approved at STOP CHECKPOINT)`. Only if it is genuinely absent invoke the `ve-implement` skill with this ticket and `mode: workflow` — per `agents/ve-implement-agent.md` Mode Detection it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS enhancement's commit — and announce the backfill explicitly. Never regenerate or overwrite an approved test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
+`test-plans/<TICKET-ID>-<title>/` (the enhancement's Test Plan Folder, `common/branching-strategy.md` Section 7.4) was already written at Step 8.5 Item 3 and is already committed on the enhancement branch, so the normal case here is a **check, not a run**: confirm the folder exists and covers this ticket's ACs, and record `Manual test plan: present (written at STOP CHECKPOINT)`. Only if it is genuinely absent invoke the `ve-implement` skill with this ticket and `mode: workflow` — per `agents/ve-implement-agent.md` Mode Detection it skips its story-picker, its `ve/…` branch, its Approve/Request-Changes checkpoint and its push/PR, and the generated files stay in the working tree to ride THIS enhancement's commit — and announce the backfill explicitly. Never regenerate or overwrite an existing test plan to match the code. Either way this is scope derivation, not the Verification Engineer's sign-off.
 
 ## Step 15 — AUTO Code Review →  Verdict Routing + Auto-Remediate Loop
 
@@ -591,8 +590,8 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - **A REJECTED `[ENH]` PR IS FIXED WITH `pr-fix`** (`workflows/pr-fix.md`): review comments while the `[ENH]` PR is open are fixed by `pr-fix <PR>` on the same enhancement branch — it re-runs this workflow's complete Phase B gate chain (Steps 10–18) and updates the same PR. Never re-run the enhancement flow to raise a second PR.
 - ONE branch (`enhancement/...`) created FIRST — before requirements; ONE story, NO dependency graph, NO new work items, NO epic branch, NO Parent-Epic sync.
 - NO PR at requirements approval — the single `[ENH]` PR is raised at Step 16 after review approval, into the branch the developer names (the Base Branch is proposed), via `pr-generator` only, `ai-generated` + `aire-anx-v[N]` labels.
-- Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the enhancement's manual test plan, approved before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
-- The Verification Engineer Handoff Break runs BEFORE the Implementation Checkpoint question: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the enhancement branch first (the Verification Engineer's `/ve-implement` needs them on origin), and present the Verification Engineer instructions. Their run is independent of the yes/no answer and of the code existing at all.
+- Step 8.5 (STOP CHECKPOINT) gives this ONE-enhancement cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the enhancement's manual test plan, all before any code. Never skip Step 8.5 on the reasoning that "this is only a small enhancement."
+- The Verification Engineer Handoff Break runs BEFORE the Implementation Checkpoint question: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the enhancement branch first (the Verification Engineer reviews the test plan there), and present the Verification Engineer instructions. Their run is independent of the yes/no answer and of the code existing at all.
 - The Implementation Checkpoint is a yes/no question in the same flow — never auto-continue into Phase B without the user's explicit "yes"; on "no", halt with state saved. It is deliberately unnumbered (flow control, not an approval gate) — and it is the ONLY question Phase B depends on.
 - **NO GATES AT ALL** — the implementation plan is announced and executed, and the review verdict routes the run automatically. Never present a plan-approval or Approve-&-continue/Remediate prompt, and never write "GATE" into an audit heading from this workflow. The Implementation Checkpoint (yes/no) is unnumbered flow control.
 - **THE FRAMEWORK FIXES ITS OWN FINDINGS, WITHIN A BOUNDED BUDGET** — any Blocker/High finding triggers the auto-remediate loop (15c, SH-LOOP-4): remediate → regression → re-review, looping until the verdict is clean or the 3-attempt budget is exhausted. On exhaustion (3 rounds, or an SH-5 stall — no code change + identical findings) the run **HALTS at the gate**: no commit, no push, no `[ENH]` PR, no tracker change; the Retry-Limit Report is emitted to the user and to runtime-artifacts/audit.md, and the run waits for the developer to fix it manually and hand it back.
@@ -601,8 +600,8 @@ Use the skill names EXACTLY as shown — do not describe what you want in your o
 - ALWAYS run the BASELINE regression BEFORE any change and the FULL regression AFTER; only NEW failures (vs baseline) block; log both runs in `enhancement-<TICKET-ID>-summary.md`.
 - The 15c auto-remediate loop (SH-LOOP-4) is capped at 3 rounds by the Self-Healing Retry Policy and fixes review and security findings.
 - Plan grounded in the previously generated docs; coding follows the announced plan exactly — deviations revised into the plan, announced and logged, never silent. Coverage on new/changed lines ≥90% (`implementation/code-generation.md` Step 11a).
-- **The ticket's manual test plan is verified at Step 14.5** — authored and approved at Step 8.5, so the normal case is a presence check; `ve-implement` is invoked in WORKFLOW MODE only to backfill a genuinely absent plan, announced.
+- **The ticket's manual test plan is verified at Step 14.5** — authored at Step 8.5, so the normal case is a presence check; `ve-implement` is invoked in WORKFLOW MODE only to backfill a genuinely absent plan, announced.
 - The ticket stays `In Progress` after the PR — NEVER move it further yourself. After the merge and the DEV deploy the developer moves it to `Ready for Testing` on the board, the Verification Engineer moves it to `In Testing`, and `ve-list-work` Option B closes it or sends it to `Bug fixing` (`common/status-model.md` S4–S7).
-- **Test plan sign-off belongs to the Verification Engineer alone.** They run `/ve-implement` independently, on their own schedule, and only `ve-list-work` can approve/reject a test plan or close the ticket. A Step 14.5 backfill is scope derivation, never a sign-off.
+- **Test plan sign-off belongs to the Verification Engineer alone.** They change the plan with `ve-list-work` Option C, and only `ve-list-work` can close the ticket. A Step 14.5 backfill is scope derivation, never a sign-off.
 - After the PR: AUTO `pr-review` (comment-only), then STOP — the archive is MANUAL. NEVER invoke `archive-epic` from this workflow. Re-read Step 19 before emitting its handoff, and emit that block VERBATIM with placeholders substituted — do not paraphrase it. The operator runs `archive-epic` once the Verification Engineer `ve/...` PR(s) (and any `ve-list-work` Option C amendments) have merged into the enhancement branch, and BEFORE the `[ENH]` PR merges into the base branch, so the cycle archive rides the open PR. Testing and the ticket's close happen after the merge and the DEV deploy. archive-epic writes the cycle's RE delta, archives it and then removes the live `spec/`, `reports/` and `runtime-artifacts/` (the archive is the only copy), but never stitches. After the `[ENH]` PR merges, the operator runs `/stitch-delta` on the base branch; it reads the delta from the archive and publishes it to Atlas (it touches no `spec/`) — the cycle is not closed until that lands. Never tell the user the archive runs post-merge (that inverts the invariant), and never tell them the stitch runs pre-merge (that inverts the other one).
 - Security Baseline extension always applies; other extensions per their recorded opt-ins.

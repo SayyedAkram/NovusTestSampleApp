@@ -298,6 +298,7 @@ Acceptance criteria:
 ### 5c. New unit tests to add
 
 ## 6. Implementation plan  (this section IS the code-generation plan — checkboxes marked as work completes)
+Coding guidelines: applied — <n> files (<file names>) | none   (implementation/code-generation.md Step 1.8)
 - [ ] Step 1 — … (AC-n / REQ-ID)
 Trace check: every change-story AC and every AMENDED/SUPERSEDED AC appears in ≥1 step.
 
@@ -496,8 +497,10 @@ NEXT ACTIONS:
    2.  Once it has merged into `<base-branch>`, on `<base-branch>` type: <stitch-command>
        It updates the existing-system docs with this change.
    3.  Developer, once the DEV deploy is done: move Story <N.M> to Ready for Testing on the board.
-   4.  Verification Engineer: move it to In Testing, test it on DEV and decide with ve-list-work —
-       Story <N.M>'s test plan includes the re-verification cases for the affected stories.
+   4.  Verification Engineer: review the test-plan changes in [TEST] PR <TEST PR URL> (changes:
+       /ve-list-work → C, which updates that PR). Then move Story <N.M> to In Testing, test it on DEV
+       and decide with ve-list-work — its test plan includes the re-verification cases for the
+       affected stories.
    5.  More stories to build? type: dev-implement
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.
@@ -513,6 +516,7 @@ Type the keywords EXACTLY as shown — any other phrasing is not a framework tri
    Commit <sha> pushed to `<epic-branch>`; test plans in [TEST] PR <TEST PR URL>.   Document: spec/plans/change-spec-<X.Y>.md
 
 NEXT: the amended stories are built as usual — type: dev-implement
+Verification Engineer: review the amended test plans in [TEST] PR <TEST PR URL> (changes: /ve-list-work → C).
 ```
 
 Log which variant was shown.

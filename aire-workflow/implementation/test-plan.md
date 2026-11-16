@@ -14,11 +14,11 @@ manual, executable-by-a-human test steps covering every test plan that applies t
 - **WORKFLOW MODE, at the STOP CHECKPOINT** — the framework invokes the skill **once per story of
   the cycle**, before any code is generated (`CLAUDE.md` Step 1.2, `bug-fix.md` /
   `enhancement-implement.md` Step 8.5; mechanics in
-  `implementation/test-plans-checkpoint.md`). The plans are reviewed there at that stage's own
-  2-option approval gate and published before any code exists — on an epic cycle through the cycle's
+  `implementation/test-plans-checkpoint.md`). The plans are published for the Verification Engineer's review before any
+  code exists — on an epic cycle through the cycle's
   `[TEST]` PR into the Base Branch, on a bug or enhancement cycle on the cycle branch
-  (`common/branching-strategy.md` Section 7). That approval is scope approval, not ve sign-off — and an
-  approved plan is never regenerated or overwritten later to match the code.
+  (`common/branching-strategy.md` Section 7). That is scope derivation, not ve sign-off — and an
+  existing plan is never regenerated or overwritten later to match the code.
 
 **WRITTEN EARLY, EXECUTED ON DEV.** These steps are *authored* as soon as the design stages finish
 (no code needed). They are *executed* by the Verification Engineer once the item is **deployed to the

@@ -183,23 +183,26 @@ skipped when `## Atlas Artifact Sync` is already recorded).
 
 ## Step 4.6: Ensure the Context Project Folder (ALL flows — check first, create only if missing)
 
-Ensure `spec/context-project/` exists with its two subfolders. This is the human-authored home for
-everything a person wants the framework to read — the framework **never auto-populates it and never
-auto-scans it**.
+Ensure `spec/context-project/` exists with its three subfolders. This is the human-authored home for
+everything a person wants the framework to read — the framework **never auto-populates it**, and it
+auto-scans only `coding-guidelines/` (`implementation/code-generation.md` Step 1.8).
 
 ```text
 spec/context-project/
 ├── existing-knowledge/    # How the CURRENT system works — module notes, interview.md,
 │                          # where things live, what each component does.
 │                          # Brownfield only; leave empty on greenfield.
-└── new-references/        # What to BUILD — UX wireframes, design mockups, UI specs,
-                           # API specs, architecture diagrams, research docs.
-                           # Applies to BOTH greenfield and brownfield.
+├── new-references/        # What to BUILD — UX wireframes, design mockups, UI specs,
+│                          # API specs, architecture diagrams, research docs.
+│                          # Applies to BOTH greenfield and brownfield.
+└── coding-guidelines/     # The team's coding standards as .md files — naming, file and
+                           # folder layout, patterns, error handling, testing style.
+                           # Every .md file here governs all generated code; empty = none.
 ```
 
-- **Check first**: if `spec/context-project/` (or either subfolder) already exists — reuse AS-IS.
+- **Check first**: if `spec/context-project/` (or any subfolder) already exists — reuse AS-IS.
   Do NOT recreate, empty, overwrite or delete it or anything under it.
-- **Only if absent**: create the folder and both empty subfolders. Do NOT create a README inside them.
+- **Only if absent**: create the folder and the empty subfolders. Do NOT create a README inside them.
 - `existing-knowledge/` uses one subfolder per repo module, named exactly after the module
   (e.g. `existing-knowledge/ABC.corp/interview.md`).
 - This is a safety net so the folders exist even on flows that skip reverse engineering.
@@ -207,13 +210,14 @@ spec/context-project/
 ## Step 4.7: Context Opt-In (ALL flows — ask ONCE, in chat, record in state)
 
 **Skip entirely if `runtime-artifacts/aire-state.md` already contains a `## Context Project` section** — a resumed
-project already answered. Reuse the recorded values; do NOT re-ask.
+project already answered. Reuse the recorded values; do NOT re-ask. If that section has no
+`Coding Guidelines` field, ask part 3 alone and add the field.
 
 **ASK THIS IN THE CHAT SESSION ONLY.** Do NOT create a question `.md` file for it, and do not
 apply `common/question-format-guide.md`'s file-based convention here — this question is answered
 conversationally, in one turn, and only the ANSWER is persisted (to `runtime-artifacts/aire-state.md` and `runtime-artifacts/audit.md`).
 
-**EMIT THE BLOCK BELOW VERBATIM — WORD FOR WORD, BOTH PARTS, BOTH FOLDER PATHS.** It is not a
+**EMIT THE BLOCK BELOW VERBATIM — WORD FOR WORD, EVERY PART, EVERY FOLDER PATH.** It is not a
 question to be paraphrased into your own words, because the *content* is the deliverable. The user
 cannot place a file in a folder whose name you did not tell them.
 
@@ -229,13 +233,13 @@ dropped both folder paths, so the user was asked where to put files without bein
 destination. A user who answers "no" to a question that never mentioned `existing-knowledge/` has not
 declined it; they were never asked.
 
-**Specifically forbidden**: rewording the two part labels, merging the two parts into one question,
-omitting `spec/context-project/existing-knowledge/` or `spec/context-project/new-references/`,
-replacing a path with a description of it, adding a preamble about folders being "set up", or
-converting it to a lettered multiple-choice prompt. The ONLY permitted edit is the bracketed greenfield
-instruction on part 1 (see the rules below).
+**Specifically forbidden**: rewording the part labels, merging parts into one question, omitting
+`spec/context-project/existing-knowledge/`, `spec/context-project/new-references/` or
+`spec/context-project/coding-guidelines/`, replacing a path with a description of it, adding a
+preamble about folders being "set up", or converting it to a lettered multiple-choice prompt. The ONLY
+permitted edit is the bracketed greenfield instruction on part 1 (see the rules below).
 
-Ask both parts together, once:
+Ask all parts together, once:
 
 ```
 Do you have any context I should use for this work?
@@ -251,16 +255,24 @@ Do you have any context I should use for this work?
    A Figma design can be given as its figma.com/design/... link instead.
    The code will then match the Figma frames exactly.
 
+3) Coding guidelines — your team's coding standards as .md files (naming,
+   file and folder layout, patterns, error handling, testing style). Place under
+   spec/context-project/coding-guidelines/
+   e.g. spec/context-project/coding-guidelines/naming-conventions.md
+   You can add or change these files at any time. All generated code uses
+   the files in this folder as its coding guidelines. Leave it empty to skip.
+
 HOW TO ANSWER — give one ans per part shown above:
 
   1) <path>        or   1) no
   2) <path or Figma link>        or   2) no
+  3) yes           or   3) no
 
 Every part shown needs its own answer. Answering "no" to one part does not
-skip the other. For several paths in one part, separate them with commas.
+skip the others. For several paths in one part, separate them with commas.
 
 Example answer:
-  1) no 2) spec/context-project/new-references/checkout-wireframes/
+  1) no 2) spec/context-project/new-references/checkout-wireframes/ 3) yes
 
 [Answer]:
 ```
@@ -284,33 +296,38 @@ Record the answer in `runtime-artifacts/aire-state.md`:
 - **New References**: [Yes/No]
 - **New Reference Path(s)**: [exact path(s) the user gave — or —]
 - **Figma Design(s)**: [the figma.com/design/... link(s) the user gave, followed exactly — or —]
+- **Coding Guidelines**: [Yes (<n> .md files) / No]
 ```
 
 Register every Figma link in `## Design References` at once (DR-1), with Type
 `Figma design (exact match)`.
 
 Rules:
-- **Both folder names appear in the asked question, spelled in full**:
-  `spec/context-project/existing-knowledge/` and `spec/context-project/new-references/`. They are the
-  two — and only two — subfolders of `spec/context-project/` (`common/directory-structure.md`), and the
-  user needs the exact name to put a file in the right one.
-- Record the paths exactly as given. Only those paths are ever read — there is no auto-scan of the
-  rest of `spec/context-project/`.
+- **Every folder name appears in the asked question, spelled in full**:
+  `spec/context-project/existing-knowledge/`, `spec/context-project/new-references/` and
+  `spec/context-project/coding-guidelines/`. They are the three — and only three — subfolders of
+  `spec/context-project/` (`common/directory-structure.md`), and the user needs the exact name to put
+  a file in the right one.
+- Record the paths exactly as given. For parts 1 and 2 only those paths are ever read — there is no
+  auto-scan of `existing-knowledge/` or `new-references/`.
+- **Part 3 is recorded, never a gate.** On `3) yes`, check the folder holds at least one `.md` file
+  and record the count; if it holds none, say so and re-ask part 3. `3) no` records `No`. Either way,
+  `.md` files added to the folder later are still used (`implementation/code-generation.md` Step 1.8).
 - If a supplied path does not exist, say so and re-ask that part. A Figma link is checked for its
   form (`figma.com/design/<fileKey>/...`, optionally with `node-id`) rather than on disk; when the Figma
   provider resolves, a link it cannot open is reported the same way. A part 2 answer that holds only
   Figma links still records `New References: Yes`.
-- On greenfield, ask part 2 only — the answer is then a single line (`2) <path>` or `2) no`) — and
+- On greenfield, ask parts 2 and 3 only — the answer is then `2) <path or no> 3) <yes or no>` — and
   record `Existing Knowledge: No`.
-- A reply that answers only ONE of two parts shown is INCOMPLETE, not a "no" to the other. Ask again
-  for the missing part alone; never infer silence as a decline, and never record a value the user did
-  not actually give.
+- A reply that leaves out a part shown is INCOMPLETE, not a "no" to it. Ask again for the missing part
+  alone; never infer silence as a decline, and never record a value the user did not actually give.
 - Log the prompt and the user's complete raw answer in `runtime-artifacts/audit.md`.
 - Downstream, Requirements Analysis, Workflow Planning, Application Design, **Functional
   Design**, User Stories and Code Generation read `## Context Project`:
   existing-knowledge grounds understanding of what already exists; new-references is
   authoritative for what to build — wireframes and mockups dictate the UI, API specs dictate the
-  endpoints and shapes.
+  endpoints and shapes. User Stories and every code-writing flow also read
+  `spec/context-project/coding-guidelines/` directly (`implementation/code-generation.md` Step 1.8).
 
 ## Step 4.8: Load the Design Reference Guardrail (NO question — enforcement only)
 

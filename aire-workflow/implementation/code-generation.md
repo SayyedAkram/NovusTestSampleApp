@@ -157,6 +157,34 @@ The plan states, under the Frontend Components Generation step:
 Figma exact match: applied — <n> frames from <file link>, fidelity check after generation
 ```
 
+### Step 1.8: Apply the team's coding guidelines (automatic, ask the user nothing)
+
+The single home for coding guidelines. Every flow that writes code follows this step: `dev-implement`,
+`epic-enhancement`, `epic-bugfix`, `bug-fix-implement`, `enhancement-implement`, `pr-fix` and
+`remediate`. Code Review checks against it (`implementation/code-review.md`).
+
+1. **Read the latest version.** `git fetch origin`; when the branch that holds `spec/` (`.aire-docs/` on
+   a story run, otherwise the bug or enhancement branch) is behind its origin, fast-forward it so a
+   guideline a teammate pushed is used (if it cannot fast-forward, read the folder as it is and say so
+   in the plan). Then read every `.md` file in `spec/context-project/coding-guidelines/`, subfolders
+   included. Read them again before every code-writing pass — the plan, the generation, each
+   remediation round, each `pr-fix` round — never reuse a copy read earlier in the run.
+2. **None there** (folder absent, or no `.md` file): skip this step silently. Code generation works as
+   it does without guidelines.
+3. **Apply them to every line the change adds or modifies**: file, folder, class, function and
+   variable names, file layout, patterns, error handling, logging and test style. Never reformat lines
+   the change does not touch.
+4. **Precedence when they conflict**: framework rules (Security Baseline, the Generation Phase Rules
+   including NO EMOJI, the Code Location Rules, approved package versions, the story's ACs) win over
+   `spec/plans/architecture.md`, which wins over the coding guidelines, which win over the existing
+   code's conventions. Name every conflict in the plan; never drop a guideline silently.
+
+The plan states, before its first step:
+
+```
+Coding guidelines: applied — <n> files (<file names>)[; conflicts: <guideline> vs <rule> -> <rule> applies]
+```
+
 ## Step 2: Create Detailed Story Code Generation Plan
 - [ ] Read workspace root and project type from `runtime-artifacts/aire-state.md`
 - [ ] Determine code location (see Critical Rules for structure patterns)
@@ -514,7 +542,7 @@ pr-fix round). The completion message, the Code Review report, the PR body and t
 
 ## Step 11d: Test Plan Check (MANDATORY — after Step 11c, before Code Review, same run)
 The story ships with its own manual test plan, so the Verification Engineer executes it once the code lands instead of having to write it first.
-- [ ] **Normal case — already present.** The story's test-plan folder (`common/branching-strategy.md` Section 7.1) was written and approved at the STOP CHECKPOINT (`implementation/test-plans-checkpoint.md`) before any code existed. Read it per Section 7.3 — on an epic cycle from the cycle's open `[TEST]` PR or the Base Branch, on a bug or enhancement cycle from the cycle branch. If the folder holds this story's manual test steps — from that checkpoint or from an earlier standalone `/ve-implement` run — confirm it covers this story's acceptance criteria, reuse it as-is and record `Manual test plan: present`. Never regenerate or overwrite an approved plan to match the code just generated.
+- [ ] **Normal case — already present.** The story's test-plan folder (`common/branching-strategy.md` Section 7.1) was written at the STOP CHECKPOINT (`implementation/test-plans-checkpoint.md`) before any code existed. Read it per Section 7.3 — on an epic cycle from the cycle's open `[TEST]` PR or the Base Branch, on a bug or enhancement cycle from the cycle branch. If the folder holds this story's manual test steps — from that checkpoint or from an earlier standalone `/ve-implement` run — confirm it covers this story's acceptance criteria, reuse it as-is and record `Manual test plan: present`. Never regenerate or overwrite an existing plan to match the code just generated.
 - [ ] **Genuinely absent** (a story added after the checkpoint, or a legacy project) → invoke the `ve-implement` skill (Skill tool) with this story and `mode: workflow`, announcing the backfill. In workflow mode it takes the story as given, cuts no `ve/…` branch, pushes nothing, raises no PR, and skips its approval checkpoint (`agents/ve-implement-agent.md`, Mode Detection). On an epic cycle its files are published through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2), never on the story branch or the epic branch; on a bug or enhancement cycle they ride the cycle branch's own commit (Section 7.4).
 - [ ] This is scope, not the Verification Engineer's sign-off — never present backfilled content as Verification Engineer-approved.
 
@@ -624,6 +652,8 @@ Full layout: `common/directory-structure.md`. The four roots and what belongs in
 - **UPDATE CHECKBOXES**: Mark [x] immediately after completing each step
 - **STORY TRACEABILITY**: Mark the story's plan steps [x] when functionality is implemented
 - **RESPECT DEPENDENCIES**: Only implement when every `requires` dependency's PR is merged (Doability Gate)
+- **FOLLOW THE CODING GUIDELINES**: every added or changed line follows the files in `spec/context-project/coding-guidelines/`, re-read at each code-writing pass (Step 1.8); none there, nothing changes
+- **NO EMOJI**: never write an emoji into source code or tests — identifiers, comments, log and error messages, user-facing strings, test names, assertion messages and fixtures included. Use plain words. When an AC requires handling emoji input, write it as an escape sequence (`"\u{1F600}"`), never the literal character
 - **APPROVED PACKAGE VERSIONS ONLY**: every install follows `implementation/package-dependencies-doc.md` Section 6 — approved rows at exact versions; an unlisted package is looked up live, installed exact, recorded and announced
 - **SQL RESERVED-WORD GUARDRAIL**: when generating any SQL (queries, migrations, stored procedures), never use a target-dialect reserved keyword (e.g., in T-SQL: `key`, `order`, `date`, `user`, `identity`, `year`, `percent`, `session`, `open`, `close`) as an unquoted column/table alias or identifier. Always bracket/quote any alias that could collide (`AS [Order]` in T-SQL, backticks in MySQL, double quotes in Postgres), or simply pick a non-colliding alias name.
 - **ANGULAR/JS ASYNC SCOPE GUARDRAIL**: when generating Angular (or any JS/TS) code with async callbacks, always use arrow functions for `.subscribe()`, `.then()`, `.pipe()` operator, and other async callbacks inside a class, so `this` correctly resolves to the enclosing component/service/directive instance — never a plain `function() {...}` callback in that position. Always unsubscribe from long-lived Observables in `ngOnDestroy` (`Subscription.unsubscribe()`, `takeUntil(this.destroy$)`, or the `async` pipe) so a callback never fires against a destroyed component instance. Never shadow an outer-scope variable name inside a nested/chained API-call callback — give inner-scope variables from chained calls distinct names.

@@ -3,7 +3,7 @@
 
 // Document checker for AIRE workspaces. Verifies, without model calls, that the documents each workflow
 // stage produces exist and have the structure later stages depend on. It is the Claude Code hook entry
-// point and a command-line tool. No dependencies.
+// point (it also runs check-security.cjs on code) and a command-line tool. No dependencies.
 //
 // doc-checks.json lists every document: its path pattern, the documents it depends on (`requires`),
 // the conditions under which it applies (`when`, `skipWhen`) and its structural checks (headings,
@@ -1007,41 +1007,82 @@ function markersFor(manifest, ctx, rel) {
   return out;
 }
 
-// Problems for stage markers present in `after` but not in `before` (newly added to a state file):
-// the stage's required documents must be present and done.
-function newMarkerProblems(manifest, ctx, rel, before, after) {
+// Stage markers present in `after` but not in `before` (newly added to a state file).
+function newMarkers(manifest, ctx, rel, before, after) {
   if (after === null || after === undefined) return [];
+  const out = [];
+  for (const m of markersFor(manifest, ctx, rel)) {
+    if (!evalCond(m.d.when, m.ctx)) continue;
+    const rx = new RegExp(substRe(m.d.marker, m.ctx), 'm');
+    if (rx.test(after) && !rx.test(before || '')) out.push(m);
+  }
+  return out;
+}
+
+// Problems for newly added stage markers: the stage's required documents must be present and done.
+function newMarkerProblems(manifest, ctx, rel, before, after) {
   const problems = [];
-  for (const { d, ctx: c } of markersFor(manifest, ctx, rel)) {
-    if (!evalCond(d.when, c)) continue;
-    const rx = new RegExp(substRe(d.marker, c), 'm');
-    if (!rx.test(after) || rx.test(before || '')) continue;
+  for (const { d, ctx: c } of newMarkers(manifest, ctx, rel, before, after)) {
     for (const p of prerequisiteProblems(manifest, d, c)) problems.push(`${d.title}: ${p}`);
   }
   return uniq(problems);
 }
 
+// Documents in doc-checks.json that `rel` is and that apply to this cycle (their `when` holds and no
+// `skipWhen` does).
+function applicableDocs(manifest, ctx, rel) {
+  return docsForPath(manifest, ctx, rel)
+    .map(({ d, bind }) => ({ d, c: withBind(ctx, bind) }))
+    .filter(({ d, c }) => evalCond(d.when, c) && !(d.skipWhen && evalCond(d.skipWhen, c)));
+}
+
 // Claude Code hook handlers. The hook configuration lives in .claude/settings.json; aire-annexus merges it
 // into a project's settings. A passing check prints nothing. Exit 1 means the checker failed;
-// PreToolUse is configured with onFailure "block", so a failure never lets a write through.
+// PreToolUse is configured with onFailure "block", so a failure never lets a write through. Every event
+// runs the document checks and check-security.cjs (which judges only the lines a change adds).
 //
-//   PreToolUse   Write|Edit  deny (JSON permissionDecision) when the file's prerequisites are not met, or
-//                            a stage marker added by the write is missing documents
-//   PostToolUse  Write|Edit  exit 2 with the problems on stderr when the written file is malformed; the
-//                            write is kept. (Claude Code passes PostToolUse stderr to the model; a JSON
-//                            "block" decision is not shown to it.)
-//   Stop                     JSON "block" for problems in files changed since HEAD and stage markers
-//                            added since HEAD, including changes made through shell commands; skipped
-//                            while stop_hook_active is set
+//   PreToolUse   Write|Edit  deny (JSON permissionDecision) when the file's prerequisites are not met, a
+//                            stage marker added by the write is missing documents, the write adds a
+//                            secret, or a story branch edits architecture.md Section 11
+//   PostToolUse  Write|Edit  exit 2 with the problems on stderr when the written file is malformed or the
+//                            code it adds breaks a security rule; the write is kept. (Claude Code passes
+//                            PostToolUse stderr to the model; a JSON "block" decision is not shown to it.)
+//   Stop                     JSON "block" for problems in files changed since HEAD, stage markers added
+//                            since HEAD and code lines added since HEAD, including changes made through
+//                            shell commands; skipped while stop_hook_active is set
 //   SessionStart             JSON additionalContext listing documents whose prerequisites are missing
+//
+// Each event that ran a check also appends a row to the hook log (reports/hooks-log/, below).
 
 const H = 'AIRE document check';
+const HS = 'AIRE security check';
 const MAX_LISTED = 25;
 const OUTPUT_LIMIT = 9500; // Claude Code caps hook output at 10,000 characters
 
 // One block of a hook message: { head, lead, problems, width (max characters per item), more (command
 // that lists the items left out) }.
 const docSection = (lead, problems) => ({ head: H, lead, problems, width: 300, more: 'node aire-workflow/hooks/check-docs.cjs status' });
+const securitySection = (lead, problems) => ({ head: HS, lead, problems, width: 700, more: 'node aire-workflow/hooks/check-security.cjs scan' });
+
+// Required lazily, after the aire-workflow/hooks/ exemption, so a syntax error in the security rules
+// cannot block edits to the hook files themselves.
+const security = () => require('./check-security.cjs');
+
+// True on a story branch: its Security Decisions are fixed (read from the epic branch, never edited).
+const isStoryRun = (ctx) => /^story-/.test(ctx.key || '');
+
+// architecture.md whose "## 11. Security Decisions" apply. On a story branch it is read from the epic
+// branch named in ## Branching as committed (local, then origin), so an edit made during the story run
+// has no effect. Otherwise it is read from the working tree.
+function approvedArchitecture(root, ctx) {
+  const rel = 'spec/plans/architecture.md';
+  if (!isStoryRun(ctx)) return ctx.src.read(rel);
+  const epic = (/^\s*-\s*Epic Branch:\s*`?([^\s`]+)/m.exec(section(ctx.state, 'Branching') || '') || [])[1];
+  for (const ref of epic ? [epic, `origin/${epic}`] : []) {
+    try { return git(root, ['show', `${ref}:./${rel}`]); } catch (_) { /* not on that ref: try the next */ }
+  }
+  return null;
+}
 
 function renderSection(s, max) {
   const shown = s.problems.slice(0, max).map((p) => (p.length > s.width ? `${p.slice(0, s.width - 3)}...` : p));
@@ -1100,6 +1141,71 @@ function withWrite(ctx, rel, text) {
   return { ...ctx, src, state: rel === STATE ? text : ctx.state };
 }
 
+// ------------------------------------------------------------------ hook log
+//
+// Every hook event that ran a check appends one row (time, session, event, file, stage, checks, result,
+// reason) to a Markdown log, so a run's passes and failures can be reviewed without its transcript:
+//   reports/hooks-log/hooks-log.md               cycle-level work on the epic branch: planning and design
+//   reports/hooks-log/<story-key>/hooks-log.md   one story: story-1.2, bug-4840, enhancement-4855
+// The story is the one the checked-out branch names (story/1.2-... -> story-1.2, bug/4840-... ->
+// bug-4840), else the story folder of the path written (runtime-artifacts/stories/<story-key>/,
+// reports/<type>/<story-key>/). A story run (documents in .aire-docs/) never writes the cycle-level
+// log, so parallel story runs never append to one file. The log is committed with the audit trail of
+// its scope (common/audit-logging.md). Only the hooks write it: a Write/Edit to it is refused, and Stop
+// does not check it. Writing it never changes a hook's answer. AIRE_HOOK_LOG=0 turns it off.
+
+const HOOK_LOG_DIR = 'reports/hooks-log';
+const STORY_PATH_RX = new RegExp(`^(?:runtime-artifacts/stories|reports/[^/]+)/(${KEY_RX})/`);
+const isHookLog = (rel) => rel === HOOK_LOG_DIR || rel.startsWith(`${HOOK_LOG_DIR}/`);
+const HOOK_LOG_LOCKED = `${HOOK_LOG_DIR}/ is written only by the AIRE hooks — never edit it; it records every check they run.`;
+const LOG_COLUMNS = ['Time (UTC)', 'Session', 'Event', 'Target', 'Stage', 'Checks', 'Result', 'Reason'];
+const LOG_ITEM = 600;
+const LOG_ITEMS = 20;
+
+// Story whose log an event goes to; null for the cycle-level log.
+function logStory(ctx, rels) {
+  if (ctx.key) return ctx.key;
+  const keys = uniq(rels.map((r) => (STORY_PATH_RX.exec(r) || [])[1]).filter(Boolean));
+  return keys.length === 1 ? keys[0] : null;
+}
+
+function logHeader(key) {
+  const scope = key ? `story \`${key}\`` : 'cycle-level work (planning and design)';
+  return `# AIRE Hook Log — ${key || 'cycle'}\n\n`
+    + `Every check the AIRE hooks ran for ${scope}, one row per hook event, oldest first. Written by \`aire-workflow/hooks/check-docs.cjs\`; never edit it by hand.\n\n`
+    + 'Result: `PASS` · `BLOCKED` (PreToolUse: the write was refused) · `FAIL` (PostToolUse: the write was kept and the agent told to fix it) · '
+    + '`BLOCKED-STOP` (Stop: the agent was sent back to fix it) · `WARN` (SessionStart: the inconsistencies were given to the agent) · '
+    + '`ERROR` (the checker failed; on PreToolUse the write was refused)\n\n'
+    + `| ${LOG_COLUMNS.join(' | ')} |\n|${LOG_COLUMNS.map(() => '---').join('|')}|\n`;
+}
+
+const logCell = (s) => String(s === null || s === undefined ? '' : s).replace(/\r?\n/g, '<br>').replace(/\|/g, '\\|').trim() || '—';
+
+function logReason(docs, sec) {
+  const all = [...docs.map((p) => `[docs] ${p}`), ...sec.map((p) => `[security] ${p}`)];
+  const shown = all.slice(0, LOG_ITEMS).map((p) => (p.length > LOG_ITEM ? `${p.slice(0, LOG_ITEM - 3)}...` : p));
+  return shown.join('\n') + (all.length > shown.length ? `\n...and ${all.length - shown.length} more` : '');
+}
+
+// Appends one row; creates the file with its header first (atomically: a parallel hook call never sees
+// a file without one).
+function appendHookLog(root, key, e) {
+  if (process.env.AIRE_HOOK_LOG === '0') return;
+  if (!key && docsInWorktree(root)) return; // a story run: the cycle-level log is not this run's
+  try {
+    const p = physical(root, key ? `${HOOK_LOG_DIR}/${key}/hooks-log.md` : `${HOOK_LOG_DIR}/hooks-log.md`);
+    const file = path.join(p.dir, p.rel);
+    if (!fs.existsSync(file)) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, logHeader(key));
+      try { fs.linkSync(tmp, file); } catch (err) { if (err.code !== 'EEXIST') throw err; } finally { fs.rmSync(tmp, { force: true }); }
+    }
+    const row = [new Date().toISOString().replace(/\.\d+Z$/, 'Z'), String(e.session || '').slice(0, 8), e.event, e.target, (e.stages || []).join(', '), (e.checks || []).join(', '), e.result, e.reason];
+    fs.appendFileSync(file, `| ${row.map(logCell).join(' | ')} |\n`);
+  } catch (_) { /* logging never changes the hook's answer */ }
+}
+
 // Handles one hook event. Returns null when there is nothing to report, else { code, stdout, stderr }.
 function hookMain(raw) {
   const text = String(raw || '').replace(/^﻿/, '').trim();
@@ -1113,34 +1219,94 @@ function hookMain(raw) {
   if (file && (relToRoot(root, file) || '').startsWith('aire-workflow/hooks/')) return null;
   const manifest = loadManifest();
   const ctx = context(root, worktreeSource(root), branchStoryKey(root), manifest);
+  const architecture = () => approvedArchitecture(root, ctx);
+  const log = (rels, e) => appendHookLog(root, logStory(ctx, rels), { session: ev.session_id, event: ev.hook_event_name, ...e });
 
   switch (ev.hook_event_name) {
     case 'PreToolUse': {
       const w = toolWrite(ev, root, ctx);
       if (!w) return null;
+      const sec = security();
+      const deny = (reason) => ({ code: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }) });
+      const entry = { event: `PreToolUse ${ev.tool_name || ''}`.trim(), target: w.rel };
+      if (isHookLog(w.rel)) {
+        log([w.rel], { ...entry, checks: ['hook log lock'], result: 'BLOCKED', reason: HOOK_LOG_LOCKED });
+        return deny(`${H}: ${HOOK_LOG_LOCKED}`);
+      }
+      // architecture.md Section 11 cannot be changed on a story branch.
+      if (isStoryRun(ctx) && w.rel === sec.ARCHITECTURE && w.after !== null
+        && sec.decisionsSection(w.before) !== sec.decisionsSection(w.after)) {
+        log([w.rel], { ...entry, checks: ['security decisions lock'], result: 'BLOCKED', reason: sec.DECISIONS_LOCKED });
+        return deny(`${HS}: ${sec.DECISIONS_LOCKED}`);
+      }
       const next = withWrite(ctx, w.rel, w.after);
+      const docs = applicableDocs(manifest, next, w.rel);
+      const marks = newMarkers(manifest, next, w.rel, w.before, w.after);
       const p = uniq([
         ...checkPaths(manifest, next, [w.rel], { prereqs: true, shape: false }),
         ...newMarkerProblems(manifest, next, w.rel, w.before, w.after),
       ]);
-      const reason = reasons(docSection("blocked — an earlier stage's document is missing, malformed or unfinished. Generate or fix it first:", p));
-      return reason ? { code: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }) } : null;
+      const added = w.after === null ? new Set() : sec.newLines(w.before, w.after);
+      const s = w.after === null ? [] : sec.review([{ rel: w.rel, text: w.after, isNew: (n) => added.has(n) }], ctx.src.read, { only: (r) => r.secret, architecture });
+      const reason = reasons(
+        docSection("blocked — an earlier stage's document is missing, malformed or unfinished. Generate or fix it first:", p),
+        securitySection(sec.LEAD_SECRET, s),
+      );
+      const checks = [docs.length && 'prerequisites', marks.length && 'stage marker', w.after !== null && sec.isScanned(w.rel) && 'secrets'].filter(Boolean);
+      if (checks.length) {
+        log([w.rel], { ...entry, stages: uniq([...docs, ...marks].map(({ d }) => d.stage)), checks, result: reason ? 'BLOCKED' : 'PASS', reason: logReason(p, s) });
+      }
+      return reason ? deny(reason) : null;
     }
     case 'PostToolUse': {
       const rel = relToRoot(root, file);
-      if (!rel) return null;
+      if (!rel || isHookLog(rel)) return null;
       const p = checkPaths(manifest, ctx, [rel], { prereqs: false, shape: true });
-      const reason = reasons(docSection(`${rel} does not have its required shape — fix it now:`, p));
+      const sec = security();
+      let s = [];
+      if (sec.isScanned(rel)) {
+        const text = ctx.src.read(rel);
+        const input = ev.tool_input || {};
+        // Lines added by this call: an Edit is reversed in memory to get the previous content; a Write is
+        // compared with HEAD.
+        const undone = ev.tool_name === 'Edit' ? sec.textBeforeEdit(text, input.old_string, input.new_string, input.replace_all === true) : null;
+        const added = sec.newLines(undone !== null ? undone : headText(root, rel), text);
+        s = sec.review([{ rel, text, isNew: (n) => added.has(n) }], ctx.src.read, { architecture });
+      }
+      const reason = reasons(docSection(`${rel} does not have its required shape — fix it now:`, p), securitySection(sec.LEAD, s));
+      const docs = applicableDocs(manifest, ctx, rel);
+      const checks = [docs.some(({ d }) => !d.codeRoot) && 'shape', sec.isScanned(rel) && 'security'].filter(Boolean);
+      if (checks.length) {
+        log([rel], { event: `PostToolUse ${ev.tool_name || ''}`.trim(), target: rel, stages: uniq(docs.map(({ d }) => d.stage)), checks, result: reason ? 'FAIL' : 'PASS', reason: logReason(p, s) });
+      }
       return reason ? { code: 2, stderr: `${reason}\n` } : null;
     }
     case 'Stop': {
       if (ev.stop_hook_active) return null;
       const rels = changedFiles(root);
+      const marked = rels.filter((rel) => markersFor(manifest, ctx, rel).length);
       const p = uniq([
         ...checkPaths(manifest, ctx, rels, { prereqs: true, shape: true }),
-        ...rels.flatMap((rel) => (markersFor(manifest, ctx, rel).length ? newMarkerProblems(manifest, ctx, rel, headText(root, rel), ctx.src.read(rel)) : [])),
+        ...marked.flatMap((rel) => newMarkerProblems(manifest, ctx, rel, headText(root, rel), ctx.src.read(rel))),
       ]);
-      const reason = reasons(docSection('documents changed since the last commit are incomplete — fix them before finishing:', p));
+      const sec = security();
+      const code = rels.filter(sec.isScanned);
+      let s = [];
+      if (code.length) {
+        const added = sec.addedSinceHead(root, git);
+        s = sec.review(code.map((rel) => ({ rel, text: ctx.src.read(rel), isNew: sec.isNewIn(added, rel) })), ctx.src.read, { architecture });
+      }
+      const reason = reasons(
+        docSection('documents changed since the last commit are incomplete — fix them before finishing:', p),
+        securitySection(sec.LEAD, s),
+      );
+      const docs = rels.flatMap((rel) => applicableDocs(manifest, ctx, rel));
+      const marks = marked.flatMap((rel) => newMarkers(manifest, ctx, rel, headText(root, rel), ctx.src.read(rel)));
+      const checks = [docs.length && 'documents', marks.length && 'stage markers', code.length && 'security'].filter(Boolean);
+      if (checks.length) {
+        const listed = rels.slice(0, 5).join(', ') + (rels.length > 5 ? `, +${rels.length - 5} more` : '');
+        log(rels, { target: `${rels.length} changed since HEAD: ${listed}`, stages: uniq([...docs, ...marks].map(({ d }) => d.stage)), checks, result: reason ? 'BLOCKED-STOP' : 'PASS', reason: logReason(p, s) });
+      }
       return reason ? { code: 0, stdout: JSON.stringify({ decision: 'block', reason }) } : null;
     }
     case 'SessionStart': {
@@ -1151,6 +1317,7 @@ function hookMain(raw) {
         for (const x of prerequisiteProblems(manifest, d, ctx)) p.push(`${d.title} exists, but needs: ${x}`);
       }
       const reason = reasons(docSection('inconsistencies in this workspace:', uniq(p)));
+      log([], { event: `SessionStart ${ev.source || ''}`.trim(), target: 'workspace', checks: ['existing documents'], result: reason ? 'WARN' : 'PASS', reason: logReason(uniq(p), []) });
       return reason ? { code: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: reason } }) } : null;
     }
     default:
@@ -1158,15 +1325,30 @@ function hookMain(raw) {
   }
 }
 
-// Workspace files that differ from HEAD (staged, unstaged or untracked), excluding deletions and
-// SKIP_DIRS. Includes changes inside the .aire-docs/ and .aire-test-plans/ worktrees.
+// Logs a checker failure (the hook then exits 1) to the log the event would have gone to. Best effort.
+function logHookError(raw, err) {
+  try {
+    const ev = JSON.parse(String(raw || '').replace(/^﻿/, '').trim() || '{}');
+    const cwd = ev.cwd || process.cwd();
+    const file = ev.tool_input && typeof ev.tool_input.file_path === 'string' ? path.resolve(cwd, ev.tool_input.file_path) : null;
+    const root = findRoot(file ? path.dirname(file) : cwd);
+    if (!isAireWorkspace(root)) return;
+    const rel = file ? relToRoot(root, file) : null;
+    appendHookLog(root, logStory({ key: branchStoryKey(root) }, rel ? [rel] : []), {
+      session: ev.session_id, event: `${ev.hook_event_name || 'hook'} ${ev.tool_name || ''}`.trim(), target: rel || 'workspace', checks: ['checker'], result: 'ERROR', reason: err.message,
+    });
+  } catch (_) { /* the event itself may be unreadable */ }
+}
+
+// Workspace files that differ from HEAD (staged, unstaged or untracked), excluding deletions, SKIP_DIRS
+// and the hook log. Includes changes inside the .aire-docs/ and .aire-test-plans/ worktrees.
 function changedFiles(root) {
   const files = changedIn(root);
   // Changes in the extra worktrees, limited to the paths each one holds.
   for (const [tree, own] of [[DOCS_WORKTREE, DOC_ROOT_RX], [PLANS_WORKTREE, /^test-plans[/]/]]) {
     if (fs.existsSync(path.join(root, tree, '.git'))) for (const rel of changedIn(path.join(root, tree))) if (own.test(rel) && physical(root, rel).dir !== root) files.push(rel);
   }
-  return files;
+  return files.filter((rel) => !isHookLog(rel));
 }
 
 function changedIn(root) {
@@ -1197,13 +1379,16 @@ function headText(root, rel) {
 function main(argv) {
   const [cmd, ...args] = argv;
   if (cmd === 'hook') {
+    let raw = '';
     try {
-      const res = hookMain(fs.readFileSync(0, 'utf8'));
+      raw = fs.readFileSync(0, 'utf8');
+      const res = hookMain(raw);
       if (!res) return 0;
       if (res.stdout) process.stdout.write(res.stdout);
       if (res.stderr) process.stderr.write(res.stderr);
       return res.code;
     } catch (e) {
+      logHookError(raw, e);
       process.stderr.write(`${H} could not run: ${e.message}\n`);
       return 1;
     }
@@ -1254,6 +1439,8 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 module.exports = {
-  main, hookMain, applyEdit, loadManifest, evaluate, CROSS, templateToRegex, parseGraph, trackerRows, section, selftest,
-  reasons, docSection, storyKeyForBranch,
+  main, hookMain, logHookError, applyEdit, loadManifest, evaluate, CROSS, templateToRegex, parseGraph, trackerRows, section, selftest,
+  reasons, docSection, securitySection, storyKeyForBranch,
+  // used by check-security.cjs's command line
+  findRoot, isAireWorkspace, relToRoot, changedFiles, git, context, worktreeSource, branchStoryKey, approvedArchitecture,
 };

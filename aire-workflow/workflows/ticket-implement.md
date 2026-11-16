@@ -130,6 +130,31 @@ This is an input-capture step for reference materials that guide the NEW work (U
 5. Block until answered; log the prompt and verbatim answer in runtime-artifacts/audit.md. On A with a non-existent path, tell the user and re-ask for that path.
 6. **Auto-register UI/UX references as Design References**: any path that is a UI wireframe, mockup, screenshot, or design spec is ALSO registered in `## Design References` per DR-1.
 
+## Step 3.5c — Coding Guidelines Opt-In (ask ONCE here, downstream reuses it)
+
+1. **Ensure the folder**: ensure `spec/context-project/coding-guidelines/` exists at the workspace ROOT — check first, create an empty folder only if missing, never overwrite an existing one, no README.
+2. **Skip the question if already answered**: if `## Context Project` in `runtime-artifacts/aire-state.md` already has a `Coding Guidelines` field, reuse it — do NOT re-ask.
+3. Otherwise ask ONCE (inline, per `common/question-format-guide.md`):
+   ```
+   Do you have coding guidelines I should follow?
+     Your team's coding standards as .md files (naming, file and folder layout,
+     patterns, error handling, testing style). Place under
+     spec/context-project/coding-guidelines/
+     e.g. spec/context-project/coding-guidelines/naming-conventions.md
+     You can add or change these files at any time. All generated code uses
+     the files in this folder as its coding guidelines. Leave it empty to skip.
+
+   A) Yes — the files are in the folder
+   B) No  — continue without them
+
+   [Answer]:
+   ```
+4. Record in the same `## Context Project` section of `runtime-artifacts/aire-state.md`:
+   ```markdown
+   - **Coding Guidelines**: [Yes (<n> .md files) / No]
+   ```
+5. Block until answered; log the prompt and verbatim answer in runtime-artifacts/audit.md. On A with no `.md` file in the folder, say so and re-ask. The answer is a record, never a gate: `.md` files added later are still used (`implementation/code-generation.md` Step 1.8).
+
 ## Step 3.6 — Load the Design Reference Guardrail (NO question — enforcement only)
 
 **Load `common/design-reference-grounding.md` and apply it for the whole ticket flow.**

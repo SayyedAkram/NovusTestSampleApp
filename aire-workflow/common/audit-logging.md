@@ -80,6 +80,12 @@ reconstructing what happened. If verification is impossible, write that it could
   committing on its own story / `ve/…` branch, or on a bug/enhancement branch while ve work runs in
   parallel) appends to `runtime-artifacts/stories/<story-key>/audit.md` instead, with every rule in this
   file unchanged plus a `**Story**:` field (`common/parallel-work-state.md`).
+- **Hook log** (`reports/hooks-log/`): one row per check the AIRE hooks ran, written only by
+  `aire-workflow/hooks/check-docs.cjs`; never edit it. It is committed with the audit trail of its
+  scope, when present: a commit that stages `runtime-artifacts/audit.md` also stages
+  `reports/hooks-log/hooks-log.md`, and a commit that stages a fragment
+  `runtime-artifacts/stories/<story-key>/` also stages `reports/hooks-log/<story-key>/`. Never stage
+  another story's log.
 - **Creation**: if it does not exist, create it with an `# Audit Log` header before the first entry.
 - **Ordering**: ALWAYS append to the END, in strict chronological order (oldest → newest).
   Never prepend, never reorder, never rewrite an existing entry.

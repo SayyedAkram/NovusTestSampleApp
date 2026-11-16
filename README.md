@@ -15,15 +15,16 @@ AIRE Annexus is an adaptive, AI-driven software development workflow framework. 
 7. [Context Project](#context-project)
 8. [Resumable Sessions](#resumable-sessions)
 9. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
-10. [The Epic Journey](#the-epic-journey)
-11. [The Bug-Fix Journey](#the-bug-fix-journey)
-12. [The Enhancement Journey](#the-enhancement-journey)
-13. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
-14. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-15. [Dependency Graph](#dependency-graph)
-16. [Keyword Workflows](#keyword-workflows)
-17. [Claude Code Skills](#claude-code-skills)
-18. [Agents](#agents)
+10. [Hooks](#hooks)
+11. [The Epic Journey](#the-epic-journey)
+12. [The Bug-Fix Journey](#the-bug-fix-journey)
+13. [The Enhancement Journey](#the-enhancement-journey)
+14. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
+15. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
+16. [Dependency Graph](#dependency-graph)
+17. [Keyword Workflows](#keyword-workflows)
+18. [Claude Code Skills](#claude-code-skills)
+19. [Agents](#agents)
 
 ---
 
@@ -468,7 +469,7 @@ From there:
    lettered options with an "Other" choice; you answer under each `[Answer]:` tag and reply "done".
    Two questions are asked in the chat instead: whether to mirror the cycle's artifacts to Atlas, and
    which context documents to read.
-3. Review every document the framework produces. The requirements, the story set, each design document, the UI/UX mockups (when you opt in) and the test plans all require Human approval.
+3. Review every document the framework produces. The requirements, the story set, each design document and the UI/UX mockups (when you opt in) all require Human approval. The test plans are pushed for the Verification Engineer to review in their PR (epic) or on the cycle branch (bug, enhancement); changes go through `/ve-list-work` Option C.
 4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
    one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
 
@@ -500,7 +501,9 @@ The framework writes only into these locations:
 - `reports/` holds generated output only: `unit-test-evidence/`, `api-contract-test-evidence/`,
   `eval-evidence/` (each story's `eval.json` and `eval-summary.md` scorecard, the static-eval output in
   `static/` and the J1 and J2 scores in `judge/`), `reviews/`, `code-security-reviews/`,
-  `ticket-summary/` and `pr-feedback/`.
+  `ticket-summary/`, `pr-feedback/` and `hooks-log/`. The hook log records every check the AIRE
+  hooks run, its result and, when it fails, the reason: `hooks-log.md` for planning and design, and
+  `<story-key>/hooks-log.md` for each story. Only the hooks write it.
 - `runtime-artifacts/` holds `audit.md`, `aire-state.md` and one folder per story under `stories/`.
 - `aire-archives/` holds one archived folder per completed cycle and the stitch ledger.
 
@@ -511,14 +514,18 @@ archive. `test-plans/` is never archived or removed.
 
 ## Context Project
 
-`spec/context-project/` is where you place documents for the framework to read. It has two subfolders,
-both created empty at the start of a cycle:
+`spec/context-project/` is where you place documents for the framework to read. It has three
+subfolders, all created empty at the start of a cycle:
 
 - `spec/context-project/existing-knowledge/` holds notes written by people about how the current system
   works: what each module does, where things live, interview notes. Use one subfolder per module, named
   exactly after the module. This applies to existing codebases only.
 - `spec/context-project/new-references/` holds material describing what to build: wireframes, design
   mockups, UI specifications, API specifications, architecture diagrams and research.
+- `spec/context-project/coding-guidelines/` holds your team's coding standards as `.md` files: naming,
+  file and folder layout, patterns, error handling, testing style. All generated code uses the files in
+  this folder as its coding guidelines, and stories name files the way they say. You can add or change
+  the files at any time; the latest version is always used. An empty folder changes nothing.
 
 ```
 spec/context-project/
@@ -529,6 +536,9 @@ spec/context-project/
     wireframes/
       checkout-flow.png
     api-spec.yaml
+  coding-guidelines/
+    naming-conventions.md
+    api-conventions.md
 ```
 
 During workspace detection, the framework asks two separate questions in the chat, one after the
@@ -558,9 +568,13 @@ Asked right after the Atlas push question:
    Place under spec/context-project/existing-knowledge/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
+3) Coding guidelines: your team's coding standards as .md files.
+   Place under spec/context-project/coding-guidelines/
+   e.g. spec/context-project/coding-guidelines/naming-conventions.md
 ```
 
-Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
+Answer parts 1 and 2 with a path or `no`, and part 3 with `yes` or `no`. Answering `no` to one part
+does not skip the others. Part 3 is only recorded: guideline files added later are still used.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
@@ -587,6 +601,52 @@ where the last one stopped.
 Developers can build different stories of the same Epic at the same time by following the dependency graph. Their pull requests do not
 conflict on the framework's own files, because every run that works on a single story keeps its own
 audit trail and state.
+
+---
+
+## Hooks
+
+Hooks are automatic checks built into AIRE. They run at fixed moments while AIRE works.
+
+Hooks make no LLM calls and use no tokens. Each check follows fixed rules.
+
+Every Hook check, its result and its reason if it fails are recorded in the hook log in `reports/hooks-log/`.
+
+### When the hooks run
+
+| Moment | What is checked | If something is wrong |
+|---|---|---|
+| Before a file is saved | The documents this file depends on already exist and are finished. For example, the requirements cannot be written while any of your answers to the requirement questions is still blank, and stories cannot be written before the requirements exist. A stage cannot be marked complete until every document it must produce is in place. The file must not contain a password, key or token. | The file is not saved. AIRE is told what is missing and completes it first. |
+| After a file is saved | The document has every section later stages rely on, and any new code avoids the mistakes listed in the security baseline. | The file is kept, and AIRE fixes the issue straight away. |
+| Before AIRE hands back to you | Every file changed since the last commit is checked again. | AIRE fixes the problems found before handing back to you. |
+| When a session starts or resumes | The whole project is checked for documents whose earlier steps are missing. | AIRE is told about them, so the session starts from an accurate picture of where things stand. |
+
+### The document hook
+
+The document hook looks after every document AIRE produces in a cycle: requirements, stories,
+design documents, plans, test plans, state and evidence. For each one it knows which documents must
+come before it and which sections it must contain.
+
+### The security hook
+
+The security hook checks code as it is written, against 65 rules. Each rule is tied to a rule in the
+AIRE security baseline and to a category of the OWASP Top 10 (2025).
+
+- **What it looks for:**
+  - passwords, keys and tokens written into code or configuration
+  - weak encryption or hashing, and certificate checks that have been switched off
+  - injection risks: database queries built from text, operating-system commands, running text as
+    code, and unsafe HTML
+  - unsafe access settings, such as allowing any website, unverified login tokens, disabled
+    cross-site protection and open redirects
+  - insecure cookies and weak password storage
+  - sensitive data written to logs, and error details shown to users
+  - cloud and infrastructure settings, such as public storage, missing encryption, open network rules
+    and permissions that allow everything
+  - containers that run as the administrator, run with full privileges or use unpinned images
+  - unpinned packages, unverified downloads and unsafe pipeline steps
+- **Only new lines are checked**, so existing code never blocks new work.
+- It works alongside the deeper security scanning and code review that run for every story.
 
 ---
 
@@ -671,10 +731,11 @@ The workflow then:
    pushed to a team folder named after the cycle. No: they stay in the repository only. This is about
    what the framework sends to Atlas, while step 3 is about what it reads from Atlas. See
    [Atlas push question](#atlas-push-question).
-6. Asks the context question. It is one question with two parts: existing knowledge (notes on how the
-   current system works) and new references (wireframes, mockups, API specs and diagrams for what to
-   build). You reply with the path of each, or "no". See [Context Project](#context-project) for where
-   to place the files.
+6. Asks the context question. It is one question with three parts: existing knowledge (notes on how
+   the current system works), new references (wireframes, mockups, API specs and diagrams for what to
+   build) and coding guidelines (your team's coding standards). You reply with a path or "no" for the
+   first two and "yes" or "no" for the third. See [Context Project](#context-project) for where to
+   place the files.
 
 It then runs the planning stages:
 
@@ -1026,7 +1087,7 @@ All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the 
 6. One story, covering every requirement in this cycle's requirements document. You approve it.
 7. Workflow planning and any design stages needed.
 8. The design handoff checkpoint: the UI/UX mockups if you opted in and the change touches the
-   interface, then the enhancement's test plan, approved once.
+   interface, then the enhancement's test plan, pushed for the Verification Engineer to review.
 9. The documents are committed and pushed, and you are asked
    "Ready to implement now? (yes / no)". No stops with everything saved; `ticket-implement
    <TICKET-ID>` resumes it later.

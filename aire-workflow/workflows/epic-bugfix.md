@@ -27,7 +27,7 @@ New or changed behaviour (not a defect) has its own flow: `epic-enhancement` (`w
 | Documents | bug brief, requirements, impact analysis, design docs, plan | **ONE** — `spec/plans/bugfix-story-<N.M>.md` |
 | Reproduction | Inside the fix | **Proven twice** — in a scratch worktree before the plan (so the plan rests on a real failure), and on the branch baseline before the fix |
 | AI-origin detection | Yes | **Yes — automatic, per defective line; label + causation link applied without asking** |
-| Questions | Requirements approval, story approval, test plans, "continue to the fix?" | **None — only the plan approval** |
+| Questions | Requirements approval, story approval, "continue to the fix?" | **None — only the plan approval** |
 
 ---
 
@@ -357,6 +357,7 @@ Actions taken: <ai-generated-defect label: applied / not applicable / pending bu
 | File | Test | Action | Traces to |
 
 ## 8. Fix plan  (this section IS the code-generation plan — checkboxes marked as work completes)
+Coding guidelines: applied — <n> files (<file names>) | none   (implementation/code-generation.md Step 1.8)
 - [ ] Step 1 — … (AC-n / REQ-ID)
 Trace check: every bugfix-story AC appears in ≥1 step.
 
@@ -499,8 +500,10 @@ NEXT ACTIONS:
        It updates the existing-system docs with this fix.
    3.  Developer, once the DEV deploy is done: move <BUG-ID> to Resolved on the board — and Story <X.Y>
        to Ready for Testing once all of its bugs are Resolved.
-   4.  Verification Engineer: retest on DEV with ve-list-work — close <BUG-ID> (or send it back to
-       Active) and test Story <X.Y> again (Story <N.M>'s test plan carries the re-verification cases).
+   4.  Verification Engineer: review Story <N.M>'s test plan in the [TEST] PR <TEST PR URL>
+       (changes: /ve-list-work → C, which updates that PR). Then retest on DEV with ve-list-work —
+       close <BUG-ID> (or send it back to Active) and test Story <X.Y> again (Story <N.M>'s test plan
+       carries the re-verification cases).
    5.  More stories to build? type: dev-implement
 
 Type the keywords EXACTLY as shown — any other phrasing is not a framework trigger.

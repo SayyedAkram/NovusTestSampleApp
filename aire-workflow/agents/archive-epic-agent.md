@@ -320,7 +320,7 @@ complete record on their own:
    - `spec/` — `architecture.md` (`spec/plans/architecture.md`) and all flat docs under `spec/plans/` (requirements, stories, personas, the design docs, `dependency-graph.yml`, `atlas-deep-dive.md` and the flat RE docs), `spec/plans/delta/<CYCLE-ID>-<slug>/` (this cycle's Step 3 delta), `spec/spec-generation/`
    - `reports/` — the generated outputs: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/` (mirrored only when the live `reports/` folder exists)
    - `runtime-artifacts/` — the cycle's `audit.md` and `aire-state.md` (mirrored only when the live folder exists)
-   - `spec/context-project/existing-knowledge/` and `spec/context-project/new-references/` — the human-authored inputs: the notes describing the existing system, and the wireframes/specs/mockups that defined the target
+   - `spec/context-project/existing-knowledge/`, `spec/context-project/new-references/` and `spec/context-project/coding-guidelines/` — the human-authored inputs: the notes describing the existing system, the wireframes/specs/mockups that defined the target, and the team's coding guidelines
 
    **The test plans are not copied.** They live outside these trees, under `test-plans/` on the Base Branch, and stay there (`common/branching-strategy.md` Section 7.5). The manifest records their Test Plan Folder (Step 5.4).
 
@@ -343,7 +343,7 @@ complete record on their own:
    - **Stories**: [total] ([n] Closed, [n] other — list any not Closed; bug/enhancement mode: the ticket's status at archive time)
    - **Analyzed At Commit**: [SHA]
    - **Archived Files**: [N] files, [total size] (complete recursive mirror of `spec/` + `reports/` + `runtime-artifacts/`; verified equal to the live trees)
-   - **Contents**: spec/ docs · reports/ outputs [present/absent] · runtime-artifacts/ state [present/absent] · context-project [present/absent] · new-references [present/absent, [size]]
+   - **Contents**: spec/ docs · reports/ outputs [present/absent] · runtime-artifacts/ state [present/absent] · context-project [present/absent] · new-references [present/absent, [size]] · coding-guidelines [present/absent, [N] files]
    - **Test Plans**: not archived — [N] story plan(s) ([list slugs]) stay on the Base Branch in `[Test Plan Folder]` (`common/branching-strategy.md` Section 7.5)
    - **Verification Engineer Artifacts**: [plans present: list |  Known Gaps: <what was missing / which test-plan PR was still open> — user chose to archive anyway at Step 2.5]
    - **Not on Base Branch**: [none | Story 2.1 — <PR URL> (open | merged into <branch>), …] — code the stitch cannot describe (Step 2)

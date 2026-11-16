@@ -13,7 +13,7 @@ flowchart TD
     ATLAS_SYNC -->|"Yes: all artifacts are pushed to a team folder named after the Epic cycle"| CONTEXT
     ATLAS_SYNC -->|"No: all artifacts are kept in the repository only"| CONTEXT
 
-    CONTEXT["<div style='text-align:left'><b>Context and Clarification</b><br/>- AIRE requests any supporting documents, placed under <b>spec/context-project/</b> (<b>existing-knowledge/</b>, <b>new-references/</b>)<br/>- When clarification is needed on the epic requirements, AIRE raises questions in <b>requirement-verification-questions.md</b></div>"]
+    CONTEXT["<div style='text-align:left'><b>Context and Clarification</b><br/>- AIRE requests any supporting documents, placed under <b>spec/context-project/</b> (<b>existing-knowledge/</b>, <b>new-references/</b>, <b>coding-guidelines/</b>)<br/>- When clarification is needed on the epic requirements, AIRE raises questions in <b>requirement-verification-questions.md</b></div>"]
 
     CONTEXT --> REQUIREMENTS["<div style='text-align:left'><b>Requirements</b><br/>- AIRE produces <b>requirements.md</b><br/>- <b>Human reviewer approval required</b> for requirements.md before proceeding</div>"]
 
