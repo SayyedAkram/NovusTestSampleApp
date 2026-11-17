@@ -1,7 +1,6 @@
 # AIRE ANNEXUS RUNBOOK
 
-**Prepared by:** AIRE Annexus v1 Team
-**Date:** 2026-11-06
+**Date:** 2026-11-17
 
 ---
 
@@ -279,7 +278,7 @@ through the Helix MCP? (yes/no)
 
 ### Step 6: Context Documents
 
-**Who:** Intent Architect · **Answer:** a path or `no` for parts 1 and 2, `yes` or `no` for part 3, in the chat
+**Who:** Intent Architect · **Answer:** in the chat
 
 Before answering, place any documents you want AIRE to read in the three folders it has just created:
 
@@ -309,11 +308,8 @@ spec/context-project/
    the files in this folder as its coding guidelines. Leave it empty to skip.
 ```
 
-- Answer parts 1 and 2 with the exact path (file or folder) or `no`, and part 3 with `yes` or `no`. A
-  `no` to one part does not skip the others. For parts 1 and 2 only the paths you give are read.
 - **Coding guidelines** (part 3): all generated code uses every `.md` file in
-  `spec/context-project/coding-guidelines/` as its coding guidelines, and stories name files the way
-  they say. Add or change the files at any time, and the latest version is always used. An empty
+  `spec/context-project/coding-guidelines/` as its coding guidelines. Add or change the files at any time, and the latest version is always used. An empty
   folder changes nothing. Code review reports any change that does not follow a guideline, and it is
   fixed before the pull request is raised.
 - Every path or design link you give is registered as a design reference. AIRE reads its actual
@@ -341,6 +337,11 @@ spec/context-project/
 
 4. **Review `spec/plans/requirements.md`.**  with the whole pod.
 5. On your **approval** the planning documents are committed and pushed on the Epic branch.
+
+**Document hooks** check every document AIRE writes, in this and every later stage, so it is never
+written before the documents it depends on are written, and make sure the document always contains
+the required sections. When a check fails, the hook fails and the framework fixes the document before
+it moves ahead.
 
 ### Step 8: User Stories
 
@@ -439,8 +440,8 @@ This runs once for the whole Epic, in this order.
 2. **Architecture** (`spec/plans/architecture.md`). Assembled from the approved design
    documents and the existing-system documents. It always contains a System Context diagram and a Component Architecture diagram (plus an
    entity diagram when a data store changes).
-3. **Judge rubrics** (`spec/plans/judge-rubrics.md`). The J1 architecture rubric derived
-   from `architecture.md`, and the J2 security rubric from the OWASP Top 10 (2025). Every story is
+3. **Judge rubrics** (`spec/plans/judge-rubrics.md`). The architecture rubric derived
+   from `architecture.md`, and the security rubric from the OWASP Top 10 (2025). Every story is
    scored against these.
 4. **UI/UX mockups** (only when opted in).
 5. **Test plans for every story**, before any code exists:
@@ -457,7 +458,9 @@ This runs once for the whole Epic, in this order.
    the base branch in their own `[TEST]` pull request, which
    carries only test plans . **Get the `[TEST]` pull request approved and merged**. After it
    merges the Verification Engineer can read the tests from the base branch. Every later test-plan change in this
-   Epic goes through the same `[TEST]` pull request, reused while it is open.
+   Epic goes through the same `[TEST]` pull request, reused while it is open. To change a test plan,
+   the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the test plan on
+   the test plans branch and updates the `[TEST]` pull request.
 7. **Development handoff.** The framework shows one message and stops:
 
    ```
@@ -469,7 +472,6 @@ This runs once for the whole Epic, in this order.
     Manual test plans: 12 of 12 stories — test-plans/4800-payment-portal/ ...
     Test plans PR: <url> — [TEST] PR into <base branch>, carrying only the test plans.
     Epic branch: epic/4800-payment-portal — design artifacts committed and pushed (a1b2c3d).
-    Story PRs merge into: <base branch>
    ...
    Type `dev-implement` EXACTLY as shown
    ```
@@ -512,8 +514,8 @@ git status            # must be clean
 | 4 | **Baseline** | The full test suite runs and the static evals take a baseline **before any code is written**, so existing failures and findings are never blamed on this story |
 | 5 | **Test plan check** | The story's approved test plan is read from the base branch (or the open `[TEST]` pull request). It is read, never rewritten |
 | 6 | **Plan** | The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`, each step tagged with the requirements and acceptance criteria it serves |
-| 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups or Figma frames, the interface is built from them and checked against them |
-| 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the J1 and J2 judge scores (at least 0.85) and the scorecard. Each eval gets up to 3 self-healing attempts |
+| 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups or Figma frames, the interface is built from them and checked against them. **Security hooks** check every new line of code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead |
+| 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the architecture and security rubric scores (at least 0.85) and the scorecard. Each eval gets up to 3 self-healing attempts |
 | 9 | **Code review** | Every acceptance criterion and covered requirement is checked against the code, plus the Security Baseline on the changed code. Blocker and High findings are fixed and re-reviewed automatically (up to 3 rounds). Report: `reports/reviews/story-N.M-code-review-v<X>.md` |
 | 10 | **Commit** | Every evidence file must exist, follow its format and agree with the scorecard. The commit carries an `AIRE-Version:` trailer. If the story's real changes overlap a story still in flight, the run stops before the commit and names the pull request to merge first |
 | 11 | **Pull request** | You are asked which branch the pull request goes into (the base branch is the recommended option). A `[STORY]` pull request is raised there with the scorecard, test and review results in its description, labelled `ai-generated` and `aire-anx-v<version>`, followed by an automatic review comment |
@@ -722,7 +724,7 @@ request.
 | Step | Owner |
 |---|---|
 | Start the flow, analysis, design, test plan | Developer |
-| Review the test plan, change it if needed (`/ve-list-work` Option C) | Verification Engineer |
+| Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The fix. `pr-fix` for review comments | Developer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | `/archive-epic` and the stitch | Developer |
@@ -760,10 +762,9 @@ ticket-implement 4840
 
    Answer **A**. Only A or B is accepted.
 4. **The three context questions** (asked once for the whole ticket): existing-knowledge paths,
-   reference materials for the new work, and coding guidelines. Answer the first two with exact paths
-   or `no`. For coding guidelines, place your team's standards as `.md` files under
-   `spec/context-project/coding-guidelines/` (for example
-   `spec/context-project/coding-guidelines/naming-conventions.md`) and answer A) Yes, or answer B) No.
+   reference materials for the new work, and coding guidelines. For coding guidelines, place your
+   team's standards as `.md` files under `spec/context-project/coding-guidelines/` (for example
+   `spec/context-project/coding-guidelines/naming-conventions.md`).
    All code generated for the ticket follows these files, and they can be added or changed at any time.
 
 ## Step 2: Analysis
@@ -779,7 +780,11 @@ Runs on its own, with an approval at each document:
    `aire-archives/local-re/`, fetched from ATLAS, or generated by reverse engineering after the connect
    checkpoint.
 5. **Requirements Analysis**, scoped to the bug, with `bug-brief.md` as the main input. Answer the
-   questions. Approve `requirements.md`. It is committed on the bug branch.
+   questions. Approve `requirements.md`. It is committed on the bug branch. **Document hooks** check
+   every document AIRE writes, in this and every later stage, so it is never written before the
+   documents it depends on are written, and make sure the document always contains the required
+   sections. When a check fails, the hook fails and the framework fixes the document before it moves
+   ahead.
 6. **Impact analysis.** The root cause, the affected files and the defective line ranges, each with
    file and line evidence, in `spec/plans/impact-analysis.md`.
 7. **AI-origin detection** (automatic, see Part 9). Each defective line is traced to the commit that
@@ -809,8 +814,8 @@ Runs on its own, with an approval at each document:
 
 > **Verification Engineer:** while the flow is paused (or before the pull request merges), check out
 > the bug branch, pull it and review `test-plans/<TICKET-ID>-<title>/`. To change it, run
-> `/ve-list-work` Option C on the bug branch. It edits the files only, so commit and push the change on
-> the bug branch yourself. It then travels in the same `[BUG]` pull request.
+> `/ve-list-work` and choose Option C. It updates the test plan on the bug branch, and the change goes
+> into the `[BUG]` pull request.
 
 ## Step 3: Fix Implementation
 
@@ -821,9 +826,11 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 3. **Fix plan**, announced (not an approval). If the plan touches lines the impact analysis did not
    list, those lines go through AI-origin detection too.
 4. **The fix**, with unit tests that reproduce the defect, at least 90 percent coverage of the changed
-   lines, and API contract tests when an endpoint changes.
+   lines, and API contract tests when an endpoint changes. **Security hooks** check every new line of
+   code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10
+   (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead.
 5. **The same evals as `dev-implement`** (Part 2, Step 14): test placement, full test suite against the
-   baseline, static evals, J1 and J2 at 0.85 or more, scorecard. Each self-heals up to 3 attempts. If
+   baseline, static evals, architecture and security rubric scores at 0.85 or more, scorecard. Each self-heals up to 3 attempts. If
    one cannot be fixed, the run halts as in Part 2, Step 15 and you resume with `ticket-implement
    <TICKET-ID>`.
 6. **Code review** with automatic remediation until clean.
@@ -837,7 +844,8 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 **The following order is mandatory:**
 
 1. **Review the `[BUG]` pull request.** Changes requested → `pr-fix <PR-NUMBER>` (Part 7).
-2. **Test plan edits,** if any, are committed and pushed on the bug branch (`/ve-list-work` Option C).
+2. **Test plan edits:** to change the test plan, the Verification Engineer runs `/ve-list-work` and
+   chooses Option C. It updates the test plan on the bug branch and updates the `[BUG]` pull request.
 3. **Once the pull request is approved, and before it merges,** run `/archive-epic` on the bug branch.
    It archives `spec/`, `reports/` and `runtime-artifacts/` into `aire-archives/bugs/<BUG-ID>-<name>/`,
    removes the live folders, and commits into the open pull request.
@@ -880,7 +888,11 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 2. **Enhancement branch first:** `enhancement/<TICKET-ID>-<title>`, cut from the base branch before
    anything is written.
 3. **ATLAS artifact question**, then **existing-system truth** (Part 2, Steps 4–5).
-4. **Requirements Analysis** scoped to the enhancement. Approve `requirements.md`.
+4. **Requirements Analysis** scoped to the enhancement. Approve `requirements.md`. **Document hooks**
+   check every document AIRE writes, in this and every later stage, so it is never written before the
+   documents it depends on are written, and make sure the document always contains the required
+   sections. When a check fails, the hook fails and the framework fixes the document before it moves
+   ahead.
 5. **Impact analysis:** the affected files and components and how far the change reaches, with file and
    line evidence. (There is no AI-origin detection for an enhancement.)
 6. **One story** covering every requirement of this cycle. Approve it.
@@ -901,7 +913,10 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 
 1. The ticket moves to **In Progress**, is assigned to you and tagged with the version.
 2. Baseline, implementation plan (the impact analysis is checked again against the current code), code
-   with unit tests (90 percent of changed lines) and API contract tests.
+   with unit tests (90 percent of changed lines) and API contract tests. **Security hooks** check
+   every new line of code as it is written against the **AIRE Security Baseline**, which maps to the
+   **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework fixes the code before
+   it moves ahead.
 3. The same evals as `dev-implement`, code review with automatic remediation, then the commit
    (`[ENH][<TICKET-ID>]`) and an **`[ENH]` pull request** into the branch you choose (base
    recommended), with an automatic review.
@@ -981,8 +996,12 @@ request into the base branch.
 9. **Specification edits** on the Epic branch: `stories.md` (new story and marked amendments),
    `requirements.md`, the dependency graph, and `architecture.md` only if a design decision changed.
    Amended test plans go through the Epic's `[TEST]` pull request. The Verification Engineer reviews
-   them there and changes them with `/ve-list-work` Option C.
-10. **Build:** the application change, then the authorised test updates, then new tests.
+   them there. To change a test plan, the Verification Engineer runs `/ve-list-work` and chooses
+   Option C. It updates the test plan on the test plans branch and updates the `[TEST]` pull request.
+10. **Build:** the application change, then the authorised test updates, then new tests. **Security
+    hooks** check every new line of code as it is written against the **AIRE Security Baseline**,
+    which maps to the **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework
+    fixes the code before it moves ahead.
 11. **Evals** as in `dev-implement`, plus **test impact reconciliation**: the changes to tests and
     specifications must match the authorization list exactly, and every new or amended acceptance
     criterion must have a test case.
@@ -1023,7 +1042,9 @@ Use it for a defect in work this Epic built, typically a bug the Verification En
 11. **Specification edits:** the missed case is added to the original story's test plan, through the
     `[TEST]` pull request, for the Verification Engineer to review.
 12. **The fix**, with the reproduction and missed-case tests. Lines changed beyond the defective ranges
-    get their own provenance check.
+    get their own provenance check. **Security hooks** check every new line of code as it is written
+    against the **AIRE Security Baseline**, which maps to the **OWASP Top 10 (2025)**. When a check
+    fails, the hook fails and the framework fixes the code before it moves ahead.
 13. **Evals** as in `dev-implement`, plus **test impact reconciliation**: only authorised test changes,
     and the reproduction test failed on the baseline, passes now and is committed.
 14. **Code review** of the bugfix criteria and the criterion that was broken, then a **`[STORY]` pull
@@ -1123,9 +1144,10 @@ When the approval closes the Epic's last story, you are offered to move the **Pa
 **C) Request changes to a test plan.** Edits a story's test plan (add or adjust a test case), without
 touching code, branches or status.
 
-- **Epic cycle:** the change is published for you through the Epic's `[TEST]` pull request.
-- **Bug or enhancement cycle:** the files are edited in your working tree only. Commit and push them on
-  the bug or enhancement branch yourself, so they travel in its pull request.
+- **Epic cycle:** it updates the test plan on the test plans branch and updates the `[TEST]` pull
+  request.
+- **Bug or enhancement cycle:** it updates the test plan on the bug or enhancement branch, and the
+  change goes into the `[BUG]` or `[ENH]` pull request.
 
 ## 6.3 Story Testing Procedure
 
@@ -1184,8 +1206,8 @@ AIRE raised.
    to each comment, and posts an automatic review.
 
 It never merges, approves, resolves threads or dismisses reviews. It is the wrong tool for a merged
-pull request (raise a defect instead), an `[EPIC]`, `[TEST]` or `[STITCH]` pull request (test plans
-change through `/ve-list-work` Option C), or a pull request AIRE did not raise.
+pull request (raise a defect instead), an `[EPIC]`, `[TEST]` or `[STITCH]` pull request (to change a
+test plan, run `/ve-list-work` and choose Option C), or a pull request AIRE did not raise.
 
 ---
 
@@ -1407,7 +1429,8 @@ files in the repository carry everything.
 **Q: Can I edit `stories.md`, `requirements.md` or an approved test plan by hand?**
 A: No. `dev-implement` builds against the approved acceptance criteria and test plan. Use
 `epic-change-request` when a requirement changed, `epic-enhancement` for a small behaviour change, and
-`/ve-list-work` Option C for a test plan change.
+`/ve-list-work` with Option C for a test plan change, which updates the test plan and the pull request
+that carries it.
 
 **Q: We do not use ATLAS. Is anything missing?**
 A: No. Answer `B` at the Helix connect checkpoint and `no` to the ATLAS artifact question, and use

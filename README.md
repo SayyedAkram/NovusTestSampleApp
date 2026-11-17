@@ -469,7 +469,7 @@ From there:
    lettered options with an "Other" choice; you answer under each `[Answer]:` tag and reply "done".
    Two questions are asked in the chat instead: whether to mirror the cycle's artifacts to Atlas, and
    which context documents to read.
-3. Review every document the framework produces. The requirements, the story set, each design document and the UI/UX mockups (when you opt in) all require Human approval. The test plans are pushed for the Verification Engineer to review in their PR (epic) or on the cycle branch (bug, enhancement); changes go through `/ve-list-work` Option C.
+3. Review every document the framework produces. The requirements, the story set, each design document and the UI/UX mockups (when you opt in) all require Human approval. The test plans are pushed for the Verification Engineer to review in their PR (epic) or on the cycle branch (bug, enhancement). To change a test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the test plan on the branch it lives on and updates the `[TEST]` pull request for an Epic, or the `[BUG]` or `[ENH]` pull request for a bug or enhancement.
 4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
    one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
 
@@ -575,12 +575,6 @@ Asked right after the Atlas push question:
    You can add or change these files at any time. All generated code uses
    the files in this folder as its coding guidelines. Leave it empty to skip.
 ```
-
-How to answer:
-
-- Parts 1 and 2: give the exact path of a file or folder, or answer `no`.
-- Part 3: answer `yes` if the folder holds your guidelines, or `no` if it does not.
-- Answering `no` to one part does not skip the others.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
@@ -729,8 +723,7 @@ The workflow then:
      again, or let it generate the reverse engineering documents locally from the code.
 
    For a new project with no existing system, this step is skipped.
-4. Takes the branch you are on as your base branch (for example, a development branch). Story and
-   bug pull requests merge into it. It then cuts the Epic branch, `epic/<EPIC-ID>-<title>`, from the
+4. Takes the branch you are on as your base branch (for example, a development branch). It then cuts the Epic branch, `epic/<EPIC-ID>-<title>`, from the
    base branch and records both. The Epic branch holds only the cycle's documents (`spec/`,
    `runtime-artifacts/`, `reports/`); code is built on story branches cut from the base branch.
 5. Asks once whether to push the artifacts it creates to Atlas through the Helix MCP. Yes: they are
@@ -793,8 +786,9 @@ When design is done, the framework runs the design handoff checkpoint:
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
    one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
 5. It commits and pushes the design documents on the Epic branch. The test plans go to the
-   base branch instead, in their own `[TEST]` pull request that carries nothing else. Later
-   test plan changes in the cycle go the same way.
+   base branch instead, in their own `[TEST]` pull request that carries nothing else. To change a
+   test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the
+   test plan on the test plans branch and updates the `[TEST]` pull request.
 6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run commits the story's state,
@@ -956,7 +950,8 @@ ticket, the router skips the question and resumes where you stopped.
 > **Note:** the developer runs the bug flow. Once the analysis and design documents and the test plan
 > are committed and pushed on `bug/<TICKET-ID>-<title>`, the Verification Engineer checks out that
 > branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`. Any change is
-> made with `/ve-list-work` Option C, which commits and pushes it on the same branch, before the fix starts.
+> made before the fix starts: the Verification Engineer runs `/ve-list-work` and chooses Option C. It
+> updates the test plan on the bug branch, and the change goes into the `[BUG]` pull request.
 
 **Role mapping**
 
@@ -965,7 +960,7 @@ ticket, the router skips the question and resumes where you stopped.
 | Start the flow (`ticket-implement <TICKET-ID>`, A) Bug fix) | Developer |
 | Requirements analysis, impact analysis, the story and the design stages | Developer |
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
-| Review the test plan and change it if required through `ve-list-work` skill Option C | Verification Engineer |
+| Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The bug fix, fix a rejected pull request (`pr-fix`) | Developer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | Archive the Bug cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
@@ -1041,7 +1036,8 @@ resume a run that was stopped.
 
 The order matters:
 
-1. Any test plan edits made with `ve-list-work` Option C are committed and pushed on the bug branch.
+1. To change the test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It
+   updates the test plan on the bug branch and updates the `[BUG]` pull request.
 2. You run `/archive-epic` on the bug branch, while the `[BUG]` pull request is still open. It archives
    into `aire-archives/bugs/<BUG-ID>-<name>/` and removes the live cycle folders, and its commit lands
    in the open pull request.
@@ -1065,8 +1061,9 @@ warns you and suggests the bug flow.
 > **Note:** the developer runs the enhancement flow. Once the analysis and design documents and the
 > test plan are committed and pushed on `enhancement/<TICKET-ID>-<title>`, the Verification Engineer
 > checks out that branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`.
-> Any change is made with `/ve-list-work` Option C, which commits and pushes it on the same branch,
-> before the implementation starts.
+> Any change is made before the implementation starts: the Verification Engineer runs `/ve-list-work`
+> and chooses Option C. It updates the test plan on the enhancement branch, and the change goes into
+> the `[ENH]` pull request.
 
 **Role mapping**
 
@@ -1075,7 +1072,7 @@ warns you and suggests the bug flow.
 | Start the flow (`ticket-implement <TICKET-ID>`, B) Enhancement) | Developer |
 | Requirements analysis, impact analysis, the story and the design stages | Developer |
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
-| Review the test plan plan and change it if required through `ve-list-work` skill's Option C | Verification Engineer |
+| Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the enhancement branch and the `[ENH]` pull request | Verification Engineer |
 | The Enhancement implementation, fix a rejected pull request (`pr-fix`) | Developer |
 | Review and merge the `[ENH]` pull request | Developer and Verification Engineer |
 | Archive the cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
@@ -1147,8 +1144,9 @@ takes only the ID of its change request story.
 > [Bug-Fix Journey](#the-bug-fix-journey) and the [Enhancement Journey](#the-enhancement-journey): the
 > developer runs them. Once the amended test plans are committed and pushed on the test-plan branch
 > `test-plans/<EPIC-ID>-<epic-title>`, the Verification Engineer checks out
-> that branch, takes a pull and reviews them. Any change is made with `/ve-list-work` Option C, which
-> commits and pushes it on the same branch.
+> that branch, takes a pull and reviews them. To change a test plan, the Verification Engineer runs
+> `/ve-list-work` and chooses Option C. It updates the test plan on the test plans branch and updates
+> the `[TEST]` pull request.
 
 ---
 
