@@ -1,6 +1,6 @@
 # AIRE Annexus
 
-AIRE Annexus is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Work is tracked in Azure DevOps Boards.
+AIRE Annexus is an adaptive, Agentic driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product. 
 
 ---
 
@@ -14,17 +14,18 @@ AIRE Annexus is an adaptive, AI-driven software development workflow framework. 
 6. [Where Files Go](#where-files-go)
 7. [Context Project](#context-project)
 8. [Resumable Sessions](#resumable-sessions)
-9. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
-10. [Hooks](#hooks)
-11. [The Epic Journey](#the-epic-journey)
-12. [The Bug-Fix Journey](#the-bug-fix-journey)
-13. [The Enhancement Journey](#the-enhancement-journey)
-14. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
-15. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-16. [Dependency Graph](#dependency-graph)
-17. [Keyword Workflows](#keyword-workflows)
-18. [Claude Code Skills](#claude-code-skills)
-19. [Agents](#agents)
+9. [One Story per Session (Recommended)](#one-story-per-session-recommended)
+10. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
+11. [Hooks](#hooks)
+12. [The Epic Journey](#the-epic-journey)
+13. [The Bug-Fix Journey](#the-bug-fix-journey)
+14. [The Enhancement Journey](#the-enhancement-journey)
+15. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
+16. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
+17. [Dependency Graph](#dependency-graph)
+18. [Keyword Workflows](#keyword-workflows)
+19. [Claude Code Skills](#claude-code-skills)
+20. [Agents](#agents)
 
 ---
 
@@ -593,6 +594,24 @@ No session state is held inside a chat. Two files in the repository are the reco
 
 Close the session, change machines or hand over to a colleague, and the next session picks up exactly
 where the last one stopped.
+
+---
+
+## One Story per Session (Recommended)
+
+Build each story in its own Claude Code session. When a story is done, open a new terminal, start a new
+Claude Code session there and type `dev-implement` for the next story.
+
+Why:
+
+- **Less context, fewer tokens:** A story run loads the framework rules it needs, plus the review and
+  remediation rules for every review round. Building several stories in one session piles all of that
+  up, uses more tokens. 
+- **No mix-up between stories:** A new session starts with only the next story in view. The code,
+  decisions and fixes of one story never leak into another, and nothing is forgotten halfway through a
+  later story because an earlier story filled the context.
+
+
 
 ---
 
