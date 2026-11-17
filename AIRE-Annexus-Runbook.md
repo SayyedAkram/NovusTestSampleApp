@@ -301,17 +301,21 @@ spec/context-project/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
    A Figma design can be given as its figma.com/design/... link instead.
-3) Coding guidelines: your team's coding standards as .md files.
+3) Coding guidelines: your team's coding standards as .md files (naming,
+   file and folder layout, patterns, error handling, testing style).
    Place under spec/context-project/coding-guidelines/
    e.g. spec/context-project/coding-guidelines/naming-conventions.md
+   You can add or change these files at any time. All generated code uses
+   the files in this folder as its coding guidelines. Leave it empty to skip.
 ```
 
 - Answer parts 1 and 2 with the exact path (file or folder) or `no`, and part 3 with `yes` or `no`. A
   `no` to one part does not skip the others. For parts 1 and 2 only the paths you give are read.
 - **Coding guidelines** (part 3): all generated code uses every `.md` file in
   `spec/context-project/coding-guidelines/` as its coding guidelines, and stories name files the way
-  they say. Add or change the files at any time; the latest version is always used. An empty folder
-  changes nothing.
+  they say. Add or change the files at any time, and the latest version is always used. An empty
+  folder changes nothing. Code review reports any change that does not follow a guideline, and it is
+  fixed before the pull request is raised.
 - Every path or design link you give is registered as a design reference. AIRE reads its actual
   content in the stage that needs it.
 - **A Figma link** in part 2 means the screens are built exactly as the Figma frames show them (layout,
@@ -754,8 +758,11 @@ ticket-implement 4840
 
    Answer **A**. Only A or B is accepted.
 4. **The three context questions** (asked once for the whole ticket): existing-knowledge paths,
-   reference materials for the new work, and coding guidelines (files under
-   `spec/context-project/coding-guidelines/`). Answer with exact paths, A) Yes, or B) No.
+   reference materials for the new work, and coding guidelines. Answer the first two with exact paths
+   or `no`. For coding guidelines, place your team's standards as `.md` files under
+   `spec/context-project/coding-guidelines/` (for example
+   `spec/context-project/coding-guidelines/naming-conventions.md`) and answer A) Yes, or answer B) No.
+   All code generated for the ticket follows these files, and they can be added or changed at any time.
 
 ## Step 2: Analysis
 

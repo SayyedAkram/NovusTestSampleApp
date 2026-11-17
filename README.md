@@ -524,8 +524,8 @@ subfolders, all created empty at the start of a cycle:
   mockups, UI specifications, API specifications, architecture diagrams and research.
 - `spec/context-project/coding-guidelines/` holds your team's coding standards as `.md` files: naming,
   file and folder layout, patterns, error handling, testing style. All generated code uses the files in
-  this folder as its coding guidelines, and stories name files the way they say. You can add or change
-  the files at any time; the latest version is always used. An empty folder changes nothing.
+  this folder as its coding guidelines. You can add or change
+  the files at any time, and the latest version is always used.
 
 ```
 spec/context-project/
@@ -568,13 +568,19 @@ Asked right after the Atlas push question:
    Place under spec/context-project/existing-knowledge/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
-3) Coding guidelines: your team's coding standards as .md files.
+3) Coding guidelines: your team's coding standards as .md files (naming,
+   file and folder layout, patterns, error handling, testing style).
    Place under spec/context-project/coding-guidelines/
    e.g. spec/context-project/coding-guidelines/naming-conventions.md
+   You can add or change these files at any time. All generated code uses
+   the files in this folder as its coding guidelines. Leave it empty to skip.
 ```
 
-Answer parts 1 and 2 with a path or `no`, and part 3 with `yes` or `no`. Answering `no` to one part
-does not skip the others. Part 3 is only recorded: guideline files added later are still used.
+How to answer:
+
+- Parts 1 and 2: give the exact path of a file or folder, or answer `no`.
+- Part 3: answer `yes` if the folder holds your guidelines, or `no` if it does not.
+- Answering `no` to one part does not skip the others.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
@@ -942,7 +948,6 @@ what it is about, with exactly two choices: A) Bug fix or B) Enhancement. It sho
 based on the issue type and labels, but your answer decides. If the state file already records this
 ticket, the router skips the question and resumes where you stopped.
 
-The router may also ask the context question.
 
 > **Note:** the developer runs the bug flow. Once the analysis and design documents and the test plan
 > are committed and pushed on `bug/<TICKET-ID>-<title>`, the Verification Engineer checks out that
