@@ -9,7 +9,7 @@ AIRE Annexus is an adaptive, Agentic driven software development workflow framew
 1. [How It Works](#how-it-works)
 2. [Prerequisites Before Installing the Framework](#prerequisites-before-installing-the-framework)
 3. [Getting the Framework into Your Repository](#getting-the-framework-into-your-repository)
-4. [Moving a Project from AIRE v0.5 to AIRE v1](#moving-a-project-from-aire-v05-to-aire-v1)
+4. [Moving a Project from AIRE v0.5 to AIRE Annexus](#moving-a-project-from-aire-v05-to-aire-annexus)
 5. [Usage](#usage)
 6. [Where Files Go](#where-files-go)
 7. [Context Project](#context-project)
@@ -416,7 +416,7 @@ Once installed, check that the rest of the [prerequisites](#prerequisites-before
 
 ---
 
-## Moving a Project from AIRE v0.5 to AIRE v1
+## Moving a Project from AIRE v0.5 to AIRE Annexus
 
 AIRE v0.5 (the AIRE SDLC Agentic Framework) is a different framework. It was installed 
 with the `aire` CLI commands (`aire init` / `aire update`), and it kept its agents, workflows and rulebooks

@@ -6,7 +6,7 @@
 
 ## Why This Document Exists
 
-> *"A pod is handed an intent and a codebase. What should they actually do with AIRE v1?"*
+> *"A pod is handed an intent and a codebase. What should they actually do with AIRE Annexus?"*
 
 This runbook answers that question for every process AIRE supports. For each one it tells you:
 
@@ -18,7 +18,7 @@ This runbook answers that question for every process AIRE supports. For each one
 
 The detailed flow diagrams for
 every process are in [aire-workflow/aire-workflow-diagram.md](aire-workflow/aire-workflow-diagram.md).
-Installation details are in the [README](README.md).
+Installation details and prerequisites are in the [README](README.md).
 
 ## Contents
 
@@ -32,14 +32,13 @@ Installation details are in the [README](README.md).
 - [Part 8: Existing-System Documentation Maintenance](#part-8-existing-system-documentation-maintenance)
 - [Part 9: AI-Origin Defect Detection](#part-9-ai-origin-defect-detection)
 - [Part 10: Skills and Keywords Reference](#part-10-skills-and-keywords-reference)
-- [Part 11: Quick Reference](#part-11-quick-reference)
 - [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
 # Part 1: Reference Information
 
-AIRE Annexus is a Agentic framework. It takes a business intent
+AIRE Annexus is an Agentic framework. It takes a business intent
 through requirements, user stories, design, development and testing, and turns it into a fully
 reviewed product. Each stage produces documents that the pod reviews and approves before the next
 stage begins, and every decision is recorded in an audit trail kept in the project repository. Work
@@ -61,8 +60,8 @@ items are tracked in Azure DevOps Boards.
 
 | Status | Moved by | How |
 |---|---|---|
-| **ToDo** | AIRE v1, automatically | When the approved story set is pushed to Azure DevOps |
-| **In Progress** | AIRE v1, automatically | When a developer picks the story with `dev-implement`. The story is also assigned to that developer |
+| **ToDo** | AIRE Annexus, automatically | When the approved story set is pushed to Azure DevOps |
+| **In Progress** | AIRE Annexus, automatically | When a developer picks the story with `dev-implement`. The story is also assigned to that developer |
 | **Ready for Testing** | The Developer | Manually on the board after the pull request is merged manually |
 | **In Testing** | The Verification Engineer | Manually On the board, or by naming the story when `/ve-list-work`skill Option A offers to move it |
 | **Bug fixing** | The Verification Engineer | By rejecting the story in `/ve-list-work`skill Option B, or by raising a defect linked to the story with `/raise-defect` |
@@ -73,7 +72,7 @@ items are tracked in Azure DevOps Boards.
 | Status | Moved by | How |
 |---|---|---|
 | **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status |
-| **Active** | AIRE v1, automatically | When a developer starts the bug with `ticket-implement` or `epic-bugfix` |
+| **Active** | AIRE Annexus, automatically | When a developer starts the bug with `ticket-implement` or `epic-bugfix` |
 | **In-Revision** | The Developer | Manually on the board when the bug cannot be reproduced or contradicts the approved requirements |
 | **Resolved** | The Developer | Manually on the board after the bug fix PR is merged |
 | **Closed** | The Verification Engineer | When the retest passes, or when the bug is agreed not to be a bug using `/ve-list-work` skill Option B |
@@ -125,7 +124,7 @@ same.
 | Step | Owner |
 |---|---|
 | 1–2 Capture and refine the intent | Intent Architect |
-| 3–11 Start the workflow, requirements, stories, planning | Intent Architect, with the pod |
+| 3–10 Start the workflow, requirements, stories, planning | Intent Architect, with the pod |
 | 11–13 Application Design, design stages, package versions, architecture | Architect, with the pod |
 | 13 UI/UX mockups (when opted in) | Intent Architect, with the pod |
 | 13 Test plans for every story | Verification Engineer |
@@ -1217,7 +1216,7 @@ Every cycle on an existing codebase plans against a description of the existing 
 that description true to the merged code, so the next cycle (or one running in parallel) never designs
 against code the description is missing.
 
-## 9.1 Documentation Sources
+## 8.1 Documentation Sources
 
 | # | Situation at the start of a cycle | What happens |
 |---|---|---|
@@ -1228,7 +1227,7 @@ against code the description is missing.
 
 When a cycle starts, it also warns about any story merged after the documents were last stitched.
 
-## 9.2 Stitch Timing
+## 8.2 Stitch Timing
 
 | Moment | Branch | Way 1 | Way 2 |
 |---|---|---|---|
@@ -1238,7 +1237,7 @@ When a cycle starts, it also warns about any story merged after the documents we
 One run handles everything pending of both kinds. Skip stitching only for a greenfield project, as it
 has no existing-system documents to refresh.
 
-## 9.3 Stitch Commands
+## 8.3 Stitch Commands
 
 **`/stitch-delta` (with ATLAS):**
 
@@ -1331,87 +1330,6 @@ Start a skill with `/<name>` or by describing what you want.
 
 ---
 
-# Part 11: Quick Reference
-
-## 13.1 Commands by Role
-
-**Intent Architect**
-
-```
-/intent-intake                            capture the idea as an Epic
-/intent-refinement                        refine it
-using aire annexus implement <Epic link>  start the cycle (base branch, clean tree)
-                                          answer requirements and story questions, approve both
-/archive-epic                             on the Epic branch, once every story is Closed
-/stitch-delta-local                       on the base branch, after the Epic PR merges (Way 2: /stitch-delta)
-epic-change-request <ID>                  a changed requirement, with the pod
-```
-
-**Architect**
-
-```
-answer the design question files, approve each design document
-approve package-dependencies.md at the design handoff
-```
-
-**Developer**
-
-```
-dev-implement                   build one story (from the clean, pulled epic branch)
-pr-fix <PR-NUMBER>              fix review comments on an AIRE pull request
-                                merge after two approvals, then move the story to Ready for Testing
-/stitch-delta-local             after every story merge (Way 2: /stitch-delta)
-ticket-implement <ID>           a bug (A) or enhancement (B) outside an open Epic
-epic-enhancement <ID|text>      a behaviour change inside an open Epic
-epic-bugfix <ID|text>           a defect inside an open Epic; afterwards bug to Resolved, story to Ready for Testing
-```
-
-**Verification Engineer**
-
-```
-review the test plans at the design handoff; merge the [TEST] pull request
-/ve-list-work   A               list by live status; move Ready for Testing stories to In Testing
-/ve-list-work   B               1.1 approve, 4823 reject, 4840 approve
-/ve-list-work   C               change a test plan
-/raise-defect                   log a bug (opens automatically on reject)
-```
-
-## 13.2 Approval Checkpoints
-
-| # | Checkpoint | Cycle | Choices |
-|---|---|---|---|
-| 1 | Reverse-engineering documents (when generated) | All | Request Changes / Approve & Continue |
-| 2 | `requirements.md` | All | Request Changes / Approve & Continue |
-| 3 | Story set (Epic) or the single story (bug, enhancement) | All | Request Changes / Approve & Continue |
-| 4 | Application Design (when it runs) | All | Request Changes / Approve & Continue |
-| 5 | Each design stage that runs | All | Request Changes / Continue to Next Stage |
-| 6 | `package-dependencies.md` | All | Request Changes / Continue to Next Stage |
-| 7 | UI/UX mockups (when opted in) | All | Request Changes / Continue to Next Stage |
-| 8 | Test plans | All | Request Changes / Continue to Next Stage |
-| 9 | The change document | `epic-enhancement`, `epic-bugfix`, `epic-change-request` | A) Request Changes / B) Approve |
-| 10 | Every pull request | All | Human review and merge (never AIRE) |
-| 11 | `/ve-list-work` and `/raise-defect` moves | All | Confirm before anything moves |
-
-## 13.3 Stage Outputs
-
-| Stage | Output |
-|---|---|
-| Intent intake and refinement | The Epic or story in Azure DevOps |
-| Workspace Detection | `epic-brief.md`, `## Tracker` and `## Branching` in `aire-state.md`, the cycle branch |
-| Reverse engineering | The existing-system documents in `spec/plans/` |
-| Requirements Analysis | `requirements.md` |
-| User Stories | `stories.md`, `personas.md`, stories on the board |
-| Dependency Graph | `dependency-graph.yml` |
-| Workflow Planning | `executions.md` |
-| Application Design | `application-design.md` |
-| Design stages | `functional-design.md`, `nfr.md`, `infrastructure-design.md` |
-| Design handoff | `package-dependencies.md`, `architecture.md`, `judge-rubrics.md`, `ui-ux-design.md` and `ui-ux/`, the test plans |
-| `dev-implement` (per story) | Code and tests on `story/...`. Evidence in `reports/`. A `[STORY]` pull request |
-| `/archive-epic` | `spec/plans/delta/...`, then `aire-archives/<type>/<ID>-<name>/` |
-| Stitch | Refreshed existing-system documents. A ledger row |
-
----
-
 # Frequently Asked Questions
 
 **Q: Can the framework merge a pull request for us?**
@@ -1434,8 +1352,7 @@ that carries it.
 
 **Q: We do not use ATLAS. Is anything missing?**
 A: No. Answer `B` at the Helix connect checkpoint and `no` to the ATLAS artifact question, and use
-`/stitch-delta-local` wherever this runbook says to stitch. The local documents carry forward from cycle
-to cycle in `aire-archives/local-re/`.
+`/stitch-delta-local` wherever this runbook says to stitch. The frameework also works without ATLAS.
 
 **Q: Where is the record of what happened in a cycle?**
 A: `aire-archives/<epics, bugs or enhancements>/<ID>-<name>/` on the base branch: every document, every
