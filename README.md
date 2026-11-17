@@ -16,16 +16,17 @@ AIRE Annexus is an adaptive, Agentic driven software development workflow framew
 8. [Resumable Sessions](#resumable-sessions)
 9. [One Story per Session (Recommended)](#one-story-per-session-recommended)
 10. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
-11. [Hooks](#hooks)
-12. [The Epic Journey](#the-epic-journey)
-13. [The Bug-Fix Journey](#the-bug-fix-journey)
-14. [The Enhancement Journey](#the-enhancement-journey)
-15. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
-16. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-17. [Dependency Graph](#dependency-graph)
-18. [Keyword Workflows](#keyword-workflows)
-19. [Claude Code Skills](#claude-code-skills)
-20. [Agents](#agents)
+11. [Branching Strategy](#branching-strategy)
+12. [Hooks](#hooks)
+13. [The Epic Journey](#the-epic-journey)
+14. [The Bug-Fix Journey](#the-bug-fix-journey)
+15. [The Enhancement Journey](#the-enhancement-journey)
+16. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
+17. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
+18. [Dependency Graph](#dependency-graph)
+19. [Keyword Workflows](#keyword-workflows)
+20. [Claude Code Skills](#claude-code-skills)
+21. [Agents](#agents)
 
 ---
 
@@ -623,6 +624,63 @@ audit trail and state.
 
 ---
 
+## Branching Strategy
+
+The base branch is your own existing branch. AIRE cuts every other branch from it, names it and
+announces it.
+
+```
+develop  (the base branch)
+ |-- epic/4800-payment-portal          spec documents only
+ |-- test-plans/4800-payment-portal    test plans only, [TEST] PR into base branch
+ |-- story/1.1-user-registration       code only, [STORY] PR
+ |-- story/1.2-login-endpoint          code only, [STORY] PR
+```
+
+- **Base branch:** The branch you start the workflow on, usually your development branch, for example
+  `develop`. AIRE records it at the start and every other branch is cut from it.
+- **Epic branch** (`epic/<EPIC-ID>-<title>`): Created automatically at the start of the workflow. It
+  holds only the cycle's documents: `spec/`, `runtime-artifacts/` and `reports/`. It never holds code,
+  tests or test plans. At the end of the cycle, `archive-epic` moves these documents into
+  `aire-archives/` and raises the `[EPIC]` pull request to the base branch.
+- **Test plans branch** (`test-plans/<cycle>`): Holds only the manual test plans, in
+  `test-plans/<cycle>/` folder. They reach the base branch through the `[TEST]` pull request. 
+- **Story branch** (`story/<N.M>-<title>`): One per story, cut from the base branch by `dev-implement`.
+  It holds only code and tests (`src/` and `tests/`).
+- **Bug and enhancement branches** (`bug/<TICKET-ID>-<title>`, `enhancement/<TICKET-ID>-<title>`): A
+  bug or enhancement cycle uses one branch for its documents, code and test plan, and raises one
+  `[BUG]` or `[ENH]` pull request into the branch the developer chooses.
+
+### Where a pull request goes
+
+When `dev-implement`, `bug-fix-implement` or `enhancement-implement` raises a `[STORY]`, `[BUG]` or
+`[ENH]` pull request, it asks which branch the pull request goes into. It asks because teams have different branching strategies.
+
+- **Scenario 1: the base branch, for example `development`:** Once the pull request is approved and
+  merged, your pipeline deploys it to the DEV environment and the developer moves the epic story or
+  enhancement story to **Ready for Testing**, or the bug to **Resolved**, on the board manually. Stories that
+  depend on this one can now start, and the stitch skill refreshes the existing-system documents from the
+  base branch.
+- **Scenario 2: another branch, for example `uat`:** Choose this when your team merges a pull request
+  straight into a UAT branch skipping the base branch (eg: development). Type the branch name, which must already exist on origin.
+
+### The `.aire-docs/` folder
+
+When you run `dev-implement`, it reads the cycle's documents (stories, architecture, the dependency
+graph) from `.aire-docs/`, and writes the story's state, audit and evidence there too. This keeps every
+document on the epic branch, so none of them ever enters the story branch.
+
+- **What it is:** A second folder at the root of your repository that holds the epic branch, beside
+  your code on the story branch. Code is committed to the story branch from the main folder, and
+  documents are committed to the epic branch from `.aire-docs/`.
+- **When it is created:** Automatically at the start of every story run, and when a Verification
+  Engineer skill such as `ve-list-work` records a decision.
+- **When it is removed:** Automatically when the run ends, after everything in it is committed and
+  pushed. If a closed session leaves one behind, the next run removes it.
+- It is never committed, and you never need to edit, move or delete it yourself.
+
+---
+
 ## Hooks
 
 Hooks are automatic checks built into AIRE. They run at fixed moments while AIRE works.
@@ -832,8 +890,9 @@ That is the only thing the run asks:
    with every step tagged to the requirements and acceptance criteria it serves.
 6. Application code goes into `src/`, unit tests into `tests/unit/` and API contract tests into
    `tests/api/`.
-7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The raw output and a
-   machine-readable coverage report are saved as evidence.
+7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The framework self-heals until
+   the unit tests pass and coverage is at least 90 percent. The raw output and a machine-readable
+   coverage report are saved as evidence.
 8. API contract tests: When the story adds or changes an endpoint, every such endpoint is tested for
    its success response, status codes, authorization (401 and 403), request validation, response
    schema and error format. A story that touches no endpoint records this check as not applicable.
@@ -846,7 +905,8 @@ That is the only thing the run asks:
 12. Judge score checkpoint: The story's changed code is scored on two judge checks: J1 (architecture,
     against the rubric from `architecture.md`) and J2 (security, against the OWASP rubric). Both must
     reach 0.85. A score below the minimum is fixed at the lines it cites and scored again, for up to
-    three attempts. J1 is not applicable, and passes, only when there is no architecture document.
+    three attempts (after 3 failed attempts, the framework shows the error in the Claude chat and
+    instructs you to fix it manually). J1 is not applicable, and passes, only when there is no architecture document.
 13. Automated code review: It checks each acceptance criterion and covered requirement and runs a
     Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
     automatically.

@@ -81,23 +81,23 @@ flowchart TD
     PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     COV_FIX --> COV
     COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_FIX --> REG
     REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The developer is asked which branch the PR goes into,<br/>with the base branch as the recommended option.<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the chosen branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -230,23 +230,23 @@ flowchart TD
     PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
 
     GEN --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     COV_FIX --> COV
     COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_FIX --> REG
     REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked, and the commit carries an AIRE-Version trailer."]
     COMMIT --> STORY_PR["<b>Story pull request</b> (through pr-generator)<br/>The developer is asked which branch the PR goes into,<br/>with the base branch as the recommended option.<br/>The story branch is pushed and a [STORY] pull request is opened<br/>into the chosen branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results."]
@@ -355,23 +355,23 @@ flowchart TD
     PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
 
     GEN --> FIX{"<b>Unit tests and coverage</b><br/>Tests reproduce the defect, and coverage of the changed lines<br/>must reach 90 percent."}
-    FIX -->|"A test fails or coverage is short"| FIX_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    FIX -->|"A test fails or coverage is short"| FIX_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     FIX_HEAL --> FIX
     FIX -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REGRESSION{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REGRESSION -->|"A new failure"| REG_HEAL["This fix caused it, so this fix repairs it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REGRESSION -->|"A new failure"| REG_HEAL["This fix caused it, so this fix repairs it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_HEAL --> REGRESSION
     REGRESSION -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> RDG{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    RDG -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REM --> ACR
     RDG -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[BUG][ticket-id] on the bug branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> BUG_PR["<b>Bug pull request</b> (through pr-generator)<br/>The developer is asked which branch the PR goes into,<br/>with the base branch as the recommended option.<br/>The bug branch is pushed and a [BUG] pull request is opened<br/>into the chosen branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -465,23 +465,23 @@ flowchart TD
     PLAN --> GEN["<b>Code generation</b><br/>Application code goes into src/, unit tests into tests/unit/<br/>and API contract tests into tests/api/.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
 
     GEN --> CODE{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    CODE -->|"A test fails or coverage is short"| CODE_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    CODE -->|"A test fails or coverage is short"| CODE_HEAL["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     CODE_HEAL --> CODE
     CODE -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REGRESSION{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REGRESSION -->|"A new failure"| REG_HEAL["This change caused it, so this change repairs it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REGRESSION -->|"A new failure"| REG_HEAL["This change caused it, so this change repairs it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_HEAL --> REGRESSION
     REGRESSION -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| ACR["<b>Automated code review</b><br/>Checks every acceptance criterion and covered requirement,<br/>and runs the Security Baseline review on the changed code.<br/>A versioned report is written."]
     ACR --> DECIDE{"<b>Review result</b><br/>Clean, or are there blocker or high findings?"}
-    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    DECIDE -->|"Findings"| REM["<b>Automatic remediation</b><br/>The framework fixes every blocker and high finding, runs the unit tests,<br/>the full test suite, the static evals and the judge scores again, and reviews again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REM --> ACR
     DECIDE -->|"Clean"| COMMIT["<b>Commit:</b><br/>The evidence files are checked.<br/>[ENH][ticket-id] on the enhancement branch; the commit carries an AIRE-Version trailer."]
     COMMIT --> ENH_PR["<b>Enhancement pull request</b> (through pr-generator)<br/>The developer is asked which branch the PR goes into,<br/>with the base branch as the recommended option.<br/>The enhancement branch is pushed and an [ENH] pull request is opened<br/>into the chosen branch, labelled ai-generated and with the AIRE version.<br/>Its description carries the test and review results,<br/>and the test plan travels in the same pull request."]
@@ -560,24 +560,24 @@ flowchart TD
     SPECS --> VE_TP["<b>Verification Engineer test plan review</b><br/>The amended test plans are committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>The Verification Engineer pulls that branch and reviews them.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
     VE_TP --> BUILD["<b>Build</b><br/>First the application change, then the authorised test updates,<br/>then new tests. The document's plan section is the plan.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
     BUILD --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     COV_FIX --> COV
     COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_FIX --> REG
     REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>The changes to tests and specifications match the authorization list exactly,<br/>and every new or amended acceptance criterion has a test case."}
-    TIR -->|"A mismatch: <b>self-heals up to 3 attempts</b>"| COV
-    TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The change story's acceptance criteria plus every amended criterion<br/>of the affected stories and the Security Baseline,<br/>with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b>"]
+    TIR -->|"A mismatch: <b>self-heals up to 3 attempts</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"| COV
+    TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The change story's acceptance criteria plus every amended criterion<br/>of the affected stories and the Security Baseline,<br/>with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the base branch</b><br/>The description carries the test and review results and the change impact,<br/>and the automatic pr review follows."]
     PR --> HANDOFF["<b>Handoff</b><br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the base branch.<br/>After the deploy to the DEV environment, the developer moves the change story to Ready for Testing<br/>on the board, and the Verification Engineer moves it to <b>In Testing</b> on the board manually and tests it.<br/>With ve-list-work, approved moves it to <b>Closed</b> on the board automatically,<br/>and rejected moves it to <b>Bug fixing</b> on the board automatically."]
 
@@ -632,24 +632,24 @@ flowchart TD
     SPECS --> VE_TP["<b>Verification Engineer test plan review</b><br/>The amended test plans are committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>The Verification Engineer pulls that branch and reviews them.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
     VE_TP --> FIX["<b>The fix</b><br/>The fix, and the reproduction and missed-case tests.<br/>Any lines changed beyond the defective ranges get their own provenance check.<br/><b>Security hooks</b> check every new line of code as it is written<br/>against the <b>AIRE Security Baseline</b>, which maps to the <b>OWASP Top 10 (2025)</b>.<br/>When a check fails, the hook fails and the framework fixes the code before it moves ahead."]
     FIX --> COV{"<b>Unit tests and coverage</b><br/>Tests run, and coverage of the changed lines<br/>must reach 90 percent."}
-    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    COV -->|"A test fails or coverage is short"| COV_FIX["The framework finds the cause and fixes the code,<br/>adding tests only for paths that are genuinely untested.<br/>It never deletes or weakens a test.<br/><b>Self-heals until the unit tests pass and coverage is at least 90%.</b>"]
     COV_FIX --> COV
     COV -->|"Pass"| API{"<b>API contract tests</b><br/>Only when the work adds or changes an endpoint, written in tests/api/:<br/>success, status codes, 401 and 403, request and response schema, error format."}
-    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b>"]
+    API -->|"A test fails"| API_FIX["The framework finds the cause and fixes the endpoint,<br/>never the assertion.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     API_FIX --> API
     API -->|"Pass, or no endpoint changed"| REG{"<b>Full test suite</b><br/>The whole test suite, unit and API, runs again and is compared with the baseline.<br/>Only tests that passed before and fail now count."}
-    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b>"]
+    REG -->|"A new failure"| REG_FIX["This story caused it, so this story fixes it,<br/>never by deleting or weakening the test.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REG_FIX --> REG
     REG -->|"No new failures"| STAT{"<b>Static evals</b><br/>Lint, type check, security analysis, dependency vulnerabilities, secrets,<br/>complexity and licences, run as terminal commands and compared with the baseline.<br/>Only new findings in changed files count."}
-    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b>"]
+    STAT -->|"A new finding"| STAT_FIX["The framework fixes the code,<br/>never by suppressing the finding.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     STAT_FIX --> STAT
     STAT -->|"No new findings"| JUDGE{"<b>Judge score checkpoint</b><br/>Architecture, against the architecture rubric from architecture.md<br/>Security, against the security rubric from the OWASP Top 10 (2025)<br/>Both must reach 0.85. An architecture score that does not apply passes."}
-    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b>"]
+    JUDGE -->|"A score below 0.85"| JUDGE_FIX["The framework fixes the code at the lines the score cites,<br/>never the rubric or architecture.md, and scores again.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     JUDGE_FIX --> JUDGE
     JUDGE -->|"Both at 0.85 or above"| TIR
     TIR{"<b>Test impact reconciliation</b><br/>Only authorised test changes. The reproduction test failed on the baseline,<br/>passes now, and is committed to the suite."}
-    TIR -->|"A mismatch: <b>self-heals up to 3 attempts</b>"| COV
-    TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The bugfix acceptance criteria plus the criterion that was broken,<br/>and the Security Baseline, with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b>"]
+    TIR -->|"A mismatch: <b>self-heals up to 3 attempts</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"| COV
+    TIR -->|"Clean"| REVIEW["<b>Code review</b><br/>The bugfix acceptance criteria plus the criterion that was broken,<br/>and the Security Baseline, with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     REVIEW --> PR["<b>Commit and a [STORY] pull request into the base branch</b><br/>The description carries the test and review results and the defect provenance,<br/>and the automatic pr review follows."]
     PR --> HANDOFF["<b>Handoff</b><br/>The root cause and the AI-origin verdict are reported.<br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the merge, the user runs stitch-delta (or stitch-delta-local) on the base branch.<br/>After the deploy to the DEV environment, the developer moves the bug to <b>Resolved</b> and the originating<br/>story back to <b>Ready for Testing</b> on the board manually. The Verification Engineer retests with ve-list-work.<br/>Approved, the bug moves to <b>Closed</b> on the board automatically.<br/>Rejected, it moves back to <b>Active</b> on the board automatically."]
 

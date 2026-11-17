@@ -514,7 +514,7 @@ git status            # must be clean
 | 5 | **Test plan check** | The story's approved test plan is read from the base branch (or the open `[TEST]` pull request). It is read, never rewritten |
 | 6 | **Plan** | The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`, each step tagged with the requirements and acceptance criteria it serves |
 | 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups or Figma frames, the interface is built from them and checked against them. **Security hooks** check every new line of code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead |
-| 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the architecture and security rubric scores (at least 0.85) and the scorecard. Each eval gets up to 3 self-healing attempts |
+| 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the architecture and security rubric scores (at least 0.85) and the scorecard. The unit tests self-heal until they pass and coverage is at least 90 percent. Every other eval gets up to 3 self-healing attempts (after 3 failed attempts, the framework shows the error in the Claude chat and instructs you to fix it manually) |
 | 9 | **Code review** | Every acceptance criterion and covered requirement is checked against the code, plus the Security Baseline on the changed code. Blocker and High findings are fixed and re-reviewed automatically (up to 3 rounds). Report: `reports/reviews/story-N.M-code-review-v<X>.md` |
 | 10 | **Commit** | Every evidence file must exist, follow its format and agree with the scorecard. The commit carries an `AIRE-Version:` trailer. If the story's real changes overlap a story still in flight, the run stops before the commit and names the pull request to merge first |
 | 11 | **Pull request** | You are asked which branch the pull request goes into (the base branch is the recommended option). A `[STORY]` pull request is raised there with the scorecard, test and review results in its description, labelled `ai-generated` and `aire-anx-v<version>`, followed by an automatic review comment |
@@ -529,7 +529,7 @@ message:
 
 ```
 SELF-HEALING LIMIT REACHED — I could not fix this on my own. Please take a look.
-   Gate:    11a Unit tests and coverage (SH-LOOP-1 — 3 of 3 attempts used)
+   Gate:    11c Full test suite (SH-LOOP-3 — 3 of 3 attempts used)
    Story:   Story 1.2 — login endpoint
    Branch:  story/1.2-login-endpoint
    ...
@@ -829,7 +829,8 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
    code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10
    (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead.
 5. **The same evals as `dev-implement`** (Part 2, Step 14): test placement, full test suite against the
-   baseline, static evals, architecture and security rubric scores at 0.85 or more, scorecard. Each self-heals up to 3 attempts. If
+   baseline, static evals, architecture and security rubric scores at 0.85 or more, scorecard. Each self-heals up to 3 attempts (after 3 failed attempts, the framework shows the
+   error in the Claude chat and instructs you to fix it manually). If
    one cannot be fixed, the run halts as in Part 2, Step 15 and you resume with `ticket-implement
    <TICKET-ID>`.
 6. **Code review** with automatic remediation until clean.
