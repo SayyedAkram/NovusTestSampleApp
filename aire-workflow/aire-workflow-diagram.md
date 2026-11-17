@@ -112,8 +112,7 @@ flowchart TD
     PF_FIX --> PF_UPDATE["<b>Update the same pull request</b><br/>Commit and push, refresh the test and review results, reply to each comment,<br/>and post an automatic review.<br/>It never merges, approves or resolves review threads."]
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the base branch.<br/>The framework never merges on anyone's behalf.<br/>CI/CD deploys it to the DEV environment; the developer then moves the story<br/>to <b>Ready for Testing</b> on the board.<br/>A story that depends on this one can start only after this merge."]
-    MERGE_STORY --> STITCH_STORY["<b>Story stitch: on the base branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/>The existing-system documents are refreshed against the merged code,<br/>so the next Epic, or one running in parallel, never works from code they are missing.<br/><b>stitch-delta:</b> only the ATLAS deep dive changes, no pull request.<br/><b>stitch-delta-local:</b> aire-archives/local-re/ is refreshed in a [STITCH] pull request."]
-    STITCH_STORY --> MORE{"More stories<br/>to build?"}
+    MERGE_STORY --> MORE{"More stories<br/>to build?"}
     MORE -->|"Yes: type dev-implement again"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the base branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached the DEV environment."]
 
@@ -155,7 +154,7 @@ flowchart TD
     class INDEV,SBR,BASE,PLAN,GEN,COMMIT,RFD build
     class COV_FIX,API_FIX,REG_FIX,STAT_FIX,JUDGE_FIX heal
     class ACR,REM,PR_REV review
-    class STORY_PR,MERGE_STORY,STITCH_STORY pr
+    class STORY_PR,MERGE_STORY pr
     class PR_HUMAN checkpoint
     class PF_READ,PF_FIX,PF_UPDATE prfix
     class SIGNOFF vEng

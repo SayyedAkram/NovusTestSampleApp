@@ -584,7 +584,7 @@ Epic running in parallel, or the next one, never designs against code the docume
   request. Merge it manually.
 - `/stitch-delta` refreshes the whole ATLAS deep dive. No pull request.
 
-Skip it for a new project's first cycle (there is no existing-system document yet). The same applies
+Skip this step for a greenfield project, as it has no existing-system documents to refresh. The same applies
 after the `[STORY]` pull requests of `epic-enhancement` and `epic-bugfix`. Part 8 explains both
 commands in full.
 
@@ -660,11 +660,13 @@ the merged code, appends one row per delta to the ledger, and raises a `[STITCH]
 it manually.
 
 > **Note:** This step is mandatory. Without it, the next cycle starts from an outdated description of
-> the system, or (Way 1) runs reverse engineering again from the beginning.
+> the system, or (Way 1) runs reverse engineering again from the beginning. Skip this step for a
+> greenfield project, as it has no existing-system documents to refresh.
 
 ### Cycle Completion Criteria
 
-- The `[EPIC]` and `[STITCH]` pull requests are merged.
+- The `[EPIC]` and `[STITCH]` pull requests are merged. A greenfield project has no `[STITCH]` pull
+  request.
 - `aire-archives/epics/<EPIC-ID>-<name>/` holds the cycle record. `test-plans/<EPIC-ID>-<title>/`
   stays on the base branch as the regression record.
 - The existing-system documents (`aire-archives/local-re/spec/plans/`, or the ATLAS deep dive)
@@ -1211,8 +1213,8 @@ When a cycle starts, it also warns about any story merged after the documents we
 | After **every** `[STORY]` pull request merges (including those from `epic-enhancement` and `epic-bugfix`) | Base branch, pulled | `/stitch-delta-local` | `/stitch-delta` |
 | After the cycle pull request (`[EPIC]`, `[BUG]` or `[ENH]`) merges | Base branch, pulled | `/stitch-delta-local` | `/stitch-delta` |
 
-One run handles everything pending of both kinds. Skip stitching only for the first cycle of a new
-project (there is nothing to stitch yet).
+One run handles everything pending of both kinds. Skip stitching only for a greenfield project, as it
+has no existing-system documents to refresh.
 
 ## 9.3 Stitch Commands
 

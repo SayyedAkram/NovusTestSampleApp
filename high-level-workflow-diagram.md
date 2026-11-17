@@ -31,7 +31,7 @@ flowchart TD
 
     DELIVERY --> STORY_PR["<div style='text-align:left'><b>Story PR</b><br/>- The developer is asked which branch the PR goes into, with the <b>base branch</b> as the recommended option<br/>- Automatic pull request into the <b>chosen branch</b>, with the code, the test results and the review results<br/>- Automatic PR review</div>"]
 
-    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The <b>PR is approved and merged manually</b><br/>- The developer manually moves the story to <b>Ready for Testing</b> on the board<br/>- On the branch where story was merged, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b> if ATLAS is not being used), so the existing-system reverse engineering documents include this story's code for the next or a parallel Epic</div>"]
+    STORY_PR --> PR_REVIEW["<div style='text-align:left'><b>Merging</b><br/>- The <b>PR is approved and merged manually</b><br/>- The developer manually moves the story to <b>Ready for Testing</b> on the board<br/>- On the branch where story was merged, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b> if ATLAS is not being used), so the existing-system reverse engineering documents include this story's code for the next or a parallel Epic. Skip this step for a greenfield project, as it has no existing-system documents to update</div>"]
 
     PR_REVIEW --> MORE{"All stories implemented?"}
     MORE -->|No| HANDOFF
@@ -42,7 +42,7 @@ flowchart TD
 
     SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic on the epic branch</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the base branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
-    EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually<br/>- On the base branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to update the reverse engineering documents from the cycle's delta</div>"]
+    EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually<br/>- On the base branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to update the reverse engineering documents from the cycle's delta. Skip this step for a greenfield project</div>"]
 
     classDef intent fill:#FADCD9,stroke:#8A3C34,stroke-width:2px,color:#1F1F1F
     classDef source fill:#F4E7B2,stroke:#75620C,stroke-width:2px,color:#1F1F1F

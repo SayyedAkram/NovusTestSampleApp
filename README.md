@@ -852,7 +852,8 @@ After each story pull request merges, run `/stitch-delta` on the base branch
 (`/stitch-delta-local` when the team works without Atlas). It updates the existing-system documents
 with that story's code, so the next Epic, or one running in parallel, never designs against code the
 documents are missing. The run's closing message shows this step, with the right command. The same
-applies to the `[STORY]` pull requests raised by `epic-enhancement` and `epic-bugfix`.
+applies to the `[STORY]` pull requests raised by `epic-enhancement` and `epic-bugfix`. Skip this
+step for a greenfield project, as it has no existing-system documents to update.
 
 ### Step 6: verify each story
 
@@ -903,6 +904,9 @@ on the base branch, so no stitch can describe it, and the stitch names it in its
 Merge the Epic pull request manually.
 
 ### Step 8: update Atlas with `stitch-delta`
+
+A greenfield project has no existing-system documents to update, so skip this step and the
+`stitch-delta-local` section below it.
 
 `/stitch-delta` runs on the base branch at two moments:
 
