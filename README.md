@@ -832,8 +832,9 @@ That is the only thing the run asks:
    with every step tagged to the requirements and acceptance criteria it serves.
 6. Application code goes into `src/`, unit tests into `tests/unit/` and API contract tests into
    `tests/api/`.
-7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The raw output and a
-   machine-readable coverage report are saved as evidence.
+7. Unit tests and coverage: Coverage of the changed lines must reach 90 percent. The framework self-heals until
+   the unit tests pass and coverage is at least 90 percent. The raw output and a machine-readable
+   coverage report are saved as evidence.
 8. API contract tests: When the story adds or changes an endpoint, every such endpoint is tested for
    its success response, status codes, authorization (401 and 403), request validation, response
    schema and error format. A story that touches no endpoint records this check as not applicable.
@@ -846,7 +847,8 @@ That is the only thing the run asks:
 12. Judge score checkpoint: The story's changed code is scored on two judge checks: J1 (architecture,
     against the rubric from `architecture.md`) and J2 (security, against the OWASP rubric). Both must
     reach 0.85. A score below the minimum is fixed at the lines it cites and scored again, for up to
-    three attempts. J1 is not applicable, and passes, only when there is no architecture document.
+    three attempts (after 3 failed attempts, the framework shows the error in the Claude chat and
+    instructs you to fix it manually). J1 is not applicable, and passes, only when there is no architecture document.
 13. Automated code review: It checks each acceptance criterion and covered requirement and runs a
     Security Baseline review on the changed code. Any blocker or high finding is fixed and re-reviewed
     automatically.
