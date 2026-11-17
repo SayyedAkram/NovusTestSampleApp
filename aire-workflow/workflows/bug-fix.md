@@ -50,7 +50,7 @@ are remediated automatically and re-reviewed until clean.
 The approvals inside THIS file (requirements at Step 4, the single story at Step 6) are
 stage approvals, NOT numbered gates. **Impact Analysis (Step 5) and Workflow Planning (Step 7)
 are NOT gated at all** — they are announced and the flow proceeds automatically. The Step 8.5
-package and test-plan approvals are the STOP CHECKPOINT's standard 2-option stage approvals, and the Step 9 yes/no
+package approval is the STOP CHECKPOINT's standard 2-option stage approval (the test plan asks nothing — it is published at Step 9), and the Step 9 yes/no
 is deliberately unnumbered flow control. **Never put "GATE" in any audit heading written by this
 workflow or by `bug-fix-implement`.**
 
@@ -229,7 +229,7 @@ immediately below, once the last design stage completes (or all were skipped).
    never invent a decision) plus the reverse-engineering/Atlas artifacts as the existing-system
    baseline. Version it and log it in audit.md. Then write `spec/plans/judge-rubrics.md` when it is
    absent or its version differs (`implementation/architecture-doc.md` Section 6).
-3. **THE FIX'S MANUAL TEST PLAN (MANDATORY — ONE approval, before any code)** per
+3. **THE FIX'S MANUAL TEST PLAN (MANDATORY — automatic, before any code)** per
    `implementation/test-plans-checkpoint.md` (UI/UX mockups run first when that extension is enabled).
    These are the LAST design artifacts of the cycle and the last thing written before any code exists.
    For this one ticket:
@@ -241,12 +241,10 @@ immediately below, once the last design stage completes (or all were skipped).
      `[BUG]` PR into the Base Branch.
    - **Blocking coverage check**: every acceptance criterion has ≥ 1 manual test case. A gap is fixed
      here, not deferred.
-   - **Then present the standardized 2-option completion message and WAIT** for `Request Changes` /
-     `Continue to Next Stage` — DO NOT proceed to Step 9 until the user confirms. Log the prompt and
-     the complete raw response in runtime-artifacts/audit.md.
+   - **Then proceed straight to Step 9** — it pushes the plan on the bug branch and its message tells
+     the Verification Engineer to review it there. Ask nothing.
    This is scope derivation, NOT the Verification Engineer's sign-off — the Verification Engineer
-   still runs `/ve-implement` and `ve-list-work` independently, and only `ve-list-work` can approve a
-   test plan or close the ticket.
+   changes the plan with `ve-list-work` Option C, and only `ve-list-work` can close the ticket.
 
 ## Step 9 — Verification Engineer HANDOFF BREAK → then continue into `bug-fix-implement`
 
@@ -264,14 +262,15 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
  **Caused by**: [4821, 4825 — Related link + causation comment on the bug / none resolvable]
  **Impact**: [N] files identified in spec/plans/impact-analysis.md
  Design stages: [list which ran vs were skipped]
- Manual test plan: `test-plans/[TICKET-ID]-[title]/`, approved at this checkpoint, so the test
+ Manual test plan: `test-plans/[TICKET-ID]-[title]/`, written at this checkpoint, so the test
    plan exists before a line of the code does.
  Branch: bug/[TICKET-ID]-[title] (cut from [base branch]) — analysis + design **committed and pushed** ([commit hash])
 
-> **<u>Verification Engineer — the manual test plan is already on the bug branch.</u>**
-> `test-plans/[TICKET-ID]-[title]/` was generated and approved at this checkpoint. Once the fix
-> is merged, deployed to DEV and the ticket is `Resolved`, retest it by executing this test plan, then
-> use `ve-list-work` to close the ticket or send it back to `Active`.
+> **<u>Verification Engineer — the manual test plan is pushed to `bug/[TICKET-ID]-[title]`.</u>**
+> Review `test-plans/[TICKET-ID]-[title]/` on that branch. Changes needed? Run `/ve-list-work` and
+> pick **C** — it updates the plan on the bug branch and pushes it (the `[BUG]` PR picks it up).
+> Once the fix is merged, deployed to DEV and the ticket is `Resolved`, retest it by executing this
+> test plan, then use `ve-list-work` to close the ticket or send it back to `Active`.
 
 > ** <u>**DEV — continue to the fix implementation**</u>**
 > **Continue to bug fix implementation now? (yes / no)**
@@ -299,8 +298,8 @@ Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) w
 
 ## Critical Rules
 - EVERY audit entry carries the `**TRACKER ITEM**:` field.
-- Step 8.5 (STOP CHECKPOINT) gives this ONE-fix cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the fix's manual test plan, approved before any code. Never skip Step 8.5 on the reasoning that "this is only a bug fix."
-- Step 9 is a **BREAK, not a stop-and-wait-for-a-keyword**: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the bug branch FIRST (the Verification Engineer's `/ve-implement` needs them on origin), present the handoff, then ask the yes/no. On yes continuation into `bug-fix-implement` happens in the same session — no second keyword. On no, halt with state saved. The yes/no is flow control, deliberately unnumbered — never write "GATE" into its audit heading. It is the LAST question of the entire bug cycle: `bug-fix-implement` has no gates.
+- Step 8.5 (STOP CHECKPOINT) gives this ONE-fix cycle the SAME design checkpoint the epic flow gets: `package-dependencies.md`, `architecture.md` and the fix's manual test plan, all before any code. Never skip Step 8.5 on the reasoning that "this is only a bug fix."
+- Step 9 is a **BREAK, not a stop-and-wait-for-a-keyword**: ALWAYS commit + push the analysis/design/STOP-CHECKPOINT artifacts on the bug branch FIRST (the Verification Engineer reviews the test plan there), present the handoff, then ask the yes/no. On yes continuation into `bug-fix-implement` happens in the same session — no second keyword. On no, halt with state saved. The yes/no is flow control, deliberately unnumbered — never write "GATE" into its audit heading. It is the LAST question of the entire bug cycle: `bug-fix-implement` has no gates.
 - The Step 9 break NEVER blocks the Verification Engineer on the dev: their `/ve-implement [TICKET-ID]` run is independent of the yes/no answer and of the fix existing at all.
 - This workflow owns NO numbered gate, and neither does `bug-fix-implement`. Its own approvals (requirements, story) are stage approvals; NEVER write "GATE" into an audit heading from this file.
 - ONE branch (`bug/...`), ONE story, NO dependency graph, NO new work items, NO epic branch, NO Parent-Epic sync.

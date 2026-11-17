@@ -129,6 +129,12 @@ erDiagram
 
 ## 10. Explicitly Out of Scope
 <Architecture the system deliberately does NOT have, so nobody adds it speculatively.>
+
+## 11. Security Decisions
+<See Section 2.2. One row per security-hook rule the approved requirements or design make
+ inapplicable somewhere, e.g. a public endpoint. "None" when there are none.>
+| Rule | Applies to | Decision | Source |
+|---|---|---|---|
 ````
 
 ---
@@ -155,6 +161,34 @@ Component Inventory `Status` column (Section 2) and the Delta table (Section 9).
 carry no such annotation.
 
 Validate every diagram per `common/content-validation.md` (Mermaid syntax) BEFORE writing the file.
+
+---
+
+## 2.2 Section 11 Security Decisions — where the security hook stands down
+
+The security hook (`aire-workflow/hooks/check-security.cjs`, run by the Claude Code hooks in
+`.claude/settings.json`) blocks every Security Baseline rule a pattern can decide, on the lines a change
+adds. Where the approved requirements or design call for something one of those rules forbids — a
+public, unauthenticated endpoint that needs CORS `*`, an all-egress rule an integration requires — the
+decision is recorded here, and the hook skips that rule for those paths only.
+
+```markdown
+| Rule | Applies to | Decision | Source |
+|---|---|---|---|
+| access/cors-any-origin | src/public-catalogue/** | Public, read-only catalogue API: no cookies, no auth | REQ-NF-04 |
+```
+
+- **Rule** — a rule id from `node aire-workflow/hooks/check-security.cjs rules`.
+- **Applies to** — a path or glob (`*`, `**`), as narrow as the decision allows.
+- **Decision** — why the rule does not apply there, in one sentence.
+- **Source** — a live REQ-ID in `requirements.md`, or the design document that made the decision
+  (`nfr.md`, `functional-design.md`, `infrastructure-design.md`, `application-design.md`). A row whose
+  Source resolves to nothing, or that names no rule, is ignored and the hook says so.
+
+A row exists only because a requirement or design decision already approved says so; otherwise the
+section reads "None". On a story branch the hook reads this section from the epic branch as committed
+and refuses edits to it, so a story never widens it for itself. A needed decision goes through
+`epic-change-request`, which amends it on the epic branch. Section 3 amendments never touch Section 11.
 
 ---
 
@@ -189,7 +223,8 @@ STOP CHECKPOINT.
 
 With the component layout now concrete, run the STOP CHECKPOINT re-check in
 `planning/dependency-graph-generation.md` (R6 — Conflict-Free Independence): refine every story's
-`touches` to real paths, re-run the plan-time check, add any new R6 edges, and update
+`touches` to real paths (named per the team's coding guidelines, `implementation/code-generation.md`
+Step 1.8, when there are any), re-run the plan-time check, add any new R6 edges, and update
 `dependency-graph.yml`, the `Requires` column and `stories.md`. Announce the result
 (`R6 re-check: clean` or the edges added). It is automatic, asks nothing, and its changes ride the
 design commit.

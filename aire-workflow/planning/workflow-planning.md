@@ -295,8 +295,8 @@ flowchart TD
   - **Rationale**: [Why executing or skipping]
 - [ ] Infrastructure Design - [EXECUTE/SKIP]
   - **Rationale**: [Why executing or skipping]
-- [ ] Test Plans - EXECUTE (ALWAYS, at the STOP CHECKPOINT, ONE approval)
-  - **Rationale**: every story's manual test plan is written and approved before any code is
+- [ ] Test Plans - EXECUTE (ALWAYS, at the STOP CHECKPOINT, published for review)
+  - **Rationale**: every story's manual test plan is written and published before any code is
     generated (`implementation/test-plans-checkpoint.md`)
 - [ ] Code Generation - EXECUTE (ALWAYS)
   - **Rationale**: Implementation planning and code generation needed

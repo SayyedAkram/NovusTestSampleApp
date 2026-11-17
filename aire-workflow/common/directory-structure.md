@@ -20,7 +20,7 @@ writes goes anywhere else.
 | `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/` | Unit tests and API contract tests only, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
-| `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback and per-story code summaries (`ticket-summary/`) | Generated proof/findings/summaries only; never a spec.     |
+| `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback, per-story code summaries (`ticket-summary/`) and the hook log (`hooks-log/`) | Generated proof/findings/summaries only; never a spec.     |
 
 Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail), `aire-state.md`
 (session/state) and the per-story fragments, alongside root-level tool caches (`.mypy_cache`,
@@ -94,9 +94,11 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   │   ├── story-N.M-code-generation.md # Bug-generation.md, enhancement-generation.md,
 │   │   ├── requirement-verification-questions.md
 │   │   └── ui-ux-design-questions.md    #   UI/UX Mockups (opt-in): only the open design questions
-│   └── context-project/                  #    HUMAN-CURATED INPUT — two subfolders, nothing else.
+│   └── context-project/                  #    HUMAN-CURATED INPUT — three subfolders, nothing else.
 │       ├── existing-knowledge/           #    HUMAN-AUTHORED — how the CURRENT system works.
-│       └── new-references/               #    HUMAN-SUPPLIED — wireframes, mockups, UI/API specs.
+│       ├── new-references/               #    HUMAN-SUPPLIED — wireframes, mockups, UI/API specs.
+│       └── coding-guidelines/            #    HUMAN-AUTHORED — the team's coding standards (.md);
+│                                         #    every file governs all generated code.
 │
 ├── test-plans/                            #   MANUAL TEST PLANS — on the Base Branch, kept across cycles
 │   └── <cycle>/                          #    one folder per cycle (epic: <EPIC-ID>-<slug>) — parallel
@@ -111,7 +113,9 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   ├── reviews/                          #    code-review reports (per story / all-stories)
 │   ├── code-security-reviews/            #    <story-key>-security-review-v<X>.md per story; dated only for the standalone full audit
 │   ├── pr-feedback/                      #    per story, per pr-fix round: feedback-ledger.md + resolution-summary.md
-│   └── ticket-summary/                   #    per-story code-summary docs (story/bug/enh -summary.md)
+│   ├── ticket-summary/                   #    per-story code-summary docs (story/bug/enh -summary.md)
+│   └── hooks-log/                        #    written ONLY by the AIRE hooks: hooks-log.md (cycle-level work) and
+│                                         #     <story-key>/hooks-log.md (per story) — common/audit-logging.md Section 4
 │
 ├── runtime-artifacts/                     #   SESSION STATE + tool caches, recreated fresh each cycle
 │   ├── audit.md                          #    complete audit trail of decisions and stages
@@ -166,16 +170,19 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
    `atlas-deep-dive.md` + the flat RE docs from Atlas, `requirements.md`, `stories.md`, `personas.md`,
    `epic-brief.md`, `dependency-graph.yml`, `functional-design.md`, `nfr.md`,
    `infrastructure-design.md`, `application-design.md`), `spec-generation/` (the `*-generation.md`
-   plan / clarifying-question files) — and `context-project/` — the single human-curated input folder, which has exactly two
-   subfolders: `existing-knowledge/` (how the CURRENT system works) and `new-references/` (wireframes,
-   mockups, API specs defining the target). There is no `context-references/` at the top level — both
-   live inside `context-project/`. The framework **creates the folders and reads them only at a path
-   the user explicitly supplies** — it never auto-populates them and never auto-scans them. They are
+   plan / clarifying-question files) — and `context-project/` — the single human-curated input folder, which has exactly three
+   subfolders: `existing-knowledge/` (how the CURRENT system works), `new-references/` (wireframes,
+   mockups, API specs defining the target) and `coding-guidelines/` (the team's coding standards as
+   `.md` files). There is no `context-references/` at the top level — all three live inside
+   `context-project/`. The framework **creates the folders and never auto-populates them**. It reads
+   `existing-knowledge/` and `new-references/` only at a path the user explicitly supplies, never by
+   auto-scan; it reads every `.md` file in `coding-guidelines/` at its latest version whenever it
+   writes stories or code (`implementation/code-generation.md` Step 1.8). They are
    **not cross-cycle**: `archive-epic` removes the whole `spec/` tree at cycle close,
    `context-project/` included, once it is mirrored into the cycle archive. Nothing regenerates them,
    so the next cycle re-curates them from the archived copy at
    `aire-archives/<type>/<ID>-<slug>/spec/context-project/`; Workspace Detection (Step 4.6) recreates
-   the two folders empty.
+   the three folders empty.
 3. **`spec/plans/architecture.md` is the architecture source of truth, and there is exactly one.**
    A story never gets its own architecture document — it reads the relevant section of this one.
    3b. The story's test-plan folder under `test-plans/` is the ONLY per-story spec — the Verification
@@ -207,7 +214,8 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
    top-level `reports/` root (`reports/unit-test-evidence/`, `reports/api-contract-test-evidence/`,
    `reports/eval-evidence/`, `reports/reviews/`,
-   `reports/code-security-reviews/`, `reports/pr-feedback/`, `reports/ticket-summary/`), never into
+   `reports/code-security-reviews/`, `reports/pr-feedback/`, `reports/ticket-summary/`,
+   `reports/hooks-log/`), never into
    `spec/` and never into a design or requirements document.
 6. **Never write outside these roots.** No stray files at the workspace root; no code in
    `spec/`; no docs in `src/`.

@@ -340,10 +340,10 @@ requirements/natural-language description). Log the transition.
    — Functional Design · NFR Requirements · NFR Design · Infrastructure Design (each CONDITIONAL).
 2. **`architecture.md`** (ALWAYS — at the STOP CHECKPOINT, automatic, no gate): the design stages
    consolidate into `spec/plans/architecture.md`.
-3. **Test Plans** (ALWAYS — at the STOP CHECKPOINT, Step 1.2, ONE approval gate):
+3. **Test Plans** (ALWAYS — at the STOP CHECKPOINT, Step 1.2, published for review):
    `implementation/test-plans-checkpoint.md`. EVERY story gets its manual test plan
    (`test-plans/<cycle>/<TICKET-ID>-<title>/`, via the `ve-implement` skill in WORKFLOW MODE) **before any
-   code is generated**, reviewed in one pass. The implement workflows then READ them — never author them.
+   code is generated**. The implement workflows then READ them — never author them.
 4. **MANDATORY STOP** — the workflow HALTS and waits. Code Generation NEVER starts on its own.
 5. **Development Handoff** — announce the ready stories; the user drives each one with `dev-implement`.
 6. **Code Generation** (per-story, via `dev-implement` only) — `workflows/dev-implement.md`:
@@ -414,23 +414,21 @@ Handoff below, then block until the user invokes `dev-implement`.
    present and valid per `common/content-validation.md`; missing/unparseable → fix before committing.
    Version it and log it. Then run the R6 re-check on the real file layout (architecture-doc.md
    Section 5).
-1.2. **WRITE EVERY STORY'S MANUAL TEST PLAN** (MANDATORY, ONE approval gate) per
+1.2. **WRITE AND PUBLISH EVERY STORY'S MANUAL TEST PLAN** (MANDATORY, automatic) per
    `implementation/test-plans-checkpoint.md` — the LAST design artifacts, written before any code
    exists (UI/UX mockups first, when that extension is enabled). For every story in the
    `## Story Tracker` (bug/enhancement cycles: the single ticket), write
-   `test-plans/<cycle>/<TICKET-ID>-<title>/` by invoking the `ve-implement` skill in WORKFLOW MODE
-   (no `ve/…` branch, no PR — the files ride this checkpoint's own commit). Run the blocking coverage
-   check (every AC has ≥ 1 test case), then present the standardized 2-option completion message
-   and WAIT for `Request Changes` / `Continue to Next Stage`; log the prompt and complete raw
-   response. Steps 2–5 run only after the user approves. Scope derivation, NOT sign-off — the Verification Engineer signs off each story with
-   `ve-list-work`.
+   `test-plans/<cycle>/<TICKET-ID>-<title>/` by invoking the `ve-implement` skill in WORKFLOW MODE.
+   Run the blocking coverage check (every AC has ≥ 1 test case), push `test-plans/<cycle>`, raise
+   the `[TEST]` PR (`common/branching-strategy.md` Section 7.2) and print its Verification Engineer
+   message — review in the PR, changes via `ve-list-work` Option C. Asks nothing. Scope derivation,
+   NOT sign-off — the Verification Engineer signs off each story with `ve-list-work`.
 2. Mark in `runtime-artifacts/aire-state.md`: `Design complete — awaiting dev-implement`.
 3. **Commit + push the design artifacts on the Epic branch (automatic)**: stage `spec/**`
    (`architecture.md`, UI/UX mockups when generated), `runtime-artifacts/aire-state.md`,
-   `runtime-artifacts/audit.md`. Commit with an `AIRE-Version: [N]` trailer and push. Then publish the
-   test plans to the base branch in their own `[TEST]` PR (`common/branching-strategy.md` Section 7.2).
+   `runtime-artifacts/audit.md`. Commit with an `AIRE-Version: [N]` trailer and push.
    If a push fails, tell the user to push manually — **the Verification Engineer cannot start until
-   both are on origin**.
+   both this and the `[TEST]` PR are on origin**.
 4. Present the Development Handoff message (below).
 5. **HALT.** Do not proceed to Code Generation or any later stage until the user types `dev-implement`
 
@@ -503,7 +501,8 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
   `stories.md`, `personas.md`, `epic-brief.md`, `dependency-graph.yml`, the design docs, and
   **`delta/<CYCLE-ID>-<slug>/`** written at cycle close by `archive-epic`); `spec-generation/` —
   the `*-generation.md` plan/question files. Plus human-authored `context-project/` (`existing-knowledge/`,
-  `new-references/`; read only at a user-supplied path, never auto-scanned).
+  `new-references/`, read only at a user-supplied path; `coding-guidelines/`, read whole for all
+  generated code).
   **`spec/` is cycle-scoped**: `archive-epic` snapshots the whole tree into
   `aire-archives/<type>/<ID>-<slug>/` and removes it in full, `context-project/` included; after
   the cycle PR merges, `stitch-delta` reads that delta out of the archive and refreshes the whole
@@ -511,7 +510,7 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
 - **`test-plans/`** — the manual test plans (STOP CHECKPOINT Step 1.2): one folder per cycle on the
   base branch, never archived, so parallel epics never conflict (`common/branching-strategy.md` Section 7).
 - **`reports/`** — OUTPUTS ONLY: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`,
-  `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`.
+  `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (hook-written).
 - Structure inside `src/`: see `implementation/code-generation.md` for patterns by project type
 
 **Full canonical layout**: `common/directory-structure.md` — load on demand to place an artifact whose

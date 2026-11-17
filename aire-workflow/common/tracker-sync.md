@@ -220,11 +220,18 @@ the Epic status sync, `ve-list-work`, the resolved Story Tracker view):
 
 ## 5. Assignment (on story pick / ticket claim)
 
-The session email is used directly (ADO accepts email/UPN):
-`az boards work-item update --id X --assigned-to "<session-email>"` → verify via
-`az boards work-item show`.
+1. **Session email** (ADO accepts email/UPN): `az boards work-item update --id X --org "{ORG}"
+   --assigned-to "<session-email>"` → verify with `az boards work-item show` that
+   `System.AssignedTo` → `uniqueName` matches.
+2. **Fallback — the update fails or the read-back does not match** (the session email is not the
+   operator's ADO identity): assign the identity the ADO CLI is signed in as, read from
+   `az devops invoke --org "{ORG}" --area Location --resource connectionData --api-version 7.1-preview -o json`
+   → `authenticatedUser.properties.Account.$value` (unknown resource → `az rest --method GET --resource
+   499b84ac-1321-427f-aa17-267ca6975798 --url "{ORG}/_apis/connectionData"`). Same update, same verify.
+   Announce: `Session email <a> is not an ADO identity — assigned to the ADO sign-in <b>.`
+3. **Both fail** → leave unassigned, warn the user, continue (non-blocking).
 
-Unresolvable/ambiguous identity → leave unassigned, warn the user, continue (non-blocking).
+Log each attempt and its read-back. The audit `**User Email**:` stays the session email.
 
 ---
 

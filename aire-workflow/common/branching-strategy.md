@@ -134,7 +134,9 @@ into the development branch.
    tree on the story branch.
 3. **Docs commit**: commit in the worktree, then push with a rebase so parallel developers never block
    each other (each story writes only its own fragment and evidence paths, so the rebase cannot
-   conflict):
+   conflict). `<own paths>` always include the story's hook log `reports/hooks-log/<story-key>/` when
+   present: the hooks append to it on every write, and a modified tracked file left unstaged makes
+   `pull --rebase` refuse to run:
    ```bash
    git -C .aire-docs add <own paths> && git -C .aire-docs commit -m "<msg>" -m "AIRE-Version: [N]"
    git -C .aire-docs pull --rebase && git -C .aire-docs push origin <epic-branch>
@@ -316,9 +318,9 @@ gate, so the procedure asks nothing.
    PR URL in the caller's audit (a story run: its own fragment). Audit and state never ride the
    test-plan branch — they are committed on the epic branch, through `.aire-docs/` when it exists.
 
-At the STOP CHECKPOINT the worktree opens (items 1–2) before the first plan is written, so a
-Request Changes edit lands there too. Items 4–6 run after the design commit (`CLAUDE.md` MANDATORY STOP
-Step 3).
+At the STOP CHECKPOINT the worktree opens (items 1–2) before the first plan is written, and items
+4–6 run as soon as the coverage check passes — before the design commit
+(`implementation/test-plans-checkpoint.md` Section 3.2).
 
 ### 7.3 Reading a test plan
 
@@ -336,8 +338,11 @@ A plan is present when that ref has it. Never read an epic cycle's test plans fr
 ### 7.4 Bug and enhancement cycles
 
 The ticket's plan is written straight into its Test Plan Folder on the bug or enhancement branch and
-rides the `[BUG]`/`[ENH]` PR into the Base Branch. There is no `[TEST]` PR. A Verification Engineer
-refresh still goes through the `ve/…` PR into that branch.
+rides the `[BUG]`/`[ENH]` PR into the Base Branch. There is no `[TEST]` PR. A `ve-list-work`
+Option C change is committed and pushed straight to the cycle branch (through `.aire-docs/`), staging
+only the Test Plan Folder; when the `[BUG]`/`[ENH]` PR is open, that push updates it. Because the
+Verification Engineer may push while code is being built there, the implement workflow merges
+`origin/<cycle-branch>` before it pushes (`workflows/dev-implement.md` Section D Step 4).
 
 ### 7.5 At cycle close
 

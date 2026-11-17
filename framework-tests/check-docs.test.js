@@ -641,10 +641,10 @@ test('.claude/settings.json: the hook command, with ${CLAUDE_PROJECT_DIR} substi
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'deny');
 });
 
-test('the checker is documents only: it loads no other checker and the manifest names no security check', () => {
+test('the checker loads only the security check, and the manifest names no security document', () => {
   const src = fs.readFileSync(SCRIPT, 'utf8');
-  assert.doesNotMatch(src, /require\(['"]\.\/check-/);
-  assert.doesNotMatch(src, /check-security/);
+  const loaded = [...src.matchAll(/require\(['"]\.\/(check-[^'"]+)['"]\)/g)].map((m) => m[1]);
+  assert.deepEqual(loaded, ['check-security.cjs']);
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'aire-workflow', 'hooks', 'doc-checks.json'), 'utf8'));
   for (const [id, d] of Object.entries(manifest.docs)) {
     assert.doesNotMatch(id, /security/i, id);
@@ -739,8 +739,7 @@ test('the hook runs in a project whose package.json declares "type": "module"', 
   fs.writeFileSync(abs(root, 'package.json'), JSON.stringify({ name: 'esm-project', type: 'module' }));
   const hooks = abs(root, 'aire-workflow/hooks');
   fs.mkdirSync(hooks, { recursive: true });
-  fs.copyFileSync(SCRIPT, path.join(hooks, 'check-docs.cjs'));
-  fs.copyFileSync(path.join(path.dirname(SCRIPT), 'doc-checks.json'), path.join(hooks, 'doc-checks.json'));
+  for (const f of ['check-docs.cjs', 'doc-checks.json', 'check-security.cjs', 'security-rules.cjs']) fs.copyFileSync(path.join(path.dirname(SCRIPT), f), path.join(hooks, f));
   for (const ev of ['SessionStart', 'Stop']) {
     const r = spawnSync(process.execPath, [path.join(hooks, 'check-docs.cjs'), 'hook'], { cwd: root, encoding: 'utf8', input: JSON.stringify({ cwd: root, hook_event_name: ev }) });
     assert.doesNotMatch(r.stderr, /ReferenceError|ES module/, `${ev}: loaded as CommonJS`);
@@ -802,4 +801,119 @@ test('story-run layout: Stop checks a document changed in .aire-docs/, and code 
   assert.match(stop(root).text, /story-1\.1-code-generation\.md/, 'code before its plan');
   storyRunDocs(root, '.aire-docs/');
   assert.ok(silent(stop(root)), 'the plan and baseline in .aire-docs/ satisfy the code on the story branch');
+});
+
+// ------------------------------------------------------------------ the hook log (reports/hooks-log/)
+
+const CYCLE_LOG = 'reports/hooks-log/hooks-log.md';
+const storyLog = (key) => `reports/hooks-log/${key}/hooks-log.md`;
+const readLog = (root, rel) => (fs.existsSync(abs(root, rel)) ? fs.readFileSync(abs(root, rel), 'utf8') : null);
+const rows = (text) => (text || '').split('\n').filter((l) => /^\| \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ \|/.test(l));
+
+test('hook log: planning writes go to the cycle log with time, stage, checks, result and the reason', () => {
+  const root = makeWorkspace({ 'spec/plans/requirements.md': null });
+  assert.equal(preWrite(root, 'spec/plans/stories.md').kind, 'deny');
+  assert.ok(silent(preWrite(root, 'spec/plans/epic-brief.md')));
+  const text = readLog(root, CYCLE_LOG);
+  assert.match(text, /^# AIRE Hook Log — cycle\n/);
+  assert.match(text, /\| Time \(UTC\) \| Session \| Event \| Target \| Stage \| Checks \| Result \| Reason \|/);
+  const [blocked, passed] = rows(text);
+  assert.match(blocked, /\| PreToolUse Write \| spec\/plans\/stories\.md \| user-stories \| prerequisites \| BLOCKED \| \[docs\] .*spec\/plans\/requirements\.md/);
+  assert.match(passed, /\| spec\/plans\/epic-brief\.md \| workspace-detection \| prerequisites \| PASS \| — \|$/);
+  assert.match(blocked, /^\| \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ \| s \|/, 'real-clock ISO 8601 timestamp, session id');
+});
+
+test('hook log: a malformed write is logged FAIL by PostToolUse; a path no check covers is not logged', () => {
+  const root = makeWorkspace();
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE.replace('| 0.40 |', '| 0.30 |'));
+  assert.equal(post(root, 'spec/plans/judge-rubrics.md').kind, 'feedback');
+  assert.ok(silent(preWrite(root, 'assets/logo.png')));
+  const r = rows(readLog(root, CYCLE_LOG));
+  assert.equal(r.length, 1, r.join('\n'));
+  assert.match(r[0], /\| PostToolUse Write \| spec\/plans\/judge-rubrics\.md \| [^|]+ \| shape \| FAIL \| \[docs\] .*J1 weights sum to 0\.9/);
+});
+
+test('hook log: a story logs to its own file — named by the branch, or by the path written', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  write(root, 'reports/unit-test-evidence/story-1.2/coverage/changed-lines-coverage.json', '{');
+  post(root, 'reports/unit-test-evidence/story-1.2/coverage/changed-lines-coverage.json');
+  assert.equal(rows(readLog(root, storyLog('story-1.2'))).length, 1, 'on the epic branch, the story folder of the path names the story');
+  git(root, 'checkout', '-qb', 'story/1.1-create-invoice');
+  assert.equal(preWrite(root, 'src/billing/invoice.js').kind, 'deny');
+  const text = readLog(root, storyLog('story-1.1'));
+  const r = rows(text);
+  assert.equal(r.length, 1);
+  assert.match(r[0], /\| src\/billing\/invoice\.js \| [^|]+ \| prerequisites, secrets \| BLOCKED \| \[docs\] .*story-1\.1-code-generation\.md/);
+  assert.match(text, /^# AIRE Hook Log — story-1\.1\n/);
+  assert.match(text, /for story `story-1\.1`/);
+  assert.equal(readLog(root, CYCLE_LOG), null, 'no story event reached the cycle log');
+});
+
+test('hook log: a bug branch logs to bug-<ID>', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  git(root, 'checkout', '-qb', 'bug/4840-redirect');
+  write(root, 'src/app.js', 'const x = 1;\n');
+  post(root, 'src/app.js');
+  assert.match(rows(readLog(root, storyLog('bug-4840')))[0], /\| PostToolUse Write \| src\/app\.js \| [^|]+ \| security \| PASS \|/);
+  assert.equal(readLog(root, CYCLE_LOG), null);
+});
+
+test('hook log: a story run writes its story log in .aire-docs/ and never the cycle log', () => {
+  const root = storyRun();
+  hook(root, { hook_event_name: 'SessionStart', source: 'startup' });
+  assert.equal(readLog(root, `.aire-docs/${CYCLE_LOG}`), null, 'parallel story runs never share the cycle log');
+  write(root, 'src/app.js', 'el.innerHTML = comment.body;\n');
+  post(root, 'src/app.js');
+  const r = rows(readLog(root, `.aire-docs/${storyLog('story-1.1')}`));
+  assert.match(r[0], /\| SessionStart startup \| workspace \|/);
+  assert.match(r[1], /\| src\/app\.js \| [^|]+ \| security \| FAIL \| \[security\] src\/app\.js:1 /);
+  assert.ok(!fs.existsSync(abs(root, 'reports')), 'nothing under reports/ on the story branch');
+});
+
+test('hook log: only the hooks write it — a Write/Edit to it is refused, and Stop never checks it', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  assert.ok(silent(preWrite(root, 'spec/plans/personas.md')));
+  const r = preWrite(root, CYCLE_LOG, 'rewritten');
+  assert.equal(r.kind, 'deny');
+  assert.match(r.text, /written only by the AIRE hooks/);
+  assert.match(rows(readLog(root, CYCLE_LOG)).pop(), /\| hook log lock \| BLOCKED \|/);
+  assert.ok(silent(stop(root)), 'the log alone changed since HEAD: nothing to check, nothing logged');
+  assert.equal(rows(readLog(root, CYCLE_LOG)).length, 2);
+});
+
+test('hook log: Stop and SessionStart rows; "|" and line breaks in a reason cannot break the table', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  hook(root, { hook_event_name: 'SessionStart', source: 'startup' });
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE.replace('| 0.40 |', '| 0.30 |'));
+  assert.equal(stop(root).kind, 'block');
+  const r = rows(readLog(root, CYCLE_LOG));
+  assert.match(r[0], /\| SessionStart startup \| workspace \| — \| existing documents \| (?:PASS|WARN) \|/);
+  assert.match(r[1], /\| Stop \| 1 changed since HEAD: spec\/plans\/judge-rubrics\.md \| [^|]+ \| documents \| BLOCKED-STOP \|/);
+  for (const row of r) assert.equal(row.replace(/\\\|/g, '').split('|').length, 10, row);
+});
+
+test('hook log: parallel hook calls share one header; AIRE_HOOK_LOG=0 turns it off', async () => {
+  const { spawn } = require('child_process');
+  const event = (root) => JSON.stringify({ session_id: 's', cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: abs(root, 'spec/plans/personas.md'), content: 'x' } });
+  const root = makeWorkspace();
+  await Promise.all(Array.from({ length: 6 }, () => new Promise((resolve) => {
+    const c = spawn(process.execPath, [SCRIPT, 'hook'], { cwd: root });
+    c.on('close', resolve);
+    c.stdin.end(event(root));
+  })));
+  const text = readLog(root, CYCLE_LOG);
+  assert.equal((text.match(/^# AIRE Hook Log/gm) || []).length, 1);
+  assert.equal(rows(text).length, 6);
+  assert.deepEqual(fs.readdirSync(abs(root, 'reports/hooks-log')), ['hooks-log.md'], 'no temporary file left behind');
+  const off = makeWorkspace();
+  spawnSync(process.execPath, [SCRIPT, 'hook'], { cwd: off, input: event(off), env: { ...process.env, AIRE_HOOK_LOG: '0' } });
+  assert.ok(!fs.existsSync(abs(off, 'reports/hooks-log')));
+});
+
+test('hook log: a checker failure is logged ERROR where the event would have gone', () => {
+  const root = makeWorkspace();
+  const { logHookError } = require(SCRIPT);
+  logHookError(JSON.stringify({ session_id: 'abc', cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: abs(root, 'spec/plans/stories.md') } }), new Error('boom | bad'));
+  assert.match(rows(readLog(root, CYCLE_LOG))[0], /\| abc \| PreToolUse Edit \| spec\/plans\/stories\.md \| — \| checker \| ERROR \| boom \\\| bad \|$/);
+  logHookError('{ not json', new Error('x'));
 });

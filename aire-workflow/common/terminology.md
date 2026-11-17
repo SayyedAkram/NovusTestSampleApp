@@ -55,7 +55,7 @@
 
 **Outputs**: Design artifacts, NFR implementations, code, unit tests
 
-**In this phase, at the STOP CHECKPOINT**: Test Plans — every story's manual test plan, in its folder under `test-plans/` (`common/branching-strategy.md` Section 7.1), is written and approved in ONE pass, before any code is generated (`implementation/test-plans-checkpoint.md`).
+**In this phase, at the STOP CHECKPOINT**: Test Plans — every story's manual test plan, in its folder under `test-plans/` (`common/branching-strategy.md` Section 7.1), is written and published for review before any code is generated (`implementation/test-plans-checkpoint.md`).
 
 **Not in this phase**: test-plan SIGN-OFF — that belongs to the ve track below, not to Implementation (neither at epic nor at story level).
 
@@ -65,7 +65,7 @@
 **Location**: on the Base Branch — `test-plans/<cycle>/<TICKET-ID>-<title>/` on an epic (one folder per story), `test-plans/<TICKET-ID>-<title>/` on a bug or enhancement (`common/branching-strategy.md` Section 7.1)
 
 **Stages** (both ve-initiated, never auto-run):
-- Test Plan (per story, via `/ve-implement`) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. The framework already generated and approved every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
+- Test Plan (per story, via `/ve-implement`) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. The framework already generated every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
 - Verification Engineer Sign-off (via `ve-list-work`, on the epic branch) — lists stories and bugs by live status; closes a tested story (`In Testing → Closed`) or sends it to `Bug fixing`, and closes or reopens retested bugs (`common/status-model.md`)
 
 **Outputs**: Per-story manual test plans and AC→test-case coverage matrices

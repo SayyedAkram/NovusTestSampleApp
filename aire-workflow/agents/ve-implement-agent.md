@@ -52,13 +52,13 @@ unit's uncommitted code).
     invokes this skill only when it is genuinely absent.
 
   In both cases the skill asks nothing itself and the caller is already mid-run on the relevant branch.
-  The approval belongs to the caller: the STOP CHECKPOINT presents ONE approval for the whole set after
-  the last story's plan is written (`implementation/test-plans-checkpoint.md` Section 3); a backfill has
-  no approval gate. So:
+  Review belongs to the caller: the STOP CHECKPOINT publishes the whole set for the Verification
+  Engineer once the last story's plan is written (`implementation/test-plans-checkpoint.md` Section 3);
+  a backfill is published the same way. So:
 
   | Step | WORKFLOW MODE behaviour |
   |---|---|
-  | **Step 2 — Resolve the target story** | **SKIPPED.** The story is passed in. Never present the story-picker table; never ask. If the folder already exists, reuse it — do NOT ask refresh-or-stop; the caller already decided (it only invokes this skill when the content is absent). **Never overwrite a plan that was approved at the STOP CHECKPOINT.** |
+  | **Step 2 — Resolve the target story** | **SKIPPED.** The story is passed in. Never present the story-picker table; never ask. If the folder already exists, reuse it — do NOT ask refresh-or-stop; the caller already decided (it only invokes this skill when the content is absent). **Never overwrite a plan written at the STOP CHECKPOINT.** |
   | **Step 3 — Resolve the publishing branch** | **SKIPPED ENTIRELY.** **Never `git checkout`, never cut a branch, never pull** — the caller's uncommitted work is in this tree. Epic cycle: write into the test-plan worktree the caller opened (`common/branching-strategy.md` Section 7.2 items 1–2) — every `test-plans/…` path means `.aire-test-plans/test-plans/…`. Bug/enhancement cycle: write into the Test Plan Folder of the branch you were invoked on. |
   | **Step 4 — Generate the artifacts** | **RUNS IN FULL**, with two carve-outs inside `test-plan.md`: its **Step 2 applicability confirmation is auto-confirmed** (announce the applicability table, do not wait), and its **Step 6 Approve/Request-Changes checkpoint is SKIPPED**. |
   | **Step 5 — Commit, push, raise the PR** | **SKIPPED ENTIRELY.** No commit, no push, no PR, no labels. The generated files are left where they were written and the **caller** publishes them — on an epic cycle through the `[TEST]` PR (Section 7.2 items 4–6), never the story branch or the epic branch; on a bug or enhancement cycle in its own commit on the cycle branch. |

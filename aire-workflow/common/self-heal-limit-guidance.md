@@ -143,7 +143,7 @@ starting fresh.
    - **Nothing changed** → say `Nothing has changed since the stop — the gate would fail the same way.`,
      re-show the Section 2 message, and do not spend any attempt.
    - **A forbidden shortcut** (from the playbook's "Do NOT" column, or anything SH-6 lists: a deleted,
-     skipped or `xfail`ed test; a new suppression comment; an edited approved test plan) → stop and show
+     skipped or `xfail`ed test; a new suppression comment; an edited existing test plan) → stop and show
      each one with its `file:line`:
      ```
      These changes would pass the gate by weakening it, so I can't continue with them:

@@ -1,6 +1,6 @@
 # AIRE Annexus
 
-AIRE Annexus is an adaptive, AI-driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product — with a human approval at planning stage and a complete audit trail. Work is tracked in Azure DevOps Boards.
+AIRE Annexus is an adaptive, Agentic driven software development workflow framework. It takes you from a product idea → a refined Epic → requirements → a finished, reviewed product. 
 
 ---
 
@@ -9,21 +9,23 @@ AIRE Annexus is an adaptive, AI-driven software development workflow framework. 
 1. [How It Works](#how-it-works)
 2. [Prerequisites Before Installing the Framework](#prerequisites-before-installing-the-framework)
 3. [Getting the Framework into Your Repository](#getting-the-framework-into-your-repository)
-4. [Moving a Project from AIRE v0.5 to AIRE v1](#moving-a-project-from-aire-v05-to-aire-v1)
+4. [Moving a Project from AIRE v0.5 to AIRE Annexus](#moving-a-project-from-aire-v05-to-aire-annexus)
 5. [Usage](#usage)
 6. [Where Files Go](#where-files-go)
 7. [Context Project](#context-project)
 8. [Resumable Sessions](#resumable-sessions)
-9. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
-10. [The Epic Journey](#the-epic-journey)
-11. [The Bug-Fix Journey](#the-bug-fix-journey)
-12. [The Enhancement Journey](#the-enhancement-journey)
-13. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
-14. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-15. [Dependency Graph](#dependency-graph)
-16. [Keyword Workflows](#keyword-workflows)
-17. [Claude Code Skills](#claude-code-skills)
-18. [Agents](#agents)
+9. [One Story per Session (Recommended)](#one-story-per-session-recommended)
+10. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
+11. [Hooks](#hooks)
+12. [The Epic Journey](#the-epic-journey)
+13. [The Bug-Fix Journey](#the-bug-fix-journey)
+14. [The Enhancement Journey](#the-enhancement-journey)
+15. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
+16. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
+17. [Dependency Graph](#dependency-graph)
+18. [Keyword Workflows](#keyword-workflows)
+19. [Claude Code Skills](#claude-code-skills)
+20. [Agents](#agents)
 
 ---
 
@@ -414,7 +416,7 @@ Once installed, check that the rest of the [prerequisites](#prerequisites-before
 
 ---
 
-## Moving a Project from AIRE v0.5 to AIRE v1
+## Moving a Project from AIRE v0.5 to AIRE Annexus
 
 AIRE v0.5 (the AIRE SDLC Agentic Framework) is a different framework. It was installed 
 with the `aire` CLI commands (`aire init` / `aire update`), and it kept its agents, workflows and rulebooks
@@ -468,7 +470,7 @@ From there:
    lettered options with an "Other" choice; you answer under each `[Answer]:` tag and reply "done".
    Two questions are asked in the chat instead: whether to mirror the cycle's artifacts to Atlas, and
    which context documents to read.
-3. Review every document the framework produces. The requirements, the story set, each design document, the UI/UX mockups (when you opt in) and the test plans all require Human approval.
+3. Review every document the framework produces. The requirements, the story set, each design document and the UI/UX mockups (when you opt in) all require Human approval. The test plans are pushed for the Verification Engineer to review in their PR (epic) or on the cycle branch (bug, enhancement). To change a test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the test plan on the branch it lives on and updates the `[TEST]` pull request for an Epic, or the `[BUG]` or `[ENH]` pull request for a bug or enhancement.
 4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
    one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
 
@@ -500,7 +502,9 @@ The framework writes only into these locations:
 - `reports/` holds generated output only: `unit-test-evidence/`, `api-contract-test-evidence/`,
   `eval-evidence/` (each story's `eval.json` and `eval-summary.md` scorecard, the static-eval output in
   `static/` and the J1 and J2 scores in `judge/`), `reviews/`, `code-security-reviews/`,
-  `ticket-summary/` and `pr-feedback/`.
+  `ticket-summary/`, `pr-feedback/` and `hooks-log/`. The hook log records every check the AIRE
+  hooks run, its result and, when it fails, the reason: `hooks-log.md` for planning and design, and
+  `<story-key>/hooks-log.md` for each story. Only the hooks write it.
 - `runtime-artifacts/` holds `audit.md`, `aire-state.md` and one folder per story under `stories/`.
 - `aire-archives/` holds one archived folder per completed cycle and the stitch ledger.
 
@@ -511,14 +515,18 @@ archive. `test-plans/` is never archived or removed.
 
 ## Context Project
 
-`spec/context-project/` is where you place documents for the framework to read. It has two subfolders,
-both created empty at the start of a cycle:
+`spec/context-project/` is where you place documents for the framework to read. It has three
+subfolders, all created empty at the start of a cycle:
 
 - `spec/context-project/existing-knowledge/` holds notes written by people about how the current system
   works: what each module does, where things live, interview notes. Use one subfolder per module, named
   exactly after the module. This applies to existing codebases only.
 - `spec/context-project/new-references/` holds material describing what to build: wireframes, design
   mockups, UI specifications, API specifications, architecture diagrams and research.
+- `spec/context-project/coding-guidelines/` holds your team's coding standards as `.md` files: naming,
+  file and folder layout, patterns, error handling, testing style. All generated code uses the files in
+  this folder as its coding guidelines. You can add or change
+  the files at any time, and the latest version is always used.
 
 ```
 spec/context-project/
@@ -529,6 +537,9 @@ spec/context-project/
     wireframes/
       checkout-flow.png
     api-spec.yaml
+  coding-guidelines/
+    naming-conventions.md
+    api-conventions.md
 ```
 
 During workspace detection, the framework asks two separate questions in the chat, one after the
@@ -558,9 +569,13 @@ Asked right after the Atlas push question:
    Place under spec/context-project/existing-knowledge/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
+3) Coding guidelines: your team's coding standards as .md files (naming,
+   file and folder layout, patterns, error handling, testing style).
+   Place under spec/context-project/coding-guidelines/
+   e.g. spec/context-project/coding-guidelines/naming-conventions.md
+   You can add or change these files at any time. All generated code uses
+   the files in this folder as its coding guidelines. Leave it empty to skip.
 ```
-
-Answer each part with a path or `no`. Answering `no` to one part does not skip the other.
 
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
@@ -582,11 +597,75 @@ where the last one stopped.
 
 ---
 
+## One Story per Session (Recommended)
+
+Build each story in its own Claude Code session. When a story is done, open a new terminal, start a new
+Claude Code session there and type `dev-implement` for the next story.
+
+Why:
+
+- **Less context, fewer tokens:** A story run loads the framework rules it needs, plus the review and
+  remediation rules for every review round. Building several stories in one session piles all of that
+  up, uses more tokens. 
+- **No mix-up between stories:** A new session starts with only the next story in view. The code,
+  decisions and fixes of one story never leak into another, and nothing is forgotten halfway through a
+  later story because an earlier story filled the context.
+
+
+
+---
+
 ## Parallel Development Without Conflicts
 
 Developers can build different stories of the same Epic at the same time by following the dependency graph. Their pull requests do not
 conflict on the framework's own files, because every run that works on a single story keeps its own
 audit trail and state.
+
+---
+
+## Hooks
+
+Hooks are automatic checks built into AIRE. They run at fixed moments while AIRE works.
+
+Hooks make no LLM calls and use no tokens. Each check follows fixed rules.
+
+Every Hook check, its result and its reason if it fails are recorded in the hook log in `reports/hooks-log/`.
+
+### When the hooks run
+
+| Moment | What is checked | If something is wrong |
+|---|---|---|
+| Before a file is saved | The documents this file depends on already exist and are finished. For example, the requirements cannot be written while any of your answers to the requirement questions is still blank, and stories cannot be written before the requirements exist. A stage cannot be marked complete until every document it must produce is in place. The file must not contain a password, key or token. | The file is not saved. AIRE is told what is missing and completes it first. |
+| After a file is saved | The document has every section later stages rely on, and any new code avoids the mistakes listed in the security baseline. | The file is kept, and AIRE fixes the issue straight away. |
+| Before AIRE hands back to you | Every file changed since the last commit is checked again. | AIRE fixes the problems found before handing back to you. |
+| When a session starts or resumes | The whole project is checked for documents whose earlier steps are missing. | AIRE is told about them, so the session starts from an accurate picture of where things stand. |
+
+### The document hook
+
+The document hook looks after every document AIRE produces in a cycle: requirements, stories,
+design documents, plans, test plans, state and evidence. For each one it knows which documents must
+come before it and which sections it must contain.
+
+### The security hook
+
+The security hook checks code as it is written, against 65 rules. Each rule is tied to a rule in the
+AIRE security baseline and to a category of the OWASP Top 10 (2025).
+
+- **What it looks for:**
+  - passwords, keys and tokens written into code or configuration
+  - weak encryption or hashing, and certificate checks that have been switched off
+  - injection risks: database queries built from text, operating-system commands, running text as
+    code, and unsafe HTML
+  - unsafe access settings, such as allowing any website, unverified login tokens, disabled
+    cross-site protection and open redirects
+  - insecure cookies and weak password storage
+  - sensitive data written to logs, and error details shown to users
+  - cloud and infrastructure settings, such as public storage, missing encryption, open network rules
+    and permissions that allow everything
+  - containers that run as the administrator, run with full privileges or use unpinned images
+  - unpinned packages, unverified downloads and unsafe pipeline steps
+- **Only new lines are checked**, so existing code never blocks new work.
+- It works alongside the deeper security scanning and code review that run for every story.
 
 ---
 
@@ -663,18 +742,18 @@ The workflow then:
      again, or let it generate the reverse engineering documents locally from the code.
 
    For a new project with no existing system, this step is skipped.
-4. Takes the branch you are on as your base branch (for example, a development branch). Story and
-   bug pull requests merge into it. It then cuts the Epic branch, `epic/<EPIC-ID>-<title>`, from the
+4. Takes the branch you are on as your base branch (for example, a development branch). It then cuts the Epic branch, `epic/<EPIC-ID>-<title>`, from the
    base branch and records both. The Epic branch holds only the cycle's documents (`spec/`,
    `runtime-artifacts/`, `reports/`); code is built on story branches cut from the base branch.
 5. Asks once whether to push the artifacts it creates to Atlas through the Helix MCP. Yes: they are
    pushed to a team folder named after the cycle. No: they stay in the repository only. This is about
    what the framework sends to Atlas, while step 3 is about what it reads from Atlas. See
    [Atlas push question](#atlas-push-question).
-6. Asks the context question. It is one question with two parts: existing knowledge (notes on how the
-   current system works) and new references (wireframes, mockups, API specs and diagrams for what to
-   build). You reply with the path of each, or "no". See [Context Project](#context-project) for where
-   to place the files.
+6. Asks the context question. It is one question with three parts: existing knowledge (notes on how
+   the current system works), new references (wireframes, mockups, API specs and diagrams for what to
+   build) and coding guidelines (your team's coding standards). You reply with a path or "no" for the
+   first two and "yes" or "no" for the third. See [Context Project](#context-project) for where to
+   place the files.
 
 It then runs the planning stages:
 
@@ -726,8 +805,9 @@ When design is done, the framework runs the design handoff checkpoint:
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
    one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
 5. It commits and pushes the design documents on the Epic branch. The test plans go to the
-   base branch instead, in their own `[TEST]` pull request that carries nothing else. Later
-   test plan changes in the cycle go the same way.
+   base branch instead, in their own `[TEST]` pull request that carries nothing else. To change a
+   test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the
+   test plan on the test plans branch and updates the `[TEST]` pull request.
 6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run commits the story's state,
@@ -785,7 +865,8 @@ After each story pull request merges, run `/stitch-delta` on the base branch
 (`/stitch-delta-local` when the team works without Atlas). It updates the existing-system documents
 with that story's code, so the next Epic, or one running in parallel, never designs against code the
 documents are missing. The run's closing message shows this step, with the right command. The same
-applies to the `[STORY]` pull requests raised by `epic-enhancement` and `epic-bugfix`.
+applies to the `[STORY]` pull requests raised by `epic-enhancement` and `epic-bugfix`. Skip this
+step for a greenfield project, as it has no existing-system documents to update.
 
 ### Step 6: verify each story
 
@@ -837,6 +918,9 @@ Merge the Epic pull request manually.
 
 ### Step 8: update Atlas with `stitch-delta`
 
+A greenfield project has no existing-system documents to update, so skip this step and the
+`stitch-delta-local` section below it.
+
 `/stitch-delta` runs on the base branch at two moments:
 
 - **After every story pull request merges** (a story stitch). It refreshes the whole Atlas deep dive
@@ -881,12 +965,12 @@ what it is about, with exactly two choices: A) Bug fix or B) Enhancement. It sho
 based on the issue type and labels, but your answer decides. If the state file already records this
 ticket, the router skips the question and resumes where you stopped.
 
-The router may also ask the context question.
 
 > **Note:** the developer runs the bug flow. Once the analysis and design documents and the test plan
 > are committed and pushed on `bug/<TICKET-ID>-<title>`, the Verification Engineer checks out that
 > branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`. Any change is
-> made with `/ve-list-work` Option C, which commits and pushes it on the same branch, before the fix starts.
+> made before the fix starts: the Verification Engineer runs `/ve-list-work` and chooses Option C. It
+> updates the test plan on the bug branch, and the change goes into the `[BUG]` pull request.
 
 **Role mapping**
 
@@ -895,7 +979,7 @@ The router may also ask the context question.
 | Start the flow (`ticket-implement <TICKET-ID>`, A) Bug fix) | Developer |
 | Requirements analysis, impact analysis, the story and the design stages | Developer |
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
-| Review the test plan and change it if required through `ve-list-work` skill Option C | Verification Engineer |
+| Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The bug fix, fix a rejected pull request (`pr-fix`) | Developer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | Archive the Bug cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
@@ -971,7 +1055,8 @@ resume a run that was stopped.
 
 The order matters:
 
-1. Any test plan edits made with `ve-list-work` Option C are committed and pushed on the bug branch.
+1. To change the test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It
+   updates the test plan on the bug branch and updates the `[BUG]` pull request.
 2. You run `/archive-epic` on the bug branch, while the `[BUG]` pull request is still open. It archives
    into `aire-archives/bugs/<BUG-ID>-<name>/` and removes the live cycle folders, and its commit lands
    in the open pull request.
@@ -995,8 +1080,9 @@ warns you and suggests the bug flow.
 > **Note:** the developer runs the enhancement flow. Once the analysis and design documents and the
 > test plan are committed and pushed on `enhancement/<TICKET-ID>-<title>`, the Verification Engineer
 > checks out that branch, takes a pull and reviews the test plan in `test-plans/<TICKET-ID>-<title>/`.
-> Any change is made with `/ve-list-work` Option C, which commits and pushes it on the same branch,
-> before the implementation starts.
+> Any change is made before the implementation starts: the Verification Engineer runs `/ve-list-work`
+> and chooses Option C. It updates the test plan on the enhancement branch, and the change goes into
+> the `[ENH]` pull request.
 
 **Role mapping**
 
@@ -1005,7 +1091,7 @@ warns you and suggests the bug flow.
 | Start the flow (`ticket-implement <TICKET-ID>`, B) Enhancement) | Developer |
 | Requirements analysis, impact analysis, the story and the design stages | Developer |
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
-| Review the test plan plan and change it if required through `ve-list-work` skill's Option C | Verification Engineer |
+| Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the enhancement branch and the `[ENH]` pull request | Verification Engineer |
 | The Enhancement implementation, fix a rejected pull request (`pr-fix`) | Developer |
 | Review and merge the `[ENH]` pull request | Developer and Verification Engineer |
 | Archive the cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
@@ -1026,7 +1112,7 @@ All work happens on one branch, `enhancement/<TICKET-ID>-<title>`, cut from the 
 6. One story, covering every requirement in this cycle's requirements document. You approve it.
 7. Workflow planning and any design stages needed.
 8. The design handoff checkpoint: the UI/UX mockups if you opted in and the change touches the
-   interface, then the enhancement's test plan, approved once.
+   interface, then the enhancement's test plan, pushed for the Verification Engineer to review.
 9. The documents are committed and pushed, and you are asked
    "Ready to implement now? (yes / no)". No stops with everything saved; `ticket-implement
    <TICKET-ID>` resumes it later.
@@ -1077,8 +1163,9 @@ takes only the ID of its change request story.
 > [Bug-Fix Journey](#the-bug-fix-journey) and the [Enhancement Journey](#the-enhancement-journey): the
 > developer runs them. Once the amended test plans are committed and pushed on the test-plan branch
 > `test-plans/<EPIC-ID>-<epic-title>`, the Verification Engineer checks out
-> that branch, takes a pull and reviews them. Any change is made with `/ve-list-work` Option C, which
-> commits and pushes it on the same branch.
+> that branch, takes a pull and reviews them. To change a test plan, the Verification Engineer runs
+> `/ve-list-work` and chooses Option C. It updates the test plan on the test plans branch and updates
+> the `[TEST]` pull request.
 
 ---
 

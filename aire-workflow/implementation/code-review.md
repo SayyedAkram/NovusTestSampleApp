@@ -87,7 +87,17 @@ Before reviewing, ALWAYS check for a previous report matching the review target,
 - [ ] **Tests as AC evidence — STATIC check only, never re-run**: verify unit tests covering the ACs exist by READING them (they were generated + executed during the Unit Test & Coverage gate, `implementation/code-generation.md` Step 11a). Do NOT re-execute the unit test suite or re-measure coverage in this review — when invoked via `dev-implement`, the gate just ran in the same session; reuse the passed-in/audit-recorded results (tests X/X passing, coverage %) as the report's evidence. Report a finding ONLY if an AC has no verification at all — do not nitpick test style or demand extra tests beyond the ACs
 - [ ] **Extension compliance** — if any extensions are enabled in `runtime-artifacts/aire-state.md`, verify applicable rules (mark N/A where not relevant); violations of enabled extension rules are genuine findings
 
-**Explicitly OUT of scope** (do NOT check, do NOT report): code style, naming, formatting, file organization, magic numbers, comment/documentation quality, SOLID/DRY/refactoring opportunities, performance ideas not required by an AC/NFR, and any "good to have" suggestion. If everything traces to Met with no defects → verdict is  APPROVED with zero issues.
+**Explicitly OUT of scope** (do NOT check, do NOT report): code style, naming, formatting, file organization, magic numbers, comment/documentation quality, SOLID/DRY/refactoring opportunities, performance ideas not required by an AC/NFR, and any "good to have" suggestion — except where the team's coding guidelines state the rule (Phase 2.6). If everything traces to Met with no defects → verdict is  APPROVED with zero issues.
+
+## Phase 2.6: Coding Guidelines Check (when the team has guidelines)
+
+- [ ] Read every `.md` file in `spec/context-project/coding-guidelines/` at its latest version
+  (`implementation/code-generation.md` Step 1.8 item 1). None there → skip this phase silently.
+- [ ] Check every line the change adds or modifies against them. Lines the change did not touch are
+  out of scope.
+- [ ] Each line that breaks a guideline is a **High** finding (`CG-ISS-XXX`), naming the guideline file
+  and the rule it states, so the auto-remediate loop fixes it. A guideline that conflicts with a
+  framework rule or `architecture.md` is not a finding (the precedence in Step 1.8 item 4).
 
 ## Phase 2.5:  Automated Security Review (MANDATORY — diff-scoped)
 
@@ -117,8 +127,9 @@ The AIRE Security Baseline is always mandatory and blocking for every project (`
   - **All-stories review**: `reports/reviews/all-stories-code-review-v[X].md`
 - [ ] For all-stories reviews, group issues by story section in the report (issue IDs prefixed per story, e.g. `S1.2-ISS-001`, so Remediate can map every issue back to its story)
 - [ ] **Include the Phase 2.5 security findings** in the issue list, keeping their `SEC-ISS-XXX` IDs, SECURITY-XX rule reference and remediation — they are first-class Blocker/High findings alongside the AC/requirement ones
+- [ ] **Include the Phase 2.6 coding-guideline findings** (`CG-ISS-XXX`, High) in the issue list, each with its guideline file and rule
 - [ ] Determine overall status strictly from the verdicts: any Blocker (AC/req Not Met or broken, or a Critical security finding) →  CHANGES REQUESTED; only High (Partially Met, or a High security finding) →  APPROVED WITH COMMENTS; all ACs/requirements Met and zero security Blocker/High →  APPROVED
-- [ ] The findings list and the report's issue status are derived from AC/requirement verdicts and Phase 2.5 security findings ONLY — Medium/Low security advisories never enter it
+- [ ] The findings list and the report's issue status are derived from AC/requirement verdicts, Phase 2.5 security findings and Phase 2.6 coding-guideline findings ONLY — Medium/Low security advisories never enter it
 
 ## Phase 4: Record the Verdict (NO Status Change)
 - [ ] **Code Review is read-only and does NOT change the Story Tracker status.** A story under review keeps its status — the statuses and who moves each one are defined only in `common/status-model.md`, and no review ever makes one of those moves. Do NOT set or demote any status here.
@@ -133,7 +144,7 @@ The AIRE Security Baseline is always mandatory and blocking for every project (`
 | Level | Meaning | Action |
 |-------|---------|--------|
 | Blocker | AC/requirement NOT met, or a defect that breaks it | MUST fix before approval |
-| High | AC/requirement PARTIALLY met / deviates from spec | SHOULD fix |
+| High | AC/requirement PARTIALLY met / deviates from spec, or a changed line breaks a coding guideline | SHOULD fix |
 
 Medium / Low do not exist in this review — anything that would have been advisory (style, refactoring, nice-to-have) is out of scope and is not reported at all.
 
@@ -189,6 +200,12 @@ Medium / Low do not exist in this review — anything that would have been advis
 **Issue**: [the vulnerability and what an attacker could achieve]
 **Suggested Fix**: [the concrete remediation from the security agent's output]
 
+### CG-ISS-001: [Title] High
+**Coding Guideline**: `spec/context-project/coding-guidelines/<file>.md` — [the rule it states]
+**File**: `path/file.ext:45-52`
+**Issue**: [how the changed line breaks the guideline]
+**Suggested Fix**: [the change that makes it follow the guideline]
+
 [If there are NO issues, write "No issues — all acceptance criteria and requirements verified as Met; diff is clean against SECURITY-01…16." Do not pad this section.]
 
 ## Security — Advisory (non-blocking)
@@ -212,9 +229,9 @@ Medium / Low do not exist in this review — anything that would have been advis
 ## Anti-Loop Protection
 1. ALWAYS check for previous reviews first
 2. SKIP if already approved and code unchanged
-3. Only Blocker + High exist in this review — every finding must map to a specific AC/requirement or a SECURITY-XX baseline rule (Phase 2.5). Those are the ONLY two admissible grounds for a finding
+3. Only Blocker + High exist in this review — every finding must map to a specific AC/requirement, a SECURITY-XX baseline rule (Phase 2.5) or a rule stated in a coding guideline file (Phase 2.6). Those are the ONLY admissible grounds for a finding
 4. DON'T invent findings — a clean review (zero issues) is valid and expected when all ACs are Met and the diff is security-clean
-5. DON'T surface style/refactor/nice-to-have items — they are out of scope, on first review AND re-reviews. Security Medium / Low go in the explicitly non-blocking advisory section, never the issue list
+5. DON'T surface style/refactor/nice-to-have items a coding guideline does not state — they are out of scope, on first review AND re-reviews. Security Medium / Low go in the explicitly non-blocking advisory section, never the issue list
 5b.  DON'T scope the security review to the whole repo, and DON'T report pre-existing security findings as this story's — both flood the remediate loop with debt the change didn't introduce. Diff scope only; pre-existing findings are labelled and surfaced, never remediated here (Phase 2.5)
 6. **DON'T edit code, tests, or any non-review file** — review + report only
 7. **DON'T re-run the unit test suite or re-measure coverage** — the Unit Test & Coverage gate already ran it; reuse that recorded evidence (this review reads tests, it does not execute them)

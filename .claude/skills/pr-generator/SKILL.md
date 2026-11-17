@@ -25,7 +25,7 @@ when_to_use: >
   "generate PR", "PR this branch", "PR to main", "make a pull request",
   "submit a PR", "raise a pull request for this branch".
 allowed-tools: Read Grep Glob Bash
-argument-hint: "[proposed target branch — passed by the invoking workflow; the user's answer to the target question decides]"
+argument-hint: "[proposed target branch — passed by the invoking workflow; the user's answer to the target question decides] [work item ID — the Tracker ID the PR delivers]"
 ---
 
 # PR Generator — Automated Pull Request Creation
@@ -194,6 +194,12 @@ Phase 5 confirmation.)
 After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Story ID / Tracker ID when clearly identifiable.
 Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
 
+### Work item (`[STORY]`, `[BUG]`, `[ENH]` only)
+
+The ADO work item the PR delivers, linked in Phase 6 (`repo-host.md` RH-12): the ID the invoking
+workflow passed; else the `Tracker ID` in the story's fragment `## Story Tracker Row`. None resolvable →
+no link, and the draft says `Work item: none found`. `[EPIC]` PRs link nothing.
+
 ### Body Template
 
 ```markdown
@@ -229,6 +235,10 @@ If the invoking workflow passed no story key, write exactly:
 Determine `[MODEL NAME]` from the current session (e.g., "Claude Sonnet 5", "Claude Opus 4.8") —
 never leave this as a placeholder in the final PR.
 
+The work item is never written into the description on Azure Repos — it goes in the PR's **Work Items**
+section (RH-3 / RH-12). GitHub PRs have no such section, so there only, the body ends with `AB#<id>`,
+which is what creates the link.
+
 The framework version is read at runtime from the "AIRE Framework Version" line in `CLAUDE.md` (footer `v[N]`, label `aire-anx-v[N]`) — the same convention as every other file. Never hardcode it.
 
 ---
@@ -249,6 +259,7 @@ Present to the user:
 2. Whether the branch will be pushed (and with `-u` if it has no upstream yet).
 3. The full PR title and body draft from Phase 4.
 4. The labels that will be applied: `ai-generated` and `aire-anx-v[N]` (`[N]` read live from `CLAUDE.md`).
+5. The work item that will be linked (Phase 4), or `none`.
 
 Ask explicitly: "Push this branch and open this PR with these contents — yes/no?"
 Do not proceed to Phase 6 without an explicit yes. If the user asks for edits, revise the draft
@@ -278,9 +289,11 @@ and re-confirm.
    applied. If the exact label already exists, keep it as-is (do not recreate). If only a *similar*
    label exists, still create OUR exact label.
 3. Create the PR with RH-3 (`--base`/target = `<target-branch>`, head/source = `<current-branch>`,
-   title from Phase 4, both labels, and the Phase 4 body written to a file and passed from that file —
-   never inline the multi-line body as a flag argument). RH-3 also carries the Azure Repos
-   4,000-character description cap and the flags AIRE never passes.
+   title from Phase 4, both labels, the Phase 4 work item, and the Phase 4 body written to a file and
+   passed from that file — never inline the multi-line body as a flag argument). RH-3 also carries the
+   Azure Repos 4,000-character description cap and the flags AIRE never passes.
+   **Then verify the work item link with RH-12** (fix or warn as it says). Record only what the
+   read-back showed.
 4. **VERIFY THE LABELS LANDED — do not assume passing labels at creation was honored.** Immediately
    after creation, read the PR's labels back (RH-2). If either exact label (`ai-generated`,
    `aire-anx-v[N]`) is missing, apply it now (RH-5), then re-verify. **Never
@@ -292,6 +305,7 @@ and re-confirm.
 6. **If a PR for this branch ALREADY EXISTS** (found with RH-1 — see Execution Rule 7): do not create a duplicate. Push any new commits (the open PR tracks the branch and updates automatically) and, if the summary changed, update the PR body with RH-4 (append — never wipe the existing description). **Standalone mode**: get the user's confirmation first. **Workflow mode**: do it automatically, announcing what was pushed/updated.
    - **Re-sync the version label to the current framework version (`aire-anx-v[N]`).** An already-open PR may carry a stale `aire-anx-v*` label (e.g. `aire-anx-v1` from when it was first raised). Ensure the exact label `aire-anx-v[N]` exists (create it per Step 2 if absent), then reconcile the PR's labels with RH-5: add `aire-anx-v[N]` and `ai-generated`; list the PR's labels and remove every OTHER label matching `^aire-anx-v` that is NOT `aire-anx-v[N]`.
      Only touch `aire-anx-v*` labels (and ensure `ai-generated` is present) — never strip a user's or another tool's unrelated labels. Announce the relabel (e.g. ` Updated version label: aire-anx-v0.9 → aire-anx-v[N]`).
+   - Ensure the Phase 4 work item is linked (RH-12 — on GitHub, the appended body keeps `AB#<id>`).
    - Report the existing PR URL. This path counts as a successful Phase 6 — it flows into Phase 7 exactly like a fresh creation.
 7. **Do NOT end the turn here.** Proceed IMMEDIATELY to Phase 7 — its evaluation is mandatory whether a new PR was just created OR an existing PR for this branch was found/updated, with no exceptions.
 

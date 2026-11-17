@@ -463,7 +463,9 @@ Write `spec/spec-generation/<story-key>-pr-fix-round-<R>.md`:
   touches,
 - a trace self-check: every FIX-CODE, FIX-TEST and applied AMEND-AC item appears in at least one step
   (blocking, fixed silently before announcing),
-- nothing that is not traceable to a ledger item — no opportunistic refactors.
+- nothing that is not traceable to a ledger item — no opportunistic refactors,
+- the `Coding guidelines:` line, with every fix following them (`implementation/code-generation.md`
+  Step 1.8).
 
 Re-read the file from disk to confirm it exists, then announce it and log it under a plain heading
 (`## pr-fix Round <R> — Plan Finalized (auto-approved, no gate)`). Never ask for approval.
@@ -473,8 +475,9 @@ Re-read the file from disk to confirm it exists, then announce it and log it und
 Execute the plan exactly, marking each step `[x]` as it completes. Application code goes in `src/` (or
 the recorded `## Code Root`), unit tests under the repo-root `tests/unit/`, nothing in `spec/` except
 Step 7's contract edits. A needed deviation → revise the plan file, announce what changed and why, log
-it, continue. **Fix the code, never the check**: SH-6 forbids deleting, skipping or weakening a
-test, lowering the coverage minimum or editing an approved test plan to make feedback "pass".
+it, continue. No emoji in code or tests (`implementation/code-generation.md` Generation Phase Rules).
+**Fix the code, never the check**: SH-6 forbids deleting, skipping or weakening a
+test, lowering the coverage minimum or editing an existing test plan to make feedback "pass".
 
 ## Step 11 — Re-run the COMPLETE gate chain
 

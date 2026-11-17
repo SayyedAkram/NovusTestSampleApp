@@ -106,7 +106,7 @@ Resolve `aire-workflow/` and load:
 - **`agents/change-request-analyst.md`** — the read-only analyst, executed inline at Phases 2–4.
 - `workflows/dev-implement.md` — for its contracts, not its steps. This workflow never executes its
   branch, generation, gate-chain or PR steps; it hands those to `dev-implement` (Phase 11). What binds
-  here is Step 1.7 (single-session) and the rule that an approved test plan is **read, never rewritten
+  here is Step 1.7 (single-session) and the rule that an existing test plan is **read, never rewritten
   to match code**.
 
 ---
@@ -669,6 +669,7 @@ NEXT ACTIONS:
        updates exactly those tests, runs every gate, and raises the [STORY] PR.
    2.  The Verification Engineer can review the amended test plans now --
        they are in [TEST] PR <TEST PR URL>, into `<base-branch>`.
+       Changes needed? /ve-list-work -> C updates that PR.
 
 Type the keyword EXACTLY as shown -- any other phrasing is not a framework trigger.
 ```
@@ -687,6 +688,7 @@ Type the keyword EXACTLY as shown -- any other phrasing is not a framework trigg
 
 NEXT: those stories are built as usual, against the corrected contracts:
       dev-implement <X.Y>
+      Verification Engineer: review the test plans in the [TEST] PR (changes: /ve-list-work -> C).
 ```
 
 Log which variant was shown.
