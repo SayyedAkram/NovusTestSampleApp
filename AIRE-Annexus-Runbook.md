@@ -186,7 +186,7 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
 
    ```
    using aire annexus implement https://dev.azure.com/myorg/MyProject/_workitems/edit/4800   # an Azure DevOps Epic
-   using aire annexus implement 4800                                                         # an Epic ID (the project name is asked if it cannot be derived)
+   using aire annexus implement 4800                                                         # an Epic ID (the project name which the work item belongs to is asked if it cannot be derived automatically by the framework)
    ```
 
 3. **Workspace Detection runs.** It always runs in the order below. Most of it is automatic, and
@@ -248,7 +248,7 @@ It looks in this order:
   working without ATLAS, so it closes with `/stitch-delta-local` skill.
 - **Way 2: answer `A`**, connect Helix or create the deep dive on ATLAS, then type `using aire annexus implement <epic>` again.
 
-**Reverse engineering** (after `B`):
+**Reverse engineering** (If you select option `B`):
 
 1. The framework analyses the code base and writes the business overview, architecture, code
    structure, API documentation, component inventory, interaction diagrams, technology stack,
