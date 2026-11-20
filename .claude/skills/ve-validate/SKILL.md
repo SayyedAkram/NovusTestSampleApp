@@ -6,10 +6,10 @@ description: >
   Azure DevOps Boards). Bug or enhancement cycle: runs on the bug or enhancement branch, before its
   [BUG]/[ENH] PR merges, on the cycle's one ticket. Pulls the branch, reads every test case of the
   story's test plan and crawls the code to check it is built the way each case says (Matches,
-  Differs, Missing, or Cannot tell from code), runs the unit and API contract tests with coverage
+  Differs or Missing), runs the unit and API contract tests with coverage
   and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests,
   traces every acceptance criterion and requirement of the story to a passing test, checks the
-  quality gates (unit coverage of the story's changed lines 85 percent or more, the story's API
+  quality gates (unit coverage of the story's changed lines 90 percent or more, the story's API
   contract, integration (if applicable), end-to-end (if applicable) and accessibility (if
   applicable) tests all passing, no open Critical or High
   bug linked to the story, security scan clean), and writes
@@ -215,11 +215,13 @@ failures are not reported here.
      - `Matches`: the code does what the case expects;
      - `Differs`: the code does something else, and what it does instead;
      - `Missing`: no code implements the step;
-     - `Cannot tell from code`: the result depends on runtime, data or the deployed environment;
      - `Out of scope`: every step of the case relies on code outside the story scope. Nothing more is
        recorded for it.
-   - **Code evidence**: the file and line references that show the verdict. A verdict without
-     references is `Cannot tell from code`.
+   - **Code evidence**: the file and line references that show the verdict. Every case in the story
+     scope gets `Matches`, `Differs` or `Missing`, backed by references. A case about runtime
+     behaviour (performance, rendering, accessibility, configuration) is judged from the code that
+     produces it: the query and its limits, the markup and style rules, the settings it reads. Keep
+     crawling until the references are found; never leave a case without a verdict.
    - **Test**: the unit, API contract, integration, end-to-end or accessibility tests that exercise
      the same behaviour and their Step 5 result, or `none`.
 
@@ -252,7 +254,7 @@ failures are not reported here.
 
 | Gate | Target |
 |---|---|
-| Unit test coverage of the story's changed lines | 85 percent or more |
+| Unit test coverage of the story's changed lines | 90 percent or more |
 | The story's API contract tests | all passing |
 | Integration tests of the story's code (if applicable) | all passing |
 | End-to-end tests of the story's code (if applicable) | all passing |
@@ -328,11 +330,10 @@ not run).
 |-----------|-------|--------------|---------------|------------------|--------|
 | TC-INT-01 | Happy path | Matches | <file:line, file:line> | <test file and name> | Pass |
 | TC-API-03 | Error handling | Differs: returns 400, the case expects 401 | <file:line> | none | ISSUE-03 |
-| TC-PERF-01 | Non-functional | Cannot tell from code | | none | |
+| TC-PERF-01 | Non-functional | Matches: the list query is paged at 50 rows | <file:line> | none | Pass |
 | TC-INT-04 | Integration points | Out of scope | | | |
 
-Matches <a>, differs <b>, missing <c>, cannot tell from code <d>, out of scope <e>, of <total> test
-cases.
+Matches <a>, differs <b>, missing <c>, out of scope <e>, of <total> test cases.
 
 ## Functional Testing
 
@@ -456,7 +457,7 @@ The audit entry, appended at the end of `runtime-artifacts/audit.md`:
    **Report**: <report path>, <in the [TEST] pull request <URL> | pushed to <cycle-branch>>
    **Result**: <PASS | FAIL | BLOCKED>. <I> Critical or High issues in the story's code.
    **Code against the test plan**: <a> of <total> test cases match the code, <b> differ, <c> missing,
-   <d> cannot be told from code, <e> out of scope.
+   <e> out of scope.
    **Unit coverage of the story's changed lines**: <x> percent.
    **Tests**: <P> passing, <F> failing (unit, API contract<, integration, end-to-end, accessibility>).
 
