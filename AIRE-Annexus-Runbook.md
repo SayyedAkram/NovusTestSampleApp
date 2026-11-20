@@ -845,8 +845,10 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 **The following order is mandatory:**
 
 1. **Review the `[BUG]` pull request.** The Verification Engineer runs `/ve-validate` and then
-   `/ve-regression` on the bug branch and requests changes for any issue they report. Changes
-   requested → `pr-fix <PR-NUMBER>` (Part 7).
+   `/ve-regression` on the bug branch. The Verification Engineer reads the reports and decides. To
+   reject, once the bug is on DEV, they use `/ve-list-work` Option B and log the bug with
+   `/raise-defect`.
+   Changes requested in review → `pr-fix <PR-NUMBER>` (Part 7).
 2. **Test plan edits:** to change the test plan, the Verification Engineer runs `/ve-list-work` and
    chooses Option C. It updates the test plan on the bug branch and updates the `[BUG]` pull request.
 3. **Once the pull request is approved, and before it merges,** run `/archive-epic` on the bug branch.
@@ -930,8 +932,9 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 The same order as the bug journey (Part 3, Step 4):
 
 1. Review. The Verification Engineer runs `/ve-validate` and then `/ve-regression` on the
-   enhancement branch and requests changes for any issue they report. `pr-fix` for requested
-   changes. Test-plan edits committed on the enhancement branch.
+   enhancement branch. The Verification Engineer reads the reports and decides. To reject, once the
+   ticket is In Testing, they use `/ve-list-work` Option B and log the bug with `/raise-defect`.
+   `pr-fix` for changes requested in review. Test-plan edits committed on the enhancement branch.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
 3. Merge manually.
@@ -1167,8 +1170,8 @@ request, and they never change a status.
 
 | Skill | What it does | Report |
 |---|---|---|
-| `/ve-validate` | Asks which story (Ready for Testing or In Testing). Runs the unit and API contract tests with coverage, and the integration, end-to-end and accessibility tests (if applicable). Checks that every acceptance criterion and requirement of the story has a passing test. Reads every test case of the story's test plan and goes through the code to check it is built the way the case says: matches, differs, missing, or cannot tell from code (checked on DEV), with the file and line that show it. Checks the quality gates: unit coverage of the story's changed lines at least 85%, API contract tests all passing, no open Critical or High bug linked to the story, and no Critical or High security finding. It checks only the story's own code and reports only Critical and High findings | `validation-report-v<n>-<date>.md` |
-| `/ve-regression` | Needs a validation report for the story first. Asks which earlier run to compare against: the latest report, the unit and API contract test run captured before the story's code was written, or a report you name. Runs all the tests again (unit, API contract, and integration, end-to-end and accessibility if applicable) and lists new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure | `regression-report-v<n>-<date>.md` |
+| `/ve-validate` | Asks which story (Ready for Testing or In Testing). Runs the unit and API contract tests with coverage, and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. Checks that every acceptance criterion and requirement of the story has a passing test. Reads every test case of the story's test plan and goes through the code to check it is built the way the case says: matches, differs, missing, or cannot tell from code (checked on DEV), with the file and line that show it. Checks the quality gates: unit coverage of the story's changed lines at least 85%, API contract tests all passing, no open Critical or High bug linked to the story, and no Critical or High security finding. It checks only the story's own code and reports only Critical and High findings | `validation-report-v<n>-<date>.md` |
+| `/ve-regression` | Needs a validation report for the story first. Asks which earlier run to compare against: the latest report, the unit and API contract test run captured before the story's code was written, or a report you name. Runs all the tests again (unit, API contract, and integration (if applicable), end-to-end (if applicable) and accessibility (if applicable)) and lists new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure | `regression-report-v<n>-<date>.md` |
 
 Both reports go into the story's test-plan folder: for an Epic story,
 `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`, through the Epic's `[TEST]` pull request; for a
@@ -1186,7 +1189,8 @@ actual result and evidence, the fields `/raise-defect` asks for.
 4. Execute its test plan in the DEV environment.
 5. `/ve-list-work` → **B**:
    - passes → `<story> approve` → **Closed**.
-   - fails (a bug in either report or on DEV) → `<story> reject` → **Bug fixing**, and
+   - the Verification Engineer reads both reports and the DEV results and decides.
+   - fails (a bug they accept, from either report or DEV) → `<story> reject` → **Bug fixing**, and
      `/raise-defect` opens with the story linked.
 
 ## 6.5 Defect Reporting
@@ -1338,7 +1342,7 @@ Start a skill with `/<name>` or by describing what you want.
 | `/ve-implement` | Verification Engineer | Write or refresh one story's test plan. Also run by the design handoff for every story | Any. Publishes through the `[TEST]` pull request (Epic) or a `ve/...` pull request (bug, enhancement) |
 | `/ve-list-work` | Verification Engineer | List work by live status, approve or reject, or change a test plan | Any. Never switches it |
 | `/ve-validate` | Verification Engineer | A story is Ready for Testing or In Testing: run its tests against the merged code and check the quality gates. A bug or enhancement: while its pull request is in review | Base branch (Epic), or the bug or enhancement branch. The report goes into the `[TEST]` pull request (Epic) or the `[BUG]` or `[ENH]` pull request |
-| `/ve-regression` | Verification Engineer | After `/ve-validate`: run all the tests again (unit, API contract, and integration, end-to-end and accessibility if applicable) and compare them with an earlier run | The same branch as `/ve-validate`, and the report goes to the same place |
+| `/ve-regression` | Verification Engineer | After `/ve-validate`: run all the tests again (unit, API contract, and integration (if applicable), end-to-end (if applicable) and accessibility (if applicable)) and compare them with an earlier run | The same branch as `/ve-validate`, and the report goes to the same place |
 | `/raise-defect` | Verification Engineer | A bug found while testing | Any |
 | `/pr-generator` | Developer | Raise a pull request yourself. Workflows run it for you | The branch to raise from |
 | `/pr-review` | Reviewer | Review any pull request with tagged inline comments. Workflows run it for you | Any |

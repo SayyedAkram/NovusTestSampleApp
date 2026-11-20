@@ -7,10 +7,11 @@ description: >
   [BUG]/[ENH] PR merges, on the cycle's one ticket. Pulls the branch, reads every test case of the
   story's test plan and crawls the code to check it is built the way each case says (Matches,
   Differs, Missing, or Cannot tell from code), runs the unit and API contract tests with coverage
-  and the integration, end-to-end and accessibility tests (if applicable),
+  and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests,
   traces every acceptance criterion and requirement of the story to a passing test, checks the
   quality gates (unit coverage of the story's changed lines 85 percent or more, the story's API
-  contract, integration, end-to-end and accessibility tests all passing, no open Critical or High
+  contract, integration (if applicable), end-to-end (if applicable) and accessibility (if
+  applicable) tests all passing, no open Critical or High
   bug linked to the story, security scan clean), and writes
   validation-report-v<n>-<YYYY-MM-DD>.md into the story's test-plan folder
   (test-plans/<cycle>/<TICKET-ID>-<title>/ through the epic's [TEST] PR, or
@@ -30,8 +31,8 @@ allowed-tools: Read Grep Glob Edit Write Bash
 The Verification Engineer runs this. It checks two things:
 - **The code against the test plan**: every test case of the story's test plan is checked against
   the code.
-- **The tests and the quality gates**: the unit and API contract tests, and the integration,
-  end-to-end and accessibility tests (if applicable), pass and the quality gates are met.
+- **The tests and the quality gates**: the unit and API contract tests, and the integration (if applicable),
+  end-to-end (if applicable) and accessibility (if applicable) tests, pass and the quality gates are met.
 
 It checks only the story's own code (the story scope, Step 3 item 5) and reports only Critical and
 High findings in it.
@@ -53,7 +54,7 @@ High findings in it.
 |---|---|
 | The story, its acceptance criteria and requirement IDs | `spec/plans/stories.md` and `spec/plans/requirements.md` in `<docs>` |
 | Live story status and the bugs linked to the story | Azure DevOps Boards, with the Azure CLI |
-| The test commands | unit and API contract: `reports/unit-test-evidence/<story-key>/evidence-manifest.md` and `reports/api-contract-test-evidence/<story-key>/evidence-manifest.md` in `<docs>` (`Commands run`); integration, end-to-end and accessibility (if applicable): the project's package manifest or build file (Step 3) |
+| The test commands | unit and API contract: `reports/unit-test-evidence/<story-key>/evidence-manifest.md` and `reports/api-contract-test-evidence/<story-key>/evidence-manifest.md` in `<docs>` (`Commands run`); integration (if applicable), end-to-end (if applicable) and accessibility (if applicable): the project's package manifest or build file (Step 3) |
 | The code and the tests | the working tree, after a pull |
 
 **Boundaries:**
@@ -431,8 +432,13 @@ The audit entry, appended at the end of `runtime-artifacts/audit.md`:
    **Unit coverage of the story's changed lines**: <x> percent.
    **Tests**: <P> passing, <F> failing (unit, API contract<, integration, end-to-end, accessibility>).
 
-   **Next step:** run /ve-regression for <Story N.M | TICKET-ID>.
+   **Next step:** Read the report then run /ve-regression for <Story N.M | TICKET-ID>.
+   **Issues found:** read the report and decide. To reject, use /ve-list-work Option B
+   (`<N.M | TICKET-ID> reject`) and log each issue as a bug with /raise-defect, linked to
+   <Story N.M | TICKET-ID>. 
    ```
+
+   Print the `Issues found` line only when the report has at least one issue.
 
 Say nothing after it.
 
