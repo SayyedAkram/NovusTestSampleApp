@@ -5,7 +5,7 @@ description: >
   workflow does: needs a /ve-validate report for the story first, asks which earlier run to compare
   against (the latest validation or regression report, the test run dev-implement
   captured before the story's code was written, or a named report), runs all unit and API contract
-  tests on the branch /ve-validate runs on (the Base Branch for an epic story, the bug or
+  tests, and the integration, end-to-end and accessibility tests (if applicable), on the branch /ve-validate runs on (the Base Branch for an epic story, the bug or
   enhancement branch for a bug or enhancement ticket), and compares the results with
   that baseline: new failures (regressions), fixed tests, flaky tests and coverage changes, each new
   failure investigated with its probable cause, severity, steps to reproduce and evidence. Writes
@@ -22,7 +22,8 @@ allowed-tools: Read Grep Glob Edit Write Bash
 # ve-regression: Check That Nothing Else Broke
 
 The Verification Engineer runs this after `/ve-validate` for the same story. It runs all unit and
-API contract tests on the code and compares the results with an earlier run.
+API contract tests, and the integration, end-to-end and accessibility tests (if applicable), on the
+code and compares the results with an earlier run.
 
 It runs on the same branch as `/ve-validate`, uses its `<story-key>` and `<docs>`, and follows its
 boundaries.
@@ -65,7 +66,8 @@ is now; otherwise **B**.
 | A or C | the report's Test Execution Summary, failing-test list and coverage | its `Code under test` line |
 | B | `reports/unit-test-evidence/<story-key>/baseline-regression.log` in `<docs>` | the base SHA in that folder's `evidence-manifest.md` (`Branch / head`) |
 
-With B, show coverage changes as N/A.
+With B, show coverage changes as N/A, and list the integration, end-to-end and accessibility
+results without a comparison: the story baseline has only unit and API contract tests.
 
 ---
 
@@ -80,10 +82,10 @@ With B, show coverage changes as N/A.
 
 ---
 
-## Step 4: Run All Unit and API Contract Tests
+## Step 4: Run All the Tests
 
-Run `/ve-validate` Step 5 items 1 and 2 on every test in `tests/unit/` and `tests/api/`, not only
-the story's. Keep the full output. Never assume a result.
+Run `/ve-validate` Step 5 items 1 to 5 on every test of each kind, not only the story's. Keep the
+full output. Never assume a result.
 
 ---
 
@@ -111,10 +113,10 @@ listed with the module.
 - **Probable cause:** the commits since the baseline that touched the code the test covers
   (`git log --oneline <baseline-sha>..HEAD -- <files>`), and the story each belongs to.
 - **Severity**, steps to reproduce, expected and actual result and evidence, in the same scale and
-  form as `/ve-validate` Step 7, numbered `REG-<nn>`.
+  form as `/ve-validate` Step 7, numbered `REG-<nn>`. Only Critical and High regressions are
+  reported.
 
-**Overall status:** NO REGRESSIONS, MINOR REGRESSIONS (only Medium or Low), or MAJOR REGRESSIONS
-(any Critical or High).
+**Overall status:** NO REGRESSIONS, or REGRESSIONS FOUND (any Critical or High regression).
 
 ---
 
@@ -135,7 +137,7 @@ the highest `regression-report-v*` already in the folder (1 when none). Write it
 
 ## Summary
 
-**Overall status**: NO REGRESSIONS | MINOR REGRESSIONS | MAJOR REGRESSIONS
+**Overall status**: NO REGRESSIONS | REGRESSIONS FOUND
 
 New failures: <X>. Fixed: <Y>. Flaky: <Z>.
 
@@ -155,13 +157,13 @@ New failures: <X>. Fixed: <Y>. Flaky: <Z>.
 
 ## New Failures
 
-| ID | Test | Unit or API | Baseline | Now | Regression or expected change | Severity |
+| ID | Test | Kind | Baseline | Now | Regression or expected change | Severity |
 |----|------|-------|----------|-----|-------------------------------|----------|
 
 ## Regression Details
 
 ### REG-01: <test name>
-**Severity**: <Critical | High | Medium | Low>
+**Severity**: <Critical | High>
 **Probable cause**: <analysis>
 **Related changes**: <commits and stories>
 **Steps to reproduce**: <command, working directory, commit, test>
@@ -252,7 +254,8 @@ Say nothing after it.
 - **A validation report comes first.** No `validation-report-v*` for the story, stop and point to
   `/ve-validate`.
 - **Always confirm the baseline** before running anything.
-- **Run all unit and API contract tests** every time and never assume a result.
+- **Run all the tests** (unit, API contract, and integration, end-to-end and accessibility if
+  applicable) every time and never assume a result.
 - **Every new failure is classified** as a regression or an expected change, with its evidence.
 - **Never run anything against a deployed environment**, never change status, code, tests or the
   test plan.

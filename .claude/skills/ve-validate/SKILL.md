@@ -6,15 +6,17 @@ description: >
   Azure DevOps Boards). Bug or enhancement cycle: runs on the bug or enhancement branch, before its
   [BUG]/[ENH] PR merges, on the cycle's one ticket. Pulls the branch, reads every test case of the
   story's test plan and crawls the code to check it is built the way each case says (Matches,
-  Differs, Missing, or Cannot tell from code), runs the unit and API contract tests with coverage,
+  Differs, Missing, or Cannot tell from code), runs the unit and API contract tests with coverage
+  and the integration, end-to-end and accessibility tests (if applicable),
   traces every acceptance criterion and requirement of the story to a passing test, checks the
-  quality gates (unit coverage 85 percent or more, API contract tests all passing, no open Critical
-  or High bug linked to the story, security scan clean), and writes
+  quality gates (unit coverage of the story's changed lines 85 percent or more, the story's API
+  contract, integration, end-to-end and accessibility tests all passing, no open Critical or High
+  bug linked to the story, security scan clean), and writes
   validation-report-v<n>-<YYYY-MM-DD>.md into the story's test-plan folder
   (test-plans/<cycle>/<TICKET-ID>-<title>/ through the epic's [TEST] PR, or
   test-plans/<TICKET-ID>-<title>/ committed on the bug or enhancement branch). Needs no deployed
-  environment. Never changes story or bug status, never edits code,
-  tests or the test plan, and never raises a bug.
+  environment. Checks only the story's own code and reports only Critical and High findings. Never
+  changes story or bug status, never edits code, tests or the test plan, and never raises a bug.
 when_to_use: >
   Trigger when the user says: "ve-validate", "/ve-validate 1.2", "/ve-validate 4822",
   "validate story 1.2", "validate this story", "validate this bug", "validate this enhancement",
@@ -28,7 +30,11 @@ allowed-tools: Read Grep Glob Edit Write Bash
 The Verification Engineer runs this. It checks two things:
 - **The code against the test plan**: every test case of the story's test plan is checked against
   the code.
-- **The tests and the quality gates**: the unit and API contract tests pass and the gates are met.
+- **The tests and the quality gates**: the unit and API contract tests, and the integration,
+  end-to-end and accessibility tests (if applicable), pass and the quality gates are met.
+
+It checks only the story's own code (the story scope, Step 3 item 5) and reports only Critical and
+High findings in it.
 
 **Where it runs, by cycle:**
 
@@ -38,7 +44,7 @@ The Verification Engineer runs this. It checks two things:
 | Story | one story, Ready for Testing or In Testing | the cycle's one ticket, once its code is committed |
 | `<story-key>` | `story-<N.M>` | `bug-<ID>` or `enhancement-<ID>` |
 | `<docs>`: where `spec/`, `runtime-artifacts/` and `reports/` are read | `git show origin/<epic-branch>:<path>` | the working tree |
-| The story's test plan | `<Test Plan Folder><TICKET-ID>-<title>/`, from the open `[TEST]` pull request's branch when there is one for this cycle, otherwise the working tree (Step 3) | the Test Plan Folder, `test-plans/<TICKET-ID>-<title>/`, in the working tree |
+| The story's test plan | `<Test Plan Folder><TICKET-ID>-<title>/` in the working tree (the Base Branch), or from the open `[TEST]` pull request's branch when that branch has a newer version of the folder (Step 3) | the Test Plan Folder, `test-plans/<TICKET-ID>-<title>/`, in the working tree |
 | The report and the audit entry go | the report into the `[TEST]` pull request; the audit entry to `runtime-artifacts/audit.md` on the epic branch | both in one commit on the cycle branch, so into the `[BUG]`/`[ENH]` pull request |
 
 **What it reads:**
@@ -47,11 +53,11 @@ The Verification Engineer runs this. It checks two things:
 |---|---|
 | The story, its acceptance criteria and requirement IDs | `spec/plans/stories.md` and `spec/plans/requirements.md` in `<docs>` |
 | Live story status and the bugs linked to the story | Azure DevOps Boards, with the Azure CLI |
-| The test commands | `reports/unit-test-evidence/<story-key>/evidence-manifest.md` and `reports/api-contract-test-evidence/<story-key>/evidence-manifest.md` in `<docs>` (`Commands run`) |
+| The test commands | unit and API contract: `reports/unit-test-evidence/<story-key>/evidence-manifest.md` and `reports/api-contract-test-evidence/<story-key>/evidence-manifest.md` in `<docs>` (`Commands run`); integration, end-to-end and accessibility (if applicable): the project's package manifest or build file (Step 3) |
 | The code and the tests | the working tree, after a pull |
 
 **Boundaries:**
-- Runs only on the branch the table names, and never switches it.
+- Runs only on the branch the table names, and never switch it.
 - Never runs anything against DEV or any other deployed environment.
 - Writes only its report (into the story's test-plan folder) and one audit entry. Never edits code,
   tests, the test plan, the Story Tracker or any status, and never raises a bug.
@@ -119,17 +125,17 @@ None to offer, say `No story is Ready for Testing or In Testing.` and stop.
 
 1. **Test plan.**
    - **Bug or enhancement cycle**: the Test Plan Folder in the working tree.
-   - **Epic cycle**: `<cycle>` is the Test Plan Folder name without `test-plans/`.
-     - List the cycle's test-plan branches:
-       `git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/test-plans/<cycle>*'`.
-     - Find the one with an open `[TEST]` pull request: `gh pr list --head <branch> --state open --json number,url`
+   - **Epic cycle**: the Base Branch holds every test plan whose `[TEST]` pull request has merged.
+     `<cycle>` is the Test Plan Folder name without `test-plans/`.
+     - Read the folder starting `<TICKET-ID>-` in `test-plans/` folder in the working tree.
+     - Check for an open `[TEST]` pull request of this cycle. List the cycle's test-plan branches,
+       `git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/test-plans/<cycle>*'`,
+       and find the one with an open PR: `gh pr list --head <branch> --state open --json number,url`
        (GitHub) or `az repos pr list --org "<Org>" --project "<Project>" --repository "<Repo>" --source-branch <branch> --status active -o json`
        (Azure Repos).
-     - **Open PR found**: read the story's folder from it:
-       `git ls-tree -r --name-only origin/<branch> -- <Test Plan Folder>` to find the folder starting
-       `<TICKET-ID>-`, then `git show origin/<branch>:<file>` for each file.
-     - **None open**: read the folder starting `<TICKET-ID>-` in `<Test Plan Folder>` in the working
-       tree.
+     - **Open PR that changes the story's folder** (`git diff --name-only HEAD origin/<branch> -- <Test Plan Folder>`
+       lists a file under the folder starting `<TICKET-ID>-`): read the folder from that branch
+       instead, with `git show origin/<branch>:<file>`. It holds the newer version, not merged yet.
 
    Read `test-plan-summary.md` and every `*-test-steps.md` in it. No test plan, ask:
    ```markdown
@@ -143,11 +149,19 @@ None to offer, say `No story is Ready for Testing or In Testing.` and stop.
    On B, skip Step 6 item 1 and say so in the report.
 2. **Requirements in scope.** From `stories.md`, the story's acceptance criteria (`AC-<n>`) and the
    requirement IDs it references. From `requirements.md`, the text of each of those requirements.
-3. **Test commands.** The exact commands, working directories and coverage flags from the two
-   evidence manifests. A manifest missing, use the project's standard unit or API test command for
-   its stack and record that in the report.
-4. **The story's own tests.** The test files listed in the same evidence folders and in
-   `coverage/changed-lines-coverage.json`.
+3. **Test commands.**
+   - **Unit and API contract**: the exact commands, working directories and coverage flags from the
+     two evidence manifests. A manifest missing, use the project's standard unit or API test command
+     for its stack and record that in the report
+
+4. **The story scope.**
+   - **Files**: the `files` in `reports/unit-test-evidence/<story-key>/coverage/changed-lines-coverage.json`
+     and the paths on the story's `**Touches**:` line in `stories.md`. A file, route or endpoint on
+     another story's `**Touches**:` line is outside the scope, whether that story is built or not.
+   - **Changed lines**: `git diff --unified=0 <base> <head> -- <files>`, with the base and head from
+     the `Branch / head` line of the unit evidence manifest. When the head commit is not reachable (a
+     squash merge or a deleted branch), use the story's merge commit on the branch:
+     `git diff --unified=0 <merge>^1 <merge> -- <files>`.
 
 ---
 
@@ -160,48 +174,60 @@ None to offer, say `No story is Ready for Testing or In Testing.` and stop.
 
 ---
 
-## Step 5: Run the Unit and API Contract Tests
+## Step 5: Run the Tests
 
 Run with the Step 3 commands and keep the full output of each run:
 
-1. **Unit tests** (`tests/unit/`), with coverage. Record the overall line coverage from the coverage
-   tool's summary.
+1. **Unit tests** (`tests/unit/`), with coverage. Record the coverage of the story's changed lines:
+   covered lines over changed executable lines (Step 3 item 5), from the coverage report's line
+   records. A changed file the coverage report does not measure counts as uncovered.
 2. **API contract tests** (`tests/api/`).
-3. **Security scan**, for the tools the project's stack can run:
+3. **Integration tests** (if applicable).
+4. **End-to-end tests** (if applicable).
+5. **Accessibility tests** (if applicable).
+
+   When a test needs the application running, start it locally with the project's own start
+   command and stop it after. Never point a test at DEV or any other deployed environment.
+6. **Security scan**, for the tools the project's stack can run:
    - dependency audit: `npm audit --json`, `pip-audit`, `govulncheck ./...`,
      `dotnet list package --vulnerable --include-transitive`, or the OWASP dependency-check plugin;
    - static security: `semgrep --config auto`, `bandit -r src`, `gosec ./...`, or SpotBugs with
      find-sec-bugs.
 
-   A tool that cannot run is recorded as not run.
 
-Never assume a result. A test run that does not start is a failure with its error.
+Never assume a result. A test run that does not start is a failure with its error. A failing test
+counts only when it is one of the story's own tests or it exercises code in the story scope; other
+failures are not reported here.
 
 ---
 
 ## Step 6: Check the Code and the Requirements
 
-1. **Code against the test plan.** For every test case in the story's plan (`TC-<PLAN>-<nn>`), read
+1. **Code against the test plan.** For every test case in the story's test plan (`TC-<PLAN>-<nn>`), read
    its preconditions, test data, steps and expected result, then crawl the code: start where the
    steps start (the screen, route, endpoint or command), follow the call path through handlers,
    services, validation and data access, and decide whether the code does what the case expects.
    For example, a step that submits an expired token and expects a 401 with a message means finding
-   the token check, the status it returns and the message text. Record for each case:
+   the token check, the status it returns and the message text. Check only the steps whose code is
+   in the story scope. Record for each case:
    - **Code verdict**:
      - `Matches`: the code does what the case expects;
      - `Differs`: the code does something else, and what it does instead;
      - `Missing`: no code implements the step;
-     - `Cannot tell from code`: the result depends on runtime, data or the deployed environment.
+     - `Cannot tell from code`: the result depends on runtime, data or the deployed environment;
+     - `Out of scope`: every step of the case relies on code outside the story scope. Nothing more is
+       recorded for it.
    - **Code evidence**: the file and line references that show the verdict. A verdict without
      references is `Cannot tell from code`.
-   - **Unit or API test**: the tests that exercise the same behaviour and their Step 5 result, or
-     `none`.
+   - **Test**: the unit, API contract, integration, end-to-end or accessibility tests that exercise
+     the same behaviour and their Step 5 result, or `none`.
 
    Group the cases: happy path, edge cases, error handling, integration points, non-functional.
    A `Differs` or `Missing` case is an issue in Step 7, even when every test passes.
 2. **Requirements coverage.** For every acceptance criterion and requirement ID of the story, find at
-   least one unit or API test that checks it and passed in Step 5. Read the test code; the test name
-   alone is not proof. Each one is `Covered`, `Failing` (its test failed) or `Not covered`.
+   least one test that checks it and passed in Step 5. Read the test code; the test name
+   alone is not proof. Each one is `Covered`, `Failing` (its test failed), `Not covered`, or
+   `Out of scope` when only code outside the story scope delivers it.
 
 ---
 
@@ -211,29 +237,32 @@ Never assume a result. A test run that does not start is a failure with its erro
 
 | Gate | Target |
 |---|---|
-| Unit test coverage (overall) | 85 percent or more |
-| API contract tests | all passing |
+| Unit test coverage of the story's changed lines | 85 percent or more |
+| The story's API contract tests | all passing |
+| Integration tests of the story's code (if applicable) | all passing |
+| End-to-end tests of the story's code (if applicable) | all passing |
+| Accessibility tests of the story's code (if applicable) | all passing |
 | Open Critical bugs linked to the story | 0 |
 | Open High bugs linked to the story | 0 |
-| Security scan | no Critical or High finding |
+| Security scan | no Critical or High finding in the story scope |
 
 Linked bugs: `az boards work-item show --id <Tracker ID> --org "<Organization>" --expand relations -o json`,
 the `System.LinkTypes.Related` targets whose type is `Bug` and whose live status is not `Closed`,
 with their `Microsoft.VSTS.Common.Severity`. For a bug cycle, the ticket itself is not counted.
 
-**Issues.** Every `Differs` or `Missing` test case, failing test, failing gate and `Not covered`
-acceptance criterion or requirement is one issue, numbered `ISSUE-<nn>`, with the fields
-`/raise-defect` asks for:
-- **Severity**: Critical (a core behaviour of the story is broken, data loss, a security finding),
-  High (an acceptance criterion fails, a workaround exists), Medium (an edge case or error path
-  fails), Low (minor or cosmetic);
+**Issues.** A `Differs` or `Missing` test case, failing test, failing gate or `Not covered`
+acceptance criterion or requirement in the story scope is an issue only when it is Critical or High.
+Medium and Low findings, and anything outside the story scope, are not reported. Each issue is
+numbered `ISSUE-<nn>`, with the fields `/raise-defect` asks for:
+- **Severity**: Critical (a core behaviour of the story is broken, data loss, a security finding) or
+  High (an acceptance criterion fails, or a failed gate);
 - **Steps to reproduce**: the test case and the code path (file and line), or the command, working
   directory, commit and failing test;
 - **Expected result** and **Actual result**;
 - **Evidence**: the code references or the relevant lines of the test output.
 
-**Overall status**: PASS (every gate passed, no issue), PARTIAL (only Medium or Low issues), FAIL
-(any Critical or High issue, or any failed gate), BLOCKED (the tests could not run).
+**Overall status**: PASS (every gate passed, no issue), FAIL (any issue), BLOCKED (the tests could
+not run).
 
 ---
 
@@ -268,25 +297,27 @@ acceptance criterion or requirement is one issue, numbered `ISSUE-<nn>`, with th
 
 ## Summary
 
-**Overall status**: PASS | PARTIAL | FAIL | BLOCKED
+**Overall status**: PASS | FAIL | BLOCKED
+**Story scope**: <the files checked>
 
 <two or three plain sentences on what was checked and what was found>
 
 **Recommendation**:
 - [ ] Ready to close
-- [ ] Ready to close with minor issues (listed below)
-- [ ] Not ready: Critical or High issues must be fixed
+- [ ] Not ready: the issues below must be fixed
 - [ ] Blocked: <reason>
 
 ## Code Against the Test Plan
 
-| Test case | Group | Code verdict | Code evidence | Unit or API test | Result |
+| Test case | Group | Code verdict | Code evidence | Test | Result |
 |-----------|-------|--------------|---------------|------------------|--------|
 | TC-INT-01 | Happy path | Matches | <file:line, file:line> | <test file and name> | Pass |
 | TC-API-03 | Error handling | Differs: returns 400, the case expects 401 | <file:line> | none | ISSUE-03 |
 | TC-PERF-01 | Non-functional | Cannot tell from code | | none | |
+| TC-INT-04 | Integration points | Out of scope | | | |
 
-Matches <a>, differs <b>, missing <c>, cannot tell from code <d>, of <total> test cases.
+Matches <a>, differs <b>, missing <c>, cannot tell from code <d>, out of scope <e>, of <total> test
+cases.
 
 ## Requirements Coverage
 
@@ -303,9 +334,12 @@ Total <X>, covered <Y>, failing <Z>, not covered <W>, coverage <Y/X> percent.
 |-------|---------|-------|--------|--------|---------|
 | Unit | <command> | | | | |
 | API contract | <command> | | | | |
+| Integration | <command, or "not applicable"> | | | | |
+| End-to-end | <command, or "not applicable"> | | | | |
+| Accessibility | <command, or "not applicable"> | | | | |
 
-Unit coverage (overall): <x> percent.
-Failing tests: <every failing test, file and name, or "none">.
+Unit coverage of the story's changed lines: <covered>/<changed> lines, <x> percent.
+Failing tests in the story scope: <file and name of each, or "none">.
 
 ## Quality Gates
 
@@ -325,9 +359,7 @@ Failing tests: <every failing test, file and name, or "none">.
 
 ## Recommendations
 
-**Must fix before the story is closed**: <Critical and High issues, or "none">
-**Should fix**: <Medium issues, or "none">
-**Can fix later**: <Low issues, or "none">
+**Must fix before the story is closed**: <the issues, or "none">
 ```
 
 ---
@@ -343,7 +375,7 @@ The audit entry, appended at the end of `runtime-artifacts/audit.md`:
 **User Input**: "<complete raw input>"
 **TRACKER ITEM**: "[#<id>](<work-item URL>)"
 **Code under test**: "<branch> at <short sha>"
-**Result**: "<PASS | PARTIAL | FAIL | BLOCKED>, <a>/<total> test cases match the code, <P> tests passing, <F> failing, <I> issues"
+**Result**: "<PASS | FAIL | BLOCKED>, <a>/<total> test cases match the code, <P> tests passing, <F> failing, <I> issues"
 **Report**: "<report path>, <[TEST] PR URL (updated | raised) | pushed to <cycle-branch>>"
 **AIRE VERSION**: "<N, read live from CLAUDE.md>"
 **Context**: ve-validate skill
@@ -393,10 +425,11 @@ The audit entry, appended at the end of `runtime-artifacts/audit.md`:
    # Validation complete: <Story N.M | Bug | Enhancement> (<TICKET-ID>)
 
    **Report**: <report path>, <in the [TEST] pull request <URL> | pushed to <cycle-branch>>
-   **Result**: <PASS | PARTIAL | FAIL | BLOCKED>. <I> issues found.
+   **Result**: <PASS | FAIL | BLOCKED>. <I> Critical or High issues in the story's code.
    **Code against the test plan**: <a> of <total> test cases match the code, <b> differ, <c> missing,
-   <d> cannot be told from code.
-   **Unit and API contract tests**: <P> passing, <F> failing.
+   <d> cannot be told from code, <e> out of scope.
+   **Unit coverage of the story's changed lines**: <x> percent.
+   **Tests**: <P> passing, <F> failing (unit, API contract<, integration, end-to-end, accessibility>).
 
    **Next step:** run /ve-regression for <Story N.M | TICKET-ID>.
    ```
@@ -407,6 +440,8 @@ Say nothing after it.
 
 ## Critical Rules
 
+- **Stay in the story scope.** Check only the story's own code, and report only Critical and High
+  findings in it. Never report code another story owns, built or not.
 - **Every test case of the plan gets a code verdict**, backed by file and line references. Passing
   tests never stand in for reading the code.
 - **Actually run the tests.** Never assume a result; a run that cannot start is a failure.
