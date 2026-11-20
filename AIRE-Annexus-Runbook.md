@@ -261,7 +261,7 @@ It looks in this order:
 
 **Who:** Intent Architect · **Answer:** `yes` or `no`, in the chat
 
-Asked once per cycle, right after the Epic branch is created:
+Asked once per cycle:
 
 ```
 Push the artifacts this cycle creates (spec/, runtime-artifacts/, reports/ — never code) to Atlas
