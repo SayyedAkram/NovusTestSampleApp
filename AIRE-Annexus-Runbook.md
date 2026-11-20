@@ -845,9 +845,10 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 **The following order is mandatory:**
 
 1. **Review the `[BUG]` pull request.** The Verification Engineer runs `/ve-validate` and then
-   `/ve-regression` on the bug branch. The Verification Engineer reads the reports and decides whether
-   the bug is approved or rejected. To reject, once the bug is on DEV, they use `/ve-list-work` Option B and log the bug with
-   `/raise-defect`.
+   `/ve-regression` on the bug branch. The Verification Engineer reads the reports, checks on the
+   DEV environment that every acceptance criterion is met correctly, and decides whether the bug is
+   approved or rejected. To reject, once the bug is on DEV, they use `/ve-list-work` Option B and
+   log the bug with `/raise-defect`.
    Changes requested in review → `pr-fix <PR-NUMBER>` (Part 7).
 2. **Test plan edits:** to change the test plan, the Verification Engineer runs `/ve-list-work` and
    chooses Option C. It updates the test plan on the bug branch and updates the `[BUG]` pull request.
@@ -932,8 +933,10 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 The same order as the bug journey (Part 3, Step 4):
 
 1. Review. The Verification Engineer runs `/ve-validate` and then `/ve-regression` on the
-   enhancement branch. The Verification Engineer reads the reports and decides whether the
-   ticket is approved or rejected. To reject, once the ticket is In Testing, they use `/ve-list-work` Option B and log the bug with `/raise-defect`.
+   enhancement branch. The Verification Engineer reads the reports, checks on the DEV environment
+   that every acceptance criterion is met correctly, and decides whether the ticket is approved or
+   rejected. To reject, once the ticket is In Testing, they use `/ve-list-work` Option B and log the
+   bug with `/raise-defect`.
    `pr-fix` for changes requested in review. Test-plan edits committed on the enhancement branch.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
@@ -1190,8 +1193,9 @@ actual result and evidence, the fields `/raise-defect` asks for.
 4. Execute its test plan in the DEV environment.
 5. `/ve-list-work` → **B**:
    - passes → `<story> approve` → **Closed**.
-   - the Verification Engineer reads both reports and decides whether the story is approved or
-     rejected.
+   - the Verification Engineer reads both reports, checks on the DEV environment that every
+     acceptance criterion of the story is met correctly, and decides whether the story is approved
+     or rejected.
    - fails (a bug they accept, from either report or DEV) → `<story> reject` → **Bug fixing**, and
      `/raise-defect` opens with the story linked.
 
