@@ -48,10 +48,10 @@ items are tracked in Azure DevOps Boards.
 
 | Role | Responsibilities |
 |---|---|
-| **Intent Architect** | Shapes the Epic, bug or enhancement, starts the workflow, answers the planning questions, approves the requirements and the stories, and closes the cycle |
-| **Architect** | Answers the design questions and approves each design document and the package versions |
+| **Intent Architect** | Shapes the Epic, change request or enhancement, starts the Epic cycle, answers the planning questions along with the whole pod, approves the requirements and the stories, and closes the cycle |
+| **Architect** | Answers the technical design questions and approves each design document and the package versions |
 | **Developer** | Builds one story at a time with `dev-implement`, addresses review comments with `pr-fix`, and reviews and merges pull requests together with the Verification Engineer |
-| **Verification Engineer** | Owns and approves the test plans, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
+| **Verification Engineer** | Owns and approves the test plans, checks each story's merged code with `/ve-validate` and `/ve-regression` skills, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
 
 
 ## 1.2 Work Item Statuses and Ownership
@@ -60,22 +60,22 @@ items are tracked in Azure DevOps Boards.
 
 | Status | Moved by | How |
 |---|---|---|
-| **ToDo** | AIRE Annexus, automatically | When the approved story set is pushed to Azure DevOps |
-| **In Progress** | AIRE Annexus, automatically | When a developer picks the story with `dev-implement`. The story is also assigned to that developer |
+| **ToDo** | AIRE Annexus, automatically | When the approved story set is pushed to Azure DevOps board by the framework |
+| **In Progress** | AIRE Annexus, automatically | When a developer picks a story with `dev-implement`. The story is also assigned to that developer automatically |
 | **Ready for Testing** | The Developer | Manually on the board after the pull request is merged manually |
 | **In Testing** | The Verification Engineer | Manually On the board, or by naming the story when `/ve-list-work`skill Option A offers to move it |
-| **Bug fixing** | The Verification Engineer | By rejecting the story in `/ve-list-work`skill Option B, or by raising a defect linked to the story with `/raise-defect` |
-| **Closed** | The Verification Engineer | By approving the story in `/ve-list-work` skill Option B by approving the story|
+| **Bug fixing** | The Verification Engineer | By rejecting the story in `/ve-list-work`skill Option B, or by raising a defect linked to the story with `/raise-defect` skill |
+| **Closed** | The Verification Engineer | By approving the story in `/ve-list-work` skill Option B |
 
 **Bugs:**
 
 | Status | Moved by | How |
 |---|---|---|
-| **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status |
+| **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status automatically |
 | **Active** | AIRE Annexus, automatically | When a developer starts the bug with `ticket-implement` or `epic-bugfix` |
 | **In-Revision** | The Developer | Manually on the board when the bug cannot be reproduced or contradicts the approved requirements |
 | **Resolved** | The Developer | Manually on the board after the bug fix PR is merged |
-| **Closed** | The Verification Engineer | When the retest passes, or when the bug is agreed not to be a bug using `/ve-list-work` skill Option B |
+| **Closed** | The Verification Engineer | When the retest passes and bug is fixed or the bug is agreed not to be a bug, both should be handled using `/ve-list-work` skill Option B |
 
 
 > **Note:** The board must have a column for every status above, with the same name.
@@ -87,11 +87,11 @@ items are tracked in Azure DevOps Boards.
 |---|---|
 | `src/` | All application code  | 
 | `tests/unit/`, `tests/api/` | Unit tests and API contract tests| 
-| `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` at close | 
-| `spec/spec-generation/` | Question files and generation plans | 
+| `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` when `/archive-epic` skill is used to close the cycle | 
+| `spec/spec-generation/` | Question files for pod to answer and generation plans | 
 | `spec/context-project/` | Additional Documents or wireframes provided by the pod: `existing-knowledge/` and `new-references/`, and the team's coding standards in `coding-guidelines/` | 
-| `test-plans/<cycle>/` | The manual test plans | 
-| `reports/` | Evidence only: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (written only by the hooks) | 
+| `test-plans/<cycle>/` | The test plans | 
+| `reports/` | Evidence of all testing and activities performed by the framework it includes: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (written only by the hooks) | 
 | `runtime-artifacts/` | `aire-state.md` (state), `audit.md` (audit trail) and `stories/<key>/` (one folder per story run) | 
 | `aire-archives/` | One folder per closed cycle, the stitch ledger, and `local-re/` (the local existing-system documents) |
 
@@ -100,14 +100,14 @@ items are tracked in Azure DevOps Boards.
 
 | Situation | Command |
 |---|---|
-| An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill | 
-| An Epic to build (new or existing codebase) | `using aire annexus implement <Epic link>` | 
-| A bug ticket | `ticket-implement <TICKET-ID>`, answer **A** | 
-| An enhancement ticket | `ticket-implement <TICKET-ID>`, answer **B** | 
+| An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill to create a Epic on Azure Devops Board | 
+| An Epic to build (on a new or existing codebase) | `using aire annexus implement <Epic link>` | 
+| A bug ticket | `ticket-implement <TICKET-ID>`, then answer **A** to invoke bug flow | 
+| An enhancement ticket | `ticket-implement <TICKET-ID>`, then answer **B** to invoke enhancement flow | 
 | A small behaviour change while an Epic is open | `epic-enhancement <TICKET-ID or description>` | 
 | A bug found in between an open Epic | `epic-bugfix <TICKET-ID or description>` | 
 | To incorporate a major change mid-Epic cycle | `epic-change-request <TICKET-ID>` | 
-| To fix comments on a open PR | `pr-fix <PR-NUMBER>` | 
+| To fix code based on the comments on a open PR | `pr-fix <PR-NUMBER>` | 
 
 
 ---
@@ -143,13 +143,13 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
 **Who:** Intent Architect · **Branch:** any · **Type:** `/intent-intake`
 
 1. Type `/intent-intake`. The skill first asks **what to create**:
-   - an **Epic** (the normal case),
+   - an **Epic** (the normal case)
    - an **Enhancement story** (labelled `enhancement`, standalone, built later with
-     `ticket-implement <TICKET-ID>`), or
+     `ticket-implement <TICKET-ID>`) 
    - a **Change request story** (labelled `change-request`, linked to a Epic, applied later
-     with `epic-change-request <TICKET-ID>` command).
+     with `epic-change-request <TICKET-ID>` command)
 2. It asks whether you have a **document** to work from (a PRD, research notes, a Confluence page, a
-   deck) or would rather **explain in plain English**.
+   deck etc) or would rather **explain in plain English**.
 3. Answer the **six baseline fields**: the outcome, how success is measured, the success signal, what is
    out of scope, the known constraints, and your confidence with the open unknowns.
 4. **Confirm the draft.** The work item is created in Azure DevOps, labelled `intent-intake`.
@@ -192,8 +192,7 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
 3. **Workspace Detection runs.** It always runs in the order below. Most of it is automatic, and
    each point says when you are asked something.
 
-   - **First, the welcome message appears.** It is stamped with the framework version. You do not
-     need to answer anything.
+   - **First, the welcome message appears.** 
    - **Next, the framework checks whether this project was started before.** If
      `runtime-artifacts/aire-state.md` already exists, the work is not started over. You see a
      "Welcome back" summary with the current phase, the current stage, the last completed step and the
@@ -594,8 +593,9 @@ commands in full.
 Runs in parallel with development: as soon as a story is merged and moved to Ready for
 Testing, the Verification Engineer tests it while the developer builds the next one. The
 procedure is described in [Part 6](#part-6-verification-engineer-procedures): move the story to In
-Testing, run the test plan in the DEV environment, then use `/ve-list-work` Option B to approve (Closed) or reject
-(Raise bug with `/raise-defect`).
+Testing, check its merged code with `/ve-validate` and `/ve-regression`, run the test plan in the DEV
+environment, then use `/ve-list-work` Option B to approve (Closed) or reject (Raise bug with
+`/raise-defect`).
 
 
 ### Step 19: Remaining Stories and Mid-Epic Changes
@@ -725,6 +725,7 @@ request.
 | Start the flow, analysis, design, test plan | Developer |
 | Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The fix. `pr-fix` for review comments | Developer |
+| Check the fix's code on the bug branch while the `[BUG]` pull request is in review (`/ve-validate`, `/ve-regression`) | Verification Engineer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | `/archive-epic` and the stitch | Developer |
 | Retest and record the decision (`/ve-list-work` Option B) | Verification Engineer |
@@ -843,7 +844,9 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 
 **The following order is mandatory:**
 
-1. **Review the `[BUG]` pull request.** Changes requested → `pr-fix <PR-NUMBER>` (Part 7).
+1. **Review the `[BUG]` pull request.** The Verification Engineer runs `/ve-validate` and then
+   `/ve-regression` on the bug branch and requests changes for any issue they report. Changes
+   requested → `pr-fix <PR-NUMBER>` (Part 7).
 2. **Test plan edits:** to change the test plan, the Verification Engineer runs `/ve-list-work` and
    chooses Option C. It updates the test plan on the bug branch and updates the `[BUG]` pull request.
 3. **Once the pull request is approved, and before it merges,** run `/archive-epic` on the bug branch.
@@ -926,7 +929,9 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 
 The same order as the bug journey (Part 3, Step 4):
 
-1. Review. `pr-fix` for requested changes. Test-plan edits committed on the enhancement branch.
+1. Review. The Verification Engineer runs `/ve-validate` and then `/ve-regression` on the
+   enhancement branch and requests changes for any issue they report. `pr-fix` for requested
+   changes. Test-plan edits committed on the enhancement branch.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
 3. Merge manually.
@@ -1149,17 +1154,42 @@ touching code, branches or status.
 - **Bug or enhancement cycle:** it updates the test plan on the bug or enhancement branch, and the
   change goes into the `[BUG]` or `[ENH]` pull request.
 
-## 6.3 Story Testing Procedure
+## 6.3 Code Checks: Validation and Regression
+
+Two skills check a story's merged code before you test it on DEV. They check the code on the base
+branch against the story's test plan and run its unit and API contract tests. They need no deployed environment and no developer pull
+request, and they never change a status.
+
+**Branch:** with no uncommitted changes, and both skills pull it first:
+- **Epic story:** the base branch, once the story is Ready for Testing or In Testing.
+- **Bug or enhancement:** the bug or enhancement branch, once the fix is committed and before
+  `/archive-epic` runs on it, so while its `[BUG]` or `[ENH]` pull request is in review.
+
+| Skill | What it does | Report |
+|---|---|---|
+| `/ve-validate` | Asks which story (Ready for Testing or In Testing). Runs the unit and API contract tests with coverage. Checks that every acceptance criterion and requirement of the story has a passing test. Reads every test case of the story's test plan and goes through the code to check it is built the way the case says: matches, differs, missing, or cannot tell from code (checked on DEV), with the file and line that show it. Checks the quality gates: unit coverage at least 85%, API contract tests all passing, no open Critical or High bug linked to the story, and no Critical or High security finding | `validation-report-v<n>-<date>.md` |
+| `/ve-regression` | Needs a validation report for the story first. Asks which earlier run to compare against: the latest report, the unit and API contract test run captured before the story's code was written, or a report you name. Runs all unit and API contract tests and lists new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure | `regression-report-v<n>-<date>.md` |
+
+Both reports go into the story's test-plan folder: for an Epic story,
+`test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`, through the Epic's `[TEST]` pull request; for a
+bug or enhancement, `test-plans/<TICKET-ID>-<title>/`, committed on its branch, so into its `[BUG]`
+or `[ENH]` pull request. Earlier reports are kept, so a story checked again after a
+bug fix gets `v2`. Every issue in a report has its severity, steps to reproduce, expected result,
+actual result and evidence, the fields `/raise-defect` asks for.
+
+## 6.4 Story Testing Procedure
 
 1. A developer merges a story and moves it to **Ready for
    Testing**.
 2. `/ve-list-work` → **A**. Name the story to move it to **In Testing** (or move it on the board).
-3. Execute its test plan in the DEV environment.
-4. `/ve-list-work` → **B**:
+3. `/ve-validate`, then `/ve-regression`, for the story (6.3).
+4. Execute its test plan in the DEV environment.
+5. `/ve-list-work` → **B**:
    - passes → `<story> approve` → **Closed**.
-   - fails → `<story> reject` → **Bug fixing**, and `/raise-defect` opens with the story linked.
+   - fails (a bug in either report or on DEV) → `<story> reject` → **Bug fixing**, and
+     `/raise-defect` opens with the story linked.
 
-## 6.4 Defect Reporting
+## 6.5 Defect Reporting
 
 **Type:** `/raise-defect` (or opened for you by a `reject`)
 
@@ -1307,6 +1337,8 @@ Start a skill with `/<name>` or by describing what you want.
 | `/story-audit` | Anyone | Check whether an Epic or story is ready (Ready, Needs Work or Incomplete) and fill the gaps | Any |
 | `/ve-implement` | Verification Engineer | Write or refresh one story's test plan. Also run by the design handoff for every story | Any. Publishes through the `[TEST]` pull request (Epic) or a `ve/...` pull request (bug, enhancement) |
 | `/ve-list-work` | Verification Engineer | List work by live status, approve or reject, or change a test plan | Any. Never switches it |
+| `/ve-validate` | Verification Engineer | A story is Ready for Testing or In Testing: run its tests against the merged code and check the quality gates. A bug or enhancement: while its pull request is in review | Base branch (Epic), or the bug or enhancement branch. The report goes into the `[TEST]` pull request (Epic) or the `[BUG]` or `[ENH]` pull request |
+| `/ve-regression` | Verification Engineer | After `/ve-validate`: run all unit and API contract tests and compare them with an earlier run | The same branch as `/ve-validate`, and the report goes to the same place |
 | `/raise-defect` | Verification Engineer | A bug found while testing | Any |
 | `/pr-generator` | Developer | Raise a pull request yourself. Workflows run it for you | The branch to raise from |
 | `/pr-review` | Reviewer | Review any pull request with tagged inline comments. Workflows run it for you | Any |
