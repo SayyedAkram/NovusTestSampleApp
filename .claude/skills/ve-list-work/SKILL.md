@@ -498,8 +498,8 @@ their rows and the Step 11 entry inside `.aire-docs/`, then close it — exactly
 — and print the Step 3a lines. Add only this footer and stop:
 ```markdown
 **Next:**
-   1.  For a story in Ready for Testing or In Testing, run /ve-validate, then /ve-regression, to
-       check its merged code. Each writes a report into the story's test-plan folder.
+   1.  After you move a story to In Testing, run /ve-validate, then /ve-regression, to check its
+       merged code. Each writes a report into the story's test-plan folder.
    2.  Once you have tested the story, run /ve-list-work again and choose **B** to approve or reject a
        story or a bug.
    3.  To log a bug against a story, use the skill /raise-defect and link it to the story — rejecting
