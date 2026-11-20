@@ -365,7 +365,7 @@ The audit entry, appended at the end of `runtime-artifacts/audit.md`:
             and log the bug with /raise-defect, linked to <Story N.M | TICKET-ID>.
           - no issue found: approve the story with /ve-list-work Option B (`<N.M | TICKET-ID> approve`): it moves
             to Closed.
-      2. Review the [TEST] pull request <URL>, which now carries the validation and
+      2.  Review the [TEST] pull request <URL>, which now carries the validation and
           regression reports, and merge it.
    ```
 
