@@ -147,7 +147,7 @@ None to offer, say `No story is Ready for Testing or In Testing.` and stop.
 
    [Answer]:
    ```
-   On B, skip Step 6 item 1 and say so in the report.
+   On B, skip Step 6 item 1 and the test-plan parts of item 2, and say so in the report.
 2. **Requirements in scope.** From `stories.md`, the story's acceptance criteria (`AC-<n>`) and the
    requirement IDs it references. From `requirements.md`, the text of each of those requirements.
 3. **Test commands.**
@@ -225,7 +225,21 @@ failures are not reported here.
 
    Group the cases: happy path, edge cases, error handling, integration points, non-functional.
    A `Differs` or `Missing` case is an issue in Step 7, even when every test passes.
-2. **Requirements coverage.** For every acceptance criterion and requirement ID of the story, find at
+2. **Functional testing against the code.** In the story scope, check each of these against the
+   code:
+   - [ ] **Happy path scenarios** from the test plan: the code produces the expected result for each.
+   - [ ] **Edge cases** from the test plan: the boundaries, empty and maximum inputs and limits the
+     cases name are each handled the way the case expects.
+   - [ ] **Error handling scenarios**: the test plan's error cases, and every error path in the
+     story's changed code (invalid input, a failed call, a missing record). Each returns or shows
+     what the requirements and the case expect, and none is swallowed silently.
+   - [ ] **Integration points**: every call the story's code makes to another component, service,
+     datastore or third party. The request and response match the contract the design documents
+     name, and a failure of the call is handled.
+
+   Each scenario gets a code verdict and code evidence, the way item 1 records them. A `Differs` or
+   `Missing` scenario is an issue in Step 7.
+3. **Requirements coverage.** For every acceptance criterion and requirement ID of the story, find at
    least one test that checks it and passed in Step 5. Read the test code; the test name
    alone is not proof. Each one is `Covered`, `Failing` (its test failed), `Not covered`, or
    `Out of scope` when only code outside the story scope delivers it.
@@ -319,6 +333,20 @@ not run).
 
 Matches <a>, differs <b>, missing <c>, cannot tell from code <d>, out of scope <e>, of <total> test
 cases.
+
+## Functional Testing
+
+### Happy Path Scenarios
+- <scenario>: <Matches | Differs | Missing> (<file:line>) <ISSUE-nn when one>
+
+### Edge Cases
+- <scenario>: <verdict> (<file:line>)
+
+### Error Handling
+- <test plan error case, or error path in the story's code>: <verdict> (<file:line>)
+
+### Integration Points
+- <call to a component, service, datastore or third party>: <verdict> (<file:line>)
 
 ## Requirements Coverage
 
