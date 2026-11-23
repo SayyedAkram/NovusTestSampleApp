@@ -864,11 +864,13 @@ When design is done, the framework runs the design handoff checkpoint:
    open. Code generation follows them.
 4. For every story, before any code exists, it writes the manual test plan in
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
-   one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
-5. It commits and pushes the design documents on the Epic branch. The test plans go to the
-   base branch instead, in their own `[TEST]` pull request that carries nothing else. To change a
-   test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the
-   test plan on the test plans branch and updates the `[TEST]` pull request.
+   one test case. The plans are pushed on the test plans branch, and a `[TEST]` pull request into the
+   base branch, carrying nothing else, is raised straight away.
+   **Human approval gate: test plan review.** The Verification Engineer reviews the test plans in the
+   `[TEST]` pull request. To change a test plan, they run `/ve-list-work` and choose Option C: it
+   updates the test plan on the test plans branch and updates the `[TEST]` pull request. The `[TEST]`
+   pull request is approved and merged manually.
+5. It commits and pushes the design documents on the Epic branch.
 6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run commits the story's state,
@@ -944,17 +946,31 @@ Statuses and who moves each one are defined in `aire-workflow/common/status-mode
 | Bug fixing | The Verification Engineer, through `/ve-list-work` (reject) or `/raise-defect` |
 | Closed | The Verification Engineer, through `/ve-list-work` (approve) |
 
-The Verification Engineer moves a story to In Testing (on the board, or with `/ve-list-work` Option A),
-runs `/ve-validate` and then `/ve-regression` for that story to check its merged code, runs its test plan in the DEV
-environment and records the decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
-`/raise-defect` with the story linked. `/ve-validate` reads the story's test plan and goes through the
-merged code on the base branch to check it is built the way each test case says, runs the unit and
-API contract tests, checks that every acceptance criterion has a passing test and checks the quality
-gates (unit coverage of the story's changed lines at least 90%, API contract tests all passing, no open Critical or High bug, no
-Critical or High security finding). `/ve-regression` runs all these tests again and compares them
-with an earlier run to find anything else that broke. Each writes a dated report into the story's folder under `test-plans/`, published
-through the `[TEST]` pull request. Once its bugs are Resolved, the developer moves the story back
-to Ready for Testing on the board and it is tested again.
+The Verification Engineer validates one story at a time:
+
+1. The Verification Engineer moves the story to **In Testing** (on the board manually, or with
+   `/ve-list-work` Option A, which lists the stories in **Ready for Testing**).
+2. On the base branch, they run `/ve-validate` and then `/ve-regression` for that story.
+   `/ve-validate` pulls the base branch first, to get the latest merged code. It checks every test
+   case of the story's test plan against the code, to confirm the code is built the way each test case
+   says. Each test case gets a verdict, with the code file and line that show it: **Matches** (the
+   code does what the test case expects), **Differs** (the code does something else) or **Missing**
+   (no code implements it). It runs the unit and API contract tests with coverage, and the
+   integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. It
+   checks that every acceptance criterion has a passing test, that unit coverage of the changed lines
+   is at least 90%, that the tests all pass, that no Critical or High bug is open against the story
+   and that the security scan is clean. `/ve-regression` then runs all these tests again and compares
+   them with an earlier run to find new failures, fixed tests, flaky tests and coverage changes. Each
+   skill writes a dated report into the story's folder under `test-plans/` and publishes it through
+   the `[TEST]` pull request to the base branch.
+3. **Human approval gate: the Verification Engineer decides: approve or reject the story.** They read
+   the validation and regression reports and check on the DEV environment that every acceptance
+   criterion of the story is met correctly. Then they record the decision with `/ve-list-work`
+   Option B: approve moves the story to **Closed**; reject moves it to **Bug fixing**, and
+   `/ve-list-work` opens `/raise-defect` to log each bug.
+
+Once its bugs are Resolved, the developer moves the story back to Ready for Testing on the board and
+it is tested again.
 
 Bugs have their own statuses: New (raised by the Verification Engineer), Active (claimed automatically
 when the developer starts the fix), In-Revision (the developer believes it is not a bug and asks the
