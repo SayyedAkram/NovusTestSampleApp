@@ -496,7 +496,8 @@ The framework writes only into these locations:
   - `spec-generation/`, the question files and generation plans.
   - `context-project/`, documents you provide (see the next section).
 - `test-plans/` holds the manual test plans, one folder per cycle: an epic's folder,
-  `test-plans/<EPIC-ID>-<title>/`, holds one sub-folder per story; a bug or enhancement's folder,
+  `test-plans/<EPIC-ID>-<title>/`, holds one sub-folder per story, which also keeps the story's
+  `/ve-validate` and `/ve-regression` reports; a bug or enhancement's folder,
   `test-plans/<TICKET-ID>-<title>/`, holds its own plan. It lives on the base branch (for example, a development branch), so it is
   the only folder here that outlives a cycle. Each cycle writes only inside its own folder, so epics
   running in parallel never touch each other's test plans.
@@ -643,8 +644,9 @@ develop  (the base branch)
   holds only the cycle's documents: `spec/`, `runtime-artifacts/` and `reports/`. It never holds code,
   tests or test plans. At the end of the cycle, `archive-epic` moves these documents into
   `aire-archives/` and raises the `[EPIC]` pull request to the base branch.
-- **Test plans branch** (`test-plans/<cycle>`): Holds only the manual test plans, in
-  `test-plans/<cycle>/` folder. They reach the base branch through the `[TEST]` pull request. 
+- **Test plans branch** (`test-plans/<cycle>`): Holds only the manual test plans and the stories'
+  validation and regression reports, in `test-plans/<cycle>/` folder. They reach the base branch
+  through the `[TEST]` pull request. 
 - **Story branch** (`story/<N.M>-<title>`): One per story, cut from the base branch by `dev-implement`.
   It holds only code and tests (`src/` and `tests/`).
 - **Bug and enhancement branches** (`bug/<TICKET-ID>-<title>`, `enhancement/<TICKET-ID>-<title>`): A
@@ -753,6 +755,7 @@ This is the full path for a new piece of work, from idea to merged Epic.
 | Test plans for every story | Verification Engineer | 
 | Build each story (`dev-implement`), fix rejected pull requests (`pr-fix`) | Developer | 
 | Review and merge story pull requests | Developer and Verification Engineer | 
+| Check each story's merged code (`ve-validate`, `ve-regression`) | Verification Engineer |
 | Test each story and record decisions (`ve-list-work`, `raise-defect`) | Verification Engineer |
 | Close the cycle (`archive-epic`) and refresh Atlas (`stitch-delta` or `stitch-delta-local`) | Intent Architect |
 
@@ -861,11 +864,13 @@ When design is done, the framework runs the design handoff checkpoint:
    open. Code generation follows them.
 4. For every story, before any code exists, it writes the manual test plan in
    `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`. Every acceptance criterion must have at least
-   one test case. You review the whole set once and choose Request Changes or Continue to Next Stage.
-5. It commits and pushes the design documents on the Epic branch. The test plans go to the
-   base branch instead, in their own `[TEST]` pull request that carries nothing else. To change a
-   test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the
-   test plan on the test plans branch and updates the `[TEST]` pull request.
+   one test case. The plans are pushed on the test plans branch, and a `[TEST]` pull request into the
+   base branch, carrying nothing else, is raised straight away.
+   **Human approval gate: test plan review.** The Verification Engineer reviews the test plans in the
+   `[TEST]` pull request. To change a test plan, they run `/ve-list-work` and choose Option C: it
+   updates the test plan on the test plans branch and updates the `[TEST]` pull request. The `[TEST]`
+   pull request is approved and merged manually.
+5. It commits and pushes the design documents on the Epic branch.
 6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
 From here, the developer types `dev-implement` once per story. Each run commits the story's state,
@@ -941,10 +946,31 @@ Statuses and who moves each one are defined in `aire-workflow/common/status-mode
 | Bug fixing | The Verification Engineer, through `/ve-list-work` (reject) or `/raise-defect` |
 | Closed | The Verification Engineer, through `/ve-list-work` (approve) |
 
-The Verification Engineer moves a story to In Testing (on the board, or with `/ve-list-work` Option A),
-runs its test plan in the DEV environment and records the decision with `/ve-list-work`: approve closes the story; reject moves it to Bug fixing and hands over to
-`/raise-defect` with the story linked. Once its bugs are Resolved, the developer moves the story back
-to Ready for Testing on the board and it is tested again.
+The Verification Engineer validates one story at a time:
+
+1. The Verification Engineer moves the story to **In Testing** (on the board manually, or with
+   `/ve-list-work` Option A, which lists the stories in **Ready for Testing**).
+2. On the base branch, they run `/ve-validate` and then `/ve-regression` for that story.
+   `/ve-validate` pulls the base branch first, to get the latest merged code. It checks every test
+   case of the story's test plan against the code, to confirm the code is built the way each test case
+   says. Each test case gets a verdict, with the code file and line that show it: **Matches** (the
+   code does what the test case expects), **Differs** (the code does something else) or **Missing**
+   (no code implements it). It runs the unit and API contract tests with coverage, and the
+   integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. It
+   checks that every acceptance criterion has a passing test, that unit coverage of the changed lines
+   is at least 90%, that the tests all pass, that no Critical or High bug is open against the story
+   and that the security scan is clean. `/ve-regression` then runs all these tests again and compares
+   them with an earlier run to find new failures, fixed tests, flaky tests and coverage changes. Each
+   skill writes a dated report into the story's folder under `test-plans/` and publishes it through
+   the `[TEST]` pull request to the base branch.
+3. **Human approval gate: the Verification Engineer decides: approve or reject the story.** They read
+   the validation and regression reports and check on the DEV environment that every acceptance
+   criterion of the story is met correctly. Then they record the decision with `/ve-list-work`
+   Option B: approve moves the story to **Closed**; reject moves it to **Bug fixing**, and
+   `/ve-list-work` opens `/raise-defect` to log each bug.
+
+Once its bugs are Resolved, the developer moves the story back to Ready for Testing on the board and
+it is tested again.
 
 Bugs have their own statuses: New (raised by the Verification Engineer), Active (claimed automatically
 when the developer starts the fix), In-Revision (the developer believes it is not a bug and asks the
@@ -1041,6 +1067,7 @@ ticket, the router skips the question and resumes where you stopped.
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
 | Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The bug fix, fix a rejected pull request (`pr-fix`) | Developer |
+| Check the fix's code on the bug branch while the `[BUG]` pull request is in review (`ve-validate`, `ve-regression`) | Verification Engineer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | Archive the Bug cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
 | Retest the bug and record the decision (`ve-list-work` skill Option B) | Verification Engineer |
@@ -1153,6 +1180,7 @@ warns you and suggests the bug flow.
 | Design handoff: package versions, `architecture.md` and the test plan | Developer |
 | Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the enhancement branch and the `[ENH]` pull request | Verification Engineer |
 | The Enhancement implementation, fix a rejected pull request (`pr-fix`) | Developer |
+| Check the change's code on the enhancement branch while the `[ENH]` pull request is in review (`ve-validate`, `ve-regression`) | Verification Engineer |
 | Review and merge the `[ENH]` pull request | Developer and Verification Engineer |
 | Archive the cycle via (`archive-epic`) skill and refresh Reverse engineering Documents (`stitch-delta` or `stitch-delta-local`) | Developer |
 | Test the enhancement and record the decision (`ve-list-work`) | Verification Engineer |
@@ -1288,6 +1316,8 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `story-audit` | Scores an existing story or Epic against the AIRE quality checklist as Ready, Needs Work or Incomplete, offers to fill the gaps through questions, and updates the item after you confirm. |
 | `ve-implement` | Writes the manual test plan for each story from its acceptance criteria and the design documents, never from source code. The framework runs it at the design handoff to write every story's plan. |
 | `ve-list-work` | The Verification Engineer's queue: list stories and bugs by live status and move the ones you pick up to In Testing, approve or reject a story In Testing (Closed or Bug fixing), approve or reject a retested bug (Closed or Active) or an In-Revision bug (approve: not a bug, Closed), or edit a test plan. |
+| `ve-validate` | For an Epic story, run it on the base branch after moving the story to In Testing; it asks which story; for a bug or enhancement, runs on its branch while its pull request is in review. Pulls the branch and runs the unit and API contract tests with coverage, and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. Checks that every acceptance criterion and requirement of the story has a passing test, reads every test case of the story's test plan and goes through the code to check it is built the way the case says (matches, differs or missing, with the file and line that show it), and checks the quality gates: unit coverage of the story's changed lines at least 90%, API contract tests all passing, no open Critical or High bug linked to the story, no Critical or High security finding. It checks only the story's own code and reports only Critical and High findings. Writes `validation-report-v<n>-<date>.md` into the story's test-plan folder, through the `[TEST]` pull request (Epic) or committed on the bug or enhancement branch. Changes no status. |
+| `ve-regression` | Run after `ve-validate`. Asks which earlier run to compare against (the latest report, the unit and API contract test run captured before the story's code was written, or a named report), runs all the tests again (unit, API contract, and integration (if applicable), end-to-end (if applicable) and accessibility (if applicable)) and lists new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure. Writes `regression-report-v<n>-<date>.md` into the story's test-plan folder, then lists the next steps: test on DEV, log bugs with `raise-defect`, approve or reject with `ve-list-work` Option B. |
 | `raise-defect` | Asks for the project (proposed from the recorded Azure DevOps project, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Azure DevOps project, sets the iteration, links the story and uploads the attachments, labelled `bug`, `ai-generated` and `aire-anx-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
 | `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-anx-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |

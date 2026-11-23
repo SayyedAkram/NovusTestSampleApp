@@ -48,10 +48,10 @@ items are tracked in Azure DevOps Boards.
 
 | Role | Responsibilities |
 |---|---|
-| **Intent Architect** | Shapes the Epic, bug or enhancement, starts the workflow, answers the planning questions, approves the requirements and the stories, and closes the cycle |
-| **Architect** | Answers the design questions and approves each design document and the package versions |
+| **Intent Architect** | Shapes the Epic, change request or enhancement, starts the Epic cycle, answers the planning questions along with the whole pod, approves the requirements and the stories, and closes the cycle |
+| **Architect** | Answers the technical design questions and approves each design document and the package versions |
 | **Developer** | Builds one story at a time with `dev-implement`, addresses review comments with `pr-fix`, and reviews and merges pull requests together with the Verification Engineer |
-| **Verification Engineer** | Owns and approves the test plans, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
+| **Verification Engineer** | Owns and approves the test plans, checks each story's merged code with `/ve-validate` and `/ve-regression` skills, tests each story in the DEV environment and records the outcome with `/ve-list-work` skill |
 
 
 ## 1.2 Work Item Statuses and Ownership
@@ -60,22 +60,22 @@ items are tracked in Azure DevOps Boards.
 
 | Status | Moved by | How |
 |---|---|---|
-| **ToDo** | AIRE Annexus, automatically | When the approved story set is pushed to Azure DevOps |
-| **In Progress** | AIRE Annexus, automatically | When a developer picks the story with `dev-implement`. The story is also assigned to that developer |
+| **ToDo** | AIRE Annexus, automatically | When the approved story set is pushed to Azure DevOps board by the framework |
+| **In Progress** | AIRE Annexus, automatically | When a developer picks a story with `dev-implement`. The story is also assigned to that developer automatically |
 | **Ready for Testing** | The Developer | Manually on the board after the pull request is merged manually |
 | **In Testing** | The Verification Engineer | Manually On the board, or by naming the story when `/ve-list-work`skill Option A offers to move it |
-| **Bug fixing** | The Verification Engineer | By rejecting the story in `/ve-list-work`skill Option B, or by raising a defect linked to the story with `/raise-defect` |
-| **Closed** | The Verification Engineer | By approving the story in `/ve-list-work` skill Option B by approving the story|
+| **Bug fixing** | The Verification Engineer | By rejecting the story in `/ve-list-work`skill Option B, or by raising a defect linked to the story with `/raise-defect` skill |
+| **Closed** | The Verification Engineer | By approving the story in `/ve-list-work` skill Option B |
 
 **Bugs:**
 
 | Status | Moved by | How |
 |---|---|---|
-| **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status |
+| **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status automatically |
 | **Active** | AIRE Annexus, automatically | When a developer starts the bug with `ticket-implement` or `epic-bugfix` |
 | **In-Revision** | The Developer | Manually on the board when the bug cannot be reproduced or contradicts the approved requirements |
 | **Resolved** | The Developer | Manually on the board after the bug fix PR is merged |
-| **Closed** | The Verification Engineer | When the retest passes, or when the bug is agreed not to be a bug using `/ve-list-work` skill Option B |
+| **Closed** | The Verification Engineer | When the retest passes and bug is fixed or the bug is agreed not to be a bug, both should be handled using `/ve-list-work` skill Option B |
 
 
 > **Note:** The board must have a column for every status above, with the same name.
@@ -87,11 +87,11 @@ items are tracked in Azure DevOps Boards.
 |---|---|
 | `src/` | All application code  | 
 | `tests/unit/`, `tests/api/` | Unit tests and API contract tests| 
-| `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` at close | 
-| `spec/spec-generation/` | Question files and generation plans | 
+| `spec/plans/` | Every planning and design document, the deep dive, and the cycle's `delta/` when `/archive-epic` skill is used to close the cycle | 
+| `spec/spec-generation/` | Question files for pod to answer and generation plans | 
 | `spec/context-project/` | Additional Documents or wireframes provided by the pod: `existing-knowledge/` and `new-references/`, and the team's coding standards in `coding-guidelines/` | 
-| `test-plans/<cycle>/` | The manual test plans | 
-| `reports/` | Evidence only: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (written only by the hooks) | 
+| `test-plans/<cycle>/` | The test plans | 
+| `reports/` | Evidence of all testing and activities performed by the framework it includes: `unit-test-evidence/`, `api-contract-test-evidence/`, `eval-evidence/`, `reviews/`, `code-security-reviews/`, `ticket-summary/`, `pr-feedback/`, `hooks-log/` (written only by the hooks) | 
 | `runtime-artifacts/` | `aire-state.md` (state), `audit.md` (audit trail) and `stories/<key>/` (one folder per story run) | 
 | `aire-archives/` | One folder per closed cycle, the stitch ledger, and `local-re/` (the local existing-system documents) |
 
@@ -100,14 +100,14 @@ items are tracked in Azure DevOps Boards.
 
 | Situation | Command |
 |---|---|
-| An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill | 
-| An Epic to build (new or existing codebase) | `using aire annexus implement <Epic link>` | 
-| A bug ticket | `ticket-implement <TICKET-ID>`, answer **A** | 
-| An enhancement ticket | `ticket-implement <TICKET-ID>`, answer **B** | 
+| An idea with no Epic yet | `/intent-intake` skill, then `/intent-refinement` skill to create a Epic on Azure Devops Board | 
+| An Epic to build (on a new or existing codebase) | `using aire annexus implement <Epic link>` | 
+| A bug ticket | `ticket-implement <TICKET-ID>`, then answer **A** to invoke bug flow | 
+| An enhancement ticket | `ticket-implement <TICKET-ID>`, then answer **B** to invoke enhancement flow | 
 | A small behaviour change while an Epic is open | `epic-enhancement <TICKET-ID or description>` | 
 | A bug found in between an open Epic | `epic-bugfix <TICKET-ID or description>` | 
 | To incorporate a major change mid-Epic cycle | `epic-change-request <TICKET-ID>` | 
-| To fix comments on a open PR | `pr-fix <PR-NUMBER>` | 
+| To fix code based on the comments on a open PR | `pr-fix <PR-NUMBER>` | 
 
 
 ---
@@ -143,13 +143,13 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
 **Who:** Intent Architect · **Branch:** any · **Type:** `/intent-intake`
 
 1. Type `/intent-intake`. The skill first asks **what to create**:
-   - an **Epic** (the normal case),
+   - an **Epic** (the normal case)
    - an **Enhancement story** (labelled `enhancement`, standalone, built later with
-     `ticket-implement <TICKET-ID>`), or
+     `ticket-implement <TICKET-ID>`) 
    - a **Change request story** (labelled `change-request`, linked to a Epic, applied later
-     with `epic-change-request <TICKET-ID>` command).
+     with `epic-change-request <TICKET-ID>` command)
 2. It asks whether you have a **document** to work from (a PRD, research notes, a Confluence page, a
-   deck) or would rather **explain in plain English**.
+   deck etc) or would rather **explain in plain English**.
 3. Answer the **six baseline fields**: the outcome, how success is measured, the success signal, what is
    out of scope, the known constraints, and your confidence with the open unknowns.
 4. **Confirm the draft.** The work item is created in Azure DevOps, labelled `intent-intake`.
@@ -186,14 +186,13 @@ Skip Steps 1 and 2 if your Epic already exists in Azure DevOps Board.
 
    ```
    using aire annexus implement https://dev.azure.com/myorg/MyProject/_workitems/edit/4800   # an Azure DevOps Epic
-   using aire annexus implement 4800                                                         # an Epic ID (the project name is asked if it cannot be derived)
+   using aire annexus implement 4800                                                         # an Epic ID (the project name which the work item belongs to is asked if it cannot be derived automatically by the framework)
    ```
 
 3. **Workspace Detection runs.** It always runs in the order below. Most of it is automatic, and
    each point says when you are asked something.
 
-   - **First, the welcome message appears.** It is stamped with the framework version. You do not
-     need to answer anything.
+   - **First, the welcome message appears.** 
    - **Next, the framework checks whether this project was started before.** If
      `runtime-artifacts/aire-state.md` already exists, the work is not started over. You see a
      "Welcome back" summary with the current phase, the current stage, the last completed step and the
@@ -249,20 +248,22 @@ It looks in this order:
   working without ATLAS, so it closes with `/stitch-delta-local` skill.
 - **Way 2: answer `A`**, connect Helix or create the deep dive on ATLAS, then type `using aire annexus implement <epic>` again.
 
-**Reverse engineering** (after `B`):
+**Reverse engineering** (If you select option `B`):
 
 1. The framework analyses the code base and writes the business overview, architecture, code
    structure, API documentation, component inventory, interaction diagrams, technology stack,
    dependencies and code quality documents into `spec/plans/`. Each one carries a banner stating
    that it was derived locally without ATLAS.
-2. **Review and approve** (Request Changes or Approve & Continue). You review the documentation and approve it.
+2. **Review the documents and choose:**
+   - **Request Changes:** say what to change. The documents are revised and presented again.
+   - **Approve & Continue:** the workflow moves on to Requirements Analysis.
 
 
 ### Step 5: ATLAS Artifact Synchronisation
 
-**Who:** Intent Architect · **Answer:** `yes` or `no`, in the chat
+**Who:** Intent Architect, with the pod · **Answer:** `yes` or `no`, in the chat
 
-Asked once per cycle, right after the Epic branch is created:
+Asked once per cycle:
 
 ```
 Push the artifacts this cycle creates (spec/, runtime-artifacts/, reports/ — never code) to Atlas
@@ -277,7 +278,7 @@ through the Helix MCP? (yes/no)
 
 ### Step 6: Context Documents
 
-**Who:** Intent Architect · **Answer:** in the chat
+**Who:** Intent Architect, with the pod · **Answer:** in the chat
 
 Before answering, place any documents you want AIRE to read in the three folders it has just created:
 
@@ -320,12 +321,25 @@ spec/context-project/
 
 ### Step 7: Requirements Analysis
 
-**Who:** Intent Architect · **Checkpoint:** Request Changes / Approve & Continue
+**Who:** Intent Architect, with the pod · **Checkpoint:** Request Changes / Approve & Continue
 
-1. The framework reads `epic-brief.md` (plus the existing-system documents on brownfield).
-2. **Answer the questions** in `spec/spec-generation/requirement-verification-questions.md` and reply
-   `done`.
-3. The same file asks which **optional extensions** to turn on. The Security Baseline (16 rules) is
+The aim of this stage is to agree exactly what the Epic must do before anything is designed or
+built, so the requirements can be frozen.
+
+1. **The framework reads the Epic** (`epic-brief.md`), plus the existing-system documents on an
+   existing codebase (if brownfield project), and looks for anything that is missing or unclear.
+2. **It writes its questions into a file:**
+   `spec/spec-generation/requirement-verification-questions.md`. The questions cover what the
+   product must do, how well it must do it (speed, security, scale, ease of use), who uses it and how,
+   the business goals and limits, the other systems it connects to, and the error and edge cases.
+   Each question offers options (A, B, C ...) and always an "Other" option for your own
+   answer, followed by an `[Answer]:` line.
+3. **The Intent Architect answers the questions with the whole pod.** Open the file, answer each question , save it, and reply `done` in the
+   chat.
+4. **The framework checks every answer.** If an answer is vague (for example "not sure", "depends" or
+   "a mix of"), or two answers contradict each other, it adds follow-up questions to the file and
+   waits again. It does not write the requirements until every question has a clear answer.
+5. The same file asks which **optional extensions** to turn on. The Security Baseline (16 rules) is
    always on and is never asked.
 
    | Extension | What it adds when on |
@@ -334,28 +348,46 @@ spec/context-project/
    | Property-based testing | Property-based tests alongside the unit tests |
    | UI/UX mockups | A mockup stage at the design handoff (Step 13)|
 
-4. **Review `spec/plans/requirements.md`.**  with the whole pod.
-5. On your **approval** the planning documents are committed and pushed on the Epic branch.
+6. **The framework writes `spec/plans/requirements.md`** from the Epic and your answers. Every
+   requirement gets a permanent ID (`REQ-F-01` for what the product does, `REQ-NF-01` for how well it
+   does it), which the stories refer to later.
+7. **Review `spec/plans/requirements.md` with the whole pod** and choose Request Changes or Approve &
+   Continue.
+8. On your **approval** the planning documents are committed and pushed on the Epic branch.
 
-**Document hooks** check every document AIRE writes, in this and every later stage, so it is never
+**Document hooks** check every document AIRE writes, in this and every later stage, so no document is ever
 written before the documents it depends on are written, and make sure the document always contains
 the required sections. When a check fails, the hook fails and the framework fixes the document before
 it moves ahead.
 
 ### Step 8: User Stories
 
-**Who:** Intent Architect · **Checkpoint:** Story Set Approval (Request Changes / Approve & Continue)
+**Who:** Intent Architect, with the pod · **Checkpoint:** Story Set Approval (Request Changes /
+Approve & Continue)
 
-1. **Answer the Developer-size question** in `spec/spec-generation/team-size-question.md`: how many
-   developers will build the stories. It is asked once per cycle and reused. Stories are sized so that
-   at least that many stories can be built in parallel.
-2. **Answer the story plan questions** in `spec/spec-generation/story-generation.md` and reply `done`.
-3. All stories are generated into `spec/plans/stories.md`, with `spec/plans/personas.md`.
+The aim of this stage is to split the approved requirements into stories that developers can
+build in parallel.
+
+1. **The team size question.** The framework writes one question into
+   `spec/spec-generation/team-size-question.md`: how many developers will build the stories. It is
+   asked once per cycle. Stories are sized so that at least that many stories can be built
+   in parallel. Write the number after `[Answer]:` in the question file and reply `done` in the chat.
+2. **The story plan questions.** The framework writes a story plan into
+   `spec/spec-generation/story-generation.md`, with the questions it needs answered to write good
+   stories: who the users are, how big each story should be, how detailed the acceptance criteria
+   should be, the main user journeys, the business goals and the technical limits. It always asks two
+   questions other then the one's mentioned above:
+   - **How many stories to create**, with a recommended number and the reasons for it. Reply `ok` to
+     accept it, or give your own number.
+   - **Design references to attach to the stories**: paste the links, or answer No.
+3. **The Intent Architect answers the questions with the whole pod**, after each `[Answer]:` line, and
+   replies `done` in the chat. If an answer is vague, the framework adds follow-up questions.
+4. All stories are generated into `spec/plans/stories.md`, with `spec/plans/personas.md`.
    Every story has:
    - a user-story narrative and numbered acceptance criteria.
    - `Covers:` the requirement it implements (every requirement must be covered by at least one story).
    - `Touches:` the files and components it will create or change.
-4. **Review the story set and choose:**
+5. **Review the story set with the whole pod and choose:**
    - **Request Changes:** say what to change. The set is revised and presented again.
    - **Approve & Continue:** every story is created in Azure DevOps board as a User Story, set to **ToDo**,
      tagged with `aire-anx-v<version>` and
@@ -387,10 +419,16 @@ in `spec/plans/executions.md` with a diagram of the plan. It shows the plan and 
 Runs only when new components or services are needed, or component methods, business rules or
 dependencies need defining. Otherwise it is skipped and the skip is recorded.
 
-1. Answer the questions in `spec/spec-generation/application-design-generation.md` and reply `done`.
-2. Review `spec/plans/application-design.md`: the components, their methods, the services and how they
-   depend on each other.
-3. Approve. The workflow moves into design.
+1. **The framework writes its questions into**
+   `spec/spec-generation/application-design-generation.md`. They ask how the application should be
+   split into components, what each component must offer to the others, how the services work
+   together, how components depend on each other, and which design patterns to follow.
+2. **The Architect answers the questions**, after each `[Answer]:` line, and replies `done` in the chat. If an
+   answer is vague, the framework adds follow-up questions.
+3. **Review `spec/plans/application-design.md`** (the components, their methods, the services and how
+   they depend on each other) **and choose:**
+   - **Request Changes:** say what to change. The design is revised and presented again.
+   - **Approve & Continue:** the workflow moves into next phase.
 
 ### Planning Completion Criteria
 
@@ -409,40 +447,110 @@ Azure DevOps holds every story at **ToDo**, linked to the Parent Epic.
 
 ### Step 12: System-Level Design Stages
 
-**Who:** Architect · **Checkpoint:** one per stage, Request Changes / Continue to Next Stage
+These four stages run once for the whole Epic, in the order below, and only the ones Workflow
+Planning selected. A stage that is not needed is skipped and the skip is recorded. No code is written
+here. On an existing codebase the existing architecture is the starting point, and each document
+records the change from it.
 
-These stages run once for the whole Epic, and only the ones Workflow Planning selected. Each writes its
-questions to a file under `spec/spec-generation/`, writes its document to
-`spec/plans/`, and waits for your decision. No code is written here.
+#### Step 12.1: Functional Design (Conditional)
 
-| Stage | Runs when | Document |
-|---|---|---|
-| Functional Design | New data models or schemas, complex business logic or rules | `functional-design.md` |
-| NFR Requirements | Performance, security or scalability targets, or a technology stack to choose | `nfr.md` |
-| NFR Design | NFR Requirements ran | `nfr.md` (design section) |
-| Infrastructure Design | Environments, hosting or cloud resources change | `infrastructure-design.md` |
+**Who:** Architect · **Checkpoint:** Request Changes / Continue to Next Stage
 
-On an existing codebase the existing architecture is the starting point, and each document records the
-change from it.
+Runs when the Epic brings new data models or schemas, or complex business logic or rules.
+
+1. **The framework writes its questions into**
+   `spec/spec-generation/functional-design-generation.md`. They ask about the main business objects
+   and how they relate, the business rules and checks, how data flows in and out, the other systems it
+   talks to, the error cases and edge cases, and the screen components when there is a user
+   interface. Only what the requirements, the stories and the application design do not already
+   answer is asked.
+2. **The Architect answers the questions**, after each `[Answer]:` line, and replies `done` in chat. If an
+   answer is vague, the framework adds follow-up questions.
+3. **Review `spec/plans/functional-design.md`** (the business logic, the business objects, the rules,
+   and the screen components and user interaction flows when there is a user interface) **and
+   choose:**
+   - **Request Changes:** say what to change. The document is revised and presented again.
+   - **Continue to Next Stage:** the functional design is approved and the next selected stage starts.
+
+#### Step 12.2: NFR Requirements (Conditional)
+
+**Who:** Architect · **Checkpoint:** Request Changes / Continue to Next Stage
+
+NFR means non-functional requirements: how well the product must work, rather than what it does. Runs
+when there are performance, security or scalability targets, or a technology stack to choose.
+
+1. **The framework writes its questions into**
+   `spec/spec-generation/nfr-requirements-generation.md`. They ask about the expected load and growth,
+   response times, uptime and recovery, security and compliance, the technology stack, reliability and
+   monitoring, maintainability, and ease of use and accessibility.
+2. **The Architect answers the questions**, after each `[Answer]:` line, and replies `done` in chat. If an
+   answer is vague, the framework adds follow-up questions.
+3. **Review `spec/plans/nfr.md`** (its NFR Requirements section: the targets the product must meet and
+   the chosen technology stack) **and choose:**
+   - **Request Changes:** say what to change. The section is revised and presented again.
+   - **Continue to Next Stage:** the NFR requirements are approved and the next selected stage starts.
+
+#### Step 12.3: NFR Design (Conditional)
+
+**Who:** Architect · **Checkpoint:** Request Changes / Continue to Next Stage
+
+Runs when NFR Requirements ran. It decides how the system will meet those targets.
+
+1. **The framework writes its questions into** `spec/spec-generation/nfr-design-generation.md`. They
+   ask how failures are handled and retried, how the system scales, how it meets its speed targets,
+   how security is built in, and which supporting parts it needs (queues, caches and similar).
+2. **The Architect answers the questions**, after each `[Answer]:` line, and replies `done` in chat. If an
+   answer is vague, the framework adds follow-up questions.
+3. **Review the NFR Design section** that is added to `spec/plans/nfr.md` (the NFR Requirements section
+   above it is never changed) **and choose:**
+   - **Request Changes:** say what to change. The section is revised and presented again.
+   - **Continue to Next Stage:** the NFR design is approved and the next selected stage starts.
+
+#### Step 12.4: Infrastructure Design (Conditional)
+
+**Who:** Architect · **Checkpoint:** Request Changes / Continue to Next Stage
+
+Runs when environments, hosting or cloud resources change.
+
+1. **The framework writes its questions into**
+   `spec/spec-generation/infrastructure-design-generation.md`. They ask about the cloud provider and
+   environments, compute, databases and storage, messaging, networking, monitoring and logging, and
+   what is shared between services.
+2. **The Architect answers the questions**, after each `[Answer]:` line, and replies `done` in chat. If an
+   answer is vague, the framework adds follow-up questions.
+3. **Review `spec/plans/infrastructure-design.md`** (where and how the product runs) **and choose:**
+   - **Request Changes:** say what to change. The document is revised and presented again.
+   - **Continue to Next Stage:** the infrastructure design is approved and the design handoff
+     (Step 13) starts.
 
 ### Step 13: Design Handoff Checkpoint
 
-**Who:** Architect and Verification Engineer · **Checkpoints:** package versions, mockups (when opted
+**Who:** Intent Architect, Architect and Verification Engineer · **Checkpoints:** package versions, mockups (when opted
 in), test plans
 
 This runs once for the whole Epic, in this order.
 
 1. **Package versions** (`spec/plans/package-dependencies.md`). Every package the
    code will use, at the latest stable version looked up live from its registry. Existing packages keep
-   their installed version, with the latest shown beside it. Approve, or Request Changes. Code
-   generation installs only these versions.
+   their installed version, with the latest shown beside it. Choose **Request Changes** (change a
+   version, add or remove a package, or upgrade an existing one; the list is checked again and
+   presented again) or **Continue to Next Stage** (the versions are approved). Code generation
+   installs only these versions.
 2. **Architecture** (`spec/plans/architecture.md`). Assembled from the approved design
    documents and the existing-system documents. It always contains a System Context diagram and a Component Architecture diagram (plus an
    entity diagram when a data store changes).
 3. **Judge rubrics** (`spec/plans/judge-rubrics.md`). The architecture rubric derived
    from `architecture.md`, and the security rubric from the OWASP Top 10 (2025). Every story is
    scored against these.
-4. **UI/UX mockups** (only when opted in).
+4. **UI/UX mockups** (only when opted in). The framework writes the design questions that the
+   requirements, the design documents and the existing screens do not already answer into
+   `spec/spec-generation/ui-ux-design-questions.md`: the visual style to follow, the screen sizes to
+   support, the accessibility level, how much to show on each screen, the main navigation, how
+   messages and loading are shown, and the brand colour and tone. Answer them after each `[Answer]:`
+   line and reply `done`. When everything can be worked out already, no questions are asked.
+   Then review the mockups and choose **Request Changes** (describe the changes to any screen, state
+   or layout; they are made and presented again) or **Continue to Next Stage** (the mockups are
+   approved and the test plans are written).
 5. **Test plans for every story**, before any code exists:
    - one folder per story: `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`.
    - manual test steps for whichever kinds apply (integration, end to end, API, contract, security,
@@ -451,15 +559,16 @@ This runs once for the whole Epic, in this order.
    - a blocking coverage check: every acceptance criterion has at least one test case.
    - when mockups were approved, the steps use the same screen names, labels and messages.
 
-   **Review the whole set with the Verification Engineer** and choose Request Changes or Continue to
-   Next Stage.
-6. **Commit and push** (automatic). The design documents go to the Epic branch. The test plans go to
-   the base branch in their own `[TEST]` pull request, which
-   carries only test plans . **Get the `[TEST]` pull request approved and merged**. After it
-   merges the Verification Engineer can read the tests from the base branch. Every later test-plan change in this
-   Epic goes through the same `[TEST]` pull request, reused while it is open. To change a test plan,
-   the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the test plan on
-   the test plans branch and updates the `[TEST]` pull request.
+   The plans are pushed on the test plans branch `test-plans/<EPIC-ID>-<title>`, and a `[TEST]` pull
+   request into the base branch, carrying only test plans, is raised straight away.
+
+   **Human approval gate: test plan review.** The Verification Engineer reviews the test plans in the
+   `[TEST]` pull request. To change a test plan, they run `/ve-list-work` and choose Option C: it
+   updates the test plan on the test plans branch and updates the `[TEST]` pull request. The `[TEST]`
+   pull request is approved and merged manually. After it merges, the Verification Engineer can read
+   the test plans from the base branch. Every later test-plan change in this Epic goes through the
+   same `[TEST]` pull request, reused while it is open.
+6. **Commit and push** (automatic). The design documents are committed and pushed on the Epic branch.
 7. **Development handoff.** The framework shows one message and stops:
 
    ```
@@ -499,7 +608,7 @@ git status            # must be clean
 
 1. Type `dev-implement` exactly as shown.
 2. When asked `Which story would you like to develop?`, type the story's Azure DevOps work item ID (for
-   example `4822`). The story is displayed and the run continues without a confirmation prompt. A story
+   example `4822`). The story is displayed and the run continues. A story
    already past ToDo (claimed by someone else, or in testing) is refused with its status and assignee,
    and you are asked again.
 3. **The run proceeds on its own.** The only other question is, at the end, which branch the pull
@@ -565,7 +674,7 @@ HOW TO FIX IT YOURSELF
    `pr-fix <PR-NUMBER>` (Part 7). It fixes the same branch and updates the same pull request.
 3. **Approve and merge manually.** The base branch should require two approvals. A story that depends
    on this one can start only after this merge.
-4. **After the merge, move the story to Ready for Testing on the board.** AIRE never
+4. **After the merge, developer manually move's the story to Ready for Testing on the board.** AIRE never
    makes this move. The Verification Engineer picks the story up from there (Part 6).
 
 ### Step 17: Story Stitch
@@ -591,11 +700,17 @@ commands in full.
 
 ### Step 18: Verification Engineer Testing
 
-Runs in parallel with development: as soon as a story is merged and moved to Ready for
-Testing, the Verification Engineer tests it while the developer builds the next one. The
-procedure is described in [Part 6](#part-6-verification-engineer-procedures): move the story to In
-Testing, run the test plan in the DEV environment, then use `/ve-list-work` Option B to approve (Closed) or reject
-(Raise bug with `/raise-defect`).
+Runs in parallel with development: as soon as a story is merged and moved to Ready for Testing, the
+Verification Engineer validates it, one story at a time, while the developer builds the next one.
+
+1. The Verification Engineer moves the story to **In Testing** (on the board manually, or with
+   `/ve-list-work` Option A, which lists the stories in **Ready for Testing**).
+2. On the base branch, they run `/ve-validate` and then `/ve-regression` for that story
+   ([Part 6.3](#63-code-checks-validation-and-regression)).
+3. **Human approval gate: the Verification Engineer decides: approve or reject the story.** They read
+   the validation and regression reports and check on the DEV environment that every acceptance
+   criterion of the story is met correctly. Then they record the decision with `/ve-list-work`
+   Option B ([Part 6.4](#64-story-testing-procedure)).
 
 
 ### Step 19: Remaining Stories and Mid-Epic Changes
@@ -725,6 +840,7 @@ request.
 | Start the flow, analysis, design, test plan | Developer |
 | Review the test plan. To change it, run `/ve-list-work` and choose Option C, which updates the test plan on the bug branch and the `[BUG]` pull request | Verification Engineer |
 | The fix. `pr-fix` for review comments | Developer |
+| Check the fix's code on the bug branch while the `[BUG]` pull request is in review (`/ve-validate`, `/ve-regression`) | Verification Engineer |
 | Review and merge the `[BUG]` pull request | Developer and Verification Engineer |
 | `/archive-epic` and the stitch | Developer |
 | Retest and record the decision (`/ve-list-work` Option B) | Verification Engineer |
@@ -778,8 +894,12 @@ Runs on its own, with an approval at each document:
 4. **Existing-system truth**, exactly as in Part 2, Step 4: reused locally, restored from
    `aire-archives/local-re/`, fetched from ATLAS, or generated by reverse engineering after the connect
    checkpoint.
-5. **Requirements Analysis**, scoped to the bug, with `bug-brief.md` as the main input. Answer the
-   questions. Approve `requirements.md`. It is committed on the bug branch. **Document hooks** check
+5. **Requirements Analysis**, scoped to the bug, with `bug-brief.md` as the main input. The framework
+   writes what it needs to know about the bug (the expected behaviour, who is affected, the edge
+   cases) into `spec/spec-generation/requirement-verification-questions.md`. You answer after each
+   `[Answer]:` line, with the pod where needed, and reply `done`; vague answers get follow-up
+   questions. Review `requirements.md` and choose Request Changes or Approve & Continue. It is
+   committed on the bug branch. **Document hooks** check
    every document AIRE writes, in this and every later stage, so it is never written before the
    documents it depends on are written, and make sure the document always contains the required
    sections. When a check fails, the hook fails and the framework fixes the document before it moves
@@ -795,13 +915,17 @@ Runs on its own, with an approval at each document:
    a comment to the Verification Engineer explaining why, and the run stops. If the Verification
    Engineer confirms it is valid, type `ticket-implement <TICKET-ID>` again (it moves back to Active).
    if they agree it is not a bug, they close it.
-9. **One story** is written from the ticket and approved. No board push (the ticket exists) and no
-   dependency graph.
-10. **Workflow Planning and the design stages** the fix needs, each approved.
-11. **Design handoff:** `package-dependencies.md` (approval), `architecture.md` and the judge rubrics,
+9. **One story** is written from the ticket. Review it and choose Request Changes or Approve &
+   Continue. No board push (the ticket exists) and no dependency graph.
+10. **Workflow Planning and the design stages** the fix needs. Each design stage writes its questions
+    file, waits for your answers, and then for your choice of Request Changes or Continue to Next
+    Stage, as in Part 2, Step 12.
+11. **Design handoff:** `package-dependencies.md` (Request Changes or Continue to Next Stage),
+    `architecture.md` and the judge rubrics,
     UI/UX mockups if you opted in and the fix changes the interface, and **the bug's test plan** in
     `test-plans/<TICKET-ID>-<title>/`, one test case per acceptance criterion plus **one that
-    reproduces the defect**. Approve it once.
+    reproduces the defect**. The test plan has no approval here: the Verification Engineer reviews
+    it on the bug branch (below).
 12. **Commit and push** everything on the bug branch, then the break:
 
     ```
@@ -811,10 +935,10 @@ Runs on its own, with an approval at each document:
     - **yes:** the fix starts in the same session.
     - **no:** everything is saved. Type `ticket-implement 4840` later to continue straight into the fix.
 
-> **Verification Engineer:** while the flow is paused (or before the pull request merges), check out
-> the bug branch, pull it and review `test-plans/<TICKET-ID>-<title>/`. To change it, run
-> `/ve-list-work` and choose Option C. It updates the test plan on the bug branch, and the change goes
-> into the `[BUG]` pull request.
+> **Human approval gate: test plan review.** While the flow is paused (or before the pull request
+> merges), the Verification Engineer checks out the bug branch, pulls it and reviews the test plan in
+> `test-plans/<TICKET-ID>-<title>/`. To change it, they run `/ve-list-work` and choose Option C: it
+> updates the test plan on the bug branch, and the change goes into the `[BUG]` pull request.
 
 ## Step 3: Fix Implementation
 
@@ -843,7 +967,12 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 
 **The following order is mandatory:**
 
-1. **Review the `[BUG]` pull request.** Changes requested → `pr-fix <PR-NUMBER>` (Part 7).
+1. **Review the `[BUG]` pull request.** While it is in review, the Verification Engineer validates
+   the fix on the bug branch: they run `/ve-validate` and then `/ve-regression` (Part 6.3). Each skill
+   writes a dated report into the test plan folder (`test-plans/<TICKET-ID>-<title>/`) and commits it
+   on the bug branch, so it goes into the `[BUG]` pull request and reaches the base branch with it.
+   The Verification Engineer uses the reports when deciding after the merge (item 7).
+   Changes requested in review → `pr-fix <PR-NUMBER>` (Part 7).
 2. **Test plan edits:** to change the test plan, the Verification Engineer runs `/ve-list-work` and
    chooses Option C. It updates the test plan on the bug branch and updates the `[BUG]` pull request.
 3. **Once the pull request is approved, and before it merges,** run `/archive-epic` on the bug branch.
@@ -855,11 +984,17 @@ Runs straight after `yes`. Type `bug-fix-implement` only to resume a stopped fix
 5. **The developer moves the bug to Resolved on the board.**
 6. **Stitch** on the base branch: `git checkout <base branch>`, `git pull`, then `/stitch-delta-local` (or
    `/stitch-delta`). Merge its `[STITCH]` pull request.
-7. **The Verification Engineer retests** in the DEV environment and records the result with `/ve-list-work` Option B:
-   - `approve` → the bug moves to **Closed**.
-   - `reject` → the bug moves back to **Active** with a mandatory comment saying what still fails. The
-     developer runs `ticket-implement <TICKET-ID>` again. Because the first branch has merged, the re-fix
-     runs on `bug/<TICKET-ID>-<title>-r2` (then `-r3`), under the same bug and the same test plan folder.
+7. **Human approval gate: the Verification Engineer decides: approve or reject the bug.** Once the
+   bug is **Resolved** on the board, the Verification Engineer takes the latest base branch
+   (`git pull`), reads the validation and regression reports and checks on the DEV environment that
+   every acceptance criterion of the bug is met correctly. Then they record the decision with
+   `/ve-list-work` Option B, for example `4840 approve` or `4840 reject`:
+   - Approve: the bug moves to **Closed** on the board automatically.
+   - Reject: the bug moves back to **Active** on the board automatically, with a comment saying what
+     still fails. The developer runs `ticket-implement <TICKET-ID>` again. Because the first branch
+     has merged, the re-fix runs on `bug/<TICKET-ID>-<title>-r2` (then `-r3`), under the same bug and
+     the same test plan folder.
+   - A separate problem is logged as a new bug with `/raise-defect`.
 
 ---
 
@@ -888,26 +1023,37 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 2. **Enhancement branch first:** `enhancement/<TICKET-ID>-<title>`, cut from the base branch before
    anything is written.
 3. **ATLAS artifact question**, then **existing-system truth** (Part 2, Steps 4–5).
-4. **Requirements Analysis** scoped to the enhancement. Approve `requirements.md`. **Document hooks**
+4. **Requirements Analysis** scoped to the enhancement. The framework writes what it needs to know
+   about the change into `spec/spec-generation/requirement-verification-questions.md`. You answer
+   after each `[Answer]:` line, with the pod where needed, and reply `done`; vague answers get
+   follow-up questions. Review `requirements.md` and choose Request Changes or Approve & Continue.
+   **Document hooks**
    check every document AIRE writes, in this and every later stage, so it is never written before the
    documents it depends on are written, and make sure the document always contains the required
    sections. When a check fails, the hook fails and the framework fixes the document before it moves
    ahead.
 5. **Impact analysis:** the affected files and components and how far the change reaches, with file and
    line evidence. (There is no AI-origin detection for an enhancement.)
-6. **One story** covering every requirement of this cycle. Approve it.
-7. **Workflow Planning and the design stages** needed, each approved.
-8. **Design handoff:** package versions (approval), `architecture.md` and rubrics, UI/UX mockups if
+6. **One story** covering every requirement of this cycle. Review it and choose Request Changes or
+   Approve & Continue.
+7. **Workflow Planning and the design stages** needed. Each design stage writes its questions file,
+   waits for your answers, and then for your choice of Request Changes or Continue to Next Stage, as
+   in Part 2, Step 12.
+8. **Design handoff:** package versions (Request Changes or Continue to Next Stage), `architecture.md`
+   and rubrics, UI/UX mockups if
    opted in and the interface changes, and the enhancement's **test plan** in
-   `test-plans/<TICKET-ID>-<title>/` (approval).
+   `test-plans/<TICKET-ID>-<title>/`.
 9. Everything is committed and pushed, and you are asked:
 
    ```
    Ready to implement now? (yes / no)
    ```
 
-   `no` saves everything. `ticket-implement <TICKET-ID>` resumes later. The Verification Engineer
-   reviews the test plan on the enhancement branch, as in Part 3.
+   `no` saves everything. `ticket-implement <TICKET-ID>` resumes later.
+
+> **Human approval gate: test plan review.** The Verification Engineer reviews the test plan on the
+> enhancement branch. To change it, they run `/ve-list-work` and choose Option C: it updates the test
+> plan on the enhancement branch, and the change goes into the `[ENH]` pull request.
 
 ## Step 3: Implementation
 
@@ -926,14 +1072,27 @@ Pointing it at a Bug-type work item gives a warning and asks you to confirm or s
 
 The same order as the bug journey (Part 3, Step 4):
 
-1. Review. `pr-fix` for requested changes. Test-plan edits committed on the enhancement branch.
+1. **Review the `[ENH]` pull request.** While it is in review, the Verification Engineer validates
+   the change on the enhancement branch: they run `/ve-validate` and then `/ve-regression`
+   (Part 6.3). Each skill writes a dated report into the test plan folder
+   (`test-plans/<TICKET-ID>-<title>/`) and commits it on the enhancement branch, so it goes into the
+   `[ENH]` pull request and reaches the base branch with it. The Verification Engineer uses the
+   reports when deciding after the merge (item 6).
+   `pr-fix` for changes requested in review.
 2. After approval and before merge: `/archive-epic` on the enhancement branch, archiving into
    `aire-archives/enhancements/<ENH-ID>-<name>/`.
 3. Merge manually.
 4. **The developer moves the ticket to Ready for Testing on the board.**
 5. Stitch on the base branch and merge the `[STITCH]` pull request.
-6. The Verification Engineer moves it to In Testing, tests it in the DEV environment and records the decision with
-   `/ve-list-work` Option B: **Closed**, or **Bug fixing** with a defect raised through `/raise-defect`.
+6. **Human approval gate: the Verification Engineer decides: approve or reject the enhancement.**
+   Once the ticket is **Ready for Testing**, the Verification Engineer moves it to **In Testing** (on
+   the board manually, or with `/ve-list-work` Option A), takes the latest base branch (`git pull`),
+   reads the validation and regression reports and checks on the DEV environment that every
+   acceptance criterion of the enhancement is met correctly. Then they record the decision with
+   `/ve-list-work` Option B, for example `4850 approve` or `4850 reject`:
+   - Approve: the ticket moves to **Closed** on the board automatically.
+   - Reject: the ticket moves to **Bug fixing** on the board automatically, and `/ve-list-work` opens
+     `/raise-defect` to log each bug, with the status **New** on the board.
 
 ---
 
@@ -1103,8 +1262,9 @@ are listed in Part 1.2.
 | Epic | `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`, one folder per story | The Epic's `[TEST]` pull request. Until it merges, read them on its `test-plans/<cycle>` branch |
 | Bug or enhancement | `test-plans/<TICKET-ID>-<title>/` | Inside the `[BUG]` or `[ENH]` pull request. Until then, on the cycle branch |
 
-- All plans are written and approved at the design handoff, **before any code exists**, so you can
-  review them before development starts.
+- All plans are written at the design handoff, **before any code exists**. The Verification Engineer
+  reviews them in the `[TEST]` pull request (an Epic) or on the bug or enhancement branch, and changes
+  a plan with `/ve-list-work` Option C.
 - Each plan opens with a "System Under Test" precondition block, and every test case is traced to an
   acceptance criterion. Every acceptance criterion has at least one test case.
 - Test plans are never archived. They stay on the base branch as the regression record.
@@ -1149,17 +1309,51 @@ touching code, branches or status.
 - **Bug or enhancement cycle:** it updates the test plan on the bug or enhancement branch, and the
   change goes into the `[BUG]` or `[ENH]` pull request.
 
-## 6.3 Story Testing Procedure
+## 6.3 Code Checks: Validation and Regression
+
+The Verification Engineer validates one story at a time. First they move the story to **In Testing**
+(on the board manually, or with `/ve-list-work` Option A, which lists the stories in **Ready for
+Testing**). Then, on the base branch, they run `/ve-validate` and then `/ve-regression` for that
+story. The skills never change a status.
+
+**Branch:** with no uncommitted changes, and both skills pull it first:
+- **Epic story:** the base branch, once you have moved the story to In Testing.
+- **Bug or enhancement:** the bug or enhancement branch, once the fix is committed and before
+  `/archive-epic` runs on it, so while its `[BUG]` or `[ENH]` pull request is in review.
+
+| Skill | What it does | Report |
+|---|---|---|
+| `/ve-validate` | Asks which story, and pulls the base branch first, to get the latest merged code. Checks every test case of the story's test plan against the code, to confirm the code is built the way each test case says. Each test case gets a verdict, with the code file and line that show it: **Matches** (the code does what the test case expects), **Differs** (the code does something else) or **Missing** (no code implements it). It runs the unit and API contract tests with coverage, and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. It checks that every acceptance criterion has a passing test, that unit coverage of the changed lines is at least 90%, that the tests all pass, that no Critical or High bug is open against the story and that the security scan is clean. It checks only the story's own code and reports only Critical and High findings | `validation-report-v<n>-<date>.md` |
+| `/ve-regression` | Needs a validation report for the story first. Asks which earlier run to compare against: the latest report, the unit and API contract test run captured before the story's code was written, or a report you name. Then runs all these tests again and compares them with that earlier run, to find new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure | `regression-report-v<n>-<date>.md` |
+
+Each skill writes a dated report into the story's folder under `test-plans/`:
+- **Epic story:** into `test-plans/<EPIC-ID>-<title>/<TICKET-ID>-<title>/`, and publishes it through
+  the `[TEST]` pull request to the base branch.
+- **Bug or enhancement:** into `test-plans/<TICKET-ID>-<title>/`, and commits it on the bug or
+  enhancement branch, so it goes into the `[BUG]` or `[ENH]` pull request and reaches the base branch
+  with it. The Verification Engineer uses the reports when deciding after the merge.
+
+Earlier reports are kept, so a story checked again after a bug fix gets `v2`. Every issue in a report has its severity, steps to reproduce, expected result,
+actual result and evidence, the fields `/raise-defect` asks for.
+
+## 6.4 Story Testing Procedure
 
 1. A developer merges a story and moves it to **Ready for
    Testing**.
-2. `/ve-list-work` → **A**. Name the story to move it to **In Testing** (or move it on the board).
-3. Execute its test plan in the DEV environment.
-4. `/ve-list-work` → **B**:
-   - passes → `<story> approve` → **Closed**.
-   - fails → `<story> reject` → **Bug fixing**, and `/raise-defect` opens with the story linked.
+2. The Verification Engineer moves the story to **In Testing** (on the board manually, or with
+   `/ve-list-work` Option A, which lists the stories in **Ready for Testing**).
+3. On the base branch, they run `/ve-validate` and then `/ve-regression` for that story (6.3).
+4. **Human approval gate: the Verification Engineer decides: approve or reject the story.** They read
+   the validation and regression reports and check on the DEV environment that every acceptance
+   criterion of the story is met correctly. Then they record the decision with `/ve-list-work`
+   Option B, started from the base branch, for example `4822 approve` or `4822 reject`:
+   - Approve: a comment and the `ve-approved` label are added, and the story moves to **Closed** on
+     the board automatically.
+   - Reject: a comment and the `ve-rejected` label are added, the story moves to **Bug fixing** on the
+     board automatically, and `/ve-list-work` opens `/raise-defect` to log each bug, with the status
+     **New** on the board.
 
-## 6.4 Defect Reporting
+## 6.5 Defect Reporting
 
 **Type:** `/raise-defect` (or opened for you by a `reject`)
 
@@ -1307,6 +1501,8 @@ Start a skill with `/<name>` or by describing what you want.
 | `/story-audit` | Anyone | Check whether an Epic or story is ready (Ready, Needs Work or Incomplete) and fill the gaps | Any |
 | `/ve-implement` | Verification Engineer | Write or refresh one story's test plan. Also run by the design handoff for every story | Any. Publishes through the `[TEST]` pull request (Epic) or a `ve/...` pull request (bug, enhancement) |
 | `/ve-list-work` | Verification Engineer | List work by live status, approve or reject, or change a test plan | Any. Never switches it |
+| `/ve-validate` | Verification Engineer | After moving a story to In Testing: run its tests against the merged code and check the quality gates. A bug or enhancement: while its pull request is in review | Base branch (Epic), or the bug or enhancement branch. The report goes into the `[TEST]` pull request (Epic) or the `[BUG]` or `[ENH]` pull request |
+| `/ve-regression` | Verification Engineer | After `/ve-validate`: run all the tests again (unit, API contract, and integration (if applicable), end-to-end (if applicable) and accessibility (if applicable)) and compare them with an earlier run | The same branch as `/ve-validate`, and the report goes to the same place |
 | `/raise-defect` | Verification Engineer | A bug found while testing | Any |
 | `/pr-generator` | Developer | Raise a pull request yourself. Workflows run it for you | The branch to raise from |
 | `/pr-review` | Reviewer | Review any pull request with tagged inline comments. Workflows run it for you | Any |
