@@ -1,7 +1,7 @@
 ---
 name: ve-validate
 description: >
-  Validates ONE story against its code, the way the AIRE v0.5 aire-qa-validate workflow does. Epic
+  Validates ONE story against its code. Epic
   cycle: runs on the Base Branch and asks which story (Ready for Testing or In Testing, read live from
   Azure DevOps Boards). Bug or enhancement cycle: runs on the bug or enhancement branch, before its
   [BUG]/[ENH] PR merges, on the cycle's one ticket. Pulls the branch, reads every test case of the

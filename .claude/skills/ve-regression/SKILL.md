@@ -1,7 +1,7 @@
 ---
 name: ve-regression
 description: >
-  Regression check for ONE story, the way the AIRE v0.5 aire-qa-regression workflow does. Epic
+  Regression check for ONE story. Epic
   cycle: runs on the Base Branch and asks which story, offering the stories that already have a
   validation report. Bug or enhancement cycle: runs on the bug or enhancement branch, before its
   [BUG]/[ENH] PR merges, on the cycle's one ticket. Needs a validation report for the story first.
