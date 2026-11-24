@@ -40,6 +40,8 @@ flowchart TD
 
     MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Story Testing (ve-list-work)</b><br/>- The <b>Verification Engineer</b> moves each story to <b>In Testing</b> (on the board manually, or with <b>ve-list-work</b> Option A) and runs its test plan on <b>DEV environment</b>, in parallel with the developer building the next story<br/>- The <b>Verification Engineer</b> approves or rejects each story: approved, the story moves to it <b>Closed on the board automatically</b><br/>- If the <b>Verification Engineer</b> finds a bug, the story is rejected by the <b>Verification Engineer</b> (<b>Story moves to Bug fixing status on the board automatically </b>) and they log the bug via <b>/raise-defect skill</b>"]
 
+    SPECS -.->|"optional, once a story can be reached locally or on an allowed environment"| NOVUS["<div style='text-align:left'><b>Novus test automation (optional)</b><br/>- A developer or the <b>Verification Engineer</b> runs <b>/novus-automate</b> with the story and a URL<br/>- AIRE walks the approved manual test plan in a browser, generates <b>Novus</b> tests under <b>tests/e2e/</b>, compiles and runs them once, and records every case's result<br/>- The tests go to the <b>base branch</b> in their own [AUTO] pull request after the story's pull request merges<br/>- Never Verification Engineer sign-off</div>"]
+
     SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic on the epic branch</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the base branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
     EPIC_PR --> COMPLETE["<div style='text-align:left'>Epic PR is merged manually<br/>- On the base branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to update the reverse engineering documents from the cycle's delta. Skip this step for a greenfield project</div>"]
@@ -59,7 +61,7 @@ flowchart TD
     class DESIGN,UIUX,SPECS design
     class HANDOFF approval
     class DELIVERY,STORY_PR delivery
-    class PR_REVIEW assurance
+    class PR_REVIEW,NOVUS assurance
     class MORE,ATLAS_SYNC approval
     class EPIC_PR,COMPLETE release
 ```
