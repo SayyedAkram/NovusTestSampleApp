@@ -92,7 +92,8 @@ Record in `## Tracker`:
 ## 3. Story Creation at Push Time (User Stories Part 3)
 
 Runs once per approved story, immediately after the Story Set Approval. Every other flow that creates
-a story on the board (`epic-enhancement`, `epic-change-request`) uses this same command.
+a story on the board (`epic-enhancement`, `epic-change-request`, remediation stories from a standalone
+code review) uses this same command.
 
 **Acceptance criteria go in the Acceptance Criteria field ONLY.** The board has its own Description and
 Acceptance Criteria sections, so each is filled with its own content:
@@ -115,7 +116,7 @@ reference question (`planning/user-stories.md` Step 3).
   <ul><li><a href="<link 1>"><link 1></a></li><li><a href="<link 2>"><link 2></a></li></ul>
   ```
 - **`none`, or not recorded** → no `Design References:` section, no heading, no empty list.
-- Stories created by any other flow (`epic-enhancement`, `epic-change-request`) carry no
+- Stories created by any other flow (`epic-enhancement`, `epic-change-request`, remediation stories) carry no
   `Design References:` section — the question belongs to the User Stories push only.
 
 ```bash
@@ -291,7 +292,8 @@ Regex extraction of an ID from commit subjects / PR titles / branch names (used 
 
 `epic/<EPIC-ID>-<kebab-title>`, `story/<N.M>-<kebab-title>` (the Story ID `N.M` is the prefix — a bare
 work item number reads poorly as one; mention the Tracker ID in the branch's PR body),
-`bug/<TICKET-ID>-<kebab-title>`, `enhancement/<TICKET-ID>-<kebab-title>`.
+`remediate/<n>-<kebab-title>` (remediation story `Remediate-<n>`), `bug/<TICKET-ID>-<kebab-title>`,
+`enhancement/<TICKET-ID>-<kebab-title>`.
 
 ---
 

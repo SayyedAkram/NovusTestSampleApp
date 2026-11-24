@@ -10,6 +10,7 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
  ├── test-plans/4800-payment-portal  ← TEST PLANS ONLY: [TEST] PR into develop (Section 7)
  ├── story/1.1-user-registration     ← CODE ONLY: cut from develop, [STORY] PR into develop
  ├── story/1.2-login-endpoint        ← cut from develop
+ ├── remediate/1-payments-naming     ← a remediation story: cut from develop, [REMEDIATE] PR into develop
  └── story/2.1-profile-page          ← cut from develop once 1.1 is merged into it
 ```
 
@@ -22,7 +23,9 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
   carries only the archive.
 - **Story branches** → one per story at `dev-implement`, cut from the refreshed Base Branch, carrying
   only code and unit tests (`src/` or the recorded Code Root, `tests/unit/`). Their PRs target the
-  Base Branch.
+  Base Branch. A remediation story (`workflows/remediate.md`, `remediate <TICKET-ID>`) is a story branch
+  named `remediate/<n>-<kebab-title>` for `Remediate-<n>`; every story-branch rule in this file applies
+  to it except the dependency-merge check of Section 3, because it has no dependencies.
 - **Docs worktree** → during a story run the epic branch is checked out beside the code at
   `.aire-docs/` (Section 4), so the run's documents are committed to the epic branch while its code is
   committed to the story branch.
@@ -212,7 +215,7 @@ into the development branch.
 - A story branch never contains `spec/`, `runtime-artifacts/`, `reports/`, `aire-archives/` or `test-plans/` changes (Docs Isolation Check); the epic branch never changes code or test plans (it still holds earlier cycles' plans, untouched, from the Base Branch it was cut from).
 - Test plans reach the Base Branch only through Section 7 — an epic cycle's `[TEST]` PR, or a bug/enhancement cycle's own `[BUG]`/`[ENH]` PR — and a cycle writes only inside its own Test Plan Folder.
 - Branch names (epic and story) are derived and created automatically — never confirmed with the user; they are announced. Only a dirty working tree (epic branch creation) still asks.
-- Story PRs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the Base Branch by default. Pass it explicitly to `pr-generator` — invoked this way it runs in workflow mode and pushes and opens the PR automatically (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed `[STORY]`, `[BUG]`, `[ENH]` or `[EPIC]` accordingly — pr-generator enforces this.
+- Story PRs (`dev-implement`, `epic-enhancement`, `epic-bugfix`, `epic-change-request`) and bug/enhancement PRs go to the Base Branch by default. Pass it explicitly to `pr-generator` — invoked this way it runs in workflow mode and pushes and opens the PR automatically (Phase 5 skipped; the invoking workflow's gate is the authorization). From `dev-implement`, `bug-fix-implement` and `enhancement-implement` it first asks which branch the PR goes into, with the Base Branch recommended; the other workflows' PRs go to the Base Branch without the question. Every PR title is prefixed `[STORY]`, `[REMEDIATE]`, `[BUG]`, `[ENH]` or `[EPIC]` accordingly — pr-generator enforces this.
 - AIRE never approves, merges or deploys; the two approvals are the Base Branch policy's job (RH-11).
 - Record every branch created (name, base, chooser's raw response) in the audit and keep `## Branching` in runtime-artifacts/aire-state.md current.
 

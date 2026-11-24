@@ -331,6 +331,7 @@ test('story keys come from the branch name (pr-fix.md Step 3)', () => {
   const { storyKeyForBranch } = require(SCRIPT);
   assert.equal(storyKeyForBranch('story/1.2-login-endpoint'), 'story-1.2');
   assert.equal(storyKeyForBranch('story/4840-1.5-fix-redirect'), 'story-1.5', 'an epic-bugfix branch carries the bug ID first');
+  assert.equal(storyKeyForBranch('remediate/1-payments-naming'), 'remediate-1', 'a remediation story branch');
   assert.equal(storyKeyForBranch('bug/4840-login-timeout-r2'), 'bug-4840');
   assert.equal(storyKeyForBranch('enhancement/4850-export-to-csv'), 'enhancement-4850');
   assert.equal(storyKeyForBranch('ve/4821-reset-password'), 've-4821');

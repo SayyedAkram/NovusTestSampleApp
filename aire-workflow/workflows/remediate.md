@@ -3,6 +3,14 @@
 **Status**: Runs in two ways:
 - ** Automatically** — as the auto-remediate loop (SH-LOOP-4) of `dev-implement` / `bug-fix-implement` / `enhancement-implement`, whenever their automated Code Review reports findings. No user decision is involved; the loop repeats until the review verdict is clean or its 3-round retry budget is exhausted.
 - **Standalone** — user-initiated at any time against a chosen review report (confirm-first, as written below).
+- **Remediation story** — `remediate <TICKET-ID>`, or a story picked at the "which report" prompt.
+  It builds one story created from a standalone review (`implementation/remediation-stories.md`),
+  using the same steps of `implementation/remediate.md`:
+  - the backlog is the story's findings;
+  - it is named `Remediate-<n>`, has no dependencies and is not in the dependency graph;
+  - the work happens on its own `remediate/<n>-<title>` branch;
+  - the code gates and the automatic Code Review run;
+  - a `[REMEDIATE]` PR is raised automatically.
 
 > ** When reached from a workflow's AUTO-REMEDIATE LOOP** (`dev-implement`, `bug-fix-implement`, `enhancement-implement`): the review reported findings and the framework is fixing them **automatically — no user chose this**. The report is already known (`story-[N.M]-…` / `bug-<TICKET-ID>-…` / `enhancement-<TICKET-ID>-code-review-v[X].md`), so **SKIP the "which report" prompt (Step 2)** AND **SKIP the scope-confirmation HALT** (`implementation/remediate.md` Step 3 — automatic mode): every Blocker/High finding is in scope and nothing is deferred. After the fixes + audit, control returns to the invoking workflow, which **re-runs Code Review automatically** and keeps looping until the verdict is clean or its budget runs out. Present no menu and ask nothing.
 >
@@ -24,6 +32,11 @@
 This workflow may be invoked standalone. Resolve the rule details directory the same way `CLAUDE.md` does (check `aire-workflow/`) and load:
 - `common/process-overview.md`, `common/session-continuity.md`, `common/content-validation.md`, `common/question-format-guide.md`
 - The detailed fixer steps from `implementation/remediate.md`
+- **Remediation story only**:
+  - `common/branching-strategy.md`, `common/parallel-work-state.md`, `common/status-model.md`,
+    `common/story-artifacts.md`, `common/self-heal-limit-guidance.md`;
+  - `implementation/story-selection.md` (the claim);
+  - `implementation/code-generation.md` (the code gates).
 
 All paths below are relative to the resolved rule details directory.
 
@@ -35,12 +48,13 @@ All paths below are relative to the resolved rule details directory.
 - The main workflow stays the orchestrator: it confirms the report and scope, spawns remediation, updates the Story Tracker, and handles all confirm-first tracker transitions (workflow never touches the board without confirmation).
 
 ## Per-story / all-stories flow when invoked
-1. **Check for reports** — `reports/reviews/<key>-code-review-v*.md` for every story key (`story-*`, `bug-*`, `enhancement-*`) and `all-stories-code-review-v*.md` (all stories together; distinct filename so it is unmistakably intakeable here). If none exist, **STOP**: "Run Code Review first to produce a report to remediate from."
-2. **Ask which report to remediate** — DO NOT guess. Enumerate the newest version per story plus the newest all-stories report (grouped: story reports, all-stories reports and let the user choose — story-wise remediation from a story report, or a full sweep from an all-stories report.)
+1. **Check for reports and remediation stories** — `reports/reviews/<key>-code-review-v*.md` for every story key (`story-*`, `bug-*`, `enhancement-*`) and `all-stories-code-review-v*.md` (all stories together; distinct filename so it is unmistakably intakeable here), plus every `ToDo` work item tagged `remediate-story` under the Parent Epic, read from the board. If none exist, **STOP**: "Run Code Review first to produce a report to remediate from."
+2. **Ask which report or remediation story** — DO NOT guess. Skipped when `remediate <TICKET-ID>` named the story. Enumerate the newest version per story, the newest all-stories report and the `ToDo` remediation stories, grouped, and let the user choose — story-wise remediation from a story report, a full sweep from an all-stories report, or one remediation story.
 3. Load and execute all steps from `implementation/remediate.md` (load review target context → build backlog → confirm scope and HALT — standalone mode only; skipped in the automatic loop → fix → unit test → green → full regression, Blocker/High mandatory → annotate report in place).
-4. **Do NOT change the Story Tracker status.** Remediate edits code but does not introduce a status of its own — every story it touches stays `In Progress` (it moves to `Ready for Testing` only after two approvals, the merge into the development branch and the DEV deploy — by the developer, on the board, `common/status-model.md` S4). Record the fixes and evidence in the report and runtime-artifacts/audit.md, not a status change.
+4. **Do NOT change the Story Tracker status** — except the claim of a remediation story (`ToDo → In Progress`, automatic, `implementation/remediate.md` Step 1.5). Remediate edits code but does not introduce a status of its own — every story it touches stays `In Progress` (it moves to `Ready for Testing` only after two approvals, the merge into the development branch and the DEV deploy — by the developer, on the board, `common/status-model.md` S4). Record the fixes and evidence in the report and runtime-artifacts/audit.md, not a status change.
 5. **Recommend re-review** (`workflows/code-review.md`) — required if any Blocker was fixed.
-6. **Offer a PR of the changes** (standalone invocations only): the "After Remediation" next-step menu in `implementation/remediate.md` includes option 2 — "Satisfied with the remediation? Raise a PR of these changes". If chosen, invoke the `pr-generator` skill (`.claude/skills/pr-generator`) as-is (it confirms before push/PR) per Step 7. The automatic loop shows NO menu at all — the invoking workflow raises the PR itself once the review is clean.
+6. **Remediation story**: no menu. The commit, `[REMEDIATE]` PR, PR review and handoff run automatically (`implementation/remediate.md` Step 7).
+7. **Offer a PR of the changes** (standalone report invocations only): the "After Remediation" next-step menu in `implementation/remediate.md` includes option 2 — "Satisfied with the remediation? Raise a PR of these changes". If chosen, invoke the `pr-generator` skill (`.claude/skills/pr-generator`) as-is (it confirms before push/PR) per Step 7b. The automatic loop shows NO menu at all — the invoking workflow raises the PR itself once the review is clean.
 
 ## Execution
 1. **MANDATORY**: Log any user input during this stage in runtime-artifacts/audit.md
@@ -57,7 +71,7 @@ All paths below are relative to the resolved rule details directory.
 
 ## Tracker Sync Rule (reminder)
 
-Remediate does NOT change the story status — every story it touches stays `In Progress` — so there is normally no tracker transition to perform here. If a remediation ever does drive a status change, the Tracker Sync Rule in `CLAUDE.md` (mechanics in `common/tracker-sync.md` Section 4) applies (confirm-first, verify, never update only one side).
+Remediate does NOT change the story status — every story it touches stays `In Progress` — so there is normally no tracker transition to perform here. The one exception is the automatic claim of a remediation story (`implementation/remediate.md` Step 1.5). If a remediation ever does drive a status change, the Tracker Sync Rule in `CLAUDE.md` (mechanics in `common/tracker-sync.md` Section 4) applies (confirm-first, verify, never update only one side).
 
 ---
 

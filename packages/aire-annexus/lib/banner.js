@@ -1,7 +1,7 @@
 'use strict';
 
 // Proprietary notice shown at the start of `aire-annexus init` and `aire-annexus update`
-// (same notice as the AIRE v0.5 CLI). The version comes from the framework's
+// (same notice). The version comes from the framework's
 // CLAUDE.md, never a literal, and every line is padded to the box width.
 
 const WIDTH = 78; // characters between the two side borders

@@ -14,6 +14,7 @@ These diagrams show how the framework runs from start to finish.
 8. [Bug Lifecycle: From a Verification Engineer Finding a Bug to Closed](#8-bug-lifecycle-from-a-verification-engineer-finding-a-bug-to-closed)
 9. [Existing-System Documentation: How It Stays Current](#9-existing-system-documentation-how-it-stays-current)
 10. [AI-Origin Detection: Line-Level Defect Provenance](#10-ai-origin-detection-line-level-defect-provenance)
+11. [Code Review Remediation: Standalone Review to Remediation Stories](#11-code-review-remediation-standalone-review-to-remediation-stories)
 
 
 ---
@@ -969,4 +970,56 @@ flowchart TD
     class HUM human
     class UND,NOLABEL neutral
     class CONT,BFI,GO done
+```
+
+---
+
+# 11. Code Review Remediation: Standalone Review to Remediation Stories
+
+```mermaid
+flowchart TD
+    TRIGGER(["While the Epic cycle is open, the user types <b>code-review</b><br/>on its own on the <b>base branch</b>,<br/>and chooses one story or all stories."])
+    TRIGGER --> WHERE["<b>Prepare</b><br/>The framework refreshes the base branch (for example, a development branch)<br/>and reads the merged code there.<br/>The cycle's documents are opened from the Epic branch."]
+    WHERE --> REVIEW["<b>The review</b><br/>Every acceptance criterion and covered requirement of each story,<br/>and the Security Baseline on the code each story changed.<br/><b>Coding guidelines on every line</b> of each story's files, not only changed lines,<br/>so a guideline added after the code was written is caught.<br/>One finding per guideline rule per file, listing every line."]
+    REVIEW --> REPORT["<b>The report</b><br/>reports/reviews/&lt;story-key or all-stories&gt;-code-review-v&lt;X&gt;.md,<br/>committed and pushed on the Epic branch."]
+    REPORT --> ANY{"Blocker or High findings?"}
+    ANY -->|"None"| CLEAN(["The result is shown with the next step.<br/>Nothing to remediate."])
+    ANY -->|"Yes"| OFFER{"<b>The framework asks</b><br/>Create remediation stories for these findings and post them<br/>to Azure DevOps Boards, linked to the Parent Epic?<br/>A) Yes, draft stories for my approval<br/>B) No, do not draft any stories"}
+    OFFER -->|"B"| LATER(["The run ends. The findings can be fixed<br/>by running plain <b>remediate</b> locally."])
+    OFFER -->|"A"| DRAFT["<b>Draft the stories</b><br/>Each is named <b>Remediate-1</b>, <b>Remediate-2</b> and so on,<br/>numbered on from the highest on the board.<br/><b>At most 5 stories, at most 10 acceptance criteria each</b>:<br/>one per finding, plus a last criterion that existing behaviour is unchanged.<br/>More findings than fit are folded into shared criteria, never dropped.<br/>Each file goes to one story only, and fixes that depend on each other stay together,<br/>so no story depends on another. Stories with fewer than 3 findings are merged.<br/>Findings in a file a story in progress is changing are left to that story's pr-fix."]
+    DRAFT --> APPROVE{"<b>Human approval gate</b><br/>The drafted stories, and nothing else.<br/>A) Request Changes<br/>B) Approve and Push"}
+    APPROVE -->|"A"| DRAFT
+    APPROVE -->|"B"| PUSH["<b>After approval</b><br/>The stories are created in Azure DevOps in ToDo as <b>Remediate-&lt;n&gt;: &lt;title&gt;</b>,<br/>linked to the Parent Epic and tagged <b>remediate-story</b>.<br/>The description names the review report's path, the findings,<br/>the files it touches and the existing tests it may change.<br/>A Closed Epic moves back to In Progress.<br/>They exist <b>only on the board</b> and in the audit log:<br/>never in stories.md, the Story Tracker or the dependency graph."]
+    PUSH --> VE_TP["<b>Human approval gate</b><br/><b>Verification Engineer test plan review</b><br/>Each story's test plan is committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C."]
+    VE_TP --> ORDER["<b>Closing message</b><br/>Finish every remediation story first,<br/>then build the Epic's remaining stories with dev-implement."]
+    ORDER --> BUILD_TRIGGER(["The developer types <b>remediate &lt;TICKET-ID&gt;</b>,<br/>or <b>remediate</b> and picks the story.<br/>The existing remediate steps run with the story's findings as the backlog."])
+    BUILD_TRIGGER --> CLAIM["<b>Claim and branch</b><br/>The story moves from ToDo to In Progress automatically and is assigned.<br/>There is no dependency check.<br/><b>remediate/&lt;n&gt;-&lt;title&gt;</b> is cut from the base branch,<br/>and the test suite and static eval baselines are captured."]
+    CLAIM --> FIX["<b>Fix the findings</b><br/>Each finding is located again on the new branch; one already fixed is verified and left alone.<br/>The fixes follow each finding's rule, never suppress it,<br/>and follow the coding guidelines read at their latest version.<br/><b>Security hooks</b> check every new line against the <b>AIRE Security Baseline</b>."]
+    FIX --> GATES["<b>Every dev-implement check</b><br/>Unit tests and 90 percent coverage on changed lines, API contract tests,<br/>full test suite against the baseline, static evals, judge scores of at least 0.85.<br/><b>Self-heals up to 3 attempts on each.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
+    GATES --> TCC{"<b>Test changes check</b><br/>Only the existing tests the story lists were changed?"}
+    TCC -->|"An unlisted test changed: it is restored and the code is fixed.<br/><b>Self-heals up to 3 attempts.</b>"| GATES
+    TCC -->|"Clean"| CR["<b>Code review</b><br/>The story's acceptance criteria, the Security Baseline<br/>and the coding guidelines on the changed lines, with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b>"]
+    CR --> PR["<b>Commit and a [REMEDIATE] pull request</b><br/>into the branch the developer chooses (the base branch is recommended).<br/>The description names the source report and the findings resolved,<br/>and the automatic pr review follows."]
+    PR --> HANDOFF["<b>Human approval gate</b><br/><b>Handoff</b><br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the deploy to the DEV environment, the developer moves the story to Ready for Testing.<br/>The Verification Engineer tests it with ve-list-work: approved moves it to <b>Closed</b>,<br/>rejected moves it to <b>Bug fixing</b>. Every remediation story is Closed before archive-epic."]
+    HANDOFF --> NEXT{"Another remediation story in ToDo?"}
+    NEXT -->|"Yes"| BUILD_TRIGGER
+    NEXT -->|"No"| REST(["The developer builds the Epic's remaining stories<br/>with <b>dev-implement</b>."])
+
+    classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
+    classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
+    classDef step fill:#BBDEFB,stroke:#1565C0,stroke-width:2px,color:#1F1F1F
+    classDef doc fill:#B39DDB,stroke:#4527A0,stroke-width:3px,color:#1F1F1F
+    classDef build fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#1F1F1F
+    classDef heal fill:#FFE082,stroke:#FF6F00,stroke-width:2px,color:#1F1F1F
+    classDef done fill:#A5D6A7,stroke:#2E7D32,stroke-width:3px,color:#1F1F1F
+    classDef vEng fill:#B2DFDB,stroke:#00695C,stroke-width:2px,color:#1F1F1F
+
+    class TRIGGER,BUILD_TRIGGER start
+    class ANY,OFFER,APPROVE,TCC,NEXT checkpoint
+    class WHERE,REVIEW,DRAFT,ORDER step
+    class REPORT doc
+    class PUSH,CLAIM,FIX,CR,PR build
+    class GATES heal
+    class CLEAN,LATER,HANDOFF,REST done
+    class VE_TP vEng
 ```
