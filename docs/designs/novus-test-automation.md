@@ -603,6 +603,7 @@ expressions. `novus-tools.cjs scan` enforces it.
 |---|---|---|
 | `Verify.uiElement(x).isVisible()` checks *enabled* | A hidden but enabled element passes | `actor.wantsTo(NovusHardAssert.verify(actor.is(Waiting.on(x).seconds(10)), is(true)).describedAs(…))`. `Waiting.on(x)` with no state waits for VISIBLE for `seconds(n)`. With `toBe(...)`, `seconds()` is ignored |
 | `NovusGuiTestBase.afterMethodSetup` screenshots through `new Actor()`, which has no page, so it throws a NullPointerException | The failure screenshot and report entry are lost, and later tests in the class are skipped | `E2eTestBase` overrides `afterMethodSetup(ITestResult)` with `@AfterMethod(alwaysRun = true)` and screenshots through `this.actor`. `configfailurepolicy="continue"` stays as a backstop |
+| `NovusApiTestBase.afterMethodSetup` passes a `null` screenshot path to `attachResult` (found in the Phase 5 check) | A failing API test throws a NullPointerException in `@AfterMethod`: the report entry is lost and the failure is counted twice | `ApiTestBase` overrides `afterMethodSetup` and reports failures with `reportingService.fail(...)` |
 | A failed `Verify.page().title()` only logs | A wrong title passes | `NovusHardAssert.verify(actor.usesBrowser().title(), containsString(…))` |
 | `NovusSoftAssert` is never asserted automatically | Soft-assertion failures are never reported | `softly` is never used |
 | README-only calls: `Launch.app`, `getAppUrl()`, `Type…ifDisplayed()` | They do not exist in Novus, so `test-compile` fails | Not in the catalogue |

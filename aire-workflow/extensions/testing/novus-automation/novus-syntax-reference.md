@@ -177,6 +177,12 @@ This is the complete set. `novus-tools.cjs scan` parses the `Pattern` column of 
 | `getAppUrl\(` | Does not exist (README only) | `urlService.baseUrl()` |
 | `Type\.text\([^;]*\)\.ifDisplayed` | Does not exist | `Enter.text(...).on(X).ifDisplayed(X)` or a plain `Type` |
 
+Fixed in the templates, not on this list (they are base-class overrides, not calls to avoid):
+`NovusGuiTestBase.afterMethodSetup` screenshots through `new Actor()` (no page) and
+`NovusApiTestBase.afterMethodSetup` passes a `null` screenshot path to `attachResult`; both throw a
+NullPointerException on a failing test. `E2eTestBase` and `ApiTestBase` (R§9.6, R§9.7) override
+`afterMethodSetup` and report failures with `reportingService.fail(...)`.
+
 Known and accepted: `Verify`'s failure branches call `getMessage().substring(1, 150)`, so a short
 assertion message throws `StringIndexOutOfBoundsException` — the test still fails; the summary takes
 its failure text from `testng-results.xml`.
@@ -439,7 +445,8 @@ public abstract class E2eTestBase extends NovusGuiTestBase {
                 actor.attemptsTo(Take.screenshot(ssPath));
                 reportingService.attachResult(result, ssPath.toAbsolutePath().toString());
             } else {
-                reportingService.attachResult();
+                Throwable t = result.getThrowable();
+                reportingService.fail("Test failed (no browser for a screenshot): " + (t == null ? "no message" : t.getMessage()));
             }
         } else if (result.getStatus() == ITestResult.SUCCESS) {
             reportingService.attachResult(result, null);
@@ -457,12 +464,26 @@ import com.tpg.NovusApiTestBase;
 import {{basePackage}}.services.UrlService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
+import org.testng.ITestResult;
+import org.testng.annotations.AfterMethod;
 
 @ActiveProfiles({"web", "test"})
 public abstract class ApiTestBase extends NovusApiTestBase {
 
     @Autowired
     protected UrlService urlService;
+
+    // Replaces Novus's version, which passes a null screenshot path on failure and throws.
+    @Override
+    @AfterMethod(alwaysRun = true)
+    public void afterMethodSetup(ITestResult result) {
+        if (result.getStatus() == ITestResult.FAILURE) {
+            Throwable t = result.getThrowable();
+            reportingService.fail("Test failed: " + (t == null ? "no message" : t.getMessage()));
+        } else {
+            reportingService.attachResult(result, null);
+        }
+    }
 }
 ```
 
