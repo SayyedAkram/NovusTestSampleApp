@@ -697,11 +697,9 @@ serves the whole class.
 ### Enforcement (D11)
 
 `check-docs.cjs` learns about the automation worktree. File 22 lists every
-change, and file 23 covers the matching changes in `check-security.cjs`.
+change; `check-security.cjs` (file 23) needs none.
 
-*   **Each write keeps where it came from.** The hook records each write's
-    physical origin (main tree, `.aire-docs/` or `.aire-automation/`) before
-    path normalisation, and builds a context for each write.
+*   **A write in `.aire-automation/` is checked with that worktree as the root** — its own branch, its own HEAD, its own documents — so it is never confused with a main-tree path (file 22, as built).
 *   **Origin `.aire-automation/`:** the key comes from that worktree's HEAD
     (`auto-<TICKET-ID>`), and only `tests/e2e/**` may be written.
 *   **Origin main tree:** `story-*`, `bug-*`, `enhancement-*` and `ve-*` keys
@@ -1556,67 +1554,65 @@ and `node --test framework-tests/check-novus-reference.test.js` passes with
 #### 22. `aire-workflow/hooks/check-docs.cjs` (Modify)
 
 *   **Type / Scope**: The write-gating hook.
-*   **Proposed Changes**:
-    *   **Registration.** Add `AUTOMATION_WORKTREE = '.aire-automation'` to
-        `SIDE_WORKTREES` and `SKIP_DIRS`, and to the comment blocks that
-        list side worktrees.
-    *   **Workspace detection.** `isAireWorkspace(root)` also returns true
-        when `.aire-automation/.git` exists.
-    *   **Origin capture.** Before `relToRoot()`/`logical()` strips the
-        prefix, record each path's origin: `main`, `docs`, `plans` or
-        `automation`, from its first path segment. Pass `{rel, origin}` from
-        then on.
-    *   **Context per write.**
-        *   PreToolUse and PostToolUse build `ctx` from the written file's
-            origin. Origin `automation` takes its key from
-            `currentBranch(<root>/.aire-automation)`. Every other origin
-            uses `branchStoryKey(root)` as today.
-        *   Stop groups changed files by origin and builds one `ctx` per
-            group.
-        *   Update every call site: the main hook path (`hookMain`), the
-            hook error logger, the `main()` CLI path, and
-            `check-security.cjs` (file 23).
+*   **As built (Phase 3, 2026-11-24).** The origin-threading approach first
+    planned here is replaced by a narrower one. The approach meets the same
+    contract, with less change to the main-tree path logic that every other
+    AIRE workflow depends on.
+    *   **The automation worktree is its own root.** `AUTOMATION_WORKTREE =
+        '.aire-automation'` is added to `SKIP_DIRS` but deliberately **not** to
+        `SIDE_WORKTREES`. If it were a side worktree, `logical()` would strip
+        its prefix, and `.aire-automation/tests/e2e/X` and a main-tree
+        `tests/e2e/X` would become the same path.
+    *   **How automation writes are checked.** `hookMain` first calls
+        `automationRootOf(file)`. For a file inside the worktree, it hands the
+        event to `automationHook()`, which checks the write with the worktree
+        itself as the root:
+        *   the key comes from the worktree's own branch;
+        *   added lines come from the worktree's own HEAD;
+        *   the documents checked are the worktree's own.
+
+        `physical()`, `logical()`, `findRoot()` and `isAireWorkspace()` are
+        unchanged.
     *   **Branch key.** `storyKeyForBranch` maps `automation/<TICKET-ID>-…`
         to `auto-<TICKET-ID>`. `KEY_RX` adds `auto`, and `STORY_PATH_RX`
-        follows it, because it is built from `KEY_RX`.
-    *   **Physical paths.** `physical(root, rel, origin)` maps `tests/e2e/…`
-        to `.aire-automation` only when origin is `automation`. A main-tree
-        `tests/e2e/` stays in the main tree.
-    *   **Changed files.** Add the pair
-        `[AUTOMATION_WORKTREE, /^tests\/e2e\//]` to the worktree loop in
-        `changedFiles`, keeping each entry's origin.
-    *   **Listing.** `LIST_ROOTS` adds `tests/e2e/automation`.
-        `resolveFiles()` now honours a doc's `exceptPaths`; it previously
-        applied it only in `docsForPath`.
+        follows it.
     *   **PreToolUse denials:**
-        *   origin `automation`, writing outside `tests/e2e/**`;
-        *   origin `main` with a `story-*`, `bug-*`, `enhancement-*` or
-            `ve-*` key, writing `tests/e2e/**`. The message cites rule 4d.
-    *   **No new rule for the audit fragment.** The hook has no
-        fragment-ownership check today, so a write to
-        `runtime-artifacts/stories/auto-<ID>/audit.md` is already allowed.
-        It is logged like any write.
-    *   **Hook log for origin `automation`.** Written to
-        `<common git dir>/aire-hooks-log/auto-<ID>.md`:
-        *   `<common git dir>` comes from reading the `gitdir:` line of
-            `.aire-automation/.git` and going up two levels, without
-            spawning git;
-        *   it is untracked, and it survives `git worktree remove`.
-    *   **Speed.** The existing 300 ms timing test must still pass.
+        *   a write in `.aire-automation/` when its branch is not
+            `automation/…`;
+        *   a write in `.aire-automation/` outside `tests/e2e/**`;
+        *   a main-tree write to `tests/e2e/**` from a `story-*`, `bug-*`,
+            `enhancement-*` or `ve-*` key, with a message that cites rule 4d.
+            A null key may write there.
+    *   **Secret scan.** The existing secret scan runs on every automation
+        write.
+    *   **PostToolUse.** It checks the summary headings and runs the security
+        review.
+    *   **Stop.** `automationStop()` checks an open `.aire-automation/`
+        against its own HEAD, whether or not the main tree is an AIRE
+        workspace. It flags any change outside `tests/e2e/`. Its reason is
+        merged with the main-tree Stop reason.
+    *   **Listing.** `LIST_ROOTS` adds `tests/e2e/automation`.
+        `resolveFiles()` now honours a doc's `exceptPaths`; before, only
+        `docsForPath` applied it.
+    *   **Hook log.** Automation runs log to
+        `<common git dir>/aire-hooks-log/<key>.md`. The common git dir is read
+        from the `gitdir:` line of `.aire-automation/.git`, without spawning
+        git. The log is untracked and survives `git worktree remove`.
+        `logHookError` logs there too.
+    *   **Audit fragment.** No new rule: a write through `.aire-docs/` to
+        `runtime-artifacts/stories/auto-<ID>/audit.md` is checked like any
+        story fragment.
+    *   **Speed.** The 300 ms timing test still passes.
 
-#### 23. `aire-workflow/hooks/check-security.cjs` (Modify)
+#### 23. `aire-workflow/hooks/check-security.cjs` (No change)
 
 *   **Type / Scope**: The secret and security scanner that `check-docs.cjs`
     calls.
-*   **Proposed Changes**:
-    *   `addedSinceHead(root, git, worktrees)` diffs each origin against its
-        own HEAD, so `.aire-automation` diffs against that worktree's HEAD.
-        It returns entries keyed by origin and logical path, so two origins
-        can never collide.
-    *   `isNewIn` takes the origin.
-    *   The `scan` CLI context (the code near line 445) takes the origin of
-        each given path.
-    *   `NOT_SCANNED` stays unchanged, so `tests/e2e/**` is still scanned.
+*   **As built:** no change. `addedSinceHead(root, git)`, `review()` and
+    `isNewIn()` work relative to the root they are given. File 22 passes the
+    automation worktree as the root, so its diffs are already against that
+    worktree's own HEAD, and no two origins share a key map. `NOT_SCANNED`
+    is unchanged, so `tests/e2e/**` is still scanned.
 
 #### 24. `aire-workflow/hooks/doc-checks.json` (Modify)
 

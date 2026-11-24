@@ -19,7 +19,8 @@
     { "id": "mid-epic-change" },
     { "id": "pr-fix" },
     { "id": "cycle-close" },
-    { "id": "post-merge" }
+    { "id": "post-merge" },
+    { "id": "automation" }
   ],
   "conditions": {
     "epicCycle": { "section": { "name": "Branching", "re": "Epic Branch:\\s*\\S" } },
@@ -42,6 +43,7 @@
     "bugKey": { "storyKey": "^bug-" },
     "enhKey": { "storyKey": "^enhancement-" },
     "storyKey": { "storyKey": "^story-" },
+    "autoKey": { "storyKey": "^auto-" },
     "changeStory": { "exists": "spec/plans/change-story-{N.M}.md" },
     "bugfixStory": { "exists": "spec/plans/bugfix-story-{N.M}.md" },
     "plainStory": { "all": ["storyKey", { "not": "changeStory" }, { "not": "bugfixStory" }] }
@@ -996,6 +998,18 @@
       "headings": ["^# Local RE Stitch Ledger — "],
       "patterns": [{ "re": "^\\|\\s*Cycle\\s*\\|\\s*Ticket\\s*\\|\\s*Delta Folder\\s*\\|\\s*Stitched At\\s*\\|", "msg": "the table header must start \"| Cycle | Ticket | Delta Folder | Stitched At |\"" }],
       "cross": ["ledger-unique-delta"]
+    },
+    "novus-automation-summary": {
+      "title": "tests/e2e/automation/<TICKET-ID>.md (Novus automation summary)",
+      "stage": "automation",
+      "source": "extensions/testing/novus-automation/novus-automation.md NA-10",
+      "path": "tests/e2e/automation/*.md",
+      "exceptPaths": ["tests/e2e/automation/*.runs.md"],
+      "scope": "story",
+      "when": "autoKey",
+      "optional": true,
+      "headings": ["^# Novus Automation — ", "^## Source$", "^## Cases$", "^## Novus Gaps$", "^## Changes This Run$"],
+      "patterns": [{ "re": "^\\|\\s*TC\\s*\\|\\s*Plan file\\s*\\|\\s*Selected\\s*\\|\\s*State\\s*\\|\\s*Reason\\s*\\|\\s*Test method\\s*\\|\\s*Locator sources\\s*\\|\\s*Case hash\\s*\\|", "msg": "the ## Cases table header must be \"| TC | Plan file | Selected | State | Reason | Test method | Locator sources | Case hash |\"" }]
     }
   }
 }
