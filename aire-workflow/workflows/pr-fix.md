@@ -8,7 +8,7 @@
 
 ## WHAT THIS WORKFLOW IS
 
-A story PR that a human rejected — a `[STORY]`, `[BUG]` or `[ENH]` PR into the base (development)
+A story PR that a human rejected — a `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]` PR into the base (development)
 branch (a bug or enhancement cycle's ticket is its single story) — comes back to the framework through
 this ONE keyword. The workflow:
 
@@ -151,6 +151,7 @@ Resolve the rule details directory (`aire-workflow/`) and load:
   `common/question-format-guide.md`, `common/audit-logging.md`, `common/tracker-sync.md`,
   `common/branching-strategy.md`, `common/requirements-traceability.md`, `common/story-artifacts.md`
 - **The owning workflow resolved at Step 2.3, in full** — `workflows/dev-implement.md`,
+  `workflows/remediate.md` (a remediation story: `implementation/remediate.md` Steps 1.5-7),
   `workflows/bug-fix-implement.md` or `workflows/enhancement-implement.md`. Its gates are executed **by
   reference** at Step 11 and Step 13; its Self-Healing Retry Policy (SH-1 … SH-7) and its Retry-Limit
   Report bind this workflow too.
@@ -253,7 +254,7 @@ agents, or the Agent tool is unavailable to it).
 1. **Log** the invocation (complete raw input).
 2. **PR given with the keyword** (`pr-fix 142`, `pr-fix #142`, or a PR URL) → use it; go to Step 2.
 3. **No PR given** → list the open AIRE PRs (`common/repo-host.md` RH-1, "Open AIRE PRs", per
-   `## Repo Host`) and ask. Keep only titles starting `[STORY]`, `[BUG]` or `[ENH]`. For each, read
+   `## Repo Host`) and ask. Keep only titles starting `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]`. For each, read
    the review decision (RH-2) and count unresolved review threads (RH-7, unresolved per its
    normalisation). Present:
    ```
@@ -284,9 +285,13 @@ agents, or the Agent tool is unavailable to it).
    | Title prefix | Head branch | Target branch | Story | Story key | Owning workflow |
    |---|---|---|---|---|---|
    | `[STORY]` | `story/<…N.M>-…` | the Base Branch in `## Branching` | Story N.M (Story Tracker row whose `PR` column is this PR) | `story-N.M` | `workflows/dev-implement.md` |
+   | `[REMEDIATE]` | `remediate/<n>-…` | the Base Branch | `Remediate-<n>` (the work item in the PR title, `[REMEDIATE][TICKET-ID]`) | `remediate-<n>` | `workflows/remediate.md` + `implementation/remediate.md` (remediation story) |
    | `[BUG]` | `bug/<ID>-…` | the Base Branch | the bug ticket (the PR in its state fragment, or live from the bug branch) | `bug-<ID>` | `workflows/bug-fix-implement.md` |
    | `[ENH]` | `enhancement/<ID>-…` | the Base Branch | the enhancement ticket | `enhancement-<ID>` | `workflows/enhancement-implement.md` |
 
+   A `[REMEDIATE]` PR follows every `[STORY]` rule in this file, reading its story from the work
+   item on the board wherever a `[STORY]` PR reads `stories.md` or the Story Tracker. Its Test changes
+   check (`implementation/remediate.md` Step 4.6 item 2) runs where change stories run Step 12.
    Any other prefix, a missing `ai-generated` label, or signals that disagree → stop with the
    Section 1.5 route, naming the mismatch. Load the owning workflow now.
 4. **Working tree**: `git status --porcelain` must be empty. Uncommitted changes → stop and tell the

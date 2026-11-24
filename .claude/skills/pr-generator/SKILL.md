@@ -3,16 +3,16 @@ name: pr-generator
 description: >
   Automates raising a pull request (GitHub or Azure Repos, per the `origin` remote) from the current branch into a target
   branch. It ASKS the user which branch to raise a new PR into, and raises it there, when invoked
-  by dev-implement, bug-fix-implement or enhancement-implement (each passes the Base Branch — the
+  by dev-implement, remediate <TICKET-ID>, bug-fix-implement or enhancement-implement (each passes the Base Branch — the
   development branch — as the proposed target) and on a standalone run (proposing the recorded
-  Base Branch when the current branch is the cycle's Epic/Bug/Enhancement Branch or a story/*
-  branch; with nothing to propose it asks the plain target question). The proposal is the
+  Base Branch when the current branch is the cycle's Epic/Bug/Enhancement Branch or a story/* or
+  remediate/* branch; with nothing to propose it asks the plain target question). The proposal is the
   recommended option, never applied without the answer. Other invoking workflows keep the target
   they pass, and an already-open PR keeps its own.
   Diffs the current branch against the latest target branch, reads runtime-artifacts/aire-state.md
   (Story Tracker / story status) and runtime-artifacts/audit.md (audit trail of what
   was done) to build an accurate summary of the work, then generates a PR title
-  (always prefixed [EPIC], [STORY], [BUG] or [ENH] to identify the PR type) and description.
+  (always prefixed [EPIC], [STORY], [REMEDIATE], [BUG] or [ENH] to identify the PR type) and description.
   Every PR raised by this skill is tagged with an
   "ai-generated" label and its description names the model that generated it.
   In STANDALONE mode it requires explicit user confirmation before pushing the branch or
@@ -64,7 +64,7 @@ means `.aire-docs/runtime-artifacts/…` / `.aire-docs/reports/…`** (pull it f
 
   **Case 1 — Cycle-close PR (Base Branch proposed).** The current branch IS the recorded Epic Branch / Bug Branch / Enhancement Branch. The proposed target is the recorded Base Branch; Phase 1 Step 2 asks which branch the PR goes into, with it as the recommended option. Then run the FULL procedure (Phases 1–7) exactly as written, so `archive-epic` still auto-triggers (Phase 7) when the answer is the Base Branch.
 
-  **Case 1b — Story PR (Base Branch proposed).** The current branch is a `story/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. The proposed target is the Base Branch (`aire-workflow/common/branching-strategy.md` Section 5); Phase 1 Step 2 asks with it as the recommended option. Then run the FULL procedure (Phases 1–6) with the `[STORY]` prefix; Phase 7 does not apply to a story PR.
+  **Case 1b — Story PR (Base Branch proposed).** The current branch is a `story/…` or `remediate/…` branch and `## Branching` (read through `.aire-docs/`) records a Base Branch. The proposed target is the Base Branch (`aire-workflow/common/branching-strategy.md` Section 5); Phase 1 Step 2 asks with it as the recommended option. Then run the FULL procedure (Phases 1–6) with the `[STORY]` prefix (`[REMEDIATE]` on a `remediate/…` branch); Phase 7 does not apply to a story PR.
 
   **Case 2 — Ordinary PR (no proposal, ASK).** The current branch is NOT a recorded Epic/Bug/Enhancement Branch or a story branch, OR there is no matching `## Branching` section. There is nothing to propose, so ask the target branch ONCE (verbatim, then wait):
   ```
@@ -80,7 +80,7 @@ Applies only to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh 
 1. **Target branch** — already resolved in Mode Detection (asked from the user, since the Fast Path only runs for a Case 2 ordinary PR).
 2. **Safety only** (no AIRE lookups): `git status` + `git branch --show-current`; if there are uncommitted changes, ask commit/stash/proceed. If the current branch IS the target, stop. `git fetch origin <target-branch>`. Run the host access check for `## Repo Host` → `Type` (`aire-workflow/common/repo-host.md` Section 2; if `## Repo Host` is absent, detect the host from `origin` per its Section 1 for this run only — the Fast Path never creates or writes `runtime-artifacts/aire-state.md`) — if it fails, stop.
 3. **Diff** the current branch against `origin/<target-branch>` (Phase 2) to build the summary.
-4. **Draft** a PR title + body from the diff ONLY (no state/audit context). Prefix: skip the `## Branching` inference — if the type isn't obvious from the branch name, ask the user once "[EPIC] / [STORY] / [BUG] / [ENH]?" or omit if they don't care.
+4. **Draft** a PR title + body from the diff ONLY (no state/audit context). Prefix: skip the `## Branching` inference — if the type isn't obvious from the branch name, ask the user once "[EPIC] / [STORY] / [REMEDIATE] / [BUG] / [ENH]?" or omit if they don't care.
 5. **Confirm** with the user (Phase 5 gate — always required), then push + create the PR with BOTH canonical labels `ai-generated` and `aire-anx-v[N]` (Phase 6). Report the PR URL.
 6. **STOP.** Do NOT evaluate or run Phase 7 (archive) in this mode.
 
@@ -99,9 +99,9 @@ Applies only to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh 
    - **A PR is already open for this branch** (RH-1, once the step 5 access check passes): its target
      stands — do not ask; Phase 6 step 6 updates that PR.
    - **Invoked by a workflow not named in the next bullet** (`epic-enhancement`, `epic-bugfix`, `epic-change-request`,
-     `remediate`, `archive-epic`, the requirements flow): use the target it passed — those runs
+     `remediate` on a review report, `archive-epic`, the requirements flow): use the target it passed — those runs
      promise no further questions.
-   - **Invoked by `dev-implement`, `bug-fix-implement` or `enhancement-implement`, or a standalone
+   - **Invoked by `dev-implement`, `remediate <TICKET-ID>`, `bug-fix-implement` or `enhancement-implement`, or a standalone
      cycle-close or story PR**: the proposal is the target the workflow passed (the Base Branch
      from `## Branching`), or the Base Branch resolved in Mode Detection. Ask once, then wait:
      ```
@@ -153,7 +153,7 @@ Applies only to an ordinary standalone PR — NOT to a cycle-close epic/bug/enh 
 
 This project tracks work in two shared files under `runtime-artifacts/`, plus one pair of fragment files
 per story — `runtime-artifacts/stories/<story-key>/audit.md` and `state.md`
-(`aire-workflow/common/parallel-work-state.md`). For a story PR (`[STORY]`, `[BUG]`, `[ENH]`) read
+(`aire-workflow/common/parallel-work-state.md`). For a story PR (`[STORY]`, `[REMEDIATE]`, `[BUG]`, `[ENH]`) read
 that story's fragment first — its audit trail and Story Tracker row live there; for an `[EPIC]` PR read
 the resolved view (shared files plus every fragment). Use them to ground the PR summary in
 what was actually planned and recorded, not just the raw diff.
@@ -183,18 +183,19 @@ Phase 5 confirmation.)
 
 ### Title
 
-**MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
+**MANDATORY PREFIX — every PR title MUST start with `[EPIC]`, `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]`** so reviewers can tell the PR type at a glance. Determine it from `## Branching` in `runtime-artifacts/aire-state.md`:
 - **`[STORY]`** — the current branch is a story branch and the target is the recorded Base Branch (the dev-implement story-PR flow, and the `epic-enhancement` / `epic-bugfix` / `epic-change-request` change stories).
+- **`[REMEDIATE]`** — the current branch is a `remediate/…` branch and the target is the recorded Base Branch (a remediation story built with `remediate <TICKET-ID>`).
 - **`[EPIC]`** — the current branch is the recorded Epic Branch and the target is the recorded Base Branch (the cycle-close PR that carries the archive).
 - **`[BUG]`** — the current branch is the recorded Bug Branch and the target is the recorded Base Branch (the bug-fix-implement flow).
 - **`[ENH]`** — the current branch is the recorded Enhancement Branch and the target is the recorded Base Branch (the enhancement-implement flow).
 - The prefix follows the current branch: a target other than the Base Branch, chosen at Phase 1 Step 2, keeps it.
-- If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, bug, or enhancement PR? ([EPIC] / [STORY] / [BUG] / [ENH])" — never omit the prefix and never guess.
+- If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, remediation, bug, or enhancement PR? ([EPIC] / [STORY] / [REMEDIATE] / [BUG] / [ENH])" — never omit the prefix and never guess.
 
 After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Story ID / Tracker ID when clearly identifiable.
-Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
+Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[REMEDIATE][4871] Payments — input validation and naming`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
 
-### Work item (`[STORY]`, `[BUG]`, `[ENH]` only)
+### Work item (`[STORY]`, `[REMEDIATE]`, `[BUG]`, `[ENH]` only)
 
 The ADO work item the PR delivers, linked in Phase 6 (`repo-host.md` RH-12): the ID the invoking
 workflow passed; else the `Tracker ID` in the story's fragment `## Story Tracker Row`. None resolvable →
@@ -393,7 +394,7 @@ This reminder is the ONE exception to the "no next step" rule below — it exist
    asks whether to update it; WORKFLOW MODE updates it automatically and announces it. Updating
    the existing PR (or even just confirming it's current) still counts as completing Phase 6 —
    the run MUST continue into Phase 7.
-8. **Never open a PR whose title lacks the `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]` prefix** — resolve the PR type
+8. **Never open a PR whose title lacks the `[EPIC]`, `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]` prefix** — resolve the PR type
    from `## Branching` (or ask the user) before drafting; a missing prefix is a Phase 4 defect,
    not a style choice.
 9. **Phase 7 is not optional** — after every Phase 6 run (new PR created OR existing PR

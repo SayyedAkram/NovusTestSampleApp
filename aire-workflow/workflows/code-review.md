@@ -2,7 +2,10 @@
 
 **Status**: Runs in two ways:
 - **Automatically after Code Generation** — `workflows/dev-implement.md` (and the bug/enhancement implement workflows) auto-trigger this review for the just-implemented work (pre-scoped; skip the "what to review" prompt in that case) and audit its complete log. **Its verdict is what routes the run**: clean → straight to commit/push/PR; any Blocker/High finding → the invoking workflow's auto-remediate loop (SH-LOOP-4) fixes it and calls this review again, repeating until the verdict is clean or that loop's 3-round budget is exhausted. The user is never asked to decide between them.  This review is therefore invoked at most 4 times per story — the initial pass plus one re-review per remediation round — each run producing the next report version `v[X+1]`. If the invoking workflow reports the budget exhausted, it HALTS; this review is not re-run again until the user directs it.
-- **Standalone** — user-initiated at any time for a specific story or all stories together.
+- **Standalone** — user-initiated at any time for a specific story or all stories together. It also
+  checks every line of the reviewed files against the coding guidelines, including guidelines added
+  after the code was written, and on an epic cycle it offers to turn the findings into remediation
+  stories (see "Standalone run" below).
 
 **Capability**: Code Review (`implementation/code-review.md`) — REVIEWER role, read-only. Reviews a specific story or all stories together against the code, and produces a versioned report at:
 - Story: `reports/reviews/<story-key>-code-review-v[X].md`
@@ -29,9 +32,31 @@ This workflow may be invoked standalone. Resolve the rule details directory  (ch
 - The detailed reviewer steps from `implementation/code-review.md`
 - `agents/code-security-review-agent.md` — the automated Security Baseline review run in Phase 2.5, scoped to the diff. Its Critical / High findings on the changed surface become real `SEC-ISS-XXX` findings that drive the verdict and get auto-fixed by the remediate loop; Medium/Low and pre-existing findings are advisory only. (The agent also loads `extensions/security/baseline/security-baseline.md` itself.)
 
+- `implementation/remediation-stories.md` — only when the user accepts the remediation-stories offer
+  at the end of a standalone run.
+
 All paths below are relative to the resolved rule details directory.
 
 ---
+
+## Standalone run
+
+1. **Where it runs.** On an epic cycle the main tree holds the Base Branch, refreshed
+   (`git fetch origin` and a fast-forward), so the review reads the merged code that remediation
+   branches are cut from. A story whose PR is not merged yet is read from its story branch on origin
+   (`git show origin/<story-branch>:<path>`). The cycle's documents are opened in `.aire-docs/` on the
+   epic branch (`common/branching-strategy.md` Section 4 item 1), and every `spec/…`,
+   `runtime-artifacts/…` and `reports/…` path means its `.aire-docs/` copy. On a bug or enhancement
+   cycle the review runs on the cycle branch, which holds both the code and the documents.
+2. **Coding guidelines on every line.** Phase 2.6 checks every line of every file in scope, not only
+   changed lines (`implementation/code-review.md` Phase 2.6).
+3. **Commit the report.** Before the next-step prompt, commit and push the review report and its
+   security report to the cycle branch (`.aire-docs/` per Section 4 item 3), with the
+   `AIRE-Version: [N]` trailer. A remediation story names the report by its path, so the report must
+   be on origin.
+4. **Offer remediation stories** (`implementation/code-review.md` "After Review"). On A, load and
+   execute `implementation/remediation-stories.md`.
+5. **Close `.aire-docs/`** when the run ends (`common/branching-strategy.md` Section 4 item 6).
 
 ## Recommended workflow execution
 
@@ -50,7 +75,7 @@ All paths below are relative to the resolved rule details directory.
 2. Load and execute all steps from `implementation/code-review.md` (Phase 0 history check → Phase 1 prep → Phase 2 checklist → Phase 3 findings → Phase 4 report/verdict).
 3. **Produce the report** at the appropriate path per the review target.
 4. **Do NOT change the Story Tracker status.** Code Review is read-only and does not introduce a status of its own — a story under review stays `In Progress`. (It moves to `Ready for Testing` only after two approvals, the merge into the development branch and the DEV deploy — by the developer, on the board, `common/status-model.md` S4.) Record the verdict and findings, not a status change.
-5. **If Blocker or High issues found**: when auto-run from a development workflow, return the verdict and let that workflow's auto-remediate loop (SH-LOOP-4, capped at 3 rounds) fix the findings immediately (no recommendation, no prompt). When run standalone, recommend Remediate as the next step.
+5. **If Blocker or High issues found**: when auto-run from a development workflow, return the verdict and let that workflow's auto-remediate loop (SH-LOOP-4, capped at 3 rounds) fix the findings immediately (no recommendation, no prompt). When run standalone, present the "After Review" prompt of `implementation/code-review.md`.
 6. The review report's verdict (clean / findings by severity) is the output the user acts on — it does not by itself advance the story's status.
 
 ## Execution
@@ -67,4 +92,4 @@ Code Review does NOT change the story status — the story stays `In Progress` �
 
 ---
 
-> **Next (optional)**: If issues were found, run **Remediate**. If approved, implement/review the next story.
+> **Next (optional)**: If issues were found, build the remediation stories with `remediate <TICKET-ID>`, or run plain **Remediate** against the report. If approved, implement/review the next story.

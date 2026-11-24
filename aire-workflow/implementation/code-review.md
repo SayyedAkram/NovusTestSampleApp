@@ -1,6 +1,6 @@
 # Code Review - Detailed Steps
 
-> **REVIEW-ONLY WORKFLOW.** The REVIEWER role MUST NOT edit source code, tests, or configs. It may write ONLY to `reports/reviews/` and update the Story Tracker in `runtime-artifacts/aire-state.md`. Findings are produced as a report; fixes are performed during **Remediate** (`implementation/remediate.md`). If issues are found, this workflow MUST recommend Remediate as the next step.
+> **REVIEW-ONLY WORKFLOW.** The REVIEWER role MUST NOT edit source code, tests, or configs. It may write ONLY to `reports/reviews/` and update the Story Tracker in `runtime-artifacts/aire-state.md`. Findings are produced as a report; fixes are performed during **Remediate** (`implementation/remediate.md`). If issues are found, this workflow MUST recommend Remediate as the next step. Creating remediation stories after a standalone review (`implementation/remediation-stories.md`) is a separate step with its own writes; it never edits code.
 
 **Purpose**: Strictly verify that each story's acceptance criteria and mapped requirements are completed by the code — nothing more. Produce a versioned review report. Reviews can target a specific story or all stories together (the full Story Tracker reviewed against the code in one pass).
 
@@ -56,6 +56,12 @@ Before reviewing, ALWAYS check for a previous report matching the review target,
    - Previous APPROVED + code changed → NEW_CHANGES (Blocker + High in changed files only)
    - Previous CHANGES REQUESTED → FIX_VERIFICATION (verify prior issues fixed + new Blocker/High only; apply per-story)
 
+### Standalone only — guidelines changed since the last report
+If a file under `spec/context-project/coding-guidelines/` has a commit newer than the latest report's
+**Date** (`git log -1 --format=%cI -- spec/context-project/coding-guidelines/`), a SKIP becomes
+NEW_CHANGES, and Phase 2.6 still covers the full scope. A guideline added later is checked against
+code written earlier.
+
 ---
 
 ## Phase 1: Preparation
@@ -93,11 +99,17 @@ Before reviewing, ALWAYS check for a previous report matching the review target,
 
 - [ ] Read every `.md` file in `spec/context-project/coding-guidelines/` at its latest version
   (`implementation/code-generation.md` Step 1.8 item 1). None there → skip this phase silently.
-- [ ] Check every line the change adds or modifies against them. Lines the change did not touch are
-  out of scope.
+- [ ] **Scope depends on how the review runs**:
+  - **Inside an implement workflow**: every line the change adds or modifies. Lines the change did
+    not touch are out of scope.
+  - **Standalone**: every line of every file in scope, whenever it was written. The files in scope
+    are the files each in-scope story's PR changed (`common/repo-host.md` RH-6), or, before a PR
+    exists, its story branch diff against the Base Branch.
 - [ ] Each line that breaks a guideline is a **High** finding (`CG-ISS-XXX`), naming the guideline file
-  and the rule it states, so the auto-remediate loop fixes it. A guideline that conflicts with a
-  framework rule or `architecture.md` is not a finding (the precedence in Step 1.8 item 4).
+  and the rule it states. A guideline that conflicts with a framework rule or `architecture.md` is not
+  a finding (the precedence in Step 1.8 item 4).
+- [ ] Standalone: one finding per guideline rule per file, listing every `file:line`. A rule broken
+  throughout an old file gives one finding, not one finding per line.
 
 ## Phase 2.5:  Automated Security Review (MANDATORY — diff-scoped)
 
@@ -144,7 +156,7 @@ The AIRE Security Baseline is always mandatory and blocking for every project (`
 | Level | Meaning | Action |
 |-------|---------|--------|
 | Blocker | AC/requirement NOT met, or a defect that breaks it | MUST fix before approval |
-| High | AC/requirement PARTIALLY met / deviates from spec, or a changed line breaks a coding guideline | SHOULD fix |
+| High | AC/requirement PARTIALLY met / deviates from spec, or a line in Phase 2.6 scope breaks a coding guideline | SHOULD fix |
 
 Medium / Low do not exist in this review — anything that would have been advisory (style, refactoring, nice-to-have) is out of scope and is not reported at all.
 
@@ -202,8 +214,8 @@ Medium / Low do not exist in this review — anything that would have been advis
 
 ### CG-ISS-001: [Title] High
 **Coding Guideline**: `spec/context-project/coding-guidelines/<file>.md` — [the rule it states]
-**File**: `path/file.ext:45-52`
-**Issue**: [how the changed line breaks the guideline]
+**File**: `path/file.ext:45-52` [standalone: every `file:line` in this file that breaks the rule]
+**Issue**: [how the line breaks the guideline]
 **Suggested Fix**: [the change that makes it follow the guideline]
 
 [If there are NO issues, write "No issues — all acceptance criteria and requirements verified as Met; diff is clean against SECURITY-01…16." Do not pad this section.]
@@ -242,20 +254,37 @@ Medium / Low do not exist in this review — anything that would have been advis
 
 **STANDALONE only.** Inside an implement workflow (automatic mode, `workflows/code-review.md`) skip this block entirely — no menu, no prompt; the invoking workflow routes on the verdict itself.
 
-After writing the report, present ONLY this block (do not improvise code edits):
+After writing and committing the report (`workflows/code-review.md` "Standalone run"), present ONLY
+the block that fits (do not improvise code edits), with nothing before or after it: no notes, caveats
+or summaries. Log the prompt and the complete raw answer.
 
+**Findings on an epic cycle**:
 ```
- Code review complete — reports/reviews/<report-filename>.md
+Code review complete — reports/reviews/<report-filename>.md
    Target: [Story N.M | All Stories]
    ACs verified: [met]/[total] Met | [p] Partially Met | [n] Not Met
-   Status: [ APPROVED |  APPROVED WITH COMMENTS |  CHANGES REQUESTED]
+   Coding guidelines: [g] findings in [f] files
+   Status: [APPROVED WITH COMMENTS | CHANGES REQUESTED]
    Issues: [a] Blocker | [b] High
 
-Next step:
-1.  Remediate         ← required if  CHANGES REQUESTED
-                                              recommended if  APPROVED WITH COMMENTS
-                                              N/A if  APPROVED
-2.  Implement / review the next story        ← if  APPROVED
+Create remediation stories for these findings and post them to Azure DevOps Boards,
+linked to the Parent Epic?
+A) Yes — draft stories for my approval
+B) No — do not draft any stories (you can fix the findings in this report by running remediate locally)
+[Answer]:
+```
+If user select option A: load and execute `implementation/remediation-stories.md`. B: end the run and show nothing more;
+the B line already says how to fix the findings.
 
-Type your choice (1 / 2).
+**No findings on an epic cycle, or any result on a bug or enhancement cycle**: the run's last output.
+It asks nothing and is never shown after B.
+```
+Code review complete — reports/reviews/<report-filename>.md
+   Target: [Story N.M | All Stories | <bug-TICKET-ID | enhancement-TICKET-ID>]
+   ACs verified: [met]/[total] Met | [p] Partially Met | [n] Not Met
+   Coding guidelines: [g] findings in [f] files
+   Status: [APPROVED | APPROVED WITH COMMENTS | CHANGES REQUESTED]
+   Issues: [a] Blocker | [b] High
+
+Next step: [remediate — fixes the findings on this cycle branch | none — implement or review the next story]
 ```

@@ -36,7 +36,7 @@ const { execFileSync } = require('child_process');
 
 const MANIFEST = path.join(__dirname, 'doc-checks.json');
 const STATE = 'runtime-artifacts/aire-state.md';
-const KEY_RX = '(?:story|bug|enhancement|ve)-[^/]+';
+const KEY_RX = '(?:story|remediate|bug|enhancement|ve)-[^/]+';
 
 function git(root, args, opts = {}) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, ...opts });
@@ -384,6 +384,7 @@ function splitOutsideBraces(s) {
 
 // Story key a branch name carries (workflows/pr-fix.md Step 3; common/parallel-work-state.md Section 2.1):
 //   story/<N.M>-<title>, story/<TICKET-ID>-<N.M>-<title>   story-<N.M>
+//   remediate/<n>-<title>  (remediation story Remediate-<n>)  remediate-<n>
 //   bug/<TICKET-ID>-<title>[-r2]                          bug-<TICKET-ID>
 //   enhancement/<TICKET-ID>-<title>                       enhancement-<TICKET-ID>
 //   ve/<TICKET-ID>-<title>                                ve-<TICKET-ID>
@@ -392,6 +393,8 @@ function storyKeyForBranch(branch) {
   const b = String(branch || '').trim();
   let m = /^story\/(?:[^/]*?-)?(\d+\.\d+)(?=-|$)/.exec(b);
   if (m) return `story-${m[1]}`;
+  m = /^remediate\/(\d+)(?=-|$)/.exec(b);
+  if (m) return `remediate-${m[1]}`;
   m = /^(bug|enhancement|ve)\/([^/-]+)(?=-|$)/.exec(b);
   return m ? `${m[1]}-${m[2]}` : null;
 }
@@ -1069,7 +1072,7 @@ const securitySection = (lead, problems) => ({ head: HS, lead, problems, width: 
 const security = () => require('./check-security.cjs');
 
 // True on a story branch: its Security Decisions are fixed (read from the epic branch, never edited).
-const isStoryRun = (ctx) => /^story-/.test(ctx.key || '');
+const isStoryRun = (ctx) => /^(?:story|remediate)-/.test(ctx.key || '');
 
 // architecture.md whose "## 11. Security Decisions" apply. On a story branch it is read from the epic
 // branch named in ## Branching as committed (local, then origin), so an edit made during the story run
@@ -1147,8 +1150,8 @@ function withWrite(ctx, rel, text) {
 // reason) to a Markdown log, so a run's passes and failures can be reviewed without its transcript:
 //   reports/hooks-log/hooks-log.md               cycle-level work on the epic branch: planning and design
 //   reports/hooks-log/<story-key>/hooks-log.md   one story: story-1.2, bug-4840, enhancement-4855
-// The story is the one the checked-out branch names (story/1.2-... -> story-1.2, bug/4840-... ->
-// bug-4840), else the story folder of the path written (runtime-artifacts/stories/<story-key>/,
+// The story is the one the checked-out branch names (story/1.2-... or remediate/1-... -> remediate-1,
+// bug/4840-... -> bug-4840), else the story folder of the path written (runtime-artifacts/stories/<story-key>/,
 // reports/<type>/<story-key>/). A story run (documents in .aire-docs/) never writes the cycle-level
 // log, so parallel story runs never append to one file. The log is committed with the audit trail of
 // its scope (common/audit-logging.md). Only the hooks write it: a Write/Edit to it is refused, and Stop

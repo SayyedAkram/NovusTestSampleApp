@@ -43,10 +43,11 @@ The Impact Analysis root-cause findings (`spec/plans/impact-analysis.md` Step 5a
    | Producer | Commit subject | PR title | Branch |
    |----------|----------------|----------|--------|
    | `dev-implement` (story) | `[Story N.M / TICKET-ID] …` | `[STORY][TICKET-ID] …` | `story/N.M-<title>` |
+   | `remediate <TICKET-ID>` (remediation story) | `[Remediate-<n> / TICKET-ID] …` | `[REMEDIATE][TICKET-ID] …` | `remediate/<n>-<title>` |
    | `bug-fix-implement` | `[BUG][TICKET-ID] …` | `[BUG][TICKET-ID] …` | `bug/TICKET-ID-<title>` |
    | `enhancement-implement` | `[ENH][TICKET-ID] …` | `[ENH][TICKET-ID] …` | `enhancement/TICKET-ID-<title>` |
 
-   Extract the ID as a bare integer work item ID (`common/tracker-sync.md` Section 8) — e.g. `4821` from `[Story 1.2 / 4821] …`, `4840` from `[BUG][4840] …`. Note that a story branch carries only `N.M` (no tracker ID) — for stories the ID comes from the commit subject or PR title, and the branch is usable only to map `N.M` back to the Story Tracker in `runtime-artifacts/aire-state.md`.
+   Extract the ID as a bare integer work item ID (`common/tracker-sync.md` Section 8) — e.g. `4821` from `[Story 1.2 / 4821] …` or `[Remediate 3.1 / 4821] …`, `4840` from `[BUG][4840] …`. Note that a story branch carries only `N.M` (no tracker ID) — for stories the ID comes from the commit subject or PR title, and the branch is usable only to map `N.M` back to the Story Tracker in `runtime-artifacts/aire-state.md`.
 
    **Positive evidence only** — same rule as the verdict. An ID is reported ONLY if it resolves via the board's own fetch (`az boards work-item show`). If nothing matches, the ID doesn't resolve, or the commit predates the framework (no prefix at all), record `—`. NEVER guess an ID from the file path, the code content, or a nearby ticket.
 

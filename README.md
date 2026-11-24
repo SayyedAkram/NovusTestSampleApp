@@ -23,10 +23,11 @@ AIRE Annexus is an adaptive, Agentic driven software development workflow framew
 15. [The Enhancement Journey](#the-enhancement-journey)
 16. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
 17. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-18. [Dependency Graph](#dependency-graph)
-19. [Keyword Workflows](#keyword-workflows)
-20. [Claude Code Skills](#claude-code-skills)
-21. [Agents](#agents)
+18. [Code Review Remediation](#code-review-remediation)
+19. [Dependency Graph](#dependency-graph)
+20. [Keyword Workflows](#keyword-workflows)
+21. [Claude Code Skills](#claude-code-skills)
+22. [Agents](#agents)
 
 ---
 
@@ -636,6 +637,7 @@ develop  (the base branch)
  |-- test-plans/4800-payment-portal    test plans only, [TEST] PR into base branch
  |-- story/1.1-user-registration       code only, [STORY] PR
  |-- story/1.2-login-endpoint          code only, [STORY] PR
+ |-- remediate/1-payments-naming       code only, [REMEDIATE] PR
 ```
 
 - **Base branch:** The branch you start the workflow on, usually your development branch, for example
@@ -649,6 +651,9 @@ develop  (the base branch)
   through the `[TEST]` pull request. 
 - **Story branch** (`story/<N.M>-<title>`): One per story, cut from the base branch by `dev-implement`.
   It holds only code and tests (`src/` and `tests/`).
+- **Remediation story branch** (`remediate/<n>-<title>`): One per remediation story, cut from the
+  base branch by `remediate <TICKET-ID>`. Like a story branch, it holds only code and tests, and raises
+  a `[REMEDIATE]` pull request.
 - **Bug and enhancement branches** (`bug/<TICKET-ID>-<title>`, `enhancement/<TICKET-ID>-<title>`): A
   bug or enhancement cycle uses one branch for its documents, code and test plan, and raises one
   `[BUG]` or `[ENH]` pull request into the branch the developer chooses.
@@ -1259,8 +1264,8 @@ takes only the ID of its change request story.
 
 ## Fixing a Rejected Pull Request
 
-When the developer or the Verification Engineer rejects an open `[STORY]`, `[BUG]` or `[ENH]` pull
-request, through comments, type `pr-fix`.
+When the developer or the Verification Engineer rejects an open `[STORY]`, `[REMEDIATE]`, `[BUG]` or
+`[ENH]` pull request, through comments, type `pr-fix`.
 
 - It asks which pull request. That is normally the only question.
 - It reads every unresolved human comment and sorts each into fix, answer, decline or defer, citing the
@@ -1274,6 +1279,74 @@ request, through comments, type `pr-fix`.
 
 It never merges, approves, resolves threads or dismisses reviews.
 
+---
+
+## Code Review Remediation
+
+While an Epic is open, type `code-review` on its own on the base branch, and choose one story or all
+stories.
+This standalone review does more than the automatic review inside `dev-implement`:
+
+- It reads the merged code on the base branch.
+- It checks each story's acceptance criteria and covered requirements, and the Security Baseline on
+  the code each story changed.
+- It checks **every line** of each reviewed story's files against the coding guidelines in
+  `spec/context-project/coding-guidelines/`, not just the changed lines, so code written before a
+  guideline was added is caught. Each guideline rule broken in a file is one finding, listing every
+  line. A guideline changed since the last review makes the review run again, even when the code did
+  not change.
+- It commits the report to the Epic branch under `reports/reviews/`.
+
+When the report has Blocker or High findings, it asks one question:
+
+```
+Create remediation stories for these findings and post them to Azure DevOps Boards,
+linked to the Parent Epic?
+A) Yes — draft stories for my approval
+B) No — do not draft any stories (you can fix the findings in this report by running remediate locally)
+```
+
+On **B** the run ends. On **A** it drafts the stories:
+
+| Rule | Value |
+|---|---|
+| Name | `Remediate-1`, `Remediate-2` and so on, numbered on from the highest on the board |
+| Stories per report | At most 5 |
+| Acceptance criteria per story | At most 10: one per finding, plus a last criterion that existing behaviour is unchanged. When there are more findings, several are folded into one criterion, never dropped |
+| Smallest story | 3 finding criteria. Smaller stories are merged |
+| Files | Each file belongs to one story, so the stories never conflict and can be built in parallel. Fixes that depend on each other stay in one story |
+| Dependencies | None. Remediation stories are not in the dependency graph |
+| Not made into stories | Findings in a file that a story in progress is also changing. Fix them with `pr-fix` on that story's pull request |
+
+It shows the drafted stories and asks you to request changes or approve. That is the only question.
+On approval it:
+
+1. Creates the stories in Azure DevOps in **ToDo**, titled `Remediate-<n>: <area> — <what is fixed>`,
+   linked to the Parent Epic and tagged `remediate-story`. The description names the review report's
+   path, the findings, the files it touches and the existing tests it may change. A Closed Epic moves
+   back to In Progress.
+2. Writes each story's test plan into the `[TEST]` pull request for the Verification Engineer.
+3. Logs the stories in `runtime-artifacts/audit.md` and pushes it on the Epic branch. The stories are
+   not written to `stories.md`, the Story Tracker or the dependency graph: they exist only on the
+   board.
+4. Tells you to finish every remediation story first, then build the Epic's remaining stories with
+   `dev-implement`.
+
+Build each one with `remediate <TICKET-ID>`, or type `remediate` and pick it from the list. Picking a
+remediation story in `dev-implement` points you to `remediate`. It runs the existing remediate steps
+with the story's findings as the backlog:
+
+- The story moves to In Progress and is assigned to you.
+- It cuts `remediate/<n>-<title>` from the base branch and fixes each finding the story lists. A
+  finding already fixed is verified and left alone.
+- It runs every check `dev-implement` runs: unit tests with 90% coverage on changed lines, API contract
+  tests, regression, static evals, judge scores, and code review with security and coding guidelines.
+  Each self-heals up to 3 attempts.
+- Only the existing tests the story lists may change. Any other existing test must pass unchanged.
+- It raises a `[REMEDIATE]` pull request and reviews it automatically.
+
+From there a remediation story follows the normal story lifecycle: review and merge, Ready for
+Testing, Verification Engineer testing and Closed. It must be Closed before `/archive-epic`.
 
 ---
 
@@ -1296,9 +1369,10 @@ Type these in the chat. Each one loads its own rules and can resume from the sta
 | `epic-enhancement <TICKET-ID or description>` | New or changed behaviour while an Epic is open |
 | `epic-bugfix <TICKET-ID or description>` | A defect in work an open Epic already built |
 | `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
-| `pr-fix [PR-NUMBER]` | Fixing a rejected `[STORY]`, `[BUG]` or `[ENH]` pull request |
-| `code-review` | A read-only review of one story or all stories |
+| `pr-fix [PR-NUMBER]` | Fixing a rejected `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]` pull request |
+| `code-review` | A read-only review of one story or all stories. Run on its own, it also checks every line against the coding guidelines and offers to create remediation stories. |
 | `remediate` | Fixing the findings in a review report. When run on its own, it asks you to confirm the scope first. |
+| `remediate <TICKET-ID>` | Building one remediation story on its own `remediate/` branch, through every `dev-implement` check, ending in a `[REMEDIATE]` pull request |
 
 `code-review` and `remediate` also run automatically inside every implementation workflow. When run on
 their own, they never start automatically; you type them.
@@ -1319,7 +1393,7 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `ve-validate` | For an Epic story, run it on the base branch after moving the story to In Testing; it asks which story; for a bug or enhancement, runs on its branch while its pull request is in review. Pulls the branch and runs the unit and API contract tests with coverage, and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests. Checks that every acceptance criterion and requirement of the story has a passing test, reads every test case of the story's test plan and goes through the code to check it is built the way the case says (matches, differs or missing, with the file and line that show it), and checks the quality gates: unit coverage of the story's changed lines at least 90%, API contract tests all passing, no open Critical or High bug linked to the story, no Critical or High security finding. It checks only the story's own code and reports only Critical and High findings. Writes `validation-report-v<n>-<date>.md` into the story's test-plan folder, through the `[TEST]` pull request (Epic) or committed on the bug or enhancement branch. Changes no status. |
 | `ve-regression` | Run after `ve-validate`. Asks which earlier run to compare against (the latest report, the unit and API contract test run captured before the story's code was written, or a named report), runs all the tests again (unit, API contract, and integration (if applicable), end-to-end (if applicable) and accessibility (if applicable)) and lists new failures, fixed tests, flaky tests and coverage changes, with the probable cause of each new failure. Writes `regression-report-v<n>-<date>.md` into the story's test-plan folder, then lists the next steps: test on DEV, log bugs with `raise-defect`, approve or reject with `ve-list-work` Option B. |
 | `raise-defect` | Asks for the project (proposed from the recorded Azure DevOps project, which you confirm or change), title, description, steps to reproduce, expected result, actual result, severity, iteration, attachments (screenshots, videos, files — optional) and the linked story (optional). Shows the drafted defect, and after approval creates it in that Azure DevOps project, sets the iteration, links the story and uploads the attachments, labelled `bug`, `ai-generated` and `aire-anx-v<version>`, in the New status. When the linked story is In Testing, it moves that story to Bug fixing automatically once you approve the defect. The developer picks it up with `ticket-implement` (or `epic-bugfix` while the Epic is open). |
-| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-anx-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
+| `pr-generator` | Raises a pull request from the current branch, titled with `[EPIC]`, `[STORY]`, `[REMEDIATE]`, `[BUG]` or `[ENH]`, labelled `ai-generated` and `aire-anx-v<version>`, with an `AIRE Framework` line in the description. Inside a workflow it does not ask before pushing. In `dev-implement`, `bug-fix-implement` and `enhancement-implement` it asks only which branch the pull request goes into, with the base branch as the recommended option; the mid-epic workflows and `archive-epic` use the target they pass, and `pr-fix` updates the open pull request, which keeps its target. Run on its own from an Epic, bug or enhancement branch, it targets the recorded base branch (for example, a development branch); from any other branch it asks for the target and confirms before pushing. An Epic pull request into the base branch starts `archive-epic` automatically; bug and enhancement pull requests only print a reminder to archive. |
 | `pr-review` | Reviews a pull request with inline comments tagged Blocker, Issue, Nit, Question or Praise, a verdict and a "Suggested for human review" section. Inside a workflow it posts a plain comment review automatically, with Blocker and Issue comments only; on its own it confirms first and lets you choose the review type. |
 | `code-security-review` | Audits the whole codebase against the 16 Security Baseline rules (SECURITY-01 to SECURITY-16) and writes a dated report in `reports/code-security-reviews/`. |
 | `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the base branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |

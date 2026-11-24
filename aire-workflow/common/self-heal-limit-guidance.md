@@ -33,7 +33,7 @@ When SH-4 fires, before emitting the message:
   ```markdown
   HALTED — <SH-LOOP-ID> <loop name> exhausted at <step / gate> — <ISO timestamp>
   Head at halt: <sha> · Working tree: 3 attempted fixes, uncommitted
-  Resume keyword: <dev-implement | bug-fix-implement | ticket-implement <ID> | epic-enhancement | epic-bugfix | epic-change-request | pr-fix <n>>
+  Resume keyword: <dev-implement | remediate <TICKET-ID> | bug-fix-implement | ticket-implement <ID> | epic-enhancement | epic-bugfix | epic-change-request | pr-fix <n>>
   ```
 - Log the full message in the story's audit trail under
   `## Self-Healing Retry Limit Reached — <SH-LOOP-ID> (<story>)`.

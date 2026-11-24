@@ -42,6 +42,7 @@ Type the story's ADO work item ID (e.g. 4821):
 - [ ] **Do NOT ask "Implement this story? (yes / no)".** The user typing the ID IS the selection — re-confirming it is the same decision twice. Display the resolved story and continue straight to the Doability Gate.
   - Only exception: the ID does not exist, or resolves to an issue that is not a story of this epic — then report the mismatch and re-ask for the ID (that is error handling, not confirmation).
   - A story whose live status is already past `ToDo` (another developer claimed it, or it is in testing) → report its status and assignee and re-ask; never re-claim it.
+  - A remediation story (a work item tagged `remediate-story`) picked in `dev-implement` → say `<TICKET-ID> is remediation story Remediate-<n>. Type: remediate <TICKET-ID>` and re-ask. It is built only by `remediate` (`implementation/remediate.md` Step 1.5), which runs Steps 5-6 of this file with the ID already given.
 - [ ] Map the resolved work item to a local story in `stories.md` via the `Tracker ID` column. If no matching local story exists, create one from the work item body so code generation has a reference. Note its `Requires`.
 
 ## Step 4:  Doability Gate (MANDATORY — live PR-merge check; `dev-implement` NEVER merges anything)

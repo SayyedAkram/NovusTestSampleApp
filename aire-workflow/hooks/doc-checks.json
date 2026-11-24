@@ -38,7 +38,8 @@
     "uiuxOn": { "section": { "name": "Extension Configuration", "re": "UI/UX Mockups\\s*\\|\\s*Yes" } },
     "uiuxGenerate": { "all": ["uiuxOn", { "section": { "name": "UI/UX Design", "re": "Mode\\W*\\s*(generate|provided\\+generate)\\b" } }] },
     "uiuxSkipped": { "section": { "name": "UI/UX Design", "re": "Mode\\W*\\s*skip\\b|UI/UX Mockups: N/A" } },
-    "activeKey": { "storyKey": "^(story|bug|enhancement)-" },
+    "activeKey": { "storyKey": "^(story|remediate|bug|enhancement)-" },
+    "remKey": { "storyKey": "^remediate-" },
     "bugKey": { "storyKey": "^bug-" },
     "enhKey": { "storyKey": "^enhancement-" },
     "storyKey": { "storyKey": "^story-" },
@@ -739,6 +740,20 @@
         "forbid": [{ "re": "^\\s*(?:[-*+]|\\d+[.)])\\s*\\[ \\]", "msg": "has unchecked plan steps — mark each finished step [x] (CLAUDE.md Plan-Level Checkbox Enforcement)" }]
       }
     },
+    "remediation-plan": {
+      "title": "spec/spec-generation/remediate-n-code-generation.md",
+      "stage": "story-run",
+      "source": "implementation/remediate.md Step 3 (remediation story)",
+      "path": "spec/spec-generation/{key}-code-generation.md",
+      "scope": "story",
+      "when": "remKey",
+      "requires": ["story-state", "baseline-regression"],
+      "prereqLevel": "shape",
+      "patterns": [{ "re": "^\\s*(?:[-*+]|\\d+[.)])\\s*\\[[ xX]\\]", "msg": "no checkbox steps (- [ ] / - [x]) — remediate.md Step 3" }],
+      "done": {
+        "forbid": [{ "re": "^\\s*(?:[-*+]|\\d+[.)])\\s*\\[ \\]", "msg": "has unchecked plan steps — mark each finished step [x] (CLAUDE.md Plan-Level Checkbox Enforcement)" }]
+      }
+    },
     "bug-plan": {
       "title": "spec/spec-generation/Bug-generation.md",
       "stage": "story-run",
@@ -769,7 +784,7 @@
       "alsoPaths": ["tests/unit/**", "tests/api/**"],
       "scope": "story",
       "when": "activeKey",
-      "requires": ["story-plan", "bug-plan", "enhancement-plan", "change-story-doc", "bugfix-story-doc", "baseline-regression"]
+      "requires": ["story-plan", "remediation-plan", "bug-plan", "enhancement-plan", "change-story-doc", "bugfix-story-doc", "baseline-regression"]
     },
     "unit-test-run": {
       "title": "reports/unit-test-evidence/<story-key>/unit-test-run.log",

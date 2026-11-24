@@ -451,9 +451,9 @@ then HALT.
 | `epic-enhancement <TICKET-ID \| description>` | Epic cycle open; **behaviour** changed | `epic-enhancement.md` |
 | `epic-bugfix <TICKET-ID \| description>` | Epic cycle open; **a defect** in what the epic built | `epic-bugfix.md` |
 | `epic-change-request <TICKET-ID>` | Epic cycle open; **a requirement** changed — versions `requirements.md`, one staged gate | `epic-change-request.md` |
-| `pr-fix [PR-NUMBER]` | A rejected `[STORY]`/`[BUG]`/`[ENH]` PR — fixed from its comments, same PR updated | `pr-fix.md` |
-| `code-review` | Review one story or all stories — REVIEWER, read-only | `code-review.md` |
-| `remediate` | Fix what a review report found — DEV, code-editing | `remediate.md` |
+| `pr-fix [PR-NUMBER]` | A rejected `[STORY]`/`[REMEDIATE]`/`[BUG]`/`[ENH]` PR — fixed from its comments, same PR updated | `pr-fix.md` |
+| `code-review` | Review one story or all stories — REVIEWER, read-only; standalone also checks guidelines on every line and offers remediation stories | `code-review.md` |
+| `remediate [TICKET-ID]` | Fix what a review report found — DEV; with a remediation story's ID, build it on a `remediate/` branch → `[REMEDIATE]` PR | `remediate.md` |
 
 - The three mid-epic workflows each deliver the change as one `[STORY]` PR into the base branch,
   updating affected earlier stories' test plans and unit tests.
