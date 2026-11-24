@@ -1176,6 +1176,87 @@ touching code, branches or status.
 The developer then fixes it with `epic-bugfix` (while the Epic is open) or `ticket-implement`
 (otherwise).
 
+## 6.5 Novus Test Automation (optional extension)
+
+`/novus-automate` turns a story's **approved** manual test plan into Novus automated tests under
+`tests/e2e/`, runs them once against a URL you give it, and records the result per test case. It is
+not sign-off and never moves a status. Rules: `aire-workflow/extensions/testing/novus-automation/`.
+
+### 6.5.1 First-time machine setup
+
+1. **Java 17–21** and **Maven** on `PATH` (`java -version`, `mvn -v`). Java 22 or later cannot build
+   the pinned Novus.
+2. **A Novus clone**, and `NOVUS_HOME` pointing at it:
+   `git clone https://github.com/3pillarlabs/Novus.git` then set `NOVUS_HOME` to that folder. The skill
+   installs the pinned version itself (as `1.0.0-aire-<sha7>`) and never modifies your clone.
+3. **The browser MCP**, once per machine:
+   `claude mcp add playwright -- npx @playwright/mcp@0.0.86` (the version pinned in
+   `novus-syntax-reference.md`).
+4. **`az login`** (needed for env-mode runs, which read the board status).
+
+### 6.5.2 Enabling it after Requirements Analysis
+
+The opt-in question is asked during Requirements Analysis. To enable it later, on the cycle's docs
+branch (epic cycle: through `.aire-docs/`):
+
+1. In `runtime-artifacts/aire-state.md`, under `## Extension Configuration`, add
+   `| Novus Test Automation | Yes | <YYYY-MM-DD> manual |`.
+2. Commit with the `AIRE-Version: [N]` trailer and push.
+
+Once a project's `tests/e2e/pom.xml` is on the Base Branch, later bug and enhancement cycles count it
+as enabled without a row (an explicit `No` row still disables it).
+
+### 6.5.3 Running it
+
+```text
+/novus-automate <story-id | TICKET-ID> --url <base-url> [--api-url <api-base-url>]
+/novus-automate <TICKET-ID> --publish
+```
+
+- **Local** (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`): no board check; never sign-off.
+- **Env** (any other host): the host must be in the Base Branch's allow-list, and the story must be
+  `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (a bug: `Resolved` or `Closed`).
+- Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
+  the cases use ("admin user" → `ADMIN`). At sign-in screens the skill hands you the browser — it never
+  types a password.
+- Output: `tests/e2e/automation/<TICKET-ID>.md` (every case's state and reason) and
+  `<TICKET-ID>.runs.md`, on the `automation/<TICKET-ID>-<title>` branch. The `[AUTO]` PR is raised once
+  the story's own PR has merged; until then, run `--publish` after the merge.
+- Run the generated tests yourself:
+  `mvn -f tests/e2e/pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url>`.
+
+### 6.5.4 Adding an allowed host
+
+Edit `aut.allowedHosts` (comma-separated host names) in
+`tests/e2e/src/test/resources/application-test.properties` and merge it through a normal reviewed PR.
+The skill reads the list only from the Base Branch. Listing a host accepts automated writes there,
+including while testing by hand. Never list a production host.
+
+### 6.5.5 Moving the Novus pin (maintainers)
+
+Follow `novus-syntax-reference.md` section 11: update the pin, re-check the catalogue, run
+`NOVUS_HOME=<clone> node --test framework-tests/check-novus-reference.test.js` until it passes, and bump
+the AIRE version. Each project's next run raises its `pom.xml` pin and re-compiles every story; a story
+that no longer compiles is named for a rerun.
+
+### 6.5.6 Troubleshooting
+
+| Message | What to do |
+|---|---|
+| Pin install failed | Check `NOVUS_HOME`, Java 17–21 and network access to Maven Central; run `git -C "$NOVUS_HOME" fetch origin` |
+| No browser MCP connected | Run the install command in 6.5.1 and restart Claude Code |
+| Host not allowed | Use a loopback URL, or add the host (6.5.4) |
+| Status refused (env mode) | The story needs its board move (for example **Ready for Testing**), or use a local URL |
+| `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
+| `missing credentials: AUT_<ROLE>_*` | Set the named environment variables and rerun |
+| Compile gate failed 3 times, or failed outside this story | Read the reported errors; a pin move or base merge can break another story — rerun the named stories |
+| Leftover automation worktree | Inspect `.aire-automation/`, then `git worktree remove .aire-automation` (`--force` discards it) |
+| Base merge conflict | Resolve it by hand in `.aire-automation/`, commit, and rerun |
+| PR deferred | Run `/novus-automate <TICKET-ID> --publish` after the story's PR merges |
+| Hand-edit conflict | The case changed and its method was edited by hand: merge the change into the method yourself |
+| Audit written in place, uncommitted | Commit `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` with your next change |
+| Docs push failed | Push the docs branch by hand; the automation branch is unaffected |
+
 
 ---
 

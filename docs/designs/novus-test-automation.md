@@ -519,7 +519,7 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
 | `### TC-E2E-01 — Short title` | One `@Test` method, `tcE2e01<ShortTitleCamel>()`, preceded by its hash marker |
 | Traces to, and the Tracker ID | `@MetaData(author = "AIRE novus-automate", testCaseId = "TC-E2E-01", stories = {"<TICKET-ID>"}, category = "<TICKET-ID>-E2E")` |
 | Short title / first Expected result | `@Description("…")` / `@Outcome("…")` |
-| The account in Test data | Role rule (NA-06):<br>1. Take the account label: the words before "account" or "user", or the whole label if neither word appears.<br>2. Upper-case it.<br>3. Turn every run of characters other than letters and digits into `_`.<br>4. Use `DEFAULT` when no label is given.<br>For example, "admin user" becomes `ADMIN`. Properties `aut.users.admin.username` and `.password`, fed by `AUT_ADMIN_USERNAME` and `AUT_ADMIN_PASSWORD`. API tokens come from `AUT_ADMIN_TOKEN`. Literal credentials in Test data are never copied into code |
+| The account in Test data | Role rule (NA-06):<br>1. Take the account label: the words before "account" or "user", or the whole label if neither word appears.<br>2. Upper-case it.<br>3. Turn every run of characters other than letters and digits into `_`.<br>4. Use `DEFAULT` when no label is given.<br>For example, "admin user" becomes `ADMIN`. The scaffold's `Credentials` helper reads `AUT_ADMIN_USERNAME`, `AUT_ADMIN_PASSWORD` and `AUT_ADMIN_TOKEN` from the environment (`Credentials.username("ADMIN")` …), so no story edits a shared file to add a role (R6). Literal credentials in Test data are never copied into code |
 | Values the case creates, for example an email address | Suffixed per run, for example `qa+<epochMillis>@<domain from Test data>`. The `@` exempts the literal from the URL check |
 | Each numbered Step | `step("<step text>")`, with the text passed unchanged (Novus passes it as a value, not as a format pattern). Then `actor.attemptsTo(<impl call>)` |
 | UI action in a step | A `public static Performable` in `t<TICKET-ID>/impls/<Screen>PageImpl.java`, wrapping `Perform.actions(...).log("<method>", "<step text>")` |
@@ -549,7 +549,7 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
     *   `aut.baseUrl=${AUT_BASE_URL:}`
     *   `aut.apiBaseUrl=${AUT_API_BASE_URL:${aut.baseUrl}}`
     *   `aut.allowedHosts=`
-    *   `aut.users.*` entries
+    *   (no per-role credential lines: the `Credentials` helper reads `AUT_<ROLE>_*` environment variables)
     *   `emailable.report.enabled=true`
     *   `emailable.report.name=<repo> E2E`
 *   **`application-local.properties`** holds only the headed-browser
@@ -577,6 +577,7 @@ tests/e2e/
     ├── main/java/<basePackage>/
     │   ├── services/UrlService.java
     │   ├── actors/AppUser.java     public class AppUser extends Actor {}
+    │   ├── support/Credentials.java  reads AUT_<ROLE>_USERNAME|PASSWORD|TOKEN
     │   └── t<TICKET-ID>/{pages,impls,macros}/…
     └── test/
         ├── java/<basePackage>/E2eTestBase.java, ApiTestBase.java
@@ -1796,6 +1797,7 @@ checks them.
     *   `tests/e2e/.gitignore`
     *   `tests/e2e/src/main/java/<basePackage>/services/UrlService.java`
     *   `tests/e2e/src/main/java/<basePackage>/actors/AppUser.java`
+    *   `tests/e2e/src/main/java/<basePackage>/support/Credentials.java`
     *   `tests/e2e/src/test/java/<basePackage>/E2eTestBase.java`
     *   `tests/e2e/src/test/java/<basePackage>/ApiTestBase.java`
     *   `tests/e2e/src/test/resources/application-test.properties`
