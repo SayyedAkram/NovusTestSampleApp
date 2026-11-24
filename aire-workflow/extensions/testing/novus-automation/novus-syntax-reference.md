@@ -232,13 +232,15 @@ tests/e2e/
 - **Normalisation** (both): CRLF and CR → LF; trailing whitespace removed per line; runs of blank lines
   → one; leading and trailing blank lines removed. Then SHA-256, lower-case hex.
 - **Tools**: `node <tools> hash-case <plan-file> <TC-ID>`, `node <tools> hash-body <java-file> <method>`.
+  Each prints JSON (`{"ok": true, …, "hash": "<64 hex>"}`); the marker takes only the `hash` value.
 
 ---
 
 ## 9. Templates
 
-Placeholders: `{{basePackage}}`, `{{repo}}`, `{{TICKET_ID}}`, `{{title}}`, `{{novusVersion}}`
-(`1.0.0-aire-dc3b31d`). Once-per-repo templates contain no timestamps or per-run values, so two
+Placeholders: `{{basePackage}}` (`com.tpg.automation.<pkg>`, NA-06 — a valid Java package, so
+`novus-trial` → `com.tpg.automation.novustrial`), `{{repo}}` (the repository name unchanged, used only in
+report names), `{{TICKET_ID}}`, `{{title}}`, `{{novusVersion}}` (`1.0.0-aire-dc3b31d`). Once-per-repo templates contain no timestamps or per-run values, so two
 first-time scaffolds on the same AIRE version are byte-identical.
 
 ### 9.1 `tests/e2e/pom.xml` (once per repo)

@@ -34,7 +34,9 @@ With `AUT_ADMIN_TOKEN` unset, both API cases become `not-automated` —
 4. Copy `plan/4821-item-management/` into the cycle's Test Plan Folder and merge it through the
    `[TEST]` PR.
 5. Start the app: `node app/server.js 3000` (optional: `FIXTURE_TOKEN=<token>`).
-6. Set `NOVUS_HOME` to a Novus clone, connect the browser MCP, then run
+6. Set `NOVUS_HOME` to a Novus clone, connect the browser MCP, and set the API cases' credential in
+   the environment the Claude Code session starts from — `AUT_ADMIN_TOKEN=fixture-token` (or the
+   `FIXTURE_TOKEN` value from step 5). Without it both API cases end `not-automated`. Then run
    `/novus-automate 4821 --url http://localhost:3000`.
 
 The env-mode checks in the Verification Plan additionally need the `[AUTO]` PR merged (so the scaffold

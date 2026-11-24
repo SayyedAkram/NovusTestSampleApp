@@ -392,7 +392,7 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
     Mapping. Hash markers come from `node <tools> hash-case` and
     `hash-body` (Regeneration).
 9.  **Compile and scan gate.**
-    *   Run `mvn -q -f tests/e2e/pom.xml test-compile`, then
+    *   Run `mvn -q -f pom.xml test-compile` from `.aire-automation/tests/e2e`, then
         `node <tools> scan tests/e2e`. `scan` runs both the do-not-use
         patterns and the URL-literal check.
     *   Fixes may touch only `t<TICKET-ID>/**`, as rule R6 requires. They
@@ -408,8 +408,8 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
         `missing credentials: AUT_<ROLE>_*`, and are removed from this run's
         suite file.
     *   Then run
-        `mvn -f tests/e2e/pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url> -Daut.apiBaseUrl=<api-url>`
-        and read `tests/e2e/target/surefire-reports/testng-results.xml`.
+        `mvn -f pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url> -Daut.apiBaseUrl=<api-url>`
+        from `.aire-automation/tests/e2e` and read `tests/e2e/target/surefire-reports/testng-results.xml`.
     *   Each failure is labelled from discovery: "likely product or
         environment" when the Expected result was not seen, and "likely
         generated test" when it was.

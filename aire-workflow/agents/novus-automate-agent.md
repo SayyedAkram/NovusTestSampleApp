@@ -113,7 +113,8 @@ worktree, then the base merge. From here on, every `tests/e2e/…` path means
 ## Step 6 — Scaffold and pin reconcile
 
 1. `tests/e2e/pom.xml` absent → write every once-per-repo template from R§9 (9.1–9.9) at its R§7
-   path, substituting `{{basePackage}}` (`com.tpg.automation.<repo>`, NA-06), `{{repo}}` and
+   path, substituting `{{basePackage}}` (`com.tpg.automation.<pkg>`, NA-06 — e.g. repo `novus-trial`
+   → `com.tpg.automation.novustrial`), `{{repo}}` (the repository name as it is) and
    `{{novusVersion}}`. Write them byte-for-byte: no timestamps, no reformatting.
 2. `<aire.novusPin>` differs from R§1 → set it to R§1's version (pin reconcile).
 3. Per story: create `tests/e2e/suites/<TICKET-ID>.xml` (R§9.10) and, when absent, the summary and
@@ -142,17 +143,22 @@ API cases skip this step.
    per plan file under `src/test/java/<basePackage>/t<TICKET-ID>/` — R§7 mapping, R§4 mandatory rules,
    R§6 replacements, R§10 as the model.
 2. For each selected case, run `node <tools> hash-case <plan-file> <TC-ID>` on the plan text you read
-   (write it to a temporary file first), then decide its NA-09 outcome against the existing marker:
+   (write it to a temporary file first). Both hash commands print JSON —
+   `{"ok": true, …, "hash": "<64 hex>"}`; use only the `hash` value (`"ok": false` → stop with its
+   `error`). Then decide its NA-09 outcome against the existing marker:
    new → generate; unchanged → leave; regenerated → replace the method; hand-edit conflict → leave it and
    record the conflict; a marked method whose case left the plan → orphaned.
 3. After writing a method, run `node <tools> hash-body <java-file> <method>` and write the marker
-   `// aire:novus <TC-ID> case=<hash> body=<hash>` on the line above its first annotation.
+   `// aire:novus <TC-ID> case=<hash> body=<hash>` — the two bare `hash` values, one line — on the
+   line above its first annotation. The marker sits outside the body, so writing it does not change
+   the body hash.
 4. Role and credentials: derive `<ROLE>` with NA-06's rule; call `Credentials.username/password/token`.
 5. Values the case creates get a `System.currentTimeMillis()` suffix.
 
 ## Step 9 — Compile and scan gate (NA-07, NA-08, NA-12)
 
-1. `mvn -q -f tests/e2e/pom.xml test-compile` (working directory: `.aire-automation/tests/e2e`).
+1. `mvn -q -f pom.xml test-compile` (working directory: `.aire-automation/tests/e2e`, so `pom.xml`
+   is `tests/e2e/pom.xml`).
 2. `node <tools> scan tests/e2e` — do-not-use patterns, missing annotations and URL literals.
 3. A failure inside `t<TICKET-ID>/**` → fix it and repeat, at most 3 attempts in total
    (`common/self-heal-limit-guidance.md`), recording each attempt (audit Section 5.2 fields in the
@@ -163,9 +169,11 @@ API cases skip this step.
 
 1. For every selected case, check that each `AUT_<ROLE>_*` variable it uses is set (and
    `AUT_<ROLE>_TOKEN` for API cases with a token). Missing → the case becomes `not-automated`
-   (`missing credentials: AUT_<ROLE>_*`); exclude it in the suite file (R§9.10).
+   (`missing credentials: AUT_<ROLE>_*`); exclude it in the suite file (R§9.10). Name every missing
+   variable in the completion message ("set AUT_ADMIN_TOKEN in the environment this session starts
+   from, then rerun") — never ask for its value and never write one.
 2. Run once, working directory `.aire-automation/tests/e2e`:
-   `mvn -f tests/e2e/pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url> -Daut.apiBaseUrl=<api-url>`.
+   `mvn -f pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url> -Daut.apiBaseUrl=<api-url>`.
 3. Read `target/surefire-reports/testng-results.xml`; map each method back to its TC through
    `@MetaData(testCaseId)`. States: `pass`, `fail`, `skip`. Label each `fail` from Step 7:
    `likely product or environment` (its Expected result was `not seen`) or `likely generated test`

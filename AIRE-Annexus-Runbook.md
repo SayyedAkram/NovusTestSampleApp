@@ -1217,7 +1217,9 @@ as enabled without a row (an explicit `No` row still disables it).
 - **Env** (any other host): the host must be in the Base Branch's allow-list, and the story must be
   `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (a bug: `Resolved` or `Closed`).
 - Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
-  the cases use ("admin user" → `ADMIN`). At sign-in screens the skill hands you the browser — it never
+  the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from — set them before
+  opening the session (for example `setx AUT_ADMIN_TOKEN <token>`, then restart the app). A case whose
+  variable is missing ends `not-automated`, and the run names the variable to set. At sign-in screens the skill hands you the browser — it never
   types a password.
 - Output: `tests/e2e/automation/<TICKET-ID>.md` (every case's state and reason) and
   `<TICKET-ID>.runs.md`, on the `automation/<TICKET-ID>-<title>` branch. The `[AUTO]` PR is raised once

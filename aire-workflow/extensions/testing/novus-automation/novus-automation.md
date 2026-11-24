@@ -140,7 +140,10 @@ proven on the deployment under test. There is no fallback that reads source.
   whole label), upper-case it, turn every run of characters other than letters and digits into `_`;
   no label → `DEFAULT`. "admin user" → `ADMIN` → `AUT_ADMIN_USERNAME`, `AUT_ADMIN_PASSWORD`,
   `AUT_ADMIN_TOKEN`;
-- `<basePackage>` = `com.tpg.automation.<repo>` (`com.tpg` is required by Novus's component scan);
+- `<basePackage>` = `com.tpg.automation.<pkg>` (`com.tpg` is required by Novus's component scan),
+  where `<pkg>` is the `origin` repository name lower-cased with every character other than `a-z`
+  and `0-9` removed, prefixed `r` when it then starts with a digit (`novus-trial` → `novustrial`,
+  `3d-viewer` → `r3dviewer`). Recorded once in `<aire.basePackage>` and never re-derived;
 - a story never creates, edits or deletes another story's files (AIRE rule R6).
 
 **Verification**:
