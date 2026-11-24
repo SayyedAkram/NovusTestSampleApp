@@ -291,7 +291,9 @@ Regex extraction of an ID from commit subjects / PR titles / branch names (used 
 
 `epic/<EPIC-ID>-<kebab-title>`, `story/<N.M>-<kebab-title>` (the Story ID `N.M` is the prefix — a bare
 work item number reads poorly as one; mention the Tracker ID in the branch's PR body),
-`bug/<TICKET-ID>-<kebab-title>`, `enhancement/<TICKET-ID>-<kebab-title>`.
+`bug/<TICKET-ID>-<kebab-title>`, `enhancement/<TICKET-ID>-<kebab-title>`, and — opt-in Novus
+automation only — `automation/<TICKET-ID>-<kebab-title>`, at most 60 characters
+(`common/branching-strategy.md` Section 8).
 
 ---
 

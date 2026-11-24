@@ -17,7 +17,7 @@ writes goes anywhere else.
 | Root         | Holds                                                                                                                                    | Rule                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `src/`     | **ALL application source code**| Greenfield AND brownfield. Never code outside it.          |
-| `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/` | Unit tests and API contract tests only, at the repository root. |
+| `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/`, plus `tests/e2e/` (Novus E2E tests, rule 4d) | Unit tests and API contract tests, plus the opt-in Novus module, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
 | `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback, per-story code summaries (`ticket-summary/`) and the hook log (`hooks-log/`) | Generated proof/findings/summaries only; never a spec.     |
@@ -49,10 +49,17 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   │   └── <mirror-of-src>/               #    e.g. src/auth/login.ts → tests/unit/auth/login.test.ts
 │   │                                     #    one test module per src module (jest / pytest /
 │   │                                     #    go test / JUnit); feeds the unit test evidence
-│   └── api/                               #    API contract tests (code-generation.md Step 11a.5) —
-│       └── <mirror-of-src>/               #    MIRRORS src/, e.g. src/orders/orders.controller.ts →
-│                                         #    tests/api/orders/orders.api.test.ts; only for stories
-│                                         #    that add or change an endpoint
+│   ├── api/                               #    API contract tests (code-generation.md Step 11a.5) —
+│   │   └── <mirror-of-src>/               #    MIRRORS src/, e.g. src/orders/orders.controller.ts →
+│   │                                     #    tests/api/orders/orders.api.test.ts; only for stories
+│   │                                     #    that add or change an endpoint
+│   └── e2e/                               #    OPT-IN Novus E2E module (rule 4d) — a standalone Maven
+│       ├── pom.xml                        #    module, never part of a root build. Written ONLY by
+│       ├── suites/<TICKET-ID>.xml         #    /novus-automate on an automation/ branch
+│       ├── automation/<TICKET-ID>.md      #    (branching-strategy.md Section 8): per-story summary
+│       │                                 #    + <TICKET-ID>.runs.md run log, committed with the tests
+│       └── src/                           #    per-story t<TICKET-ID>/ packages
+│                                         #    (extensions/testing/novus-automation/)
 │
 ├── spec/                                #   SPECS + DOCUMENTATION — never code
 │   ├── plans/                            #    ALL planning + design DOCS, as FLAT files:
@@ -203,20 +210,29 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
    that intentionally covers many `src/` modules together (a baseline/guard suite) is still placed at
    the mirrored path for the area it covers, not exempted into a new root-level folder for being
    grouped. There is no ambiguity to resolve here at generation time: if it is a unit test, it goes in
-   `tests/unit/`.
-   4b. Rule 4a (and 4c below) is checked on every story, not merely narrated. The Test Placement check
-   (`implementation/code-generation.md` Step 11b, SH-LOOP-2) checks the story's diff on every
+   `tests/unit/`. The one sibling folder allowed is `tests/e2e/` (rule 4d), which never holds unit
+   tests.
+   4b. Rule 4a (and 4c, 4d below) is checked on every story, not merely narrated. The Test Placement
+   check (`implementation/code-generation.md` Step 11b, SH-LOOP-2) checks the story's diff on every
    implement run and writes `test-placement-check.log`. A misplaced test file is a gate failure,
-   capped at 3 self-healing attempts, never a silent drift left for a later cleanup.
+   capped at 3 self-healing attempts, never a silent drift left for a later cleanup. This includes a
+   story-diff path under `tests/e2e/`, whose fix is to revert it, never to move it.
    4c. API contract tests live under `tests/api/<mirror-of-src>/` — a test that calls an endpoint
    through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
    `tests/unit/`, never under `src/`.
+   4d. Novus E2E tests live only under `tests/e2e/`, a standalone Maven module that is never listed in
+   a root `pom.xml` reactor or a Gradle `settings` file. Only the opt-in `/novus-automate` skill writes
+   there, on an `automation/<TICKET-ID>-<title>` branch (`common/branching-strategy.md` Section 8,
+   `extensions/testing/novus-automation/novus-automation.md`). Story, bug, enhancement and `ve` runs
+   never write there.
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
    top-level `reports/` root (`reports/unit-test-evidence/`, `reports/api-contract-test-evidence/`,
    `reports/eval-evidence/`, `reports/reviews/`,
    `reports/code-security-reviews/`, `reports/pr-feedback/`, `reports/ticket-summary/`,
    `reports/hooks-log/`), never into
-   `spec/` and never into a design or requirements document.
+   `spec/` and never into a design or requirements document. One exception: the Novus automation
+   summary and run log, `tests/e2e/automation/<TICKET-ID>.md` and `<TICKET-ID>.runs.md`, are records
+   committed with the tests they describe (rule 4d).
 6. **Never write outside these roots.** No stray files at the workspace root; no code in
    `spec/`; no docs in `src/`.
 
@@ -232,7 +248,8 @@ pushed to the base branch directly** — artifacts reach base through the cycle'
 | `spec/**`                                     | cycle branch     | Generated during the cycle (planning, design, STOP CHECKPOINT) |
 | `runtime-artifacts/{audit.md,aire-state.md}`  | cycle branch     | Created by Workspace Detection at cycle start  |
 | `runtime-artifacts/stories/<story-key>/`      | cycle branch (epic cycle: through `.aire-docs/`) | Written by that story's own runs (`common/parallel-work-state.md`) |
-| `src/**`, `tests/**`                        | story branch     | Generated during code generation                |
+| `src/**`, `tests/unit/**`, `tests/api/**`   | story branch     | Generated during code generation                |
+| `tests/e2e/**`                              | `automation/<TICKET-ID>-<title>` | Each `/novus-automate` run; reaches the Base Branch through the `[AUTO]` PR (`common/branching-strategy.md` Section 8) |
 | `reports/**` (generated evidence)             | cycle branch (epic cycle: through `.aire-docs/`) | Written during code generation, review and pr-fix |
 | `spec/plans/delta/<CYCLE-ID>-<slug>/delta.md` | cycle branch | At cycle close — `archive-epic` Step 3. One folder per cycle, so parallel cycles never collide. Archived with the rest of `spec/`; `stitch-delta` reads it from the archive |
 | `aire-archives/stitch-ledger.md` | **base**, via a `stitch-delta/<name>` PR | Written by `stitch-delta` alone, one appended row per delta after its Atlas write verifies. `archive-epic` never writes it, there is no pending row, and no row is ever edited — a delta is pending precisely because it has none |

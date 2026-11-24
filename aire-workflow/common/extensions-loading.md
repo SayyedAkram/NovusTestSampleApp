@@ -25,6 +25,10 @@ files — NOT the full rule files. Full rule files are loaded on demand, after t
 - **Opts OUT** → the full rules file is never loaded, saving context.
 - An extension with no matching `*.opt-in.md` is always enforced — load its rules file
   immediately at workflow start.
+- **Exception — Novus Test Automation** (`extensions/testing/novus-automation/`): an opt-in answer of
+  Yes is recorded, but its rules file is NOT loaded here. It is loaded only by the `/novus-automate`
+  skill, after the skill's own enablement check. Every other stage reports its rules (NA-01 … NA-14) as
+  N/A in its compliance summary.
 
 ## 3. The always-mandatory extension (never asked, never opt-out)
 
@@ -53,3 +57,14 @@ extensions and log the skip in `runtime-artifacts/audit.md`. Default to enforced
 Exception — UI/UX Mockups (`extensions/design/ui-ux/`): it is an optional stage, not a set of
 constraints, so a missing `## Extension Configuration` row means No. It runs only when the user
 opted in.
+
+Exception — Novus Test Automation (`extensions/testing/novus-automation/`): it adds one optional
+skill and imposes no constraint on any other stage; its rules apply only inside `/novus-automate`.
+- An explicit `No` row always means No.
+- A missing row means No, **unless** `origin/<base>:tests/e2e/pom.xml` exists and contains
+  `<aire.basePackage>` — the project has already adopted it, which covers bug and enhancement cycles
+  and archived cycles that never asked the question.
+- **Enabling it after Requirements Analysis**: add the row
+  `| Novus Test Automation | Yes | <YYYY-MM-DD> manual |` to `## Extension Configuration` on the
+  cycle's docs branch (through `.aire-docs/` on an epic cycle), commit it with the `AIRE-Version: [N]`
+  trailer and push. The operator runbook (`AIRE-Annexus-Runbook.md`) gives the full procedure.

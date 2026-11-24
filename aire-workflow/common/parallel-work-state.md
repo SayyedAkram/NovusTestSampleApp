@@ -33,7 +33,7 @@ happen. Every story's files are disjoint from every other story's by constructio
 | Writer | Where it commits | Writes to |
 |---|---|---|
 | **Docs-branch writers** — Workspace Detection through the STOP checkpoint (planning, design; an epic cycle's test plans go through the `[TEST]` PR, `common/branching-strategy.md` Section 7.2), `bug-fix.md` analysis and `enhancement-implement.md` Phase A (before the Verification Engineer handoff), `ve-list-work`, `raise-defect` (the linked story's row), the `epic-enhancement` spec-only path, `archive-epic` | The docs branch itself (epic / bug / enhancement branch), directly or through `.aire-docs/` | The **shared** `runtime-artifacts/audit.md` and `runtime-artifacts/aire-state.md` |
-| **Story writers** — `dev-implement` (from the story being chosen), `epic-enhancement` / `epic-bugfix` / `epic-change-request` build path, `pr-fix`, `bug-fix-implement`, `enhancement-implement` Phase B (from Step 9), `ve-implement` standalone | Epic cycle: the **epic branch through `.aire-docs/`** (the story branch gets code only). Bug/enhancement cycle: the bug/enhancement branch. `ve-implement` standalone: on an epic cycle the plans go through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2) and its fragment through `.aire-docs/`; on a bug/enhancement cycle, its `ve/…` branch | **Only its own fragment** — `runtime-artifacts/stories/<story-key>/audit.md` and `runtime-artifacts/stories/<story-key>/state.md` |
+| **Story writers** — `dev-implement` (from the story being chosen), `epic-enhancement` / `epic-bugfix` / `epic-change-request` build path, `pr-fix`, `bug-fix-implement`, `enhancement-implement` Phase B (from Step 9), `ve-implement` standalone, `/novus-automate` (opt-in; its fragment only, `common/audit-logging.md` Section 5.3) | Epic cycle: the **epic branch through `.aire-docs/`** (the story branch gets code only). Bug/enhancement cycle: the bug/enhancement branch. `ve-implement` standalone: on an epic cycle the plans go through the cycle's `[TEST]` PR (`common/branching-strategy.md` Section 7.2) and its fragment through `.aire-docs/`; on a bug/enhancement cycle, its `ve/…` branch | **Only its own fragment** — `runtime-artifacts/stories/<story-key>/audit.md` and `runtime-artifacts/stories/<story-key>/state.md` |
 
 A story writer reads the shared files (they hold the epic-level truth it needs) but **never
 writes** them, and never writes another story's fragment.
@@ -46,6 +46,7 @@ writes** them, and never writes another story's fragment.
 | Bug cycle fix (the cycle's single story) | `bug-<TICKET-ID>` | `bug-fix-implement`, `pr-fix` |
 | Enhancement cycle implementation (the cycle's single story) | `enhancement-<TICKET-ID>` | `enhancement-implement` Phase B, `pr-fix` |
 | ve test-plan run (standalone) | `ve-<TICKET-ID>` | `ve-implement` standalone |
+| Novus automation run (opt-in) | `auto-<TICKET-ID>` | `/novus-automate` — a story writer that writes only `audit.md` in its fragment (no `state.md`); `common/audit-logging.md` Section 5.3 says where |
 
 A story renumbered after a collision (`workflows/epic-enhancement.md` E13; `common/change-request-rules.md`
 CR12b) moves its fragment with
@@ -59,8 +60,8 @@ CR12b) moves its fragment with
 
 ```markdown
 # Audit Trail — <story-key>
-Story: <Story N.M — title | BUG-ID | ENH-ID | Verification Engineer test plan for TICKET-ID>
-Branch: <branch> · Workflow: <dev-implement | epic-enhancement | epic-bugfix | pr-fix | bug-fix-implement | enhancement-implement | ve-implement>
+Story: <Story N.M — title | BUG-ID | ENH-ID | Verification Engineer test plan for TICKET-ID | Novus automation for TICKET-ID>
+Branch: <branch> · Workflow: <dev-implement | epic-enhancement | epic-bugfix | pr-fix | bug-fix-implement | enhancement-implement | ve-implement | novus-automate>
 
 ---
 ```
@@ -188,6 +189,7 @@ what"; `story-selection.md` already reads it.
    to the merge-base version (`git restore --source "$BASE" --staged --worktree -- <path>`), and re-run
    the check. The commit happens only when the check is clean. Log the check result in the fragment.
    A path under another story's fragment is never edited — restore it the same way and report it.
+   This check applies to `auto-<TICKET-ID>` keys (`/novus-automate`) exactly as to any other key.
 
 ## 6. Writing rules for docs-branch writers
 

@@ -391,6 +391,9 @@ Tracker, story status, or tracker status — those remain `ve-list-work`'s job.
   this file's execution. In WORKFLOW mode there is no branch and no PR — the files are written where
   the caller says and the caller publishes them.
   Either way, this file itself defines content, not git steps.
+  Automated Novus tests are a separate, optional stage (`/novus-automate`,
+  `extensions/testing/novus-automation/novus-automation.md`) that reads approved plans and never edits
+  them — so nothing in this file changes for it.
 - **One story per run**, into its own folder in the cycle's Test Plan Folder (Output Location).
   Never overwrite another story's folder or touch another cycle's Test Plan Folder; standalone, ask
   before refreshing an existing one (workflow mode reuses it).

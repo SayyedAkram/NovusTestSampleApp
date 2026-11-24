@@ -34,6 +34,8 @@ to type `dev-implement`.
 > It **reads** that story's test plan; it never rewrites it.
 > 2.  After the PR is approved and merged manually and is deployed to DEV, move the story to
 >     **Ready for Testing** on the board.
+[IF Novus Test Automation is enabled (`common/extensions-loading.md` Section 5):]
+> To automate a story's manual cases in Novus, run `/novus-automate <story> --url <local or allowed URL>`.
 
 > **<u>Verification Engineer — the manual test plans are in the `[TEST]` PR into `[base-branch]`.</u>**
 > Review every story's folder under `[test-plan-folder]` in that PR. Changes needed? Run
@@ -41,11 +43,14 @@ to type `dev-implement`.
 > Get that PR its approvals and merge it; until then, read the plans on its branch.
 > When a story reaches Ready for Testing, move it to **In Testing** on the board, execute its test plan
 > on DEV, then use `ve-list-work` to close the story or send it to Bug fixing.
+[IF Novus Test Automation is enabled (`common/extensions-loading.md` Section 5):]
+> To automate a story's manual cases in Novus, run `/novus-automate <story> --url <local or allowed URL>`.
 
 Type `dev-implement` EXACTLY as shown — do not describe what you want in your
    own words. Any other phrasing is not a framework trigger and the workflow will not advance.
 ```
 
+- The two `[IF Novus Test Automation is enabled …]` lines are emitted only when the extension is enabled, and the `[IF …]` marker itself is never emitted.
 - **[N]** = total stories. Show the tracker line only if stories were pushed (Tracker ID column populated); Epic ID from `## Tracker`. Otherwise show the local-only line.
 - The test-plans line reports the Step 1.2 counts (`implementation/test-plans-checkpoint.md`); both numbers equal the story count, or the line names the gap.
 - Substitute `[epic-branch]`, `[base-branch]`, `[test-plan-folder]` (`## Branching` → `Test Plan Folder`), `[test-plan-pr-url]` (the `[TEST]` PR raised in Step 1.2, `common/branching-strategy.md` Section 7.2) and the commit hash with real values from `## Branching` / the Step 3 commit — never ship a placeholder.

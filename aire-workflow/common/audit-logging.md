@@ -128,3 +128,27 @@ Local templates ADD fields to this; they never remove one.
 ```
 
 An unrecorded self-healing attempt is a process violation (Self-Healing Retry Policy, SH-3).
+
+### 5.3 `/novus-automate` entries (opt-in Novus automation)
+
+One entry per run — including a `--publish` run — in the story key `auto-<TICKET-ID>`'s fragment,
+`runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` (header `# Audit Trail — auto-<TICKET-ID>`,
+`common/parallel-work-state.md` Section 3.1). Every Section 5 and 5.1 field, plus:
+
+```markdown
+**Story**: "auto-<TICKET-ID>"
+**Mode**: [local | env | publish]
+**Hosts**: [host names only — never a path, query string, userinfo or token]
+**Plan ref**: "[ref] @ [commit SHA]"
+**Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
+**Automation branch**: "automation/<TICKET-ID>-<title>"
+**PR**: "[URL] | deferred | published [URL]"
+```
+
+**Where the entry is written** — the skill never fails a run over its audit entry:
+
+| Cycle state | Where |
+|---|---|
+| Open on origin, and the main tree is NOT on the docs branch | Through `.aire-docs/` on the docs branch, as a story writer (Section 4 path rules; `common/parallel-work-state.md` Section 5.5 check). Stage the fragment and `reports/hooks-log/auto-<TICKET-ID>/` together (Section 4), commit with the `AIRE-Version: [N]` trailer, push. A failed push is reported; nothing is rolled back |
+| Open on origin, and the main tree IS on the docs branch (it cannot also be opened in `.aire-docs/`) | In place in the main tree, **uncommitted** — the one write `/novus-automate` makes to the developer's checkout. The run tells the developer to commit it with their next change, and its run log records `audit written in place, uncommitted` |
+| Archived | Not written. The run log records `audit skipped: cycle archived` |

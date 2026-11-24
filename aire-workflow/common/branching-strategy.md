@@ -349,4 +349,81 @@ Verification Engineer may push while code is being built there, the implement wo
 Test plans are never archived and never removed. `archive-epic` removes `spec/`, `runtime-artifacts/`
 and `reports/`, never `test-plans/`. For an epic cycle it first checks that every story's plan is on
 the Base Branch and that no `[TEST]` PR of the cycle is still open. It records the Test Plan Folder in
-the archive, so the plans stay on the Base Branch as the regression record.
+the archive, so the plans stay on the Base Branch as the regression record. `archive-epic` never
+removes `tests/e2e/` either: the Novus automation module is team code on the Base Branch (Section 8).
+
+---
+
+## 8. Automation Branches (opt-in Novus automation — `/novus-automate`)
+
+The opt-in `/novus-automate` skill (`extensions/testing/novus-automation/novus-automation.md`) turns a
+story's approved manual test plan into Novus tests under `tests/e2e/` (`common/directory-structure.md`
+rule 4d). It never writes the developer's checkout or the story branch. Its work lives on its own
+branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]` PR.
+
+### 8.1 The branch
+
+- Name: `automation/<TICKET-ID>-<title-kebab>`. `<title-kebab>` is the title part of the story's test
+  plan folder (`test-plans/…/<TICKET-ID>-<title>/`), lower-case and hyphenated. The whole branch name is
+  cut to at most 60 characters, at a hyphen boundary.
+- One branch per story, reused by every later run for that story. It is pushed on every run.
+
+### 8.2 The automation worktree (`.aire-automation/`)
+
+1. **Exclude**: `grep -qxF '.aire-automation/' .git/info/exclude || echo '.aire-automation/' >> .git/info/exclude`
+2. **Leftover check** — if `.aire-automation/` already exists:
+   - on the same branch with a clean `git -C .aire-automation status --porcelain` → reuse it;
+   - on another branch, or with uncommitted changes → STOP: `leftover automation worktree on <branch>;
+     inspect it, then run git worktree remove .aire-automation (--force discards it)`.
+3. **Open** (when not reused): `git fetch origin`, then
+   ```bash
+   git worktree add .aire-automation <branch>                          # branch exists on origin
+   git -C .aire-automation pull --ff-only
+   git worktree add -b <branch> .aire-automation origin/<base>         # new branch
+   ```
+4. **Base merge** (every run, before generating):
+   `git -C .aire-automation merge --no-edit -m "chore(e2e): merge <base> into <branch>" -m "AIRE-Version: [N]" origin/<base>`.
+   On a conflict: `git -C .aire-automation merge --abort`, then STOP with
+   `base merge conflict in <files>; resolve by hand`.
+5. While the worktree is open, every `tests/e2e/…` path in the skill means
+   `.aire-automation/tests/e2e/…`.
+6. **On a STOP after item 3**, keep the worktree and its uncommitted files for inspection and report the
+   path. Never remove it on a failure.
+7. **Finish** (after the push and PR step): `git worktree remove .aire-automation`.
+
+### 8.3 Commit and push
+
+- Stage only `tests/e2e/`. `git -C .aire-automation diff --name-only --cached | grep -v '^tests/e2e/'`
+  must print nothing.
+- Commit message: `test(e2e): Novus automation for <TICKET-ID> — <n> cases`, with the
+  `AIRE-Version: [N]` trailer. Then `git -C .aire-automation push -u origin <branch>`.
+
+### 8.4 The merge check and the `[AUTO]` PR
+
+The `[AUTO]` PR is raised only after the item's own code PR has merged, so the Base Branch never holds
+tests for a feature it does not contain.
+
+1. **Find the item's PRs** with RH-1 by source-branch prefix, all states:
+   - story: `story/<N.M>-` or `story/<TICKET-ID>-<N.M>-` (an `epic-bugfix` bug uses its story prefix);
+   - bug: `bug/<TICKET-ID>-`, including `-r2` and later;
+   - enhancement: `enhancement/<TICKET-ID>-`.
+2. **The check passes** when at least one of those PRs is merged into the Base Branch (RH-2) and none is
+   still open. A PR merged into any other branch does not count, and the report says so.
+3. **Passed** → create the PR with RH-3, or, when one is already open for this branch, let the push update
+   it and append one line to its body with RH-4:
+   - title `[AUTO][<TICKET-ID>] Novus tests — <title>`, target the Base Branch;
+   - labels `ai-generated` and `aire-anx-v[N]` (verify with RH-2, add a missing one with RH-5);
+   - body: case counts per state and the summary path, read from
+     `origin/<branch>:tests/e2e/automation/<TICKET-ID>.md`, the story PR it follows, and
+     `AIRE Framework: v[N]`;
+   - link the work item with RH-12.
+4. **Not passed** → report `PR deferred — run /novus-automate <TICKET-ID> --publish after the story merges`.
+
+### 8.5 `--publish`
+
+`/novus-automate <TICKET-ID> --publish` raises a deferred `[AUTO]` PR without a browser, Novus pin,
+compile or run. It resolves the cycle, checks enablement and repo-host access, then runs Section 8.4.
+If `origin/<branch>` does not exist it stops with `nothing to publish`. It writes the skill's audit entry
+but makes no commit on the automation branch.
+
+Humans approve and merge the `[AUTO]` PR under the Base Branch's policy. AIRE never merges it.
