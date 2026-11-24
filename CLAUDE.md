@@ -2,7 +2,7 @@
 # On ANY software development request, ALWAYS follow this workflow FIRST
 
 ## AIRE Framework Version (SINGLE SOURCE OF TRUTH)
-**AIRE Framework Version: 1.0**
+**AIRE Framework Version: 1.1**
 
 Canonical version declaration. Bump here FIRST — every other file reads it at runtime and carries
 only a `[N]`/`v[N]` placeholder, never the literal number. **Size limit: this file stays at or under

@@ -87,6 +87,31 @@ test('init installs every payload file byte-for-byte; update is then a no-op', (
   assert.match(again.stderr, /already installed/);
 });
 
+test('init installs the opt-in Novus automation skill, agent and extension from the real payload', (t) => {
+  const r = tmpRepo();
+  t.after(() => rm(r));
+  const res = cli(['init'], r);
+  assert.equal(res.status, 0, res.stderr + res.stdout);
+  const meta = JSON.parse(fs.readFileSync(path.join(payloadDir, 'payload.json'), 'utf8'));
+  const novus = [
+    '.claude/skills/novus-automate/SKILL.md',
+    'aire-workflow/agents/novus-automate-agent.md',
+    'aire-workflow/extensions/testing/novus-automation/novus-automation.opt-in.md',
+    'aire-workflow/extensions/testing/novus-automation/novus-automation.md',
+    'aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md',
+    'aire-workflow/extensions/testing/novus-automation/novus-tools.cjs',
+  ];
+  for (const rel of novus) {
+    assert.ok(meta.files[rel], `${rel} is in the payload`);
+    assert.equal(normHash(fs.readFileSync(path.join(r, ...rel.split('/')))), meta.files[rel], rel);
+  }
+  for (const rel of Object.keys(meta.files)) {
+    assert.ok(!rel.startsWith('framework-tests/') && !rel.startsWith('docs/'), `${rel}: tests and design docs are never shipped`);
+  }
+  const tools = spawnSync(process.execPath, [path.join(r, 'aire-workflow', 'extensions', 'testing', 'novus-automation', 'novus-tools.cjs'), 'url-scan', r], { encoding: 'utf8' });
+  assert.equal(tools.status, 0, 'the shipped novus-tools.cjs runs from the installed copy');
+});
+
 test('init and update print the proprietary banner with the live framework version', (t) => {
   const { bannerLines, WIDTH } = require('../lib/banner');
   for (const l of bannerLines('1.0').filter(Boolean)) assert.equal([...l].length, WIDTH + 2, `box line width: ${l}`);

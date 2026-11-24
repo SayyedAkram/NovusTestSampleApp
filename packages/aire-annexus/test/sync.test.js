@@ -102,6 +102,33 @@ test('AIRE skill folders and aire-workflow/ are exact mirrors of the framework',
   assert.ok(!exists(r, 'aire-workflow/stray.md'));
 });
 
+test('the Novus automation skill and extension are mirrored: added, changed and removed on update', (t) => {
+  const r = tmpRepo();
+  t.after(() => rm(r));
+  const ext = 'aire-workflow/extensions/testing/novus-automation';
+  const withNovus = (v, tools) => makePayload({
+    version: v,
+    tree: {
+      'aire-workflow/common/a.md': `a v${v}\n`,
+      [`${ext}/novus-automation.md`]: `rules v${v}\n`,
+      [`${ext}/novus-automation.opt-in.md`]: 'opt-in\n',
+      ...(tools ? { [`${ext}/novus-tools.cjs`]: 'tools\n' } : {}),
+      '.claude/skills/novus-automate/SKILL.md': `skill v${v}\n`,
+    },
+  });
+  sync(r, makePayload({ version: '1.0' }), 'init');
+  assert.ok(!exists(r, '.claude/skills/novus-automate/SKILL.md'));
+  sync(r, withNovus('1.1', true), 'update');
+  assert.equal(read(r, '.claude/skills/novus-automate/SKILL.md'), 'skill v1.1\n');
+  assert.equal(read(r, `${ext}/novus-automation.md`), 'rules v1.1\n');
+  assert.ok(exists(r, `${ext}/novus-tools.cjs`));
+  write(r, `${ext}/novus-automation.md`, 'locally edited\n');
+  sync(r, withNovus('1.2', false), 'update');
+  assert.equal(read(r, `${ext}/novus-automation.md`), 'rules v1.2\n', 'a local edit is replaced by the framework copy');
+  assert.equal(read(r, '.claude/skills/novus-automate/SKILL.md'), 'skill v1.2\n');
+  assert.ok(!exists(r, `${ext}/novus-tools.cjs`), 'a file the framework stopped shipping is removed');
+});
+
 test('update: added, changed and removed framework files; emptied folders pruned', (t) => {
   const r = tmpRepo();
   t.after(() => rm(r));
