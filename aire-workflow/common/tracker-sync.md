@@ -115,15 +115,9 @@ reference question (`planning/user-stories.md` Step 3).
   <p><b>Design References:</b></p>
   <ul><li><a href="<link 1>"><link 1></a></li><li><a href="<link 2>"><link 2></a></li></ul>
   ```
-- **The story's Zeplin designs**: when the story has a `**Zeplin Designs**:` line in `stories.md`
-  (`common/zeplin-integration.md` Section 5), add those links to the same list, after the links above,
-  exactly as written there. They are added automatically, with no question. A story with Zeplin links
-  and `story_design_references: none` still gets the section, holding only its Zeplin links.
-- **`none` and no Zeplin designs, or not recorded** → no `Design References:` section, no heading, no
-  empty list.
+- **`none`, or not recorded** → no `Design References:` section, no heading, no empty list.
 - Stories created by any other flow (`epic-enhancement`, `epic-change-request`, remediation stories) carry no
-  `Design References:` section — the question and the Zeplin attachment belong to the User Stories
-  push only.
+  `Design References:` section — the question belongs to the User Stories push only.
 
 ```bash
 STORY_WI_ID=$(az boards work-item create \
@@ -144,7 +138,7 @@ az boards work-item update --id "$STORY_WI_ID" --state "<ToDo state>" --fields "
 Verify creation (`az boards work-item show --id "$STORY_WI_ID" -o json`) and the parent link before
 continuing: the Acceptance Criteria field holds every AC of the story, and `System.Description` holds
 the narrative and footer with no AC in it, and the `Design References:` section holds exactly the
-recorded links followed by the story's `Zeplin Designs` links — or is absent when there are neither. An AC found in the description,
+recorded links — or is absent when `story_design_references` is `none`. An AC found in the description,
 or a missing, extra or unwanted `Design References:` section → rewrite the description correctly
 (`az boards work-item update --id "$STORY_WI_ID" --description "<narrative>[<design references>]<footer>"`),
 then verify again. `$EPIC_WI_ID` is the Parent Epic's numeric ID from `## Tracker`.

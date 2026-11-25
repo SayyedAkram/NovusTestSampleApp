@@ -11,7 +11,7 @@ file is written:
 - **Variant 1**: no design has been provided yet. `## Context Project` records `New References: No`,
   and `## Design References` has no row of Type `UI prototype`, `mockup or screenshot`,
   `mockup or screenshot (exact match)`,
-  `Figma design`, `Figma design (exact match)`, `Zeplin design` or `Zeplin design (exact match)`.
+  `Figma design` or `Figma design (exact match)`.
 - **Variant 2**: designs were already provided, at the Context question or anywhere earlier.
   Substitute `[path]` with the recorded path(s).
 
@@ -25,7 +25,7 @@ A) Yes, design mockups with Claude Design for review
 
 B) Yes, design it in Figma. After [Answer]: add the link of the Figma file to add this cycle's design page to, or write `new` to create a new Figma file[LAST-FILE-HINT]
 
-C) No, designs already exist. Place them in spec/context-project/new-references/ (or paste a Figma link, or the Zeplin link of every screen and every component, one per line) and enter the path after [Answer]:
+C) No, designs already exist. Place them in spec/context-project/new-references/ (or paste a Figma link) and enter the path after [Answer]:
 
 D) No, skip this step
 

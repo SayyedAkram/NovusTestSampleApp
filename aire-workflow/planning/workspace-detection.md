@@ -253,10 +253,8 @@ Do you have any context I should use for this work?
    API specs, architecture diagrams, research docs. Place under
    spec/context-project/new-references/
    A Figma design can be given as its figma.com/design/... link instead.
-   A Zeplin design can be given as links instead: Make sure for Zeplin you paste the link of EVERY
-   screen and EVERY component eg: app.zeplin.io/... or zpl.io/...
-   The code will then match the Figma frames, Zeplin screens or the UI
-   screenshots and mockups placed here exactly.
+   The code will then match the Figma frames or the UI screenshots and
+   mockups placed here exactly.
 
 3) Coding guidelines — your team's coding standards as .md files (naming,
    file and folder layout, patterns, error handling, testing style). Place under
@@ -268,7 +266,7 @@ Do you have any context I should use for this work?
 HOW TO ANSWER — give one ans per part shown above:
 
   1) <path>        or   1) no
-  2) <path, Figma link, or Zeplin links >        or   2) no
+  2) <path or Figma link>        or   2) no
   3) yes           or   3) no
 
 Every part shown needs its own answer. Answering "no" to one part does not
@@ -280,21 +278,16 @@ Example answer:
 [Answer]:
 ```
 
-**A Figma or Zeplin link, or a UI image (screenshot, mockup or wireframe) in part 2, is always an exact
-match.** Never ask how closely to follow it: the code must match its frames, screens or images 100%,
-per `common/design-reference-grounding.md` DR-9.
+**A Figma link, or a UI image (screenshot, mockup or wireframe) in part 2, is always an exact
+match.** Never ask how closely to follow it: the code must match its frames or images 100%, per
+`common/design-reference-grounding.md` DR-9.
 
-**Design tool check** (for the tools whose links part 2 holds):
-- **Figma** (the same check as `extensions/design/ui-ux/ui-ux-mockups.opt-in.md` uses at answer
-  time): resolve a Figma MCP provider per `extensions/design/ui-ux/ui-ux-mockups.md` Section F0.
-- **Zeplin**: resolve a Zeplin provider per `common/zeplin-integration.md` Section 2, and check every
-  Zeplin link's form (Section 1).
-
-When every tool needed resolves, continue. When one or both do not, show the
-`common/zeplin-integration.md` Section 3 message: the connect steps of each tool not connected, then
-`A) I have connected it. Check again.` or `B) Use screenshots instead`. On B, the links of the tools
-not connected are replaced by the screenshots, as that section says, and the rest are kept. Links of
-a tool that is connected are read as usual.
+**Figma check** (the same check as `extensions/design/ui-ux/ui-ux-mockups.opt-in.md` uses at answer
+time): resolve a Figma MCP provider per `extensions/design/ui-ux/ui-ux-mockups.md` Section F0. If none
+resolves, say that Figma is not connected in this session and show the **How to connect Figma to
+Claude Code** steps from the F0 halt message (steps 1 to 7 and the note after them, without the A/B
+choice). Do not halt here. The link is registered now and must be read before Requirements Analysis
+completes (DR-4).
 
 Record the answer in `runtime-artifacts/aire-state.md`:
 
@@ -305,13 +298,11 @@ Record the answer in `runtime-artifacts/aire-state.md`:
 - **New References**: [Yes/No]
 - **New Reference Path(s)**: [exact path(s) the user gave — or —]
 - **Figma Design(s)**: [the figma.com/design/... link(s) the user gave, followed exactly — or —]
-- **Zeplin Design(s)**: [every Zeplin screen and component link the user gave, one per line, followed exactly — or —]
 - **Coding Guidelines**: [Yes (<n> .md files) / No]
 ```
 
 Register every Figma link in `## Design References` at once (DR-1), with Type
-`Figma design (exact match)`, and every Zeplin link, one row per screen or component, with Type
-`Zeplin design (exact match)`. Register every UI image path in part 2 (a screenshot, mockup or
+`Figma design (exact match)`. Register every UI image path in part 2 (a screenshot, mockup or
 wireframe as PNG, JPG or PDF) with Type `mockup or screenshot (exact match)`; other part 2 paths are
 registered by their own type.
 
@@ -328,10 +319,8 @@ Rules:
   `.md` files added to the folder later are still used (`implementation/code-generation.md` Step 1.8).
 - If a supplied path does not exist, say so and re-ask that part. A Figma link is checked for its
   form (`figma.com/design/<fileKey>/...`, optionally with `node-id`) rather than on disk; when the Figma
-  provider resolves, a link it cannot open is reported the same way. A Zeplin link is checked for its
-  form per `common/zeplin-integration.md` Section 1; a link the Zeplin provider cannot open is
-  reported per Section 3. A part 2 answer that holds only Figma or Zeplin links still records
-  `New References: Yes`.
+  provider resolves, a link it cannot open is reported the same way. A part 2 answer that holds only
+  Figma links still records `New References: Yes`.
 - On greenfield, ask parts 2 and 3 only — the answer is then `2) <path or no> 3) <yes or no>` — and
   record `Existing Knowledge: No`.
 - A reply that leaves out a part shown is INCOMPLETE, not a "no" to it. Ask again for the missing part

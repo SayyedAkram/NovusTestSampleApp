@@ -258,24 +258,6 @@ and never blocks the work.
 If you chose Figma and it is not connected when the design stage runs, AIRE stops, shows these same
 steps, and lets you connect it or switch the cycle to HTML mockups.
 
-### 9. Zeplin MCP connection
-
-Needed only when your designs are in Zeplin. It uses Node.js and `npx` from
-[Prerequisite 2](#2-nodejs-and-npm).
-
-1. Generate a personal access token. You can generate one from your Zeplin profile, under
-   **Developer** > **Personal access tokens**. Copy the token.
-2. Run the following command in your terminal, not in Claude Code. Replace `<Personal access token>`
-   with the token you generated:
-
-   ```bash
-   claude mcp add zeplin --env ZEPLIN_ACCESS_TOKEN="<Personal access token>" -- npx -y @zeplin/mcp-server@latest
-   ```
-
-3. Close any Claude Code session that is already open, then open a new one.
-4. Type `/mcp` and check that **zeplin** is listed as connected.
-
-
 ---
 
 ## Getting the Framework into Your Repository
@@ -602,18 +584,6 @@ Asked right after the Atlas push question:
 Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then built to match the Figma
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
 checked against its frame before it is committed.
-
-Part 2 also accepts Zeplin links, read through the [Zeplin MCP connection](#9-zeplin-mcp-connection).
-Paste the link of **every screen and every component**, one per line: Zeplin is read one screen or
-component at a time, so anything not linked is not seen. Use `app.zeplin.io/...` or `zpl.io/...` links
-for screens, and the full `app.zeplin.io/.../component/...` link for components. The code is built to
-match them exactly and checked against them before it is committed. Each story that builds a Zeplin
-screen or component gets those links under **Design References** in its Azure DevOps description
-automatically.
-
-You can give Figma, Zeplin, screenshots, or any mix. If Figma or Zeplin is not connected, AIRE shows
-how to connect it and lets you choose: connect it, or use screenshots instead (PNG, JPG or PDF in
-`spec/context-project/new-references/`).
 
 UI screenshots, mockups and wireframes (PNG, JPG or PDF) placed in `spec/context-project/new-references/`
 and given in part 2 are also built to match exactly: every element, text, icon, colour and state they

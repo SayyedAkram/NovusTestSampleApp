@@ -87,9 +87,8 @@ It is the same question the Epic flow asks, so every flow captures context the s
    empty folder only if missing, never overwrite an existing one, no README.
 2. **Ask the Context Opt-In of `planning/workspace-detection.md` Step 4.7, exactly as written there**:
    the same block, word for word, every part and every folder path, in the chat. Its skip rule, its
-   rules for each part (part 1 shown only on brownfield), the design tool check for Figma and Zeplin
-   links, the `## Context Project` record in `runtime-artifacts/aire-state.md` and the registration
-   of every Figma link, Zeplin link and UI image in `## Design References` all apply unchanged. Never
+   rules for each part (part 1 shown only on brownfield), the Figma check, the `## Context Project` record in `runtime-artifacts/aire-state.md` and the registration
+   of every Figma link and UI image in `## Design References` all apply unchanged. Never
    reword it, split it into separate questions or turn it into A/B options.
 3. Block until answered; log the prompt and the complete raw answer in `runtime-artifacts/audit.md`.
 

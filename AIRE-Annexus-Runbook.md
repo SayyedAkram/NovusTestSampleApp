@@ -303,10 +303,8 @@ spec/context-project/
 2) New references: what to build (wireframes, mockups, API specs, diagrams).
    Place under spec/context-project/new-references/
    A Figma design can be given as its figma.com/design/... link instead.
-   A Zeplin design can be given as links instead: Make sure for Zeplin you paste the link of EVERY
-   screen and EVERY component eg: app.zeplin.io/... or zpl.io/...
-   The code will then match the Figma frames, Zeplin screens or the UI
-   screenshots and mockups placed here exactly.
+   The code will then match the Figma frames or the UI screenshots and
+   mockups placed here exactly.
 3) Coding guidelines: your team's coding standards as .md files (naming,
    file and folder layout, patterns, error handling, testing style).
    Place under spec/context-project/coding-guidelines/
@@ -326,16 +324,8 @@ spec/context-project/
   spacing, sizes, colours, fonts, text, icons and images), read through the Figma MCP (make sure you connect figma mcp before this stage). After building
   each screen the framework compares it with its frame, element by element, and fixes every difference
   before the commit.
-- **Zeplin links** in part 2 work the same way: paste the link of every screen and every component, one
-  per line. The screens are built exactly as the Zeplin screens and components show them, read through
-  the Zeplin MCP (connect it before this stage: README, Prerequisites, Zeplin MCP connection). Each
-  story that builds a Zeplin screen or component gets those links under **Design References** in its
-  work item description automatically.
 - **UI screenshots, mockups and wireframes** (PNG, JPG or PDF) placed in
   `spec/context-project/new-references/` and given in part 2 are also built exactly as they show.
-- **Figma or Zeplin not connected**: when a link is given and its MCP is not connected, the framework
-  shows how to connect it and asks you to choose: connect it and check again, or use screenshots of the
-  screens instead. Figma, Zeplin, screenshots, or any mix of them can be given.
 
 ### Step 7: Requirements Analysis
 
@@ -640,7 +630,7 @@ git status            # must be clean
 | 4 | **Baseline** | The full test suite runs and the static evals take a baseline **before any code is written**, so existing failures and findings are never blamed on this story |
 | 5 | **Test plan check** | The story's approved test plan is read from the base branch (or the open `[TEST]` pull request). It is read, never rewritten |
 | 6 | **Plan** | The implementation plan is written to `spec/spec-generation/story-N.M-code-generation.md`, each step tagged with the requirements and acceptance criteria it serves |
-| 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups, screenshots, Figma frames or Zeplin screens, the interface is built from them and checked against them. **Security hooks** check every new line of code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead |
+| 7 | **Code** | Application code into `src/` (or the Code Root), unit tests into `tests/unit/`, API contract tests into `tests/api/`, using only the approved package versions. With mockups, screenshots or Figma frames, the interface is built from them and checked against them. **Security hooks** check every new line of code as it is written against the **AIRE Security Baseline**, which maps to the **OWASP Top 10 (2025)**. When a check fails, the hook fails and the framework fixes the code before it moves ahead |
 | 8 | **Evals** | Unit tests with at least 90 percent coverage of the changed lines, API contract tests, test placement, the full test suite against the baseline, static evals, the architecture and security rubric scores (at least 0.85) and the scorecard. The unit tests self-heal until they pass and coverage is at least 90 percent. Every other eval gets up to 3 self-healing attempts (after 3 failed attempts, the framework shows the error in the Claude chat and instructs you to fix it manually) |
 | 9 | **Code review** | Every acceptance criterion and covered requirement is checked against the code, plus the Security Baseline on the changed code. Blocker and High findings are fixed and re-reviewed automatically (up to 3 rounds). Report: `reports/reviews/story-N.M-code-review-v<X>.md` |
 | 10 | **Commit** | Every evidence file must exist, follow its format and agree with the scorecard. The commit carries an `AIRE-Version:` trailer. If the story's real changes overlap a story still in flight, the run stops before the commit and names the pull request to merge first |
@@ -895,8 +885,8 @@ ticket-implement 4840
 
    Answer **A**. Only A or B is accepted.
 4. **The context question** (asked once for the whole ticket): the same question, in the same words,
-   as in Step 6 of the Epic flow: existing knowledge, new references (including Figma links, Zeplin
-   links and UI screenshots, built to match exactly), and coding guidelines. For coding guidelines, place your
+   as in Step 6 of the Epic flow: existing knowledge, new references (including Figma links and UI
+   screenshots, built to match exactly), and coding guidelines. For coding guidelines, place your
    team's standards as `.md` files under `spec/context-project/coding-guidelines/` (for example
    `spec/context-project/coding-guidelines/naming-conventions.md`).
    All code generated for the ticket follows these files, and they can be added or changed at any time.

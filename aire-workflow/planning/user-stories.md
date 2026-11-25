@@ -182,12 +182,7 @@ B) No
 - **No** (B, `no` or `none`) → record `story_design_references: none`.
 - The links are added to the Description of EVERY story this stage pushes to the ADO board, under a
   `Design References:` section (Part 3 Step 26, `common/tracker-sync.md` Section 3). With `none`, no
-  story description carries a `Design References:` section at all, unless it has Zeplin designs
-  (below).
-- **Zeplin designs are attached automatically, never asked**: every story that builds or changes a
-  Zeplin screen or component registered in `## Design References` gets a `**Zeplin Designs**:` line in
-  `stories.md` naming those links (`common/zeplin-integration.md` Section 5). At the push they go under
-  that story's `Design References:` section, after any links from this question.
+  story description carries a `Design References:` section at all.
 
 **Question categories to evaluate** (consider ALL categories):
 - **User Personas** - Ask about user types, roles, characteristics, and motivations
@@ -339,11 +334,6 @@ loop. The complete set then goes through the Story Set Approval (Step 21).
   the same groups (`planning/dependency-graph-generation.md` Step 6 and the `groups:` section of the
   schema).
 
-** Zeplin design rule (applies to every story generated)**:
-- [ ] When `## Design References` holds Zeplin rows, give every story that builds or changes a Zeplin
-  screen or component a `**Zeplin Designs**: <link>, …` line naming exactly those links, and add the
-  story's ID to each row's `Governs` (`common/zeplin-integration.md` Section 5). No question is asked.
-
 ** Conflict-free touch rule (applies to every story generated — `planning/dependency-graph-generation.md` R6, HARD)**:
 - [ ] EVERY story carries a `**Touches**:` line listing the repository paths it will create, modify, delete or rename — its code, its unit and API contract tests, and every shared hotspot it needs (manifests and lockfiles, registration tables, index exports, migrations, shared config, shared types, shared test helpers). Predict them from the acceptance criteria, `requirements.md` and, on brownfield, the existing code structure. Name new files and folders, and word anything else the stories say about code, the way the team's coding guidelines require — every `.md` file in `spec/context-project/coding-guidelines/` (`implementation/code-generation.md` Step 1.8). None there → as before.
 - [ ] Stories that could run in parallel must not share a path. When two stories would both make the same mechanical shared edit (add the cycle's new dependencies, register routes, export symbols, add config keys), give that edit to ONE foundation story that the others build on, and keep it out of their `Touches`. Any overlap left after that is ordered by the Dependency Graph stage.
@@ -481,7 +471,7 @@ truth for the actual `az boards` commands, not re-derived here.
 
 ## Step 26: Create the Work Items
 - [ ] For each story, create a work item per `common/tracker-sync.md` Section 3: `az boards work-item create --type "User Story"` with the AC as an HTML checklist in the board's Acceptance Criteria field (named in `### Field Map` under `## Tracker`), `System.Tags` including `ai-generated;aire-anx-v[N]`, and the description holding only the story narrative, the `Design References:` section (only when `story_design_references` in `runtime-artifacts/aire-state.md` lists links — Step 3) and the footer `Built with AIRE v[N]`. **Never put the acceptance criteria in the description** — they go in the Acceptance Criteria field only. With `story_design_references: none`, the description has NO `Design References:` section.
-- [ ] **VERIFY** each creation succeeded (the AC in the Acceptance Criteria field, none in the description; the `Design References:` section present with exactly the recorded links followed by the story's own `Zeplin Designs` links, or absent when there are neither); capture the returned work item ID.
+- [ ] **VERIFY** each creation succeeded (the AC in the Acceptance Criteria field, none in the description; the `Design References:` section present with exactly the recorded links, or absent when `none`); capture the returned work item ID.
 - [ ] If a creation fails, STOP, report the error, and do not silently continue.
 
 ## Step 26a: Move Each Story to `ToDo` (MANDATORY)
