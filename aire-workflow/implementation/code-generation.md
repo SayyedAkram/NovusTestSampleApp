@@ -48,6 +48,7 @@ Code Generation is per-story and is triggered ONLY by the `dev-implement` keywor
 - [ ] **Re-open** every reference whose `Governs` covers a component THIS story builds or modifies, and ground only the points the reconciliations table does NOT settle. A fresh read for THIS story's scope is required — *"it was read at Requirements Analysis / Application Design"* does not count, because those stages read only what was in their own scope.
 - [ ] For a UI prototype, open the real `*.component.html` / `*.ts` / `*.css` (or equivalent) for this story's components and extract: actual control types (plain `<select>` vs searchable grouped combobox; single- vs multi-select), grouping/ordering, labels and icons, interaction behaviour (search/filter, click-outside-to-close, keyboard, empty states), and custom CSS classes — checking whether those classes exist in the live app's global styles.
 - [ ] For a `Figma design` or `Figma design (AIRE-generated)` row, resolve the Figma provider (`extensions/design/ui-ux/ui-ux-mockups.md` Section F0) and load its design-to-code guidance (the official Figma MCP's `figma-design-to-code` skill). For every frame governing this story — every state and size frame too — read its design context and a screenshot, and extract the same points as above plus layout (auto-layout direction, gaps, padding, sizing), the bound variables, and the components used. The design context is a reference to adapt to this project's components and theme, never code to paste. Compare the frame with `spec/plans/ui-ux-design.md`; a difference (the page was edited after approval) is reported per DR-6 in the plan, and the frame is followed unless a recorded reconciliation says otherwise. No Figma provider in this session → the reference cannot be read, and the Figma page is its only copy. HALT before the plan with: `This story's design is in Figma, and Figma is not connected in this session.`, followed by the How to connect Figma to Claude Code steps from `extensions/design/ui-ux/ui-ux-mockups.md` Section F0 (steps 1 to 7), and then `Once connected, type <the keyword that started this run, e.g. dev-implement> again.` This is the one stop this step can make: it is a missing precondition, not a question, and nothing has been written yet. Log it. For a `Figma design (exact match)` row, also read the file's variables (`get_variable_defs`) and its Code Connect map (`get_code_connect_map`), and follow `common/design-reference-grounding.md` DR-9 and Step 1.7 below instead of the DR-8 bullets that follow.
+- [ ] For a `Zeplin design` or `Zeplin design (exact match)` row, resolve the Zeplin provider and read every screen and component governing this story, with their variants and the design tokens, per `common/zeplin-integration.md` Sections 2 and 4. No Zeplin provider in this session → HALT before the plan with the Section 6 message. For a `Zeplin design (exact match)` row, follow DR-9 and Step 1.7 below with the Section 6 substitutions instead of the DR-8 bullets that follow.
 - [ ] **On any remaining difference, apply DR-8 precedence — do NOT blanket-prefer the reference:**
    - **Reconciled** (the artifact recorded a decision on this point) → follow the artifact; note in one line that the reference differs here by prior decision. Never reintroduce something a design stage deliberately excluded.
    - **Unreconciled** (no artifact ever addressed this point — the AC is simply generic or silent) → follow the reference, state plainly in the plan what the AC said versus what the design shows, amend the AC / `requirements.md` / the tracker item per `common/requirements-traceability.md`, and record the reconciliation.
@@ -109,8 +110,15 @@ the agreed tokens, breakpoints and patterns, and a visual accessibility gap is r
 
 ### Step 1.7: Build exact-match Figma designs 100% (only for `Figma design (exact match)` rows — automatic, ask the user nothing)
 
-**Applies when** `## Design References` has a `Figma design (exact match)` row whose `Governs` covers a
-component this story creates or changes. Otherwise state
+**Applies when** `## Design References` has a `Figma design (exact match)` or
+`Zeplin design (exact match)` row whose `Governs` covers a component this story creates or changes.
+For a Zeplin row, read every point below with the substitutions in `common/zeplin-integration.md`
+Section 6 (screens and components for frames, layer data for design context and screenshots, design
+tokens for variables, the asset tool for downloads). It also applies to a
+`mockup or screenshot (exact match)` row: each screen the images show is a frame, the values are taken
+from the images as DR-9 says, there is no provider and no Code Connect map, and the fidelity check
+compares structure, text and styling with the images. The plan line is
+`Screenshot exact match: applied — <n> images from <path>, fidelity check after generation`. Otherwise state
 `Figma exact match: N/A — <no exact-match Figma design | none governs this story>` in the plan and
 continue. The rules are `common/design-reference-grounding.md` DR-9. This step carries them out:
 
@@ -210,7 +218,8 @@ Coding guidelines: applied — <n> files (<file names>)[; conflicts: <guideline>
   - **Judge Score Checkpoint** — score the diff for J1 architecture conformance and J2 security against `spec/plans/judge-rubrics.md`; each must reach 0.85 (Step 11c.6)
   - **Eval Scorecard** — write `eval.json` and `eval-summary.md` under `reports/eval-evidence/<story-key>/` (Step 11c.7)
   - **Test Plan Check** — the story's manual test plan exists under `test-plans/` (Step 11d)
-  - Documentation Generation (API docs, README updates)
+  - Documentation Generation (API docs, README updates). A story run never writes to
+    `reports/ticket-summary/`: only bug and enhancement runs do (`common/story-artifacts.md` E5)
   - Deployment Artifacts Generation
 - [ ] **Ground every step in the previously generated docs**: each step traces back to the story's acceptance criteria, `epic-brief.md` (if present), `requirements.md` and the design artifacts under `spec/plans/` + Application Design. Never invent scope, files or behaviour those documents do not back.
 - [ ] Number each step sequentially
@@ -576,7 +585,6 @@ The story ships with its own manual test plan, so the Verification Engineer exec
 > ** <u>**REVIEW REQUIRED:**</u>**  
 > Please examine the generated code at:
 > - **Application Code**: `[actual-workspace-path]`
-> - **Documentation**: `reports/ticket-summary/`
 
 
 

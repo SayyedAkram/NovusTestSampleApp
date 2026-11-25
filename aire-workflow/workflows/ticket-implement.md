@@ -76,84 +76,24 @@ B)  Enhancement — extend or change the existing system's behavior
 
 **Block until the user answers.** Log the question and the verbatim answer in runtime-artifacts/audit.md.
 
-## Step 3.5 — Context Project Opt-In (ask ONCE here, downstream reuses it)
+## Step 3.5 — Context Opt-In (ask ONCE here, downstream reuses it)
 
-This is an input-capture step, not development work — it does not create requirements, branches, or code. Ask it here so it is asked ONCE for the whole ticket flow; the routed workflow reads the recorded answer instead of re-asking.
+This is an input-capture step, not development work: it creates no requirements, branches or code.
+It is the same question the Epic flow asks, so every flow captures context the same way.
 
-1. **Ensure the folder**: ensure `spec/context-project/existing-knowledge/` exists at the workspace ROOT — check first, create an empty folder only if missing, never overwrite an existing one, no README (per `planning/workspace-detection.md` Step 4.6).
-2. **Skip the question if already answered**: if `runtime-artifacts/aire-state.md` already has `## Context Project` with an `Existing Knowledge` field, reuse it — do NOT re-ask.
-3. Otherwise ask ONCE (inline, per `common/question-format-guide.md`):
-   ```
-    Are there any context-project artifacts I should use for this task?
-      (Human-authored knowledge about the CURRENT project — how the existing system works,
-       where things live, what each module does — under spec/context-project/, one subfolder per
-       module named exactly after it. This is context about what exists, NOT the ticket's requirements.)
+1. **Ensure the folders**: ensure `spec/context-project/existing-knowledge/`,
+   `spec/context-project/new-references/` and `spec/context-project/coding-guidelines/` exist at the
+   workspace ROOT, exactly as `planning/workspace-detection.md` Step 4.6 does: check first, create an
+   empty folder only if missing, never overwrite an existing one, no README.
+2. **Ask the Context Opt-In of `planning/workspace-detection.md` Step 4.7, exactly as written there**:
+   the same block, word for word, every part and every folder path, in the chat. Its skip rule, its
+   rules for each part (part 1 shown only on brownfield), the design tool check for Figma and Zeplin
+   links, the `## Context Project` record in `runtime-artifacts/aire-state.md` and the registration
+   of every Figma link, Zeplin link and UI image in `## Design References` all apply unchanged. Never
+   reword it, split it into separate questions or turn it into A/B options.
+3. Block until answered; log the prompt and the complete raw answer in `runtime-artifacts/audit.md`.
 
-   A) Yes — paste the exact path of the file/folder to use (e.g. spec/context-project/existing-knowledge/ABC.corp/interview.md)
-   B) No  — continue without it
-
-   [Answer]:
-   ```
-4. Record in `runtime-artifacts/aire-state.md` (only that pasted path is ever read — no auto-scan):
-   ```markdown
-   ## Context Project
-   - **Existing Knowledge**: [Yes/No]
-   - **Existing Knowledge Path(s)**: [exact path(s) pasted — or `—` if No]
-   ```
-   These are the field names `planning/workspace-detection.md` Step 4.7 writes and every stage reads.
-5. Block until answered; log the prompt and verbatim answer in runtime-artifacts/audit.md. On A with a non-existent path, tell the user and re-ask.
-
-## Step 3.5b — Context References Opt-In (ask ONCE here, downstream reuses it)
-
-This is an input-capture step for reference materials that guide the NEW work (UX wireframes, design mockups, API specs, research docs, etc.). Ask it here so it is asked ONCE for the whole ticket flow; the routed workflow reads the recorded answer instead of re-asking.
-
-1. **Ensure the folder**: ensure `spec/context-project/new-references/` exists at the workspace ROOT — check first, create an empty folder only if missing, never overwrite an existing one, no README.
-2. **Skip the question if already answered**: if `## Context Project` in `runtime-artifacts/aire-state.md` already has a `New References` field, reuse it — do NOT re-ask.
-3. Otherwise ask ONCE (inline, per `common/question-format-guide.md`):
-   ```
-    Do you have any reference materials I should use for this work?
-      (UX wireframes, design mockups, UI/UX specifications, API specs, research docs,
-       architecture diagrams, or any other reference documents — placed under spec/context-project/new-references/
-       at the workspace root. These guide what to BUILD, not what already exists.)
-
-   A) Yes — paste the exact path(s) of the file(s)/folder(s) to use
-      (e.g. spec/context-project/new-references/wireframes/checkout-flow.png, spec/context-project/new-references/api-spec.yaml)
-   B) No  — continue without it
-
-   [Answer]:
-   ```
-4. Record in the same `## Context Project` section of `runtime-artifacts/aire-state.md` (only those paths are ever read — no auto-scan):
-   ```markdown
-   - **New References**: [Yes/No]
-   - **New Reference Path(s)**: [comma-separated exact paths pasted — or `—` if No]
-   ```
-5. Block until answered; log the prompt and verbatim answer in runtime-artifacts/audit.md. On A with a non-existent path, tell the user and re-ask for that path.
-6. **Auto-register UI/UX references as Design References**: any path that is a UI wireframe, mockup, screenshot, or design spec is ALSO registered in `## Design References` per DR-1.
-
-## Step 3.5c — Coding Guidelines Opt-In (ask ONCE here, downstream reuses it)
-
-1. **Ensure the folder**: ensure `spec/context-project/coding-guidelines/` exists at the workspace ROOT — check first, create an empty folder only if missing, never overwrite an existing one, no README.
-2. **Skip the question if already answered**: if `## Context Project` in `runtime-artifacts/aire-state.md` already has a `Coding Guidelines` field, reuse it — do NOT re-ask.
-3. Otherwise ask ONCE (inline, per `common/question-format-guide.md`):
-   ```
-   Do you have coding guidelines I should follow?
-     Your team's coding standards as .md files (naming, file and folder layout,
-     patterns, error handling, testing style). Place under
-     spec/context-project/coding-guidelines/
-     e.g. spec/context-project/coding-guidelines/naming-conventions.md
-     You can add or change these files at any time. All generated code uses
-     the files in this folder as its coding guidelines. Leave it empty to skip.
-
-   A) Yes — the files are in the folder
-   B) No  — continue without them
-
-   [Answer]:
-   ```
-4. Record in the same `## Context Project` section of `runtime-artifacts/aire-state.md`:
-   ```markdown
-   - **Coding Guidelines**: [Yes (<n> .md files) / No]
-   ```
-5. Block until answered; log the prompt and verbatim answer in runtime-artifacts/audit.md. On A with no `.md` file in the folder, say so and re-ask. The answer is a record, never a gate: `.md` files added later are still used (`implementation/code-generation.md` Step 1.8).
+The routed workflow reads the recorded answer and never asks again.
 
 ## Step 3.6 — Load the Design Reference Guardrail (NO question — enforcement only)
 

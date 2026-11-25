@@ -70,14 +70,14 @@ code written earlier.
    **If reviewing a story:**
    - [ ] Read the story from `spec/plans/stories.md`
    - [ ] Extract its acceptance criteria
-   - [ ] Identify the files implementing this story (from `reports/ticket-summary/` summaries and the actual workspace code)
+   - [ ] Identify the files implementing this story from the actual workspace code (on a bug or enhancement cycle, also from its `reports/ticket-summary/` summary)
    - [ ] Note what is IN and OUT of scope
 
    **If reviewing all stories:**
    - [ ] Read the resolved Story Tracker (shared `## Story Tracker` + story fragments) — enumerate every in-scope story (any Status past `ToDo`; exclude `ToDo`)
    - [ ] For every in-scope story, read its acceptance criteria from `spec/plans/stories.md`
    - [ ] Read `spec/plans/application-design.md` (if Application Design ran) and `spec/plans/epic-brief.md` (if captured) for structural context — used only to locate code
-   - [ ] Identify all implementation files (from `reports/ticket-summary/` summaries and workspace code)
+   - [ ] Identify all implementation files from the workspace code (on a bug or enhancement cycle, also from its `reports/ticket-summary/` summary)
    - [ ] Group findings by story in the report
 
 2. **Read context** — error handling, logging, naming, and testing patterns from the design artifacts and any enabled extensions

@@ -22,6 +22,13 @@ Stories itself performs no commit/push of its own.
    - Mermaid `graph TD` of the dependency chain
    - Ready-stories summary: which stories have no prerequisites and can start immediately, and which are blocked by what
    - The waves and the suggested lanes (one row per developer)
+   - `### Groups`: the breakdown approach, then one row per group from `stories.md` (User Stories
+     Step 16, Grouping rule), naming each story that builds it with its layer, so a feature-based set
+     shows which back-end and front-end stories deliver each feature:
+
+     | Group | Built by | Waves |
+     |---|---|---|
+     | Change email | 2.1 (Backend), 2.2 (Frontend) | 1, 2 |
 
 7. **Announce and proceed —  AUTOMATIC, no approval gate.** The graph is derived from the generated story set, and it is enforced later by live machine gates (`dev-implement`'s Doability Gate, the branch-cut dependency-merge check, and the R6 build-time check), so a wrong edge cannot silently cause bad work — it surfaces at story pick or before the PR. Show the graph and summary as an **announcement**:
    ```
@@ -31,6 +38,7 @@ Stories itself performs no commit/push of its own.
    - Conflict-free (R6): independent stories share no file — S shared paths ordered by R6 edges
    - Waves: 1: [ids] · 2: [ids] · …
    - Suggested lanes: dev-1: [ids] · dev-2: [ids] · …
+   - Groups ([breakdown approach]): [group]: [id (layer), …] · [group]: [id (layer), …] · …
    - Inferred edges: [story → requires, with the one-line justification for each]
 
    Proceeding to Workflow Planning. (Tell me any time if an edge is wrong and I'll revise the graph.)
@@ -165,10 +173,23 @@ lanes:                    # suggested split across the pod — one developer per
   dev-2: ["1.3"]
   dev-3: ["2.1"]
 
+breakdown: feature-based  # the story plan's breakdown approach (User Stories Step 16, Grouping rule)
+groups:                   # one entry per group in stories.md; every story is in exactly one group
+  - name: Foundation
+    stories:
+      - { id: "1.1", layer: Backend }
+  - name: Change email    # feature-based: the stories that build this feature, back end and front end
+    stories:
+      - { id: "1.2", layer: Backend }
+      - { id: "1.3", layer: Frontend }
+      - { id: "2.1", layer: Backend }
+
 stories:
   - id: "1.1"
     title: Story title
     tracker_id: "4821"    # the ADO work item ID from the tracker push (Part 3 of User Stories)
+    group: Foundation     # its group in groups: above
+    layer: Backend
     requires: []          # story IDs that must be merged before this starts
     enables: ["1.2"]      # reverse edges (informational only)
     touches:              # paths this story creates, modifies, deletes or renames (R6)

@@ -87,7 +87,7 @@ Read the chosen report end-to-end before touching code. A remediation story → 
   - `<story-key>-*` (`story-*`, `bug-*`, `enhancement-*`) → story report: read the story from `spec/plans/stories.md` — acceptance criteria, IN/OUT of scope
   - `all-stories-*` → all-stories report: read the `## Story Tracker` in `runtime-artifacts/aire-state.md` and, for every story that has issues in the report (per the `S[N.M]-ISS-*` prefixes / per-story sections), its acceptance criteria from `stories.md`
 - [ ] **Remediation story**: read the work item from the board. Read the report at its Remediates path, and in it every finding its Findings line names. Take the ACs, Touches and Test changes from the work item. Findings the story does not name are out of scope.
-- [ ] Read the related code summaries from `reports/ticket-summary/` and the actual files named in the report's File column
+- [ ] Read the actual files named in the report's File column (on a bug or enhancement cycle, also its `reports/ticket-summary/` summary)
 
 ## Step 3 — Build Remediation Backlog & Confirm Scope
 - [ ] Build a backlog from the report: `{id, severity, ac/requirement, file:line, summary}` (issue IDs are `ISS-XXX`, or `S[N.M]-ISS-XXX` in all-stories reports — keep the ID exactly as the report names it)

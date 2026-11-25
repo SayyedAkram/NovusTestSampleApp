@@ -228,11 +228,12 @@ Used in `provided`, `provided+generate` and `provided+figma` modes.
    Office documents by unzipping them. A Figma link is read through the Figma MCP when a provider
    resolves (Section F0): the page or frame structure, a screenshot of every frame in scope, and the
    design context (layout, text, tokens) of every frame that governs a story. That counts as
-   reading it (DR-2).
+   reading it (DR-2). Zeplin screen and component links are read through the Zeplin MCP per
+   `common/zeplin-integration.md` Section 4, which also counts as reading them.
 2. If a provided item cannot be read (a design-tool file, a Figma link with no Figma provider
    connected, or a link that needs a sign-in), say which item and ask the user for an export (PNG,
    JPG, PDF or HTML) placed in `spec/context-project/new-references/`, or, for a Figma link, to connect
-   Figma. If neither is supplied, record the item as `not readable — not used` in the registry, say so,
+   Figma. For a Zeplin link, show the `common/zeplin-integration.md` Section 3 choice. If neither is supplied, record the item as `not readable — not used` in the registry, say so,
    and continue.
 3. Write `spec/plans/ui-ux-design.md` with the screen inventory mapped to the provided files, and a
    Not covered list: every in-scope story that no provided design shows.

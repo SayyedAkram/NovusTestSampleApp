@@ -28,7 +28,7 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
 | 2 | <abs path to spec>.docx | Spec document | Widget + queue detail |  | Requirements Analysis |
 ```
 
-- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `Figma design` / `Figma design (exact match)` / `Figma design (AIRE-generated)` / `mockup or screenshot` / `spec document` / `data reference` / `reference implementation`
+- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `Figma design` / `Figma design (exact match)` / `Figma design (AIRE-generated)` / `Zeplin design` / `Zeplin design (exact match)` / `mockup or screenshot` / `mockup or screenshot (exact match)` / `spec document` / `data reference` / `reference implementation`
 - `UI prototype (AIRE-generated)` rows are written by the UI/UX Mockups stage
   (`extensions/design/ui-ux/ui-ux-mockups.md` Step 6) once the user approves the mockups.
   `Figma design (AIRE-generated)` rows are written by the same stage in its Figma modes (Section F5),
@@ -39,6 +39,15 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
   (`planning/workspace-detection.md` Step 4.7, part 2). It is always followed exactly, and the user is
   never asked how closely. It is read like any Figma link, and DR-9 sets how strictly it is followed.
   A Figma link volunteered anywhere else is a `Figma design` row.
+- `Zeplin design (exact match)` is a Zeplin screen or component link given at the Context Opt-In, one
+  row per link; a Zeplin link volunteered anywhere else is a `Zeplin design` row. Both are read and
+  built per `common/zeplin-integration.md`, and the exact-match rows follow DR-9 like Figma's.
+- `mockup or screenshot (exact match)` is a UI image (a screenshot, mockup or wireframe as PNG, JPG or
+  a PDF of screens) placed in `spec/context-project/new-references/` and given at the Context Opt-In
+  (`planning/workspace-detection.md` Step 4.7, part 2) or at `ticket-implement`'s Context Opt-In
+  (`workflows/ticket-implement.md` Step 3.5, the same question), including screenshots given instead of Figma or Zeplin
+  (`common/zeplin-integration.md` Section 3). One row per image, or per folder of images. It follows
+  DR-9. A UI image volunteered anywhere else is a `mockup or screenshot` row.
 - **Governs**: which requirements, stories, or components this reference is authoritative for — be specific; `all` is acceptable only when the reference genuinely covers the whole epic
 - **Read?**: `` only once **DR-2** is satisfied. `` is a blocking state, never a resting state.
 
@@ -91,6 +100,9 @@ Record what was extracted in the stage's own artifact (`requirements.md` groundi
   the linked page or frame's structure, a screenshot of every frame in scope, and the design context
   (layout, text, variables) of every frame that governs a component. No provider connected → ask for
   an export, or for Figma to be connected, per `ui-ux-mockups.md` Step 7 item 2.
+- **Zeplin link** → read through the Zeplin MCP per `common/zeplin-integration.md` Section 4: each
+  screen with its variants, each component, and the design tokens. No provider connected → the
+  Section 3 choice: connect Zeplin, or use screenshots instead.
 
 Deferring a reference to a later stage because of its file format is a DR-2 violation.
 
@@ -183,7 +195,20 @@ the AC. It is never treated as the DR-6 "reference wins" case.
 
 **Never** let a later stage silently reverse an earlier deliberate decision, and never let a generic AC restatement suppress a design detail nobody ever considered. DR-8 separates those two cases; everything else in this file assumes it has been applied.
 
-## DR-9 — EXACT-MATCH Figma designs are followed 100% (MANDATORY)
+## DR-9 — EXACT-MATCH Figma, Zeplin and screenshot designs are followed 100% (MANDATORY)
+
+Everything below applies equally to a `Zeplin design (exact match)` row: read "frame" as a Zeplin
+screen or component variant, and "Figma" as Zeplin. `common/zeplin-integration.md` Section 6 maps each
+point to the Zeplin tools.
+
+It applies equally to a `mockup or screenshot (exact match)` row: read "frame" as each screen the
+images show, in each state and size they show:
+- **What the image shows is followed 100%**: every element, its order and grouping, every control type,
+  every text string verbatim, icons, images, colours, font weights and styles, sizes and
+  spacing, alignment, borders, shadows, and every state and size shown.
+- **Icons and images** are reproduced from the screenshot: the project's own asset when it is the same
+  icon, otherwise one cut from the image or the closest identical icon, never a different-looking
+  substitute.
 
 A `Figma design (exact match)` row changes DR-8 for everything the frames show. A Figma design the
 user brings as context is the design to build, so no stage may decide against what is drawn.
