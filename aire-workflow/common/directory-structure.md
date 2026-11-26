@@ -20,7 +20,7 @@ writes goes anywhere else.
 | `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/` | Unit tests and API contract tests only, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
-| `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback, per-story code summaries (`ticket-summary/`) and the hook log (`hooks-log/`) | Generated proof/findings/summaries only; never a spec.     |
+| `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback, bug and enhancement summaries (`ticket-summary/`) and the hook log (`hooks-log/`) | Generated proof/findings/summaries only; never a spec.     |
 
 Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail), `aire-state.md`
 (session/state) and the per-story fragments, alongside root-level tool caches (`.mypy_cache`,
@@ -113,7 +113,7 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   ├── reviews/                          #    code-review reports (per story / all-stories)
 │   ├── code-security-reviews/            #    <story-key>-security-review-v<X>.md per story; dated only for the standalone full audit
 │   ├── pr-feedback/                      #    per story, per pr-fix round: feedback-ledger.md + resolution-summary.md
-│   ├── ticket-summary/                   #    per-story code-summary docs (story/bug/enh -summary.md)
+│   ├── ticket-summary/                   #    bug-/enhancement-<TICKET-ID>-summary.md only; story runs write none
 │   └── hooks-log/                        #    written ONLY by the AIRE hooks: hooks-log.md (cycle-level work) and
 │                                         #     <story-key>/hooks-log.md (per story) — common/audit-logging.md Section 4
 │

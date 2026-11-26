@@ -69,7 +69,7 @@ this file that describes a loop as repeating "until clean".**
 | **SH-LOOP-10** | Judge Score Checkpoint (J1, J2) | Step 6.5 | J1 and J2 each ≥ 0.85, or `N/A` (`implementation/code-generation.md` Step 11c.6) |
 | **SH-LOOP-4** | Auto-Remediate (code review + security findings) | Section C | Review verdict clean — zero Blocker and zero High |
 | **SH-LOOP-6** | Test Impact Reconciliation — Change Request stories only | Step 6.7 | The test diff matches the CR's Test Change Authorization list exactly (`workflows/epic-enhancement.md` Step 12) |
-| **SH-LOOP-7** | Figma Fidelity — stories governed by an exact-match Figma design only | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
+| **SH-LOOP-7** | Design Fidelity — stories governed by an exact-match Figma or screenshot design only | `implementation/code-generation.md` Step 1.7 | Zero remaining differences between every governing frame and the built code |
 
 **SH-1 — Attempt budget.** Each loop is allowed a maximum of 3 remediation attempts. One attempt
 is one complete `fix → re-verify` cycle. The initial verification run that first detects the failure

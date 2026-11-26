@@ -18,16 +18,17 @@ AIRE Annexus is an adaptive, Agentic driven software development workflow framew
 10. [Parallel Development Without Conflicts](#parallel-development-without-conflicts)
 11. [Branching Strategy](#branching-strategy)
 12. [Hooks](#hooks)
-13. [The Epic Journey](#the-epic-journey)
-14. [The Bug-Fix Journey](#the-bug-fix-journey)
-15. [The Enhancement Journey](#the-enhancement-journey)
-16. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
-17. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
-18. [Code Review Remediation](#code-review-remediation)
-19. [Dependency Graph](#dependency-graph)
-20. [Keyword Workflows](#keyword-workflows)
-21. [Claude Code Skills](#claude-code-skills)
-22. [Agents](#agents)
+13. [Ticket Transitions](#ticket-transitions)
+14. [The Epic Journey](#the-epic-journey)
+15. [The Bug-Fix Journey](#the-bug-fix-journey)
+16. [The Enhancement Journey](#the-enhancement-journey)
+17. [Changes While an Epic Is Still Open](#changes-while-an-epic-is-still-open)
+18. [Fixing a Rejected Pull Request](#fixing-a-rejected-pull-request)
+19. [Code Review Remediation](#code-review-remediation)
+20. [Dependency Graph](#dependency-graph)
+21. [Keyword Workflows](#keyword-workflows)
+22. [Claude Code Skills](#claude-code-skills)
+23. [Agents](#agents)
 
 ---
 
@@ -473,8 +474,8 @@ From there:
    Two questions are asked in the chat instead: whether to mirror the cycle's artifacts to Atlas, and
    which context documents to read.
 3. Review every document the framework produces. The requirements, the story set, each design document and the UI/UX mockups (when you opt in) all require Human approval. The test plans are pushed for the Verification Engineer to review in their PR (epic) or on the cycle branch (bug, enhancement). To change a test plan, the Verification Engineer runs `/ve-list-work` and chooses Option C. It updates the test plan on the branch it lives on and updates the `[TEST]` pull request for an Epic, or the `[BUG]` or `[ENH]` pull request for a bug or enhancement.
-4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement` builds
-   one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
+4. Once the design is approved, the framework stops and hands over. From then on, `dev-implement`, typed on the
+   Epic branch, builds one story at a time, asking only which story to build and, at the end, which branch its PR goes into.
 
 ---
 
@@ -584,6 +585,11 @@ Part 2 also accepts a Figma link (`figma.com/design/...`). The code is then buil
 frames exactly, read through the [Figma MCP connection](#8-figma-mcp-connection), and every screen is
 checked against its frame before it is committed.
 
+UI screenshots, mockups and wireframes (PNG, JPG or PDF) placed in `spec/context-project/new-references/`
+and given in part 2 are also built to match exactly: every element, text, icon, colour and state they
+show. This applies in `dev-implement`, and in bug and enhancement fixes when the screenshots are
+given at `ticket-implement`'s context question, which is this same question.
+
 ---
 
 ## Resumable Sessions
@@ -603,7 +609,7 @@ where the last one stopped.
 ## One Story per Session (Recommended)
 
 Build each story in its own Claude Code session. When a story is done, open a new terminal, start a new
-Claude Code session there and type `dev-implement` for the next story.
+Claude Code session there and type `dev-implement` on the Epic branch for the next story.
 
 Why:
 
@@ -731,6 +737,63 @@ AIRE security baseline and to a category of the OWASP Top 10 (2025).
   - unpinned packages, unverified downloads and unsafe pipeline steps
 - **Only new lines are checked**, so existing code never blocks new work.
 - It works alongside the deeper security scanning and code review that run for every story.
+
+---
+
+## Ticket Transitions
+
+AIRE Annexus moves work items on Azure DevOps Boards as part of each workflow. Your board needs one
+column for every status below, with the same name. A column with a different name is never used in its place.
+
+Two kinds of transition:
+
+- **Framework:** AIRE Annexus makes the move itself, as part of a workflow or skill, verifies it on
+  the board and records it in the audit trail.
+- **Manual:** a person moves the work item on the board. The framework never makes these moves, it reads
+  them from the board when it needs them.
+
+Note: AIRE Annexus never approves or merges a pull request. Those steps are always manual.
+
+### Story statuses
+
+`ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` (only if a bug is found) → `Closed`
+
+| Transition | Owner | Type | When and how |
+|---|---|---|---|
+| (new) → **ToDo** | Intent Architect, by approving the story set | Framework | The approved story set is pushed to the board, linked to the Parent Epic. |
+| ToDo → **In Progress** | Developer | Framework | The developer picks the story with `dev-implement` (or a remediation story with `remediate <TICKET-ID>`). The story is moved and assigned to that developer automatically |
+| In Progress → **Ready for Testing** | Developer | Manual | On the board, once the pull request is approved, merged into the development branch |
+| Ready for Testing → **In Testing** | Verification Engineer | Manual or Framework | On the board when testing starts, or by naming the story when `/ve-list-work` Option A offers to move it |
+| In Testing → **Closed** | Verification Engineer | Framework | Approving the story in `/ve-list-work` Option B.|
+| In Testing → **Bug fixing** | Verification Engineer | Framework | Rejecting the story in `/ve-list-work` Option B, or raising a defect linked to it with `/raise-defect` |
+| Bug fixing → **Ready for Testing** | Developer | Manual | On the board, once every linked bug is fixed, merged and deployed to DEV (`Resolved`) |
+| Bug fixing → **Closed** | Verification Engineer | Framework | Closing the story's last open linked bug in `/ve-list-work` Option B closes the story with it |
+
+### Bug statuses
+
+`New` → `Active` → `In-Revision` → `Resolved` → `Closed`
+
+| Transition | Owner | Type | When and how |
+|---|---|---|---|
+| (new) → **New** | Verification Engineer | Framework | `/raise-defect` skill creates the bug in this status |
+| New → **Active** | Developer | Framework | The developer starts the bug with `ticket-implement` or `epic-bugfix` |
+| Active → **In-Revision** | Developer | Framework, confirm-first | Offered when the bug cannot be reproduced or contradicts the approved requirements. A comment with the evidence is posted for the Verification Engineer and the run stops |
+| In-Revision → **Active** | Developer | Framework | The Verification Engineer confirms on the bug that it is valid, and the developer runs the bug workflow again |
+| In-Revision → **Closed** | Verification Engineer | Framework | Agreeing it is not a bug in `/ve-list-work` Option B |
+| Active → **Resolved** | Developer | Manual | On the board, once the fix pull request is merged and deployed to DEV |
+| Resolved → **Closed** | Verification Engineer | Framework | The retest passes, recorded in `/ve-list-work` Option B |
+| Resolved → **Active** | Verification Engineer | Framework | The retest fails, recorded in `/ve-list-work` Option B with a comment on what still fails. The fix continues under the same bug |
+
+### Parent Epic
+
+| Transition | Type | When |
+|---|---|---|
+| → **In Progress** | Framework | The first story of the Epic is claimed |
+| → **Closed** | Framework, confirm-first | Every story is `Closed`. `/ve-list-work` asks after the approval that closes the last story |
+| Closed → **In Progress** | Framework | New work is added to a closed Epic: `epic-enhancement`, `epic-bugfix`, `epic-change-request` or approved remediation stories |
+
+A framework move is made only after a confirmation or an approval in its workflow. The exceptions
+are automatic: picking a story, starting a bug, and the Epic's move to In Progress.
 
 ---
 
@@ -878,12 +941,12 @@ When design is done, the framework runs the design handoff checkpoint:
 5. It commits and pushes the design documents on the Epic branch.
 6. It shows the Development Handoff message and stops. Code generation never starts on its own.
 
-From here, the developer types `dev-implement` once per story. Each run commits the story's state,
+From here, the developer types `dev-implement` on the Epic branch, once per story. Each run commits the story's state,
 audit and evidence to the Epic branch while its code goes on the story branch.
 
 ### Step 5: build story using `dev-implement`
 
-Type `dev-implement`, then give the story to build: its work item ID, or its story number.
+Switch to the Epic branch and type `dev-implement`, then give the story to build: its work item ID, or its story number.
 That is the only thing the run asks:
 
 1. Doability checkpoint: Every prerequisite story must have its pull request merged into the
@@ -1330,7 +1393,7 @@ On approval it:
    not written to `stories.md`, the Story Tracker or the dependency graph: they exist only on the
    board.
 4. Tells you to finish every remediation story first, then build the Epic's remaining stories with
-   `dev-implement`.
+   `dev-implement` on the Epic branch.
 
 Build each one with `remediate <TICKET-ID>`, or type `remediate` and pick it from the list. Picking a
 remediation story in `dev-implement` points you to `remediate`. It runs the existing remediate steps
@@ -1364,7 +1427,7 @@ Type these in the chat. Each one loads its own rules and can resume from the sta
 
 | Keyword | Use it for |
 |---------|------------|
-| `dev-implement` | Building one story of an Epic. It asks which story; everything after that is automatic. |
+| `dev-implement` | Building one story of an Epic. Type it on the Epic branch. It asks which story; everything after that is automatic. |
 | `ticket-implement <TICKET-ID>` | Any existing ticket, bug or enhancement. Without an ID, it asks for the work item ID. |
 | `epic-enhancement <TICKET-ID or description>` | New or changed behaviour while an Epic is open |
 | `epic-bugfix <TICKET-ID or description>` | A defect in work an open Epic already built |

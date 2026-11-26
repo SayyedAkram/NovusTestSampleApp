@@ -10,6 +10,7 @@ file is written:
 
 - **Variant 1**: no design has been provided yet. `## Context Project` records `New References: No`,
   and `## Design References` has no row of Type `UI prototype`, `mockup or screenshot`,
+  `mockup or screenshot (exact match)`,
   `Figma design` or `Figma design (exact match)`.
 - **Variant 2**: designs were already provided, at the Context question or anywhere earlier.
   Substitute `[path]` with the recorded path(s).

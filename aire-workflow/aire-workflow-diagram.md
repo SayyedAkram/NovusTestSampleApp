@@ -36,7 +36,7 @@ flowchart TD
     TRIGGER --> WD["<b>Workspace Detection</b><br/>The framework takes the Azure DevOps project from the Epic link.<br/>It records the Parent Epic, copies the Epic content into <b>epic-brief.md."]
     WD --> BRANCH["<b>The framework creates the Epic branch</b><br/>named <b>epic/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, cut from the current branch,<br/>which is your base branch (for example, a development branch).<br/>Both are recorded in runtime-artifacts/aire-state.md.<br/>The Epic branch holds only the cycle's documents; code goes on story branches."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
-    ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework in chat, in three parts:<br/>1) Existing knowledge about the current system,<br/>to be placed under spec/context-project/existing-knowledge/<br/>2) Reference materials for the new work, such as wireframes,<br/>mockups or API specifications,<br/>to be placed under spec/context-project/new-references/<br/>3) The team's coding guidelines as .md files, followed by all generated code,<br/>to be placed under spec/context-project/coding-guidelines/"}
+    ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework in chat, in three parts:<br/>1) Existing knowledge about the current system,<br/>to be placed under spec/context-project/existing-knowledge/<br/>2) Reference materials for the new work, such as wireframes,<br/>mockups or API specifications,<br/>to be placed under spec/context-project/new-references/,<br/>or a Figma link.<br/>Figma frames and UI screenshots are built to match exactly.<br/>3) The team's coding guidelines as .md files, followed by all generated code,<br/>to be placed under spec/context-project/coding-guidelines/"}
     ATLAS_SYNC -->|"No: the artifacts stay in the repository only"| CTX
     CTX --> RA["<b>Requirements Analysis</b><br/>The framework reads epic-brief.md, chooses the depth<br/>(minimal, standard or comprehensive), and writes its questions<br/>to a file for user to answer."]
     RA --> RA_Q{"The user answers<br/>every question."}
@@ -82,10 +82,10 @@ flowchart TD
     UIUX -->|"Approved or not opted in"| SPECSET["<b>Test plans</b> (before any code)<br/>For every story, the manual test plan<br/>in <b>test-plans/&lt;epic-id&gt;-&lt;title&gt;/&lt;ticket-id&gt;-&lt;title&gt;/</b>.<br/>Every acceptance criterion needs at least one test case.<br/>The plans are pushed on <b>test-plans/&lt;epic-id&gt;-&lt;title&gt;</b> and a [TEST] pull request<br/>into the base branch is raised straight away, one folder per Epic.<br/>The Verification Engineer reviews them in that pull request.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
     SPECSET --> SPECSET_OK{"<b>Human approval gate</b><br/>Test plan review<br/>The Verification Engineer reviews the test plans in the [TEST] pull request.<br/>To change a test plan, they run /ve-list-work Option C: it updates the test plan<br/>on the test plans branch and updates the [TEST] pull request.<br/>The [TEST] pull request is approved and merged manually."}
     SPECSET_OK --> DESIGN_PUSH["The design documents are committed and pushed on the Epic branch."]
-    DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b>, once per story."]
+    DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b> on the <b>Epic branch</b>, once per story."]
 
     %% dev-implement, one story at a time
-    STOP -->|"The developer types dev-implement<br/>and names a story"| SS{"<b>Doability checkpoint</b><br/>Every prerequisite story must have its pull request<br/>merged into the base branch.<br/>The framework never merges a pull request itself."}
+    STOP -->|"The developer types dev-implement<br/>on the Epic branch and names a story"| SS{"<b>Doability checkpoint</b><br/>Every prerequisite story must have its pull request<br/>merged into the base branch.<br/>The framework never merges a pull request itself."}
     SS -->|"A prerequisite story is not merged"| BLOCK["The run stops and names each unmerged prerequisite stories<br/>and its pull request state."]
     BLOCK -.-> SS
     SS -->|"Every prerequisite is merged"| INDEV["<b>The story's status changes from ToDo to In Progress automatically</b><br/>on the tracker and the Story Tracker, and the story is assigned<br/>to the developer automatically.<br/>When it is the first story to start, the Epic's status also changes<br/>from ToDo to In Progress automatically."]
@@ -127,7 +127,7 @@ flowchart TD
     PF_UPDATE --> PR_HUMAN
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the branch chosen for it,<br/>usually the base branch.<br/>The framework never merges on anyone's behalf.<br/>CI/CD deploys it to the DEV environment; the developer then moves the story<br/>to <b>Ready for Testing</b> on the board.<br/>A story that depends on this one can start only after this merge."]
     MERGE_STORY --> MORE{"More stories<br/>to build?"}
-    MORE -->|"Yes: type dev-implement again"| SS
+    MORE -->|"Yes: type dev-implement again<br/>on the Epic branch"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the base branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached the DEV environment."]
 
     MERGE_STORY -.->|"Each story deployed to the DEV environment, in parallel while the developer picks the next story"| VALIDATE
@@ -209,7 +209,7 @@ flowchart TD
     RE_OK --> BRANCH
     BRANCH["<b>The framework creates the Epic branch</b><br/>named <b>epic/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, for the cycle's documents only,<br/>and records it with the base branch (for example: development branch) ."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
-    ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework in chat, in three parts:<br/>1) Existing knowledge about the current system,<br/>to be placed under spec/context-project/existing-knowledge/<br/>2) Reference materials for the new work, such as wireframes,<br/>mockups or API specifications,<br/>to be placed under spec/context-project/new-references/<br/>3) The team's coding guidelines as .md files, followed by all generated code,<br/>to be placed under spec/context-project/coding-guidelines/"}
+    ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| CTX{"<b>Context question</b>, asked once by the framework in chat, in three parts:<br/>1) Existing knowledge about the current system,<br/>to be placed under spec/context-project/existing-knowledge/<br/>2) Reference materials for the new work, such as wireframes,<br/>mockups or API specifications,<br/>to be placed under spec/context-project/new-references/,<br/>or a Figma link.<br/>Figma frames and UI screenshots are built to match exactly.<br/>3) The team's coding guidelines as .md files, followed by all generated code,<br/>to be placed under spec/context-project/coding-guidelines/"}
     ATLAS_SYNC -->|"No: the artifacts stay in the repository only"| CTX
     CTX --> RA["<b>Requirements Analysis</b><br/>The framework reads epic-brief.md together with the existing-system<br/>documents, chooses the depth, and writes its questions to a file."]
     RA --> RA_Q{"The user answers<br/>every question."}
@@ -242,10 +242,10 @@ flowchart TD
     UIUX -->|"Approved or not opted in"| SPECSET["<b>Test plans</b> (before any code)<br/>For every story, its manual test plan.<br/>Every acceptance criterion needs at least one test case.<br/>The plans go straight to a [TEST] pull request into the base branch<br/>(for example, a development branch), one folder per Epic.<br/>The Verification Engineer reviews them there.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
     SPECSET --> SPECSET_OK{"<b>Human approval gate</b><br/>Test plan review<br/>The Verification Engineer reviews the test plans in the [TEST] pull request.<br/>To change a test plan, they run /ve-list-work Option C: it updates the test plan<br/>on the test plans branch and updates the [TEST] pull request.<br/>The [TEST] pull request is approved and merged manually."}
     SPECSET_OK --> DESIGN_PUSH["The design documents are committed and pushed on the Epic branch."]
-    DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b>, once per story."]
+    DESIGN_PUSH --> STOP["<b>Development handoff:</b><br/>The framework reports how many stories exist, which can start now,<br/>and which design stages ran or were skipped.<br/>Developer: type <b>dev-implement</b> on the <b>Epic branch</b>, once per story."]
 
     %% dev-implement, one story at a time
-    STOP -->|"The developer types dev-implement<br/>and names a story"| SS{"<b>Doability checkpoint</b><br/>Every prerequisite story must have its pull request<br/>merged into the base branch.<br/>The framework never merges a pull request itself."}
+    STOP -->|"The developer types dev-implement<br/>on the Epic branch and names a story"| SS{"<b>Doability checkpoint</b><br/>Every prerequisite story must have its pull request<br/>merged into the base branch.<br/>The framework never merges a pull request itself."}
     SS -->|"A prerequisite story is not merged"| BLOCK["The run stops and names each unmerged prerequisite stories<br/>and its pull request state."]
     BLOCK -.-> SS
     SS -->|"Every prerequisite is merged"| INDEV["<b>The story's status changes from ToDo to In Progress automatically</b><br/>on the tracker and the Story Tracker, and the story is assigned<br/>to the developer automatically.<br/>When it is the first story to start, the Epic's status also changes<br/>from ToDo to In Progress automatically."]
@@ -288,7 +288,7 @@ flowchart TD
     PR_HUMAN -->|"Approved"| MERGE_STORY["<b>The developer merges the story pull request</b> into the branch chosen for it,<br/>usually the base branch.<br/>The framework never merges on anyone's behalf.<br/>CI/CD deploys it to the DEV environment; the developer then moves the story<br/>to <b>Ready for Testing</b> on the board.<br/>A story that depends on this one can start only after this merge."]
     MERGE_STORY --> STITCH_STORY["<b>Story stitch: on the base branch, the user runs stitch-delta,<br/>or stitch-delta-local if ATLAS is not being used</b><br/>The existing-system documents are refreshed against the merged code,<br/>so the next Epic, or one running in parallel, never works from code they are missing.<br/><b>stitch-delta:</b> only the ATLAS deep dive changes, no pull request.<br/><b>stitch-delta-local:</b> aire-archives/local-re/ is refreshed in a [STITCH] pull request."]
     STITCH_STORY --> MORE{"More stories<br/>to build?"}
-    MORE -->|"Yes: type dev-implement again"| SS
+    MORE -->|"Yes: type dev-implement again<br/>on the Epic branch"| SS
     MORE -->|"No"| ALL_DONE["Every story has been built and merged into the base branch.<br/>Verification Engineer testing has been running per story<br/>as each one reached the DEV environment."]
 
     MERGE_STORY -.->|"Each story deployed to the DEV environment, in parallel while the developer picks the next story"| VALIDATE
@@ -351,7 +351,8 @@ flowchart TD
     TRIGGER(["The user types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>A) Bug fix</b>."])
 
     %% Analysis (bug-fix)
-    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The bug's status changes from New to Active automatically,<br/>and it is assigned to the developer.<br/>The ticket is copied into <b>bug-brief.md</b>,<br/>and the state records Workflow Type: bug."]
+    TRIGGER --> CTX{"<b>Context question</b>, the same one the Epic flow asks, once, in chat:<br/>1) existing knowledge (existing codebases only),<br/>2) new references, or a Figma link,<br/>built to match exactly,<br/>3) the team's coding guidelines,<br/>each placed under spec/context-project/."}
+    CTX --> TICKET["<b>Ticket capture</b><br/>The bug's status changes from New to Active automatically,<br/>and it is assigned to the developer.<br/>The ticket is copied into <b>bug-brief.md</b>,<br/>and the state records Workflow Type: bug."]
     TICKET --> BRANCH["<b>The framework creates the bug branch</b><br/><b>bug/&lt;ticket-id&gt;-&lt;title&gt;</b>, cut from the base branch (for example, a development branch).<br/>All analysis, design and code happen on this one branch."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| RE{"<b>Existing-system truth</b><br/>Read from the existing local deep dive or fetched from ATLAS via Helix MCP.<br/>Reverse engineering runs only if neither is available."}
@@ -448,7 +449,7 @@ flowchart TD
     class DESIGN_OK,BOOT_OK,SPECSET_OK checkpoint
     class TRIGGER trigger
     class TICKET,BRANCH,RA,IMPACT,WP planning
-    class ATLAS_SYNC,RE,RA_APPROVE,ORIGIN_Q,STORY1,BREAK,FIX,API,REGRESSION,STAT,JUDGE,RDG,PR_HUMAN checkpoint
+    class CTX,ATLAS_SYNC,RE,RA_APPROVE,ORIGIN_Q,STORY1,BREAK,FIX,API,REGRESSION,STAT,JUDGE,RDG,PR_HUMAN checkpoint
     class ORIGIN,LABEL,LINK origin
     class DESIGN design
     class BOOT,UIUX,SPECSET handoff
@@ -474,7 +475,8 @@ flowchart TD
     TRIGGER(["The user types <b>ticket-implement &lt;TICKET-ID&gt;</b><br/>and answers <b>B) Enhancement</b>."])
 
     %% Phase A: analysis
-    TRIGGER --> TICKET["<b>Ticket capture</b><br/>The Enhancement ticket is copied into <b>enhancement-brief.md</b>,<br/>and the state records Workflow Type: enhancement."]
+    TRIGGER --> CTX{"<b>Context question</b>, the same one the Epic flow asks, once, in chat:<br/>1) existing knowledge (existing codebases only),<br/>2) new references, or a Figma link,<br/>built to match exactly,<br/>3) the team's coding guidelines,<br/>each placed under spec/context-project/."}
+    CTX --> TICKET["<b>Ticket capture</b><br/>The Enhancement ticket is copied into <b>enhancement-brief.md</b>,<br/>and the state records Workflow Type: enhancement."]
     TICKET --> BRANCH["<b>The framework creates the enhancement branch first</b><br/><b>enhancement/&lt;ticket-id&gt;-&lt;title&gt;</b>, cut from the base branch (for example, a development branch),<br/>before any requirements are written."]
     BRANCH --> ATLAS_SYNC{"<b>ATLAS artifact question</b>, asked once by the framework in chat<br/>Push the artifacts the framework creates in this cycle<br/>(spec/, runtime-artifacts/, reports/; never code)<br/>to ATLAS through the Helix MCP?"}
     ATLAS_SYNC -->|"Yes: a team folder named after the cycle is created in ATLAS,<br/>and every artifact is pushed there before each commit"| RE{"<b>Existing-system truth</b><br/>read from the existing local deep dive or fetched from ATLAS via Helix MCP<br/>Reverse engineering runs only if neither is available."}
@@ -565,7 +567,7 @@ flowchart TD
     class DESIGN_OK,BOOT_OK,SPECSET_OK checkpoint
     class TRIGGER trigger
     class TICKET,BRANCH,RA,IMPACT,WP planning
-    class ATLAS_SYNC,RE,RA_APPROVE,STORY1,READY,CODE,API,REGRESSION,STAT,JUDGE,DECIDE,PR_HUMAN checkpoint
+    class CTX,ATLAS_SYNC,RE,RA_APPROVE,STORY1,READY,CODE,API,REGRESSION,STAT,JUDGE,DECIDE,PR_HUMAN checkpoint
     class DESIGN design
     class BOOT,UIUX,SPECSET handoff
     class HALT stop
@@ -747,8 +749,8 @@ flowchart TD
     CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the Change request information is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, architecture and graph, committed and pushed on the Epic branch.<br/>The amended test plans go in the base by [TEST] pull request."]
     APPLY --> VE_TP["<b>Human approval gate</b><br/><b>Verification Engineer test plan review</b><br/>The amended test plans are committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>The Verification Engineer pulls that branch and reviews them.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
     VE_TP --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment. The change-request story gets a comment<br/>and is linked to the new story. If the Epic was already Closed,<br/>its status changes from Closed back to In Progress automatically."]
-    TRACKER --> HANDOFF["<b>Handoff</b><br/>To build the new story, type dev-implement and pick it. It runs every check<br/>and raises the [STORY] pull request."]
-    APPLY -.->|"When every affected story was not yet started"| SPECDONE["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement as usual."]
+    TRACKER --> HANDOFF["<b>Handoff</b><br/>To build the new story, type dev-implement on the Epic branch and pick it. It runs every check<br/>and raises the [STORY] pull request."]
+    APPLY -.->|"When every affected story was not yet started"| SPECDONE["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement on the Epic branch, as usual."]
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
@@ -991,7 +993,7 @@ flowchart TD
     APPROVE -->|"A"| DRAFT
     APPROVE -->|"B"| PUSH["<b>After approval</b><br/>The stories are created in Azure DevOps in ToDo as <b>Remediate-&lt;n&gt;: &lt;title&gt;</b>,<br/>linked to the Parent Epic and tagged <b>remediate-story</b>.<br/>The description names the review report's path, the findings,<br/>the files it touches and the existing tests it may change.<br/>A Closed Epic moves back to In Progress.<br/>They exist <b>only on the board</b> and in the audit log:<br/>never in stories.md, the Story Tracker or the dependency graph."]
     PUSH --> VE_TP["<b>Human approval gate</b><br/><b>Verification Engineer test plan review</b><br/>Each story's test plan is committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C."]
-    VE_TP --> ORDER["<b>Closing message</b><br/>Finish every remediation story first,<br/>then build the Epic's remaining stories with dev-implement."]
+    VE_TP --> ORDER["<b>Closing message</b><br/>Finish every remediation story first,<br/>then build the Epic's remaining stories with dev-implement<br/>on the Epic branch."]
     ORDER --> BUILD_TRIGGER(["The developer types <b>remediate &lt;TICKET-ID&gt;</b>,<br/>or <b>remediate</b> and picks the story.<br/>The existing remediate steps run with the story's findings as the backlog."])
     BUILD_TRIGGER --> CLAIM["<b>Claim and branch</b><br/>The story moves from ToDo to In Progress automatically and is assigned.<br/>There is no dependency check.<br/><b>remediate/&lt;n&gt;-&lt;title&gt;</b> is cut from the base branch,<br/>and the test suite and static eval baselines are captured."]
     CLAIM --> FIX["<b>Fix the findings</b><br/>Each finding is located again on the new branch; one already fixed is verified and left alone.<br/>The fixes follow each finding's rule, never suppress it,<br/>and follow the coding guidelines read at their latest version.<br/><b>Security hooks</b> check every new line against the <b>AIRE Security Baseline</b>."]
@@ -1003,7 +1005,7 @@ flowchart TD
     PR --> HANDOFF["<b>Human approval gate</b><br/><b>Handoff</b><br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the deploy to the DEV environment, the developer moves the story to Ready for Testing.<br/>The Verification Engineer tests it with ve-list-work: approved moves it to <b>Closed</b>,<br/>rejected moves it to <b>Bug fixing</b>. Every remediation story is Closed before archive-epic."]
     HANDOFF --> NEXT{"Another remediation story in ToDo?"}
     NEXT -->|"Yes"| BUILD_TRIGGER
-    NEXT -->|"No"| REST(["The developer builds the Epic's remaining stories<br/>with <b>dev-implement</b>."])
+    NEXT -->|"No"| REST(["The developer builds the Epic's remaining stories<br/>with <b>dev-implement</b> on the <b>Epic branch</b>."])
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F

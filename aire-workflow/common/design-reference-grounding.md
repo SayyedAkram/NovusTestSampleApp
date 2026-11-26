@@ -28,7 +28,7 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
 | 2 | <abs path to spec>.docx | Spec document | Widget + queue detail |  | Requirements Analysis |
 ```
 
-- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `Figma design` / `Figma design (exact match)` / `Figma design (AIRE-generated)` / `mockup or screenshot` / `spec document` / `data reference` / `reference implementation`
+- **Type**: `UI prototype` / `UI prototype (AIRE-generated)` / `Figma design` / `Figma design (exact match)` / `Figma design (AIRE-generated)` / `mockup or screenshot` / `mockup or screenshot (exact match)` / `spec document` / `data reference` / `reference implementation`
 - `UI prototype (AIRE-generated)` rows are written by the UI/UX Mockups stage
   (`extensions/design/ui-ux/ui-ux-mockups.md` Step 6) once the user approves the mockups.
   `Figma design (AIRE-generated)` rows are written by the same stage in its Figma modes (Section F5),
@@ -39,6 +39,11 @@ This guardrail is **purely reactive and silent**: it fires only when the user *v
   (`planning/workspace-detection.md` Step 4.7, part 2). It is always followed exactly, and the user is
   never asked how closely. It is read like any Figma link, and DR-9 sets how strictly it is followed.
   A Figma link volunteered anywhere else is a `Figma design` row.
+- `mockup or screenshot (exact match)` is a UI image (a screenshot, mockup or wireframe as PNG, JPG or
+  a PDF of screens) placed in `spec/context-project/new-references/` and given at the Context Opt-In
+  (`planning/workspace-detection.md` Step 4.7, part 2) or at `ticket-implement`'s Context Opt-In
+  (`workflows/ticket-implement.md` Step 3.5, the same question). One row per image, or per folder of
+  images. It follows DR-9. A UI image volunteered anywhere else is a `mockup or screenshot` row.
 - **Governs**: which requirements, stories, or components this reference is authoritative for — be specific; `all` is acceptable only when the reference genuinely covers the whole epic
 - **Read?**: `` only once **DR-2** is satisfied. `` is a blocking state, never a resting state.
 
@@ -183,7 +188,16 @@ the AC. It is never treated as the DR-6 "reference wins" case.
 
 **Never** let a later stage silently reverse an earlier deliberate decision, and never let a generic AC restatement suppress a design detail nobody ever considered. DR-8 separates those two cases; everything else in this file assumes it has been applied.
 
-## DR-9 — EXACT-MATCH Figma designs are followed 100% (MANDATORY)
+## DR-9 — EXACT-MATCH Figma and screenshot designs are followed 100% (MANDATORY)
+
+Everything below applies equally to a `mockup or screenshot (exact match)` row: read "frame" as each screen the
+images show, in each state and size they show:
+- **What the image shows is followed 100%**: every element, its order and grouping, every control type,
+  every text string verbatim, icons, images, colours, font weights and styles, sizes and
+  spacing, alignment, borders, shadows, and every state and size shown.
+- **Icons and images** are reproduced from the screenshot: the project's own asset when it is the same
+  icon, otherwise one cut from the image or the closest identical icon, never a different-looking
+  substitute.
 
 A `Figma design (exact match)` row changes DR-8 for everything the frames show. A Figma design the
 user brings as context is the design to build, so no stage may decide against what is drawn.

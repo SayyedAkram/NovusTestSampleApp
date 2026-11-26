@@ -253,7 +253,8 @@ Do you have any context I should use for this work?
    API specs, architecture diagrams, research docs. Place under
    spec/context-project/new-references/
    A Figma design can be given as its figma.com/design/... link instead.
-   The code will then match the Figma frames exactly.
+   The code will then match the Figma frames or the UI screenshots and
+   mockups placed here exactly.
 
 3) Coding guidelines — your team's coding standards as .md files (naming,
    file and folder layout, patterns, error handling, testing style). Place under
@@ -277,8 +278,9 @@ Example answer:
 [Answer]:
 ```
 
-**A Figma link in part 2 is always an exact match.** Never ask how closely to follow it: the code
-must match its frames 100%, per `common/design-reference-grounding.md` DR-9.
+**A Figma link, or a UI image (screenshot, mockup or wireframe) in part 2, is always an exact
+match.** Never ask how closely to follow it: the code must match its frames or images 100%, per
+`common/design-reference-grounding.md` DR-9.
 
 **Figma check** (the same check as `extensions/design/ui-ux/ui-ux-mockups.opt-in.md` uses at answer
 time): resolve a Figma MCP provider per `extensions/design/ui-ux/ui-ux-mockups.md` Section F0. If none
@@ -300,7 +302,9 @@ Record the answer in `runtime-artifacts/aire-state.md`:
 ```
 
 Register every Figma link in `## Design References` at once (DR-1), with Type
-`Figma design (exact match)`.
+`Figma design (exact match)`. Register every UI image path in part 2 (a screenshot, mockup or
+wireframe as PNG, JPG or PDF) with Type `mockup or screenshot (exact match)`; other part 2 paths are
+registered by their own type.
 
 Rules:
 - **Every folder name appears in the asked question, spelled in full**:

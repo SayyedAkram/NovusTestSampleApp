@@ -318,6 +318,22 @@ loop. The complete set then goes through the Story Set Approval (Step 21).
 ** Requirements traceability rule (applies to every story generated)**:
 - [ ] EVERY story written to `stories.md` carries a `**Covers**: REQ-F-xx, REQ-NF-yy` line naming the requirement IDs from `spec/plans/requirements.md` its acceptance criteria implement (`common/requirements-traceability.md` Rule 2). A story with an empty `Covers` is invalid — fix it before presenting the story. For multi-requirement stories, an AC-level breakdown (`AC-n → REQ-ID`) is encouraged. When a requirement is split across stories for parallelism, the integration behavior between the slices MUST be owned by an explicit AC on one of them.
 
+** Grouping rule (applies to every story generated)**:
+- [ ] Organise `stories.md` by the breakdown approach recorded in the story plan (the Step 3 Breakdown
+  Approach answer, shown as `Approach:` in the Step 12 announcement). Put the stories under one
+  `## <Group>` heading per group, and give every story a `**Group**: <group>` line and a
+  `**Layer**: <Backend | Frontend | Data | Infrastructure | …>` line naming the layer it builds:
+  - **Feature-based**: one group per user capability (for example `Change email`), holding every
+    story that builds it, back end and front end together.
+  - **Journey-based**: one group per journey step or screen, in journey order.
+  - **Layer-based**: one group per layer, back-end groups first.
+  - **Domain-based**: one group per business domain.
+  - **Hybrid or Other**: the groups the answer describes.
+
+  Foundation and cross-cutting stories go in their own group. The Dependency Graph stage records
+  the same groups (`planning/dependency-graph-generation.md` Step 6 and the `groups:` section of the
+  schema).
+
 ** Conflict-free touch rule (applies to every story generated — `planning/dependency-graph-generation.md` R6, HARD)**:
 - [ ] EVERY story carries a `**Touches**:` line listing the repository paths it will create, modify, delete or rename — its code, its unit and API contract tests, and every shared hotspot it needs (manifests and lockfiles, registration tables, index exports, migrations, shared config, shared types, shared test helpers). Predict them from the acceptance criteria, `requirements.md` and, on brownfield, the existing code structure. Name new files and folders, and word anything else the stories say about code, the way the team's coding guidelines require — every `.md` file in `spec/context-project/coding-guidelines/` (`implementation/code-generation.md` Step 1.8). None there → as before.
 - [ ] Stories that could run in parallel must not share a path. When two stories would both make the same mechanical shared edit (add the cycle's new dependencies, register routes, export symbols, add config keys), give that edit to ONE foundation story that the others build on, and keep it out of their `Touches`. Any overlap left after that is ordered by the Dependency Graph stage.

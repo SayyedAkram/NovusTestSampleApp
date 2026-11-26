@@ -110,7 +110,10 @@ the agreed tokens, breakpoints and patterns, and a visual accessibility gap is r
 ### Step 1.7: Build exact-match Figma designs 100% (only for `Figma design (exact match)` rows — automatic, ask the user nothing)
 
 **Applies when** `## Design References` has a `Figma design (exact match)` row whose `Governs` covers a
-component this story creates or changes. Otherwise state
+component this story creates or changes. It also applies to a `mockup or screenshot (exact match)` row: each screen the images show is a frame, the values are taken
+from the images as DR-9 says, there is no provider and no Code Connect map, and the fidelity check
+compares structure, text and styling with the images. The plan line is
+`Screenshot exact match: applied — <n> images from <path>, fidelity check after generation`. Otherwise state
 `Figma exact match: N/A — <no exact-match Figma design | none governs this story>` in the plan and
 continue. The rules are `common/design-reference-grounding.md` DR-9. This step carries them out:
 
@@ -210,7 +213,8 @@ Coding guidelines: applied — <n> files (<file names>)[; conflicts: <guideline>
   - **Judge Score Checkpoint** — score the diff for J1 architecture conformance and J2 security against `spec/plans/judge-rubrics.md`; each must reach 0.85 (Step 11c.6)
   - **Eval Scorecard** — write `eval.json` and `eval-summary.md` under `reports/eval-evidence/<story-key>/` (Step 11c.7)
   - **Test Plan Check** — the story's manual test plan exists under `test-plans/` (Step 11d)
-  - Documentation Generation (API docs, README updates)
+  - Documentation Generation (API docs, README updates). A story run never writes to
+    `reports/ticket-summary/`: only bug and enhancement runs do (`common/story-artifacts.md` E5)
   - Deployment Artifacts Generation
 - [ ] **Ground every step in the previously generated docs**: each step traces back to the story's acceptance criteria, `epic-brief.md` (if present), `requirements.md` and the design artifacts under `spec/plans/` + Application Design. Never invent scope, files or behaviour those documents do not back.
 - [ ] Number each step sequentially
@@ -576,7 +580,6 @@ The story ships with its own manual test plan, so the Verification Engineer exec
 > ** <u>**REVIEW REQUIRED:**</u>**  
 > Please examine the generated code at:
 > - **Application Code**: `[actual-workspace-path]`
-> - **Documentation**: `reports/ticket-summary/`
 
 
 
