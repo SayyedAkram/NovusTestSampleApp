@@ -431,7 +431,11 @@ write nothing. Cycles elsewhere are reported and do not block.
 - **Dependency graph** — `spec/plans/dependency-graph.yml` and the shared `## Dependency Graph`
   directly. It records the CR story's node with its `requires` / `enables` / `touches`, and any new
   edge from a not-yet-started story onto it. Run the R6 plan-time check
-  (`planning/dependency-graph-generation.md`) with the CR story included and add its R6 edges.
+  (`planning/dependency-graph-generation.md`) with the CR story included and add its R6 edges. Then
+  re-shape the staged graph — waves, lanes and maximum parallel width, for both copies
+  (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change") — and keep the
+  impact (waves before and after, where each new story lands, every existing story that moves later
+  and the edge that moves it) for the Phase 9 report and bundle Section 7.
 - **Rule 4 record** — `Requirements coverage verified post-design: [R]/[R] REQ-IDs — [timestamp] (re-verified after CR-<n>)`.
 
 ### 7.5 Coverage check (blocking, fixed silently)
@@ -458,7 +462,7 @@ malformed bundle is never shown to the operator.
 | (d) | **Bundle inventory** — `change-request.md`, `requirements-delta.md`, `impact-ledger.md` all present. |
 | (e) | **Section presence** — `change-request.md` carries all 10 `## ` sections in order, empty ones written as `(none — <reason>)`. |
 | (f) | **Fact-only scan (CR14)** — regex for severity adjectives and advisory verbs across every staged artifact; count must be 0. |
-| (g) | **Coverage** — Phase 7.5's result; plus RV-1…RV-7 from `common/requirement-versioning.md`. |
+| (g) | **Coverage** — Phase 7.5's result; plus RV-1…RV-7 from `common/requirement-versioning.md`; plus the staged graph re-shaped (Phase 7.4 — every story in exactly one wave and one lane). |
 | (h) | **One CR per run** — exactly one bundle is staged, unless this is a CR11 append (which stages zero new bundles and edits one existing). |
 
 **Emits nothing on success** — all eight results are computed, recorded in the audit trail, and
@@ -508,6 +512,11 @@ WHAT THAT MEANS FOR YOUR STORIES     Blocked: <none | N -- see below>
 TESTS          <n> may change; <m> stay as regression guards
   <file>  <test>  <action>  <- <AC-n> <class>
   ...  full list in the bundle
+
+DEPENDENCY GRAPH   +<k> stories, +<e> edges; waves <W> -> <W'>; <m> existing stories move later
+  <X.Y>  new, wave <k>
+  <N.M>  wave <a> -> <b>   <- <X.Y> requires <N.M> (<R2 | R6: path>)
+  ...  full list in the bundle Section 7
 
 WRITES         <N> files, all inside the allow-list
   CR bundle <n> · requirements.md <n> · stories.md <n> · test plans <n>
@@ -590,7 +599,9 @@ In this order, each re-asserting the snapshot status immediately before it:
    CR story and once per affected story scoped to its AMENDED / SUPERSEDED ACs, in the test-plan
    worktree opened before the first one (`common/branching-strategy.md` Section 7.2 items 1–2).
 5. **Architecture** — only when the bundle records a design change.
-6. **Dependency graph** — `spec/plans/dependency-graph.yml` + the shared `## Dependency Graph`.
+6. **Dependency graph** — `spec/plans/dependency-graph.yml` + the shared `## Dependency Graph`: the
+   nodes and edges, then the re-shaped waves, lanes and maximum parallel width in both copies
+   (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change").
 7. **Rule 4 record** — refresh `Requirements coverage verified post-design: …(re-verified after CR-<n>)`.
 
 ### 10.4 Commit the spec edits on the epic branch
@@ -637,7 +648,7 @@ touch them.
 ### 10.6 CR13 self-verification
 
 Print the Section 2 predicates of `common/change-request-rules.md` with computed results — CR3, CR4,
-CR5, CR6, CR8, CR9, CR11, CR12, CR12b, CR14, CR16, CR13-V — plus RV-1…RV-7. A predicate that could not be
+CR5, CR6, CR8, CR9, CR11, CR12, CR12b, CR14, CR16, CR13-V — plus RV-1…RV-7 and GS. A predicate that could not be
 computed counts as fail. CR10 is recorded as **staged, not enforced**: the Test Change
 Authorization list is handed to `dev-implement`, which enforces it at its own Test Impact Reconciliation.
 
@@ -751,7 +762,8 @@ The plan `dev-implement` builds from — checkboxes marked `[x]` as steps comple
 ## 7. Tracker, state and dependency actions on approval
 Tracker story created · linked to Parent Epic · comments on affected stories · comment and related
 link on the change-request story · Epic reopened (only if already Closed) · dependency edges added ·
-Story Tracker row.
+waves re-shaped (waves before and after, where each new story lands, every existing story that moves
+later and the edge that moves it, maximum parallel width before and after) · Story Tracker row.
 
 ## 8. Warnings
 Concurrent in-flight stories on the change surface · an open `[TEST]` PR on affected test-plan folders ·

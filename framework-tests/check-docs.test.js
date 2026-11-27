@@ -100,6 +100,16 @@ graph TD
   S11[1.1] --> S12[1.2]
 \`\`\`
 
+### Waves
+- Wave 1: 1.1(4821)
+- Wave 2: 1.2(4822)
+
+### Suggested lanes
+| Lane | Stories |
+|---|---|
+| dev-1 | 1.1, 1.2 |
+| dev-2 | |
+
 Requirements coverage verified post-design: 3/3 REQ-IDs — 2026-11-04T10:00:00Z
 
 ## Test Plans
@@ -229,7 +239,7 @@ const FILES = {
   'spec/spec-generation/story-generation.md': '- [x] plan\n\nHow many user stories should I create for this work?\nRecommended: 2 stories\n[Answer]: ok\n',
   'spec/plans/stories.md': 'EPIC TICKET: https://dev.azure.com/acme/Billing/_workitems/edit/4800\n\n## Story 1.1 — Create invoice\n**Tracker ID**: 4821\n**Covers**: REQ-F-01, REQ-NF-01\n**Touches**: src/billing/invoice.js, tests/unit/billing/invoice.test.js\n- AC-1 creates\n- AC-2 validates\n\n## Story 1.2 — Pay invoice\n**Tracker ID**: 4822\n**Covers**: REQ-F-02\n**Touches**: src/billing/pay.js\n- AC-1 pays\n- AC-2 rejects\n\n## Requirements Coverage Matrix\n| REQ-ID | covering stories | status |\n|---|---|---|\n| REQ-F-01 | 1.1 | Full |\n',
   'spec/plans/personas.md': '# Personas\nClerk.\n',
-  'spec/plans/dependency-graph.yml': 'version: 1\ngenerated_at: 2026-11-04\nteam_size: 2\nmax_parallel_width: 1\n\nshared_files: []\n\nstories:\n  - id: "1.1"\n    title: Create invoice\n    tracker_id: "4821"\n    requires: []\n    enables: ["1.2"]\n  - id: "1.2"\n    title: Pay invoice\n    tracker_id: "4822"\n    requires:\n      - "1.1"\n    enables: []\n',
+  'spec/plans/dependency-graph.yml': 'version: 1\ngenerated_at: 2026-11-04\nteam_size: 2\nmax_parallel_width: 1\n\nshared_files: []\n\nwaves:\n  wave 1: ["1.1(4821)"]\n  wave 2: ["1.2(4822)"]\n\nlanes:\n  dev-1: ["1.1", "1.2"]\n  dev-2: []\n\nstories:\n  - id: "1.1"\n    title: Create invoice\n    tracker_id: "4821"\n    requires: []\n    enables: ["1.2"]\n  - id: "1.2"\n    title: Pay invoice\n    tracker_id: "4822"\n    requires:\n      - "1.1"\n    enables: []\n',
   'spec/plans/executions.md': EXECUTIONS,
   'spec/plans/package-dependencies.md': PKG,
   'spec/plans/architecture.md': ARCH,
@@ -457,6 +467,12 @@ test('PostToolUse: a document with its shape -> no output', () => {
   assert.ok(silent(post(root, 'spec/plans/architecture.md')));
   assert.ok(silent(post(root, 'spec/plans/judge-rubrics.md')));
   assert.ok(silent(post(root, 'spec/plans/package-dependencies.md')));
+  assert.ok(silent(post(root, 'spec/plans/dependency-graph.yml')));
+});
+
+test('PostToolUse: a requires line\'s trailing comment that names other stories adds no edge', () => {
+  const yml = FILES['spec/plans/dependency-graph.yml'].replace('    requires: []\n', '    requires: []   # CR-4: no longer waits for 1.2\n');
+  assert.ok(silent(post(makeWorkspace({ 'spec/plans/dependency-graph.yml': yml }), 'spec/plans/dependency-graph.yml')));
 });
 
 const shapeCases = [
@@ -464,6 +480,11 @@ const shapeCases = [
   ['an architecture without its System Context diagram or Section 10', () => ({ 'spec/plans/architecture.md': ARCH.replace('C4Context', 'flowchart LR').replace('## 10. Explicitly Out of Scope', '## 10. Later') }), 'spec/plans/architecture.md', [/System Context diagram/, /Explicitly Out of Scope/]],
   ['a design input missing from "Derived from"', () => ({ 'spec/plans/architecture.md': ARCH.replace(', spec/plans/package-dependencies.md', '') }), 'spec/plans/architecture.md', [/"Derived from" does not list spec\/plans\/package-dependencies\.md/]],
   ['a dependency cycle', () => ({ 'spec/plans/dependency-graph.yml': FILES['spec/plans/dependency-graph.yml'].replace('    requires: []\n    enables: ["1.2"]', '    requires: ["1.2"]\n    enables: ["1.2"]') }), 'spec/plans/dependency-graph.yml', [/dependency cycle/]],
+  ['waves not re-shaped after an edge was added', () => ({ 'spec/plans/dependency-graph.yml': FILES['spec/plans/dependency-graph.yml'].replace('  wave 1: ["1.1(4821)"]\n  wave 2: ["1.2(4822)"]', '  wave 1: ["1.1(4821)", "1.2(4822)"]') }), 'spec/plans/dependency-graph.yml', [/1\.2 \(listed in wave 1, belongs in wave 2\)/, /waves: lists 1 waves, the requires edges give 2/, /Re-shaping the graph after a change/]],
+  ['a story missing from the lanes and a stale max_parallel_width', () => ({ 'spec/plans/dependency-graph.yml': FILES['spec/plans/dependency-graph.yml'].replace('dev-1: ["1.1", "1.2"]', 'dev-1: ["1.1"]').replace('max_parallel_width: 1', 'max_parallel_width: 3') }), 'spec/plans/dependency-graph.yml', [/lanes: is missing story 1\.2/, /max_parallel_width is 3, the largest wave has 1 stories/]],
+  ['a state copy of the waves and lanes that was not updated', () => ({ [STATE_FILE]: STATE.replace('- Wave 2: 1.2(4822)\n', '').replace('| dev-1 | 1.1, 1.2 |', '| dev-1 | 1.1 |') }), STATE_FILE, [/### Waves is missing story 1\.2/, /### Suggested lanes differs from spec\/plans\/dependency-graph\.yml lanes: for dev-1/]],
+  ['waves without wave numbers and without ADO work item IDs', () => ({ 'spec/plans/dependency-graph.yml': FILES['spec/plans/dependency-graph.yml'].replace('  wave 1: ["1.1(4821)"]\n  wave 2: ["1.2(4822)"]', '  - ["1.1"]\n  - ["1.2"]') }), 'spec/plans/dependency-graph.yml', [/label each line with its wave number, in order/, /waves: is missing the ADO work item ID of 1\.1, 1\.2 — write each story as <id>\(<tracker_id>\)/]],
+  ['a state copy of the waves with a wrong ADO work item ID', () => ({ [STATE_FILE]: STATE.replace('- Wave 2: 1.2(4822)', '- Wave 2: 1.2(4821)') }), STATE_FILE, [/### Waves has the wrong ADO work item ID for 1\.2 \(written 4821, tracker_id is 4822\)/]],
   ['a non-ISO audit timestamp', () => ({ 'runtime-artifacts/audit.md': AUDIT.replace('2026-11-04T09:05:00Z', '04/11/2026 09:05') }), 'runtime-artifacts/audit.md', [/not ISO 8601/]],
   ['a status outside the status model', () => ({ [STATE_FILE]: STATE.replace('| 4822 | ToDo |', '| 4822 | Ready for Development |') }), STATE_FILE, [/story 1\.2 has Status "Ready for Development"/]],
   ['double-encoded UTF-8', () => ({ 'spec/plans/requirements.md': FILES['spec/plans/requirements.md'] + 'Storyâ†”Parent\n' }), 'spec/plans/requirements.md', [/double-encoded/]],

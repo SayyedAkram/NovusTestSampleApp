@@ -1,7 +1,9 @@
 # Intake questions (light)
 
 Gather the six baseline fields in one or two short batches. Prefer tappable multiple-choice with an
-open "Other". Stop at six — resist going deeper. Pre-fill anything the seed context already answers.
+open "Other". Stop at six — resist going deeper. Pre-fill anything the seed context already answers,
+after reading all of it in full (links, files, screenshots, Figma — SKILL.md "Read everything the person
+shares"). Stopping at six limits the questions, never the reading.
 
 ## Outcome
 - In one sentence, what business result should exist that doesn't today?

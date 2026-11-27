@@ -51,9 +51,9 @@
     "aire-state": {
       "title": "runtime-artifacts/aire-state.md",
       "stage": "workspace-detection",
-      "source": "planning/workspace-detection.md Step 1.5 (no email in state) and Step 4; planning/dependency-graph-generation.md Story Tracker Table Format",
+      "source": "planning/workspace-detection.md Step 1.5 (no email in state) and Step 4; planning/dependency-graph-generation.md Story Tracker Table Format, Step 6 and \"Re-shaping the graph after a change\"",
       "path": "runtime-artifacts/aire-state.md",
-      "cross": ["state-no-identity", "tracker-statuses"]
+      "cross": ["state-no-identity", "tracker-statuses", "graph-shape"]
     },
     "state-core": {
       "title": "aire-state.md core sections",
@@ -355,7 +355,7 @@
         { "re": "^team_size:\\s*\\d+", "msg": "needs \"team_size: <n>\"" },
         { "re": "^stories:", "msg": "needs a \"stories:\" list" }
       ],
-      "cross": ["graph-matches-tracker"]
+      "cross": ["graph-matches-tracker", "graph-shape"]
     },
     "state-dependency-graph": {
       "title": "aire-state.md ## Dependency Graph",

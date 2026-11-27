@@ -635,14 +635,42 @@ function parseGraph(y) {
     if ((m = /^\s*-\s*id\s*:\s*(.+)$/.exec(line))) { cur = id(m[1]); if (cur) stories[cur] = { requires: [] }; inReq = false; continue; }
     if (!cur) continue;
     if ((m = /^\s+requires\s*:\s*(.*)$/.exec(line))) {
-      const v = m[1].trim();
-      if (v.startsWith('[')) { stories[cur].requires.push(...(v.match(/\d+\.\d+/g) || [])); inReq = false; } else inReq = v === '';
+      // Only the list is read: a trailing comment ("# CR-4: 5.15 now builds after 9.9") names stories too.
+      const v = m[1].replace(/(^|\s)#.*$/, '').trim();
+      if (v.startsWith('[')) { stories[cur].requires.push(...((/^\[([^\]]*)\]/.exec(v) || [])[1] || '').match(/\d+\.\d+/g) || []); inReq = false; } else inReq = v === '';
       continue;
     }
     if (inReq && (m = /^\s+-\s*["']?(\d+\.\d+)/.exec(line))) { stories[cur].requires.push(m[1]); continue; }
+    if ((m = /^\s+tracker_id\s*:\s*["']?(\d+)["']?\s*(#.*)?$/.exec(line))) { stories[cur].tracker = m[1]; inReq = false; continue; }
     if (/^\s+\w+\s*:/.test(line)) inReq = false;
   }
   return stories;
+}
+
+// The stories in a wave line, each with the ADO work item ID written after it: "1.1(4821)" -> { id, tracker }.
+function waveEntries(s) {
+  return [...s.matchAll(/(\d+\.\d+)\s*(?:\(\s*([^)]*?)\s*\))?/g)].map((m) => ({ id: m[1], tracker: m[2] }));
+}
+
+// The derived part of dependency-graph.yml: { waves: [[{id, tracker}]] | null, waveLabels: [k | null],
+// lanes: {lane: [ids]} | null, width }. Each wave is a "wave <k>: [...]" line (dependency-graph-generation.md
+// schema; an unlabelled "- [...]" line is still read, with a null label); a key that is absent stays null.
+function parseShape(y) {
+  const out = { waves: null, waveLabels: null, lanes: null, width: null };
+  const ids = (s) => s.match(/\d+\.\d+/g) || [];
+  let block = null;
+  for (const line of y.split(/\r?\n/)) {
+    let m;
+    if ((m = /^max_parallel_width\s*:\s*(\d+)/.exec(line))) { out.width = Number(m[1]); block = null; continue; }
+    if (/^waves\s*:/.test(line)) { out.waves = []; out.waveLabels = []; block = 'waves'; continue; }
+    if (/^lanes\s*:/.test(line)) { out.lanes = {}; block = 'lanes'; continue; }
+    if (/^\S/.test(line)) { block = null; continue; }
+    if (block === 'waves' && (m = /^\s+(?:-\s*)?(?:["']?wave\s*(\d+)["']?\s*:\s*)?\[([^\]]*)\]/i.exec(line))) {
+      out.waves.push(waveEntries(m[2]));
+      out.waveLabels.push(m[1] ? Number(m[1]) : null);
+    } else if (block === 'lanes' && (m = /^\s+([\w.-]+)\s*:\s*\[([^\]]*)\]/.exec(line))) out.lanes[m[1]] = ids(m[2]);
+  }
+  return out;
 }
 
 function findCycle(graph) {
@@ -729,6 +757,99 @@ const CROSS = {
     }
     const cyc = findCycle(Object.fromEntries(Object.entries(graph).map(([k, v]) => [k, v.requires])));
     if (cyc) out.push(`spec/plans/dependency-graph.yml: dependency cycle ${cyc.join(' -> ')}`);
+    return out;
+  },
+
+  // Waves, lanes and max_parallel_width match the requires edges, and the ## Dependency Graph copy
+  // matches them (dependency-graph-generation.md Step 3.6 and "Re-shaping the graph after a change").
+  'graph-shape'(ctx) {
+    const Y = 'spec/plans/dependency-graph.yml';
+    const y = read(ctx, Y);
+    if (!y) return [];
+    const graph = parseGraph(y);
+    const ids = Object.keys(graph);
+    if (!ids.length) return [];
+    const reqs = Object.fromEntries(ids.map((k) => [k, graph[k].requires.filter((r) => r !== k && graph[r])]));
+    if (findCycle(reqs)) return []; // graph-matches-tracker reports the cycle
+    const wave = {};
+    const depth = (s) => wave[s] || (wave[s] = 1 + Math.max(0, ...reqs[s].map(depth)));
+    ids.forEach(depth);
+    const maxWave = Math.max(...Object.values(wave));
+    const sizes = {};
+    for (const w of Object.values(wave)) sizes[w] = (sizes[w] || 0) + 1;
+    const largest = Math.max(...Object.values(sizes));
+    const fix = ' — re-shape the graph (dependency-graph-generation.md "Re-shaping the graph after a change")';
+    const few = (a) => (a.length > 12 ? `${a.slice(0, 12).join(', ')} …and ${a.length - 12} more` : a.join(', '));
+    const out = [];
+
+    // One problem line per kind: listed ids that are unknown or repeated, stories missing, stories misplaced.
+    const placement = (where, placed, expected) => {
+      const seen = new Map(); const unknown = []; const twice = []; const wrong = [];
+      for (const [id, at] of placed) {
+        if (!graph[id]) unknown.push(id);
+        else if (seen.has(id)) twice.push(id);
+        else seen.set(id, at);
+      }
+      const missing = ids.filter((id) => !seen.has(id));
+      if (unknown.length) out.push(`${where} names unknown stor${unknown.length > 1 ? 'ies' : 'y'} ${few(unknown)}${fix}`);
+      if (twice.length) out.push(`${where} lists ${few(twice)} more than once${fix}`);
+      if (missing.length) out.push(`${where} is missing stor${missing.length > 1 ? 'ies' : 'y'} ${few(missing)}${fix}`);
+      if (expected) {
+        for (const id of ids) if (seen.has(id) && seen.get(id) !== wave[id]) wrong.push(`${id} (listed in wave ${seen.get(id)}, belongs in wave ${wave[id]})`);
+        if (wrong.length) out.push(`${where} has stories in the wrong wave: ${few(wrong)}${fix}`);
+      }
+    };
+
+    // Each story in a wave is written <id>(<tracker_id>) when the graph records its tracker_id (Step 3.6).
+    const trackerIds = (where, entries) => {
+      const missing = []; const wrong = [];
+      for (const e of entries) {
+        const t = graph[e.id] && graph[e.id].tracker;
+        if (!t) continue;
+        if (!e.tracker) missing.push(e.id);
+        else if (e.tracker !== t) wrong.push(`${e.id} (written ${e.tracker}, tracker_id is ${t})`);
+      }
+      if (missing.length) out.push(`${where} is missing the ADO work item ID of ${few(missing)} — write each story as <id>(<tracker_id>), e.g. ${missing[0]}(${graph[missing[0]].tracker}) (dependency-graph-generation.md Step 3.6)`);
+      if (wrong.length) out.push(`${where} has the wrong ADO work item ID for ${few(wrong)} (dependency-graph-generation.md Step 3.6)`);
+    };
+
+    const shape = parseShape(y);
+    if (!shape.waves) out.push(`${Y}: no "waves:" — every story in exactly one wave (dependency-graph-generation.md Step 3.6)`);
+    else {
+      placement(`${Y} waves:`, shape.waves.flatMap((w, i) => w.map((e) => [e.id, i + 1])), true);
+      if (shape.waves.length !== maxWave) out.push(`${Y}: waves: lists ${shape.waves.length} waves, the requires edges give ${maxWave}${fix}`);
+      if (shape.waveLabels.some((k, i) => k !== i + 1)) out.push(`${Y}: waves: label each line with its wave number, in order — "wave 1: [...]", "wave 2: [...]" (dependency-graph-generation.md schema)`);
+      trackerIds(`${Y} waves:`, shape.waves.flat());
+    }
+    if (!shape.lanes) out.push(`${Y}: no "lanes:" — every story in exactly one lane (dependency-graph-generation.md Step 3.6)`);
+    else placement(`${Y} lanes:`, Object.values(shape.lanes).flat().map((id) => [id, 0]), false);
+    if (shape.width === null) out.push(`${Y}: no "max_parallel_width:" — the size of the largest wave is ${largest}`);
+    else if (shape.width !== largest) out.push(`${Y}: max_parallel_width is ${shape.width}, the largest wave has ${largest} stories${fix}`);
+
+    // The ## Dependency Graph copy in aire-state.md, once that section exists (Step 6 format).
+    const sec = section(ctx.state, 'Dependency Graph');
+    if (sec !== null) {
+      const where = `${STATE} ## Dependency Graph`;
+      const ws = section(sec, 'Waves');
+      const rows = (ws || '').split(/\r?\n/).map((l) => /^\s*-\s*Wave\s+(\d+)\s*:(.*)$/i.exec(l)).filter(Boolean);
+      if (!rows.length) out.push(`${where}: no "### Waves" with "- Wave <k>: <ids>" lines (dependency-graph-generation.md Step 6)`);
+      else {
+        placement(`${where} ### Waves`, rows.flatMap((m) => waveEntries(m[2]).map((e) => [e.id, Number(m[1])])), true);
+        trackerIds(`${where} ### Waves`, rows.flatMap((m) => waveEntries(m[2])));
+      }
+      const ls = section(sec, 'Suggested lanes');
+      const lanes = {};
+      for (const l of (ls || '').split(/\r?\n/)) {
+        const m = /^\s*\|\s*([^|]+?)\s*\|\s*([^|]*)\|/.exec(l);
+        if (m && /^dev-\d+$/i.test(m[1])) lanes[m[1]] = m[2].match(/\d+\.\d+/g) || [];
+      }
+      if (!Object.keys(lanes).length) out.push(`${where}: no "### Suggested lanes" table with one "| dev-<n> | <ids> |" row per lane (dependency-graph-generation.md Step 6)`);
+      else if (shape.lanes) {
+        const differ = [...new Set([...Object.keys(lanes), ...Object.keys(shape.lanes)])]
+          .filter((k) => (lanes[k] || []).join(',') !== (shape.lanes[k] || []).join(','));
+        if (differ.length) out.push(`${where} ### Suggested lanes differs from ${Y} lanes: for ${differ.join(', ')} — write both copies together${fix}`);
+      }
+    }
     return out;
   },
 

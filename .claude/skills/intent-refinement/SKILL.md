@@ -28,6 +28,43 @@ in Azure DevOps Boards. Below, "the item" means whichever of the three the user 
 4. **Elaborate** through focused question batches (see `references/elaboration-questions.md`).
 5. **Update** the item in ADO with all the refined detail AND the `intake-refined` label/tag, confirm-first before writing.
 
+## Read everything the person shares (MANDATORY — every step)
+
+This applies to anything the person gives you at any point in the run — a link, a file path, an attached
+file, a screenshot or other image, pasted text — and to every attachment and every link in the item's
+description and fields fetched in Step 2.
+
+1. **Read each item in full before you assess the item or ask a question.** Every page, sheet, slide,
+   tab and frame — not the first one, not a sample, not the title. A screenshot does not replace a link
+   given alongside it: read both.
+2. **Read each kind the way it can actually be read:**
+   - **Figma link** (`figma.com/design/…`, `/file/…`, `/board/…`, `/proto/…`, `/make/…`, `/slides/…`):
+     read it through the **Figma MCP**, never as a web page (figma.com needs a sign-in and returns
+     nothing useful to a fetch). Find the Figma MCP tools at runtime — load them first if they are
+     deferred — and follow the provider's own usage guidance. Take the file key and, when present, the
+     node id from the URL (`node-id=1-2` means node `1:2`). List the structure of the file or the linked
+     node, then take a screenshot of every frame in it and read the design context (text, layout,
+     components) of each. A link to one node covers that node and every frame inside it.
+   - **Screenshot or image**: view it.
+   - **File or work-item attachment**: open the whole file — a long PDF page range by page range, Office
+     documents with a tool that reads them.
+   - **Web page or document link** (Confluence, SharePoint, Google Docs, another ADO work item, a site):
+     fetch it, through the matching connected tool when the site needs a sign-in.
+3. **If an item cannot be read or accessed, tell the person straight away** — before drafting anything —
+   naming the item and the reason: no Figma MCP connected, access denied, sign-in required, the link is
+   broken, the format cannot be opened. Ask how to go on:
+   ```
+   I could not read <item>: <reason>.
+   A) Fix access (connect the Figma MCP / grant access / send a working link) and I'll read it
+   B) Share it another way (markdown file, screenshots, or paste the content)
+   C) Continue without it — it will be recorded as an Open Question
+   [Answer]:
+   ```
+   Never continue silently, never fill a section from a link's name or a guess of what it contains, and
+   never describe an unread item as read. On C, add `<item> not read: <reason>` to the Open Questions.
+4. **Say what you read.** List each item with `read in full` or `not read: <reason>` in the Step 2
+   assessment (and again when the person shares something later), with one line on what it contributed.
+
 ## The single test for "ready"
 
 **Verifiability** — can you prove, at the end of building, that the intent was met? That requires
@@ -68,12 +105,16 @@ Azure DevOps organization URL and project name? (e.g. https://dev.azure.com/myor
 ### Step 2 — Fetch and read the item
 
 Fetch the item with `az boards work-item show` — per `common/tracker-sync.md` Section 2. Read the summary, description, and any
-existing acceptance criteria or attachments. Note what's already captured and what gaps exist
-relative to the full intent template (`assets/intent-template.md`).
+existing acceptance criteria, then every attachment and every link in them, in full ("Read everything
+the person shares"). Note what's already captured and what gaps exist relative to the full intent
+template (`assets/intent-template.md`).
 
 Display a brief assessment to the user:
 ```
  Fetched [Epic | Enhancement story | Change request story] [TICKET-ID]: "[title]"
+
+Sources read:
+- [each attachment, link, file or screenshot — read in full | not read: <reason>]
 
 What's already captured:
 - [list what's present]
@@ -167,6 +208,8 @@ after the label has been verified per Step 4 above.
 - **Domain context must be modelled** — bounded contexts, key entities, core invariants.
 - **Risks must be named** — likelihood, impact, mitigation.
 - **Never guess** — if something is unknown, capture it as an Open Question.
+- **Every source read in full** — each shared item and each attachment or link on the item is read in
+  full, or declared `not read: <reason>` to the person, never skipped silently.
 
 ## Bundled resources
 
