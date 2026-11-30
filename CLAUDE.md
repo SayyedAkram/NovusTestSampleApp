@@ -476,6 +476,8 @@ then HALT.
   A failing gate is never skipped, weakened, left unrun or carried forward into a commit.
 - **NO EMERGENT BEHAVIOR** — Implementation-phase design stages MUST use the standardized
   2-option completion message from their own rule file. Never invent a 3-option menu or other pattern.
+  Every workflow's end message is shown verbatim with nothing before or after it: no notes, caveats or
+  summaries. Such facts go in the PR body or the audit.
 
 ## MANDATORY: Plan-Level Checkbox Enforcement
 

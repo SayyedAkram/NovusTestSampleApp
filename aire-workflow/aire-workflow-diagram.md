@@ -980,8 +980,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    TRIGGER(["While the Epic cycle is open, the user types <b>code-review</b><br/>on its own on the <b>base branch</b>,<br/>and chooses one story or all stories."])
-    TRIGGER --> WHERE["<b>Prepare</b><br/>The framework refreshes the base branch (for example, a development branch)<br/>and reads the merged code there.<br/>The cycle's documents are opened from the Epic branch."]
+    TRIGGER(["While the Epic cycle is open, the user types <b>code-review</b><br/>on its own on the <b>base branch</b>,<br/>and chooses one story or all stories for a epic."])
+    TRIGGER --> WHERE["<b>Prepare</b><br/>The framework refreshes the base branch (for example, a development branch)<br/>and reads the merged code there.<br/>The cycle's documents are read from the Epic branch through a .aire-docs/ worktree."]
     WHERE --> REVIEW["<b>The review</b><br/>Every acceptance criterion and covered requirement of each story,<br/>and the Security Baseline on the code each story changed.<br/><b>Coding guidelines on every line</b> of each story's files, not only changed lines,<br/>so a guideline added after the code was written is caught.<br/>One finding per guideline rule per file, listing every line."]
     REVIEW --> REPORT["<b>The report</b><br/>reports/reviews/&lt;story-key or all-stories&gt;-code-review-v&lt;X&gt;.md,<br/>committed and pushed on the Epic branch."]
     REPORT --> ANY{"Blocker or High findings?"}

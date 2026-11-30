@@ -436,6 +436,23 @@ never ask whether to do it.
       a new finding under the static-eval loop (SH-LOOP-9), each on its current counter.
    5. Commit the merge (and any fix) with the `AIRE-Version: [N]` trailer. Log the merged commits and how
       each conflict was combined in this story's audit fragment.
+   6. **Clean-tree check (MANDATORY, before every push, whether or not a merge happened).** The tests and
+      evals ran on the working tree, but the push sends only commits, so the two must match. Run
+      `git status --porcelain` and `git diff HEAD --stat`. Both must print nothing.
+      - **A leftover that belongs to this change** (a conflict resolution, a fix from item 4, a file a gate
+        changed) is staged and committed with the `AIRE-Version: [N]` trailer. The tests already ran with
+        it in place, so the commit now holds what was tested.
+      - **A leftover that does not belong** (a change unrelated to this story) is never committed. Set it
+        aside with `git stash push --include-untracked -m "aire: not part of <story>"`, re-run the full
+        suite and the static evals on the committed tree (they ran with that file present), and fix any
+        failure under its loop. Restore it with `git stash pop` after the push, and name the files in the
+        audit fragment.
+      - Run both commands again. Push only when both print nothing.
+      - Log what the commits hold (`git show --stat HEAD`), never what was meant to be in them.
+      - After the push (Step 5, or the calling workflow's own push), confirm that
+        `git rev-parse origin/<this branch>` equals `git rev-parse HEAD`. When the PR is already open, this
+        push is what updates it. On a mismatch, the PR does not carry the tested code: push again (never
+        `--force`) and check again.
 5. **Push & raise the PR via the `pr-generator` skill (used as-is)**:
    - Invoke `pr-generator` in WORKFLOW mode, passing the Base Branch from `## Branching` as the proposed target and the story's Tracker ID as the work item to link (`common/repo-host.md` RH-12). It asks the developer which branch the PR goes into (its Phase 1 Step 2) and raises it there — never into the epic branch, which holds documents only. A target other than the Base Branch is shown in the Section F handoff; dependents still unblock only once the code reaches the Base Branch (Step 8). The skill drafts the title (with the `[STORY]` prefix) and body, pushes the branch, ensures the `ai-generated` and `aire-anx-v[N]` labels, and opens the PR. Its Phase 5 confirmation is skipped in workflow mode — never ask whether to push or open the PR.
    - The PR body carries the Tests & Review block pr-generator builds from this story's evidence: unit tests X/X passing, changed-line coverage %, full regression (new failures: 0), the code review verdict and version, and security review findings by severity, with the evidence paths.

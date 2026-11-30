@@ -315,7 +315,12 @@ Log this prompt and the user's complete raw choice in `runtime-artifacts/audit.m
    - In the fragment's `## Story Tracker Row`: PR set to the URL, Merged set to `no`, Recorded set to
      now. Status stays `In Progress`.
    - Commit and push in `.aire-docs/`, then close it (`common/branching-strategy.md` Section 4 item 6).
-7. **Handoff**: this block verbatim, every placeholder filled in, and nothing after it.
+7. **Handoff**: this block verbatim, every placeholder filled in, as the run's last output. Put nothing
+   before it in the same message and nothing after it: no summary, no notes, no caveats, no "things you
+   should know" list, no gap list, no suggestions. A fact the reviewer needs (a behaviour change, a
+   conflict between a tool and a guideline, the self-review note) goes in the PR body; a run event goes in
+   the audit. A mandatory step that was skipped is done before the handoff, never disclosed instead
+   (`workflows/dev-implement.md` "READ FIRST", item 4).
    `<stitch-command>` is `/stitch-delta-local` for a local-RE cycle and `/stitch-delta` otherwise; drop
    that line on a greenfield cycle.
    ```
