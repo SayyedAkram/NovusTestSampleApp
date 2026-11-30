@@ -7,7 +7,9 @@
 `remediate-story`, whose description carries Remediates (the report), Findings (the findings it
 fixes), Covers, Touches and Test changes, and whose Acceptance Criteria field holds its ACs. The differences are marked **Remediation story**
 in each step. Its ID is `Remediate-<n>` and its key, used below for the fragment, branch, plan and
-evidence, is `remediate-<n>`. It has no dependencies and is not in the dependency graph.
+evidence, is `remediate-<n>`. Its dependencies on other remediation stories are in
+`spec/plans/remediation-graph.yml` (`implementation/remediation-stories.md` Section 2.1), never in the
+Epic's `dependency-graph.yml`.
 - it is claimed and gets its own branch (Step 1.5);
 - its backlog is its findings (Step 3);
 - it runs every code gate and the automatic Code Review (Step 4.6);
@@ -44,7 +46,8 @@ Which report or remediation story should I remediate?
   3. all-stories-code-review-v1.md    —  CHANGES REQUESTED  (1 Blocker, 4 )
 
  REMEDIATION STORIES (ToDo — each on its own remediate/ branch and [REMEDIATE] PR):
-  4. Remediate-1 (4871) — payments — input validation and naming — 7 ACs
+  4. Remediate-1 (4871) — payments — input validation and naming — 7 ACs — wave 1, ready now
+  5. Remediate-3 (4873) — payments — module registration — 5 ACs — wave 2, waits for Remediate-1
 
 Type your choice (e.g., "1"):
 ```
@@ -63,10 +66,21 @@ Read the chosen report end-to-end before touching code. A remediation story → 
    - every `spec/…`, `runtime-artifacts/…` and `reports/…` path means its `.aire-docs/` copy;
    - audit and state go only to the fragment `runtime-artifacts/stories/remediate-<n>/`
      (`common/parallel-work-state.md`).
+3.5. **Dependency check, before the claim.** Read the story's `requires` from
+   `spec/plans/remediation-graph.yml` on the refreshed epic branch. Every story it requires must have its
+   `[REMEDIATE]` PR merged into the Base Branch, checked live (`common/repo-host.md` RH-2; the PR URL is
+   in that story's fragment `## Story Tracker Row`) — merge state, never the board status. A story with
+   no entry in the file (created before the graph existed) has no prerequisites. Any prerequisite not
+   merged → stop, claim nothing, and show:
+   ```
+   Remediate-<n> waits for <Remediate-<m> (PR <url> | not started)> — <R2 | R6>: <reason>.
+   Ready now: <each ToDo remediation story whose prerequisites are all merged, with its TICKET-ID | none>
+   Type:  remediate <TICKET-ID>
+   ```
 4. **Claim.** Run `implementation/story-selection.md` Steps 5–6 for this story, with the ID already
    given, the fragment `remediate-<n>` and `remediate <TICKET-ID>` in place of `dev-implement` in its
    messages. The fragment's `## Story Tracker Row` is built from the work item, because no Story
-   Tracker row exists. There is no Doability Gate: a remediation story has no dependencies. This
+   Tracker row exists. Item 3.5 stands in for the Doability Gate. This
    covers:
    - `ToDo → In Progress` on the board and in the fragment, verified;
    - the operator assigned;
@@ -316,7 +330,7 @@ Log this prompt and the user's complete raw choice in `runtime-artifacts/audit.m
          Changes needed? Leave review comments on the PR, then type:  pr-fix <PR URL>
       2. Once CI/CD has deployed it to DEV, move Remediate-<n> to Ready for Testing on the board.
       3. Once it has merged into <base-branch>, on <base-branch> type:  <stitch-command>
-      4. [Next remediation story — type:  remediate <TICKET-ID> | All remediation stories are done — build the Epic's remaining stories, type:  dev-implement]
+      4. [Remediation stories ready now (spec/plans/remediation-graph.yml) — type:  remediate <TICKET-ID>| The rest wait for this PR to merge: <Remediate-<m>, …> | All remediation stories are done — build the Epic's remaining stories, type:  dev-implement]
 
    Please type the keyword exactly as shown — other phrasing does not start a framework workflow.
    ```

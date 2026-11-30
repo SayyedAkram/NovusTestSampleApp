@@ -81,7 +81,11 @@ reconstructing what happened. If verification is impossible, write that it could
   parallel) appends to `runtime-artifacts/stories/<story-key>/audit.md` instead, with every rule in this
   file unchanged plus a `**Story**:` field (`common/parallel-work-state.md`).
 - **Hook log** (`reports/hooks-log/`): one row per check the AIRE hooks ran, written only by
-  `aire-workflow/hooks/check-docs.cjs`; never edit it. It is committed with the audit trail of its
+  `aire-workflow/hooks/check-docs.cjs`; never edit it. A file that fails stays open in the log until it
+  passes: every later save, shell command, hand-back and `check-docs.cjs check` run checks it again
+  and logs a `Re-check` PASS naming the failure it resolves, so a fix made by a shell command or
+  committed before the turn ended is still recorded. Never touch a file only to make the log show a
+  PASS. It is committed with the audit trail of its
   scope, when present: a commit that stages `runtime-artifacts/audit.md` also stages
   `reports/hooks-log/hooks-log.md`, and a commit that stages a fragment
   `runtime-artifacts/stories/<story-key>/` also stages `reports/hooks-log/<story-key>/`. Never stage

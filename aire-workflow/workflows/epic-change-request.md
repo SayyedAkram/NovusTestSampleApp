@@ -71,6 +71,8 @@ question, never offers a menu of options, and never asks for a decision mid-run.
 - **A bare `epic-change-request` gets one question first** (Phase 0.5): which change-request story. It
   asks for the story's ID, never what the change means. It is the only question that can precede the
   gate, it is asked once, and passing the ID with the keyword skips it entirely.
+- **One exception has no story**: a standalone `code-review` runs this workflow itself for coding
+  guidelines, with its report as the source ("Coding-guidelines change request" below).
 - **Where a decision is needed, the framework decides, and the bundle says so.** Every such decision is
   written into `change-request.md` Section 9 with its reason and the alternative it rejected (V4).
   The operator overrules any of them with Request Changes — that is the only channel, and it is enough.
@@ -157,6 +159,93 @@ mid-build on is seen at its true state.
 
 **`cr-<n>` is the bundle's identifier, never a story key.** The only story key this cycle gains is
 `story-<N.M>`, minted by `dev-implement` when it builds the CR story.
+
+---
+
+## Coding-guidelines change request (run from `code-review`, no story)
+
+The standalone `code-review` runs this workflow in the same session when the code breaks the team's
+coding guidelines and the user wants the stories not developed yet to follow them
+(`implementation/code-review.md` "Change Request for coding-guideline findings"). There is no
+change-request story: the source is the review report, its `CG-ISS-` findings and the guideline files
+(each added or updated during the epic, with its commit and date), plus the remediation stories the
+review created, if any. It amends specs only. Every phase runs as written, with these readings, each
+recorded in `change-request.md` Section 9 as a framework decision (V4):
+
+- **No story, no question before the approval checkpoint.** Phase 0's banner is not shown (the review's question
+  already said what this does). Phase 0 item 3 and Phase 0.5 do not run. Phase 1 reads the review
+  report and the guideline files instead of a story. Wherever this workflow names the change-request
+  story (the audit `**CHANGE REQUEST**:` field, the `Story` line of the Phase 9 checkpoint, `change-request.md`'s `Mode`
+  and `**Source**:` lines, the `requirements-delta.md` header), it reads
+  `coding guidelines — reports/reviews/<report-filename>.md`. Phase 10.2 item 4 does not run: there is
+  no story to comment on or link.
+- **The requirement (Phases 1–2).** One non-functional requirement: the code conforms to the coding
+  guidelines in `spec/context-project/coding-guidelines/` at the commits the story names. A requirement
+  in `requirements.md` that already states guideline conformance is AMENDED (`@vN+1`, the commits
+  updated); otherwise it is ADDED with the next `REQ-NF-` ID.
+- **Code already developed (Phases 3–4)** is out of scope, and no new story is created for it. The
+  review's remediation stories fix it, built before the Epic's remaining stories
+  (`implementation/remediation-stories.md`); when the user declined them, the report's findings stay
+  for `remediate`. Section 9 names the remediation stories, or the report.
+- **Stories not developed yet (`ToDo`).** Each whose `**Touches**:` holds a path the guidelines govern
+  is a spec-only amendment: `Covers` gains the conformance requirement, so the code it writes is held
+  to the guidelines. Its ACs and `requires` are not changed, so its test plan is not changed either
+  (Phase 10.3 item 4 and the `[TEST]` PR do not run). Phase 10.2 item 3 comments on its tracker item:
+  `Now covers <REQ-ID@vN> (CR-<n>): the code it writes follows the coding guidelines in
+  spec/context-project/coding-guidelines/.`
+- **Stories in flight** (`In Progress`, or a PR open and unmerged) are neither amended nor a block for
+  this change request: their files' findings were left to `pr-fix`, and `dev-implement` checks the
+  guidelines on every line they change. They are listed in Section 9. A merged story is never edited.
+- **The dependency graph (Phase 7.4)** gains no story and no edge, so it is not re-shaped.
+- **The handoff (Phase 11)** is one of these two blocks, verbatim, every placeholder filled in, as the
+  run's last output. With remediation stories (the review's `1 A, 2 A`):
+
+  ```
+    CR-<n> APPLIED -- the stories not developed yet now follow the coding guidelines.
+    No code was written.
+
+    Requirement  : <REQ-NF-nn added | REQ-NF-nn -> @vN> -- all code follows spec/context-project/coding-guidelines/
+    Amended      : <Story X.Y, ...> -- still ToDo, they now cover it. Their acceptance criteria are unchanged.
+    Bundle       : spec/plans/change-requests/CR-<n>/
+    Commit <sha> pushed to `<epic-branch>`.
+
+    Remediation stories -- they fix the code already developed (spec/plans/remediation-graph.yml)
+      wave 1: [Remediate-1(<ID>), Remediate-2(<ID>)]
+      wave 2: [Remediate-3(<ID>)]
+    Suggested lanes   dev-1: [Remediate-1, Remediate-3] · dev-2: [Remediate-2]
+    Test plans   <[TEST] PR URL> -- the Verification Engineer reviews them there.
+
+  NEXT ACTIONS:
+     1.  Build the remediation stories wave by wave first. Every story in wave 1 can start now,
+         one developer for each story:  remediate <TICKET-ID>
+     2.  When all remediation stories are merged, build the stories not developed yet:  dev-implement <X.Y>
+         The code they write follows the coding guidelines.
+
+  Type the keyword EXACTLY as shown -- any other phrasing is not part of thee framework.
+  ```
+
+  Without remediation stories (the review's `1 B, 2 A`):
+
+  ```
+    CR-<n> APPLIED -- the stories not developed yet now follow the coding guidelines.
+    No code was written.
+
+    Requirement  : <REQ-NF-nn added | REQ-NF-nn -> @vN> -- all code follows spec/context-project/coding-guidelines/
+    Amended      : <Story X.Y, ...> -- still ToDo, they now cover it. Their acceptance criteria are unchanged.
+    Bundle       : spec/plans/change-requests/CR-<n>/
+    Commit <sha> pushed to `<epic-branch>`.
+
+    The code already developed still breaks the coding guidelines:
+    <g> findings in <f> files, in reports/reviews/<report-filename>.md.
+
+  NEXT ACTIONS:
+     1.  You can fix the code already developed later, locally, against the review
+         report by running the remediate workflow:  remediate
+     2.  Continue building the stories not developed yet:  dev-implement <X.Y>
+         The code they write follows the coding guidelines.
+
+  Type the keyword EXACTLY as shown -- any other phrasing is not part of the framework.
+  ```
 
 ---
 

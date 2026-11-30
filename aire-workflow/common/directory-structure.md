@@ -67,6 +67,7 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   │   ├── requirements.md               #     epic-brief.md, requirements.md
 │   │   ├── stories.md                    #     stories.md, personas.md
 │   │   ├── dependency-graph.yml
+│   │   ├── remediation-graph.yml         #     remediation stories: requires, waves, lanes
 │   │   ├── executions.md                 #     workflow-planning execution plan (EXECUTE/SKIP per stage)
 │   │   ├── functional-design.md          #     consolidated design docs (one per stage)
 │   │   ├── nfr.md                        #     nfr-requirements + nfr-design, merged
@@ -168,7 +169,7 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
    (`extensions/design/ui-ux/ui-ux-mockups.md`). There is no `aire-docs/` layer — `spec/` has exactly
    three subfolders: `plans/` (all planning + design docs as flat files — `architecture.md`,
    `atlas-deep-dive.md` + the flat RE docs from Atlas, `requirements.md`, `stories.md`, `personas.md`,
-   `epic-brief.md`, `dependency-graph.yml`, `functional-design.md`, `nfr.md`,
+   `epic-brief.md`, `dependency-graph.yml`, `remediation-graph.yml`, `functional-design.md`, `nfr.md`,
    `infrastructure-design.md`, `application-design.md`), `spec-generation/` (the `*-generation.md`
    plan / clarifying-question files) — and `context-project/` — the single human-curated input folder, which has exactly three
    subfolders: `existing-knowledge/` (how the CURRENT system works), `new-references/` (wireframes,

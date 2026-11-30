@@ -652,7 +652,7 @@ test('.claude/settings.json: the hook command, with ${CLAUDE_PROJECT_DIR} substi
     assert.equal(h.command, 'node', ev);
     assert.deepEqual(h.args, ['${CLAUDE_PROJECT_DIR}/aire-workflow/hooks/check-docs.cjs', 'hook'], ev);
   }
-  assert.equal(HOOKS.PostToolUse[0].matcher, 'Write|Edit');
+  assert.equal(HOOKS.PostToolUse[0].matcher, 'Write|Edit|Bash', 'after a shell command, earlier failures are re-checked');
   const h = HOOKS.PreToolUse[0].hooks[0];
   assert.equal(HOOKS.PreToolUse[0].matcher, 'Write|Edit');
   assert.equal(h.onFailure, 'block');
@@ -811,6 +811,15 @@ test('story-run layout: the cycle\'s test plans are read from origin/test-plans/
   assert.doesNotMatch(r.out, /\binvalid\b/);
 });
 
+test('story-run layout: a .aire-test-plans/ folder left behind by `git worktree remove` does not hide the plans on git', () => {
+  const root = storyRun();
+  fs.mkdirSync(abs(root, '.aire-test-plans/test-plans/4800-billing/4821-create-invoice'), { recursive: true });
+  const r = run(root, ['status']);
+  assert.match(r.out, /test-plan-per-story\s+present/);
+  assert.match(r.out, /test-plan-summary\s+present/);
+  assert.doesNotMatch(r.out, /test-plan-\S+\s+(?:invalid|missing)/);
+});
+
 test('story-run layout: Stop checks a document changed in .aire-docs/, and code on the story branch against the plan there', () => {
   const root = storyRun();
   assert.ok(silent(stop(root)));
@@ -910,7 +919,7 @@ test('hook log: Stop and SessionStart rows; "|" and line breaks in a reason cann
   assert.equal(stop(root).kind, 'block');
   const r = rows(readLog(root, CYCLE_LOG));
   assert.match(r[0], /\| SessionStart startup \| workspace \| — \| existing documents \| (?:PASS|WARN) \|/);
-  assert.match(r[1], /\| Stop \| 1 changed since HEAD: spec\/plans\/judge-rubrics\.md \| [^|]+ \| documents \| BLOCKED-STOP \|/);
+  assert.match(r[1], /\| Stop \| 1 changed since HEAD: spec\/plans\/judge-rubrics\.md; failing: spec\/plans\/judge-rubrics\.md \| [^|]+ \| documents \| BLOCKED-STOP \|/);
   for (const row of r) assert.equal(row.replace(/\\\|/g, '').split('|').length, 10, row);
 });
 
@@ -938,4 +947,98 @@ test('hook log: a checker failure is logged ERROR where the event would have gon
   logHookError(JSON.stringify({ session_id: 'abc', cwd: root, hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: abs(root, 'spec/plans/stories.md') } }), new Error('boom | bad'));
   assert.match(rows(readLog(root, CYCLE_LOG))[0], /\| abc \| PreToolUse Edit \| spec\/plans\/stories\.md \| — \| checker \| ERROR \| boom \\\| bad \|$/);
   logHookError('{ not json', new Error('x'));
+});
+
+// ------------------------------------------------------------------ re-checking failures
+
+const BAD_JUDGE = JUDGE.replace('| 0.40 |', '| 0.30 |');
+const bash = (root, extra = {}) => hook(root, { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'sed -i s/a/b/ x' }, tool_response: {}, ...extra });
+
+test('re-check: a failure fixed by a shell command gets a PASS row naming the failure; still failing adds nothing', () => {
+  const root = makeWorkspace();
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  assert.equal(post(root, 'spec/plans/judge-rubrics.md').kind, 'feedback');
+  assert.ok(silent(bash(root)), 'a Bash call is never answered');
+  assert.equal(rows(readLog(root, CYCLE_LOG)).length, 1, 'still failing: no row');
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE);
+  assert.ok(silent(bash(root)));
+  const r = rows(readLog(root, CYCLE_LOG));
+  assert.equal(r.length, 2);
+  assert.match(r[1], /\| s \| Re-check \(after Bash\) \| spec\/plans\/judge-rubrics\.md \| [^|]+ \| shape \| PASS \| fixed — resolves the FAIL at \d{4}-\d\d-\d\dT[\d:]+Z \(PostToolUse Write\) \|$/);
+  bash(root);
+  assert.equal(rows(readLog(root, CYCLE_LOG)).length, 2, 'closed: not re-checked again');
+});
+
+test('re-check: a write to another file re-checks the open failures too', () => {
+  const root = makeWorkspace();
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  post(root, 'spec/plans/judge-rubrics.md');
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE);
+  post(root, 'spec/plans/personas.md');
+  assert.match(rows(readLog(root, CYCLE_LOG)).pop(), /\| Re-check \(after Write\) \| spec\/plans\/judge-rubrics\.md \|.*\| PASS \|/);
+});
+
+test('re-check: Stop logs the PASS of a failure fixed and committed during the turn, and never blocks for it', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  post(root, 'spec/plans/judge-rubrics.md');
+  git(root, 'commit', '-qam', 'committed while failing');
+  assert.ok(silent(stop(root)), 're-checking never changes the answer');
+  assert.equal(rows(readLog(root, CYCLE_LOG)).length, 1, 'still failing: no row');
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE);
+  git(root, 'commit', '-qam', 'fixed');
+  assert.ok(silent(stop(root)));
+  assert.match(rows(readLog(root, CYCLE_LOG)).pop(), /\| Re-check \(Stop\) \| spec\/plans\/judge-rubrics\.md \|.*\| PASS \| fixed — resolves the FAIL at .* \(PostToolUse Write\) \|$/);
+});
+
+test('re-check: a blocked Stop names its failing files, and the next Stop logs each one\'s PASS', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  assert.equal(stop(root).kind, 'block');
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE);
+  assert.ok(silent(stop(root)));
+  const r = rows(readLog(root, CYCLE_LOG));
+  assert.equal(r.length, 2, 'restored to HEAD, the file is no longer changed: only the re-check logs it');
+  assert.match(r[0], /\| Stop \| 1 changed since HEAD: spec\/plans\/judge-rubrics\.md; failing: spec\/plans\/judge-rubrics\.md \| [^|]+ \| documents \| BLOCKED-STOP \|/);
+  assert.match(r[1], /\| Re-check \(Stop\) \| spec\/plans\/judge-rubrics\.md \|.*\| PASS \| fixed — resolves the BLOCKED-STOP at .* \(Stop\) \|$/);
+});
+
+test('re-check: the check command logs its result, closing an open failure, and re-checks the rest', () => {
+  const root = makeWorkspace();
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  post(root, 'spec/plans/judge-rubrics.md');
+  write(root, 'spec/plans/judge-rubrics.md', JUDGE);
+  assert.equal(run(root, ['check', 'spec/plans/judge-rubrics.md']).code, 0);
+  const r = rows(readLog(root, CYCLE_LOG));
+  assert.match(r.pop(), /\| — \| check command \| spec\/plans\/judge-rubrics\.md \| [^|]+ \| prerequisites, shape, completion \| PASS \| — \|$/);
+  bash(root);
+  assert.equal(rows(readLog(root, CYCLE_LOG)).length, 2, 'the check command\'s PASS closed it');
+});
+
+test('re-check: a security failure passes once the rule it broke is gone from the file', () => {
+  const root = makeWorkspace({}, { gitInit: true });
+  git(root, 'checkout', '-qb', 'bug/4840-redirect');
+  write(root, 'src/app.js', 'el.innerHTML = comment.body;\n');
+  assert.equal(post(root, 'src/app.js').kind, 'feedback');
+  write(root, 'src/app.js', 'el.textContent = comment.body;\n');
+  bash(root);
+  assert.match(rows(readLog(root, storyLog('bug-4840'))).pop(), /\| Re-check \(after Bash\) \| src\/app\.js \| [^|]+ \| security \| PASS \| fixed — resolves the FAIL/);
+});
+
+test('re-check: a failed file that is gone is closed NOT RE-CHECKED', () => {
+  const root = makeWorkspace();
+  write(root, 'spec/plans/judge-rubrics.md', BAD_JUDGE);
+  post(root, 'spec/plans/judge-rubrics.md');
+  fs.unlinkSync(abs(root, 'spec/plans/judge-rubrics.md'));
+  bash(root);
+  assert.match(rows(readLog(root, CYCLE_LOG)).pop(), /\| spec\/plans\/judge-rubrics\.md \| [^|]+ \| re-check \| NOT RE-CHECKED \| no longer in this workspace — closes the FAIL/);
+});
+
+test('a write is judged on its own file: an older malformed file matching the same pattern does not fail it', () => {
+  const older = 'test-plans/4700-login/4701-sign-in/api-test-steps.md';
+  const root = makeWorkspace({ [older]: '## System Under Test\n\n### TC-API-01 - hyphen, not the dash\n' });
+  assert.ok(silent(post(root, 'test-plans/4800-billing/4821-create-invoice/api-test-steps.md')));
+  const r = post(root, older);
+  assert.equal(r.kind, 'feedback', 'the malformed file still fails when it is the one written');
+  assert.match(r.text, /4701-sign-in\/api-test-steps\.md: no "### TC-<PLAN>-<nn> — <title>" test case/);
 });

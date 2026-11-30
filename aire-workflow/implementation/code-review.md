@@ -267,17 +267,54 @@ Code review complete — reports/reviews/<report-filename>.md
    Status: [APPROVED WITH COMMENTS | CHANGES REQUESTED]
    Issues: [a] Blocker | [b] High
 
-Create remediation stories for these findings and post them to Azure DevOps Boards,
-linked to the Parent Epic?
-A) Yes — draft stories for my approval
-B) No — do not draft any stories (you can fix the findings in this report by running remediate locally)
+Answer both questions in one line, for example: 1 A, 2 B
+
+1) Fix the code already developed?
+   Every finding (coding-guideline findings included) goes into a remediation story, drafted for
+   your approval, then posted to Azure DevOps Boards under the Parent Epic.
+   A) Yes, create remediation stories
+   B) No (you can fix the findings later by running remediate locally)
+
+2) Make the stories not developed yet follow the coding guidelines?
+   A change request (epic-change-request) amends the specs of the stories still in To Do.
+   It changes no code just the specs of stories that has not being developed yet.
+   A) Yes, run the change request
+   B) No
 [Answer]:
 ```
-If user select option A: load and execute `implementation/remediation-stories.md`. B: end the run and show nothing more;
-the B line already says how to fix the findings.
+Show question 2 only when the report holds at least one `CG-ISS-` finding and the Epic has at least
+one story in `ToDo` (read live from the board). Without it, drop the "Answer both" line and
+question 2, keep the `1)` label, and the answer is just A or B. An answer that leaves out a question
+shown, or is not A or B, is asked again for the missing part only.
+
+Act on the answers in this order, never both at once:
+1. **1 A**: load and execute `implementation/remediation-stories.md` for every eligible finding,
+   with its own approval. **1 B**: create nothing.
+2. **2 A**: then follow "Change Request for coding-guideline findings" below.
+
+**The run's last output**, by answer (question 2 not shown counts as `2 B`):
+
+| Answers | Last output |
+|---|---|
+| `1 A, 2 A` | The change request's handoff "with remediation stories" (`workflows/epic-change-request.md` "Coding-guidelines change request"). It carries the remediation stories' waves, so their own closing block is replaced by one progress line. |
+| `1 A, 2 B` | The remediation stories' closing block (`implementation/remediation-stories.md` Section 5). |
+| `1 B, 2 A` | The change request's handoff "without remediation stories". |
+| `1 B, 2 B` | The block below. |
+
+```
+Code review run ended. Nothing was created.
+
+  The findings stay in reports/reviews/<report-filename>.md.
+
+NEXT ACTION:
+   To fix the code against these findings later, on your machine, run the remediate workflow:
+   remediate
+
+Type the keyword EXACTLY as shown -- any other phrasing is not a framework trigger.
+```
 
 **No findings on an epic cycle, or any result on a bug or enhancement cycle**: the run's last output.
-It asks nothing and is never shown after B.
+It asks nothing and is never shown after the questions.
 ```
 Code review complete — reports/reviews/<report-filename>.md
    Target: [Story N.M | All Stories | <bug-TICKET-ID | enhancement-TICKET-ID>]
@@ -288,3 +325,25 @@ Code review complete — reports/reviews/<report-filename>.md
 
 Next step: [remediate — fixes the findings on this cycle branch | none — implement or review the next story]
 ```
+
+## Change Request for coding-guideline findings (epic cycle)
+
+Runs on `2 A`, after the remediation stories when `1 A` was also chosen. The code breaks the coding guidelines (Phase 2.6 checks
+every line against their latest version), and the stories not developed yet must follow them too.
+That is a change to what the epic agreed, so it goes through `epic-change-request`: the conformance
+requirement is recorded and versioned, and the specs of the stories still in `ToDo` are amended. It
+never touches the code already developed: the remediation stories fix that, or, when the user
+declined them, the report's findings stay for `remediate`. It continues this review run: no story is
+created on the board for it, and the user types no keyword and no ID. The specs and stories change
+only at `epic-change-request`'s single approval checkpoint. Every `spec/…`, `runtime-artifacts/…` and `reports/…`
+path is in `.aire-docs/`.
+
+1. **What changed.** For each guideline file the findings cite under
+   `spec/context-project/coding-guidelines/`: its latest commit and date (`git log -1 --format='%h %as'
+   -- <file>`), and whether it was added or updated during the epic. It was added when its first commit
+   (`git log --diff-filter=A --format='%h %as' -- <file>`) is newer than the epic branch's first
+   commit; the guidelines may not have existed at all when the epic started. Log the list.
+2. **Run `workflows/epic-change-request.md` in this session**, with the review report and the list from
+   step 1 as its source in place of a change-request story, and the remediation stories created at
+   `1 A` (or none). Its section "Coding-guidelines change request" says how each phase reads them; its
+   Phase 9 approval checkpoint is the run's only remaining question, and its handoff is the run's last output.

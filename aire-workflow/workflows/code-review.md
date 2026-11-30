@@ -4,8 +4,10 @@
 - **Automatically after Code Generation** — `workflows/dev-implement.md` (and the bug/enhancement implement workflows) auto-trigger this review for the just-implemented work (pre-scoped; skip the "what to review" prompt in that case) and audit its complete log. **Its verdict is what routes the run**: clean → straight to commit/push/PR; any Blocker/High finding → the invoking workflow's auto-remediate loop (SH-LOOP-4) fixes it and calls this review again, repeating until the verdict is clean or that loop's 3-round budget is exhausted. The user is never asked to decide between them.  This review is therefore invoked at most 4 times per story — the initial pass plus one re-review per remediation round — each run producing the next report version `v[X+1]`. If the invoking workflow reports the budget exhausted, it HALTS; this review is not re-run again until the user directs it.
 - **Standalone** — user-initiated at any time for a specific story or all stories together. It also
   checks every line of the reviewed files against the coding guidelines, including guidelines added
-  after the code was written, and on an epic cycle it offers to turn the findings into remediation
-  stories (see "Standalone run" below).
+  after the code was written. On an epic cycle it then asks two questions in one prompt: create
+  remediation stories that fix the code already developed, and, when there are coding-guideline
+  findings, run a change request so the stories not developed yet follow the guidelines (see
+  "Standalone run" below).
 
 **Capability**: Code Review (`implementation/code-review.md`) — REVIEWER role, read-only. Reviews a specific story or all stories together against the code, and produces a versioned report at:
 - Story: `reports/reviews/<story-key>-code-review-v[X].md`
@@ -32,10 +34,13 @@ This workflow may be invoked standalone. Resolve the rule details directory  (ch
 - The detailed reviewer steps from `implementation/code-review.md`
 - `agents/code-security-review-agent.md` — the automated Security Baseline review run in Phase 2.5, scoped to the diff. Its Critical / High findings on the changed surface become real `SEC-ISS-XXX` findings that drive the verdict and get auto-fixed by the remediate loop; Medium/Low and pre-existing findings are advisory only. (The agent also loads `extensions/security/baseline/security-baseline.md` itself.)
 
-- `implementation/remediation-stories.md` — only when the user accepts the remediation-stories offer
-  at the end of a standalone run.
+---
 
-All paths below are relative to the resolved rule details directory.
+- Load `implementation/remediation-stories.md` — only when the user answers A to question 1 (remediation stories) at
+  the end of a standalone run.
+- Load`workflows/epic-change-request.md` — only when the user answers A to question 2 (change request) at the end of a standalone run.
+
+All paths below are relative to the resolved rule details directory i.e `aire-workflow/`.
 
 ---
 
@@ -54,8 +59,17 @@ All paths below are relative to the resolved rule details directory.
    security report to the cycle branch (`.aire-docs/` per Section 4 item 3), with the
    `AIRE-Version: [N]` trailer. A remediation story names the report by its path, so the report must
    be on origin.
-4. **Offer remediation stories** (`implementation/code-review.md` "After Review"). On A, load and
-   execute `implementation/remediation-stories.md`.
+4. **Ask both questions in one prompt** (`implementation/code-review.md` "After Review"), answered
+   together in one line such as `1 A, 2 B`, then act on them in order.
+   - **1) Remediation stories** fix the code already developed. On A, load and execute
+     `implementation/remediation-stories.md` for every finding, coding-guideline findings included,
+     with their own dependency graph (`spec/plans/remediation-graph.yml`) so they can be built in
+     parallel.
+   - **2) Change request**, shown only when the report holds coding-guideline findings and the Epic
+     has a story in `ToDo`. On A, after the remediation stories, follow `implementation/code-review.md` "Change Request for
+     coding-guideline findings": `workflows/epic-change-request.md` amends the specs of the stories
+     not developed yet so they follow the coding guidelines, in this same run, with the report as its
+     source. It creates no story on the board, changes no code and asks nothing before its own approval checkpoint.
 5. **Close `.aire-docs/`** when the run ends (`common/branching-strategy.md` Section 4 item 6).
 
 ## Recommended workflow execution

@@ -26,7 +26,7 @@ test('the framework hook block: every handler runs the checker in exec form; Pre
   }
   assert.equal(HOOKS.PreToolUse[0].matcher, 'Write|Edit');
   assert.equal(HOOKS.PreToolUse[0].hooks[0].onFailure, 'block');
-  assert.equal(HOOKS.PostToolUse[0].matcher, 'Write|Edit');
+  assert.equal(HOOKS.PostToolUse[0].matcher, 'Write|Edit|Bash');
 });
 
 test('no settings file: created with the AIRE hooks only', () => {

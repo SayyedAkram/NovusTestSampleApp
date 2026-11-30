@@ -56,10 +56,13 @@ const DOC_ROOT_RX = /^(?:spec|runtime-artifacts|reports)(?:\/|$)/;
 // True when the state file is not in the main tree and the docs worktree is checked out.
 const docsInWorktree = (root) => !fs.existsSync(path.join(root, STATE)) && fs.existsSync(path.join(root, DOCS_WORKTREE, STATE));
 
-// Directory of the worktree that holds logical path `rel`, and the path within it.
+// Directory of the worktree that holds logical path `rel`, and the path within it. `.aire-test-plans/`
+// counts only while it is a git worktree (its `.git` link exists): a folder left behind after
+// `git worktree remove` must not hide the plans, which are then read from git (testPlanRef).
 function physical(root, rel) {
   if (DOC_ROOT_RX.test(rel) && docsInWorktree(root)) return { dir: path.join(root, DOCS_WORKTREE), rel };
-  if (/^test-plans(?:\/|$)/.test(rel) && fs.existsSync(path.join(root, PLANS_WORKTREE, 'test-plans'))) return { dir: path.join(root, PLANS_WORKTREE), rel };
+  if (/^test-plans(?:\/|$)/.test(rel) && fs.existsSync(path.join(root, PLANS_WORKTREE, '.git'))
+    && fs.existsSync(path.join(root, PLANS_WORKTREE, 'test-plans'))) return { dir: path.join(root, PLANS_WORKTREE), rel };
   return { dir: root, rel };
 }
 
@@ -531,8 +534,10 @@ function resolveFiles(d, ctx) {
 }
 
 // Evaluates a document at level 'exists', 'shape' or 'done'. Returns { state, problems } with state one
-// of 'n/a', 'skipped', 'missing', 'pending' (marker not yet written), 'invalid' or 'present'.
-function evaluate(d, ctx, level = 'shape') {
+// of 'n/a', 'skipped', 'missing', 'pending' (marker not yet written), 'invalid' or 'present'. With
+// `only`, a document matched by several files applies its per-file rules to that file alone; its
+// cross-file checks still run.
+function evaluate(d, ctx, level = 'shape', only = null) {
   if (d.scope === 'story' && !ctx.key && docPaths(d).some((p) => p.includes('{key}') || p.includes('{N.M}'))) return { state: 'n/a', problems: [] };
   if (!evalCond(d.when, ctx)) return { state: 'n/a', problems: [] };
   if (d.skipWhen && evalCond(d.skipWhen, ctx)) return { state: 'skipped', problems: [] };
@@ -573,6 +578,7 @@ function evaluate(d, ctx, level = 'shape') {
     }
     if (level === 'exists') continue;
     for (const f of files) {
+      if (only && f !== only && !f.endsWith('/')) continue;
       if (f.endsWith('/')) {
         for (const inner of d.contains || []) if (!listMatches(f + subst(inner, x), x).length) problems.push(`${f}: missing ${inner}`);
         continue;
@@ -1062,20 +1068,27 @@ const withBind = (ctx, b) => {
 function isAireWorkspace(root) { return fs.existsSync(path.join(root, STATE)) || docsInWorktree(root); }
 
 // Problems for the documents `rels` belong to: prerequisites and/or shape, plus completion when `done`.
+// A document several files match (test-plans/*/*/*-test-steps.md): checking one of them applies the
+// per-file rules to that file only, so an older file elsewhere never fails a write it was not part of.
+const manyFiles = (d) => docPaths(d).some((p) => isPattern(p) || hasOpenPlaceholder(p) || p.endsWith('/'));
+
 function checkPaths(manifest, ctx, rels, { prereqs = true, shape = true, done = false } = {}) {
   const problems = [];
   const seen = new Set();
+  const checked = new Set();
   for (const rel of rels) {
     for (const { d, bind } of docsForPath(manifest, ctx, rel)) {
       const c = withBind(ctx, bind);
       const sig = d.id + '|' + (c.key || '') + '|' + (c.story || '');
-      if (seen.has(sig)) continue;
-      seen.add(sig);
+      const only = manyFiles(d) ? rel : null;
+      if (checked.has(`${sig}|${only || ''}`)) continue;
+      checked.add(`${sig}|${only || ''}`);
       // Documents that do not apply to this cycle type, or whose stage is skipped, are not checked.
       if (!evalCond(d.when, c) || (d.skipWhen && evalCond(d.skipWhen, c))) continue;
-      if (prereqs) for (const p of prerequisiteProblems(manifest, d, c)) problems.push(`${d.title} needs: ${p}`);
+      if (prereqs && !seen.has(sig)) for (const p of prerequisiteProblems(manifest, d, c)) problems.push(`${d.title} needs: ${p}`);
+      seen.add(sig);
       if (shape && !d.codeRoot) {
-        const res = evaluate(d, c, done ? 'done' : 'shape');
+        const res = evaluate(d, c, done ? 'done' : 'shape', only);
         if (res.state === 'invalid') problems.push(...res.problems);
       }
     }
@@ -1171,9 +1184,12 @@ function applicableDocs(manifest, ctx, rel) {
 //   PostToolUse  Write|Edit  exit 2 with the problems on stderr when the written file is malformed or the
 //                            code it adds breaks a security rule; the write is kept. (Claude Code passes
 //                            PostToolUse stderr to the model; a JSON "block" decision is not shown to it.)
+//                            Then, as after a Bash call, re-checks the files that failed earlier and logs
+//                            each one that now passes (silent; see "re-checking failures")
 //   Stop                     JSON "block" for problems in files changed since HEAD, stage markers added
 //                            since HEAD and code lines added since HEAD, including changes made through
-//                            shell commands; skipped while stop_hook_active is set
+//                            shell commands; then re-checks earlier failures (logged only); skipped
+//                            while stop_hook_active is set
 //   SessionStart             JSON additionalContext listing documents whose prerequisites are missing
 //
 // Each event that ran a check also appends a row to the hook log (reports/hooks-log/, below).
@@ -1299,7 +1315,11 @@ function logHeader(key) {
     + `Every check the AIRE hooks ran for ${scope}, one row per hook event, oldest first. Written by \`aire-workflow/hooks/check-docs.cjs\`; never edit it by hand.\n\n`
     + 'Result: `PASS` · `BLOCKED` (PreToolUse: the write was refused) · `FAIL` (PostToolUse: the write was kept and the agent told to fix it) · '
     + '`BLOCKED-STOP` (Stop: the agent was sent back to fix it) · `WARN` (SessionStart: the inconsistencies were given to the agent) · '
-    + '`ERROR` (the checker failed; on PreToolUse the write was refused)\n\n'
+    + '`ERROR` (the checker failed; on PreToolUse the write was refused) · '
+    + '`NOT RE-CHECKED` (a file that failed is no longer in the workspace)\n\n'
+    + 'A file that FAILs (or is named failing by a BLOCKED-STOP) stays open until a later row for it passes. Every later PostToolUse (Write, Edit, Bash), '
+    + 'Stop and `check` command checks the open files again, and a `Re-check` row with `PASS` names the failure it resolves, however the file was '
+    + 'fixed (an Edit, a shell command, a commit).\n\n'
     + `| ${LOG_COLUMNS.join(' | ')} |\n|${LOG_COLUMNS.map(() => '---').join('|')}|\n`;
 }
 
@@ -1328,6 +1348,89 @@ function appendHookLog(root, key, e) {
     const row = [new Date().toISOString().replace(/\.\d+Z$/, 'Z'), String(e.session || '').slice(0, 8), e.event, e.target, (e.stages || []).join(', '), (e.checks || []).join(', '), e.result, e.reason];
     fs.appendFileSync(file, `| ${row.map(logCell).join(' | ')} |\n`);
   } catch (_) { /* logging never changes the hook's answer */ }
+}
+
+// ------------------------------------------------------------------ re-checking failures
+//
+// A FAIL (PostToolUse) or BLOCKED-STOP (Stop) row leaves each file it names open until a later row for
+// that file passes. Every PostToolUse (Write, Edit and Bash), every Stop and every `check` command reads
+// the open files of its log, checks each again and appends a "Re-check" row: PASS once it passes, naming
+// the failure it resolves. So a fix made any way (an Edit, a shell command, a fix committed before the
+// turn ended) shows in the log. The check runs on the file as it is now, committed or not. A file still
+// failing gets no new row, and the re-check never changes a hook's answer. A file no longer in the
+// workspace is closed with NOT RE-CHECKED.
+
+const OPENS = new Set(['FAIL', 'BLOCKED-STOP']);
+const CLOSES = new Set(['PASS', 'NOT RE-CHECKED']);
+const STOP_FAILING = '; failing: ';
+
+// Files a log row names: the target of a per-file row, the failing files of a Stop row.
+function rowFiles(event, target) {
+  if (/^(?:PostToolUse|Re-check|check command)\b/.test(event)) return [target];
+  if (event === 'Stop' && target.includes(STOP_FAILING)) return target.slice(target.indexOf(STOP_FAILING) + STOP_FAILING.length).split(', ');
+  return [];
+}
+
+// Open failures of a log: Map rel -> { time, session, event, result, docs, rules } (rules: the security
+// rule IDs the failure named; docs: whether it named a document problem).
+function openFailures(root, key) {
+  const p = physical(root, key ? `${HOOK_LOG_DIR}/${key}/hooks-log.md` : `${HOOK_LOG_DIR}/hooks-log.md`);
+  let text;
+  try { text = fs.readFileSync(path.join(p.dir, p.rel), 'utf8'); } catch (_) { return new Map(); }
+  const open = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    if (!/^\| \d{4}-/.test(line)) continue;
+    const c = line.split(/(?<!\\)\|/).slice(1, -1).map((s) => s.trim().replace(/\\\|/g, '|'));
+    if (c.length < 8) continue;
+    const [time, session, event, target, , , result, reason] = c;
+    for (const rel of rowFiles(event, target)) {
+      if (OPENS.has(result) && event !== 'check command') {
+        const rules = new Set([...reason.matchAll(/\brule ([^\]\s]+)\]/g)].map((m) => m[1]));
+        open.set(rel, { time, session, event, result, rules, docs: reason.includes('[docs]') || !rules.size });
+      } else if (CLOSES.has(result)) open.delete(rel);
+    }
+  }
+  return open;
+}
+
+// Checks a failed file again: its document checks when the failure named a document problem, and the
+// security rules it broke, over the whole file. Returns null when the file is gone, else
+// { docs, sec, problems }.
+function recheck(manifest, ctx, root, rel, fail) {
+  const text = ctx.src.read(rel);
+  if (text === null) return null;
+  const docs = fail.docs ? checkPaths(manifest, ctx, [rel], { prereqs: false, shape: true }) : [];
+  let sec = [];
+  if (fail.rules.size) {
+    const s = security();
+    if (s.isScanned(rel)) {
+      const named = s.review([{ rel, text, isNew: () => true }], ctx.src.read, { architecture: () => approvedArchitecture(root, ctx) });
+      sec = named.filter((x) => [...fail.rules].some((r) => x.includes(`rule ${r}]`)));
+    }
+  }
+  return { docs, sec, checks: [fail.docs && 'shape', fail.rules.size && 'security'].filter(Boolean) };
+}
+
+// Re-checks the open failures of the current log and logs a row for each one that passes or is gone.
+// Returns the files still failing: [{ rel, fail, docs, sec }].
+function recheckOpen(manifest, ctx, root, session, label, skip = new Set()) {
+  const key = logStory(ctx, []);
+  if (process.env.AIRE_HOOK_LOG === '0' || (!key && docsInWorktree(root))) return [];
+  const still = [];
+  for (const [rel, fail] of openFailures(root, key)) {
+    if (skip.has(rel)) continue;
+    const r = recheck(manifest, ctx, root, rel, fail);
+    const since = `the ${fail.result} at ${fail.time} (${fail.event})`;
+    const stages = uniq(applicableDocs(manifest, ctx, rel).map(({ d }) => d.stage));
+    if (r === null) {
+      appendHookLog(root, key, { session, event: label, target: rel, stages, checks: ['re-check'], result: 'NOT RE-CHECKED', reason: `no longer in this workspace — closes ${since}` });
+    } else if (r.docs.length || r.sec.length) {
+      still.push({ rel, fail, docs: r.docs, sec: r.sec });
+    } else {
+      appendHookLog(root, key, { session, event: label, target: rel, stages, checks: r.checks, result: 'PASS', reason: `fixed — resolves ${since}` });
+    }
+  }
+  return still;
 }
 
 // Handles one hook event. Returns null when there is nothing to report, else { code, stdout, stderr }.
@@ -1383,6 +1486,9 @@ function hookMain(raw) {
       return reason ? deny(reason) : null;
     }
     case 'PostToolUse': {
+      const label = `Re-check (after ${ev.tool_name || 'a tool'})`;
+      // A shell command (Bash) names no file: it only re-checks earlier failures, which it may have fixed.
+      if (!file) { recheckOpen(manifest, ctx, root, ev.session_id, label); return null; }
       const rel = relToRoot(root, file);
       if (!rel || isHookLog(rel)) return null;
       const p = checkPaths(manifest, ctx, [rel], { prereqs: false, shape: true });
@@ -1403,6 +1509,7 @@ function hookMain(raw) {
       if (checks.length) {
         log([rel], { event: `PostToolUse ${ev.tool_name || ''}`.trim(), target: rel, stages: uniq(docs.map(({ d }) => d.stage)), checks, result: reason ? 'FAIL' : 'PASS', reason: logReason(p, s) });
       }
+      recheckOpen(manifest, ctx, root, ev.session_id, label, new Set([rel]));
       return reason ? { code: 2, stderr: `${reason}\n` } : null;
     }
     case 'Stop': {
@@ -1429,8 +1536,15 @@ function hookMain(raw) {
       const checks = [docs.length && 'documents', marks.length && 'stage markers', code.length && 'security'].filter(Boolean);
       if (checks.length) {
         const listed = rels.slice(0, 5).join(', ') + (rels.length > 5 ? `, +${rels.length - 5} more` : '');
-        log(rels, { target: `${rels.length} changed since HEAD: ${listed}`, stages: uniq([...docs, ...marks].map(({ d }) => d.stage)), checks, result: reason ? 'BLOCKED-STOP' : 'PASS', reason: logReason(p, s) });
+        // A blocked Stop names each failing file, so a later re-check can find and close it.
+        const failing = !reason ? [] : rels.filter((rel) => checkPaths(manifest, ctx, [rel], { prereqs: false, shape: true }).length
+          || (marked.includes(rel) && newMarkerProblems(manifest, ctx, rel, headText(root, rel), ctx.src.read(rel)).length)
+          || s.some((x) => x.startsWith(`${rel}:`)));
+        const target = `${rels.length} changed since HEAD: ${listed}${failing.length ? `${STOP_FAILING}${failing.join(', ')}` : ''}`;
+        log(rels, { target, stages: uniq([...docs, ...marks].map(({ d }) => d.stage)), checks, result: reason ? 'BLOCKED-STOP' : 'PASS', reason: logReason(p, s) });
       }
+      // Earlier failures checked again (a file fixed, or fixed and committed, during the turn). Logged only.
+      recheckOpen(manifest, ctx, root, ev.session_id, 'Re-check (Stop)');
       return reason ? { code: 0, stdout: JSON.stringify({ decision: 'block', reason }) } : null;
     }
     case 'SessionStart': {
@@ -1531,7 +1645,19 @@ function main(argv) {
   const ctx = context(root, src, keyArg ? keyArg.slice('--story='.length) : branchStoryKey(root), manifest);
   const rels = () => rest.map((p) => relToRoot(root, path.resolve(p))).filter(Boolean);
   let problems = [];
-  if (cmd === 'check') problems = checkPaths(manifest, ctx, rels(), { prereqs: true, shape: true, done: true });
+  if (cmd === 'check') {
+    // Logged like a hook event: one row per checked document, then the log's earlier failures re-checked.
+    // A check-command FAIL is checked at the stricter `done` level, so it reports but never opens a failure.
+    const list = rels();
+    problems = checkPaths(manifest, ctx, list, { prereqs: true, shape: true, done: true });
+    for (const rel of list) {
+      const docs = applicableDocs(manifest, ctx, rel);
+      if (!docs.length || isHookLog(rel)) continue;
+      const p = checkPaths(manifest, ctx, [rel], { prereqs: true, shape: true, done: true });
+      appendHookLog(root, logStory(ctx, [rel]), { session: '', event: 'check command', target: rel, stages: uniq(docs.map(({ d }) => d.stage)), checks: ['prerequisites', 'shape', 'completion'], result: p.length ? 'FAIL' : 'PASS', reason: logReason(p, []) });
+    }
+    recheckOpen(manifest, ctx, root, '', 'Re-check (check command)', new Set(list));
+  }
   else if (cmd === 'before') problems = checkPaths(manifest, ctx, rels(), { prereqs: true, shape: false });
   else if (cmd === 'stage') {
     if (!rest[0] || !(manifest.stages || []).some((s) => s.id === rest[0])) { console.log('stages: ' + (manifest.stages || []).map((s) => s.id).join(', ')); return 1; }

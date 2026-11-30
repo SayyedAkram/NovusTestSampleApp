@@ -452,7 +452,7 @@ then HALT.
 | `epic-bugfix <TICKET-ID \| description>` | Epic cycle open; **a defect** in what the epic built | `epic-bugfix.md` |
 | `epic-change-request <TICKET-ID>` | Epic cycle open; **a requirement** changed — versions `requirements.md`, one staged gate | `epic-change-request.md` |
 | `pr-fix [PR-NUMBER]` | A rejected `[STORY]`/`[REMEDIATE]`/`[BUG]`/`[ENH]` PR — fixed from its comments, same PR updated | `pr-fix.md` |
-| `code-review` | Review one story or all stories — REVIEWER, read-only; standalone also checks guidelines on every line and offers remediation stories | `code-review.md` |
+| `code-review` | Review one story or all stories — REVIEWER, read-only; standalone also checks guidelines on every line, asks two questions in one prompt: remediation stories fixing the code already developed (with their own dependency graph), and a change request amending the specs of stories not developed yet to follow the guidelines | `code-review.md` |
 | `remediate [TICKET-ID]` | Fix what a review report found — DEV; with a remediation story's ID, build it on a `remediate/` branch → `[REMEDIATE]` PR | `remediate.md` |
 
 - The three mid-epic workflows each deliver the change as one `[STORY]` PR into the base branch,
