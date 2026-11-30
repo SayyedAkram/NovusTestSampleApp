@@ -225,9 +225,10 @@ With the component layout now concrete, run the STOP CHECKPOINT re-check in
 `planning/dependency-graph-generation.md` (R6 — Conflict-Free Independence): refine every story's
 `touches` to real paths (named per the team's coding guidelines, `implementation/code-generation.md`
 Step 1.8, when there are any), re-run the plan-time check, add any new R6 edges, and update
-`dependency-graph.yml`, the `Requires` column and `stories.md`. Announce the result
-(`R6 re-check: clean` or the edges added). It is automatic, asks nothing, and its changes ride the
-design commit.
+`dependency-graph.yml`, the `Requires` column and `stories.md`. When an edge was added, re-shape the
+graph (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change"). Announce the
+result (`R6 re-check: clean` or the edges added, with the re-shape line). It is automatic, asks
+nothing, and its changes ride the design commit.
 
 ## 6. Judge rubrics — J1 and J2 (MANDATORY — right after the R6 re-check)
 

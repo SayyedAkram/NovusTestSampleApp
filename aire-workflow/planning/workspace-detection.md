@@ -307,6 +307,10 @@ wireframe as PNG, JPG or PDF) with Type `mockup or screenshot (exact match)`; ot
 registered by their own type.
 
 Rules:
+- **`Coding Guidelines` records the answer given here, nothing more.** Guidelines can be added to
+  `spec/context-project/coding-guidelines/` at any time during the cycle, and this field is not
+  updated when they are. Code generation and code review never read it: they look in the folder
+  (`implementation/code-generation.md` Step 1.8, `implementation/code-review.md` Phase 2.6).
 - **Every folder name appears in the asked question, spelled in full**:
   `spec/context-project/existing-knowledge/`, `spec/context-project/new-references/` and
   `spec/context-project/coding-guidelines/`. They are the three — and only three — subfolders of

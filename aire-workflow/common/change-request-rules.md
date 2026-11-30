@@ -65,6 +65,7 @@ CR13 requires the run to end with these printed as measured values. `not-compute
 | **CR11** | Glob `spec/plans/change-requests/CR-*/change-request.md`; grep each affected story-id. Print `(story-id, colliding-cr)` pairs or `none`. A collision with no append patch → fail. |
 | **CR12** | Tarjan SCC over the `requires` graph. Print SCCs of size > 1 or `none`. Any SCC intersecting CR scope → abort. |
 | **CR12b** | Re-read of `CR-*` ids and story numbers from `origin/<epic-branch>` performed at both checkpoints. Print `(assigned: CR-<n>, story <N.M>; re-verified pre-push: yes)`. |
+| **GS** | Graph shape, recomputed from the written `spec/plans/dependency-graph.yml` (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change"). Print `stories: N / wrong wave: A / missing from lanes: B / width: W (largest wave: L) / state copy matches: yes|no`. Any A or B above 0, W ≠ L, or `no` → fail. |
 | **CR14** | Regex the generated artifacts for severity adjectives `/\b(critical|minor|urgent|high-risk|low-priority|risky|concerning)\b/i` and advisory verbs `/\b(should|recommend|consider|advise)\b/i` outside structural headings. Print counts per category. Any non-zero → fail. |
 | **CR16** | Enumerate every written path; partition into the Section 4 allow-list buckets; assert the approval was recorded before the first write. Print per-bucket counts and `outside allow-list: N` (must be 0). |
 | **CR13-V** | Per V1–V9, print the measured evidence (phases announced / rows cited / decisions with alternatives / gate lines with measured values / forbidden-token count / audit-parity count). |
@@ -124,10 +125,10 @@ after.
 | (a) | `spec/plans/change-requests/CR-<n>/**` | The CR bundle. CR17: only `epic-change-request` writes here. |
 | (b) | `spec/plans/requirements.md` | The version annotations and the amended requirement text. |
 | (c) | `spec/plans/stories.md` | New story entries + annotated AC amendments (old text struck through, never deleted) + the rebuilt coverage matrix. |
-| (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges. |
+| (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges, and the re-shaped `waves`, `lanes` and `max_parallel_width`. |
 | (e) | `test-plans/<cycle>/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. Written in the test-plan worktree and published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md` Section 7.2), never on the epic branch. |
 | (f) | `spec/plans/architecture.md`, and `spec/plans/judge-rubrics.md` re-derived with it | Only when the CR changes a design decision (`implementation/architecture-doc.md` Sections 3 and 6). |
-| (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph`, `## Change Request Additions`, audit entries. |
+| (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph` (with its `### Waves` and `### Suggested lanes`), `## Change Request Additions`, audit entries. |
 
 `src/**`, `tests/**` and `reports/**` are never written by a Change Request: the build is
 `dev-implement`'s.

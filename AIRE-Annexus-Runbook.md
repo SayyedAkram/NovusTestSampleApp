@@ -74,7 +74,7 @@ items are tracked in Azure DevOps Boards.
 |---|---|---|
 | **New** | The Verification Engineer | Using `/raise-defect` skill it creates the bug in this status automatically |
 | **Active** | AIRE Annexus, automatically | When a developer starts the bug with `ticket-implement` or `epic-bugfix` |
-| **In-Revision** | The Developer | Manually on the board when the bug cannot be reproduced or contradicts the approved requirements |
+| **In-Revision** | The Developer or AIRE Annexus (after confirming from developer) | Manually on the board by the developer or by the framework when the bug cannot be reproduced or contradicts the approved requirements. A comment with the evidence is posted for the Verification Engineer. |
 | **Resolved** | The Developer | Manually on the board after the bug fix PR is merged |
 | **Closed** | The Verification Engineer | When the retest passes and bug is fixed or the bug is agreed not to be a bug, both should be handled using `/ve-list-work` skill Option B |
 

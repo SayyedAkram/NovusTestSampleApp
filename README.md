@@ -701,6 +701,9 @@ Hooks are automatic checks built into AIRE. They run at fixed moments while AIRE
 Hooks make no LLM calls and use no tokens. Each check follows fixed rules.
 
 Every Hook check, its result and its reason if it fails are recorded in the hook log in `reports/hooks-log/`.
+When a file fails a check, the hooks check it again after every later save, shell command and
+hand-back, and log a PASS that names the failure once it is fixed, however it was fixed. Running
+`node aire-workflow/hooks/check-docs.cjs check <file>` by hand is logged too.
 
 ### When the hooks run
 
@@ -777,7 +780,7 @@ Note: AIRE Annexus never approves or merges a pull request. Those steps are alwa
 |---|---|---|---|
 | (new) → **New** | Verification Engineer | Framework | `/raise-defect` skill creates the bug in this status |
 | New → **Active** | Developer | Framework | The developer starts the bug with `ticket-implement` or `epic-bugfix` |
-| Active → **In-Revision** | Developer | Framework, confirm-first | Offered when the bug cannot be reproduced or contradicts the approved requirements. A comment with the evidence is posted for the Verification Engineer and the run stops |
+| Active → **In-Revision** | Developer | Developer or Framework| Manually on the board by the developer or Offered by the framework to move when the bug cannot be reproduced or contradicts the approved requirements. A comment with the evidence is posted for the Verification Engineer and the run stops |
 | In-Revision → **Active** | Developer | Framework | The Verification Engineer confirms on the bug that it is valid, and the developer runs the bug workflow again |
 | In-Revision → **Closed** | Verification Engineer | Framework | Agreeing it is not a bug in `/ve-list-work` Option B |
 | Active → **Resolved** | Developer | Manual | On the board, once the fix pull request is merged and deployed to DEV |

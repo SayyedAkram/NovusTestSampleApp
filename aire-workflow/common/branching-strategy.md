@@ -25,7 +25,9 @@ develop  (the Base Branch = the team's development branch; its CI/CD deploys to 
   only code and unit tests (`src/` or the recorded Code Root, `tests/unit/`). Their PRs target the
   Base Branch. A remediation story (`workflows/remediate.md`, `remediate <TICKET-ID>`) is a story branch
   named `remediate/<n>-<kebab-title>` for `Remediate-<n>`; every story-branch rule in this file applies
-  to it except the dependency-merge check of Section 3, because it has no dependencies.
+  to it except the dependency-merge check of Section 3: its prerequisites are other remediation
+  stories, checked by `implementation/remediate.md` Step 1.5 item 3.5 against
+  `spec/plans/remediation-graph.yml`.
 - **Docs worktree** → during a story run the epic branch is checked out beside the code at
   `.aire-docs/` (Section 4), so the run's documents are committed to the epic branch while its code is
   committed to the story branch.

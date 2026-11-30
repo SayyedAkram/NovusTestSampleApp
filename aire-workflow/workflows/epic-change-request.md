@@ -71,6 +71,8 @@ question, never offers a menu of options, and never asks for a decision mid-run.
 - **A bare `epic-change-request` gets one question first** (Phase 0.5): which change-request story. It
   asks for the story's ID, never what the change means. It is the only question that can precede the
   gate, it is asked once, and passing the ID with the keyword skips it entirely.
+- **One exception has no story**: a standalone `code-review` runs this workflow itself for coding
+  guidelines, with its report as the source ("Coding-guidelines change request" below).
 - **Where a decision is needed, the framework decides, and the bundle says so.** Every such decision is
   written into `change-request.md` Section 9 with its reason and the alternative it rejected (V4).
   The operator overrules any of them with Request Changes — that is the only channel, and it is enough.
@@ -157,6 +159,93 @@ mid-build on is seen at its true state.
 
 **`cr-<n>` is the bundle's identifier, never a story key.** The only story key this cycle gains is
 `story-<N.M>`, minted by `dev-implement` when it builds the CR story.
+
+---
+
+## Coding-guidelines change request (run from `code-review`, no story)
+
+The standalone `code-review` runs this workflow in the same session when the code breaks the team's
+coding guidelines and the user wants the stories not developed yet to follow them
+(`implementation/code-review.md` "Change Request for coding-guideline findings"). There is no
+change-request story: the source is the review report, its `CG-ISS-` findings and the guideline files
+(each added or updated during the epic, with its commit and date), plus the remediation stories the
+review created, if any. It amends specs only. Every phase runs as written, with these readings, each
+recorded in `change-request.md` Section 9 as a framework decision (V4):
+
+- **No story, no question before the approval checkpoint.** Phase 0's banner is not shown (the review's question
+  already said what this does). Phase 0 item 3 and Phase 0.5 do not run. Phase 1 reads the review
+  report and the guideline files instead of a story. Wherever this workflow names the change-request
+  story (the audit `**CHANGE REQUEST**:` field, the `Story` line of the Phase 9 checkpoint, `change-request.md`'s `Mode`
+  and `**Source**:` lines, the `requirements-delta.md` header), it reads
+  `coding guidelines — reports/reviews/<report-filename>.md`. Phase 10.2 item 4 does not run: there is
+  no story to comment on or link.
+- **The requirement (Phases 1–2).** One non-functional requirement: the code conforms to the coding
+  guidelines in `spec/context-project/coding-guidelines/` at the commits the story names. A requirement
+  in `requirements.md` that already states guideline conformance is AMENDED (`@vN+1`, the commits
+  updated); otherwise it is ADDED with the next `REQ-NF-` ID.
+- **Code already developed (Phases 3–4)** is out of scope, and no new story is created for it. The
+  review's remediation stories fix it, built before the Epic's remaining stories
+  (`implementation/remediation-stories.md`); when the user declined them, the report's findings stay
+  for `remediate`. Section 9 names the remediation stories, or the report.
+- **Stories not developed yet (`ToDo`).** Each whose `**Touches**:` holds a path the guidelines govern
+  is a spec-only amendment: `Covers` gains the conformance requirement, so the code it writes is held
+  to the guidelines. Its ACs and `requires` are not changed, so its test plan is not changed either
+  (Phase 10.3 item 4 and the `[TEST]` PR do not run). Phase 10.2 item 3 comments on its tracker item:
+  `Now covers <REQ-ID@vN> (CR-<n>): the code it writes follows the coding guidelines in
+  spec/context-project/coding-guidelines/.`
+- **Stories in flight** (`In Progress`, or a PR open and unmerged) are neither amended nor a block for
+  this change request: their files' findings were left to `pr-fix`, and `dev-implement` checks the
+  guidelines on every line they change. They are listed in Section 9. A merged story is never edited.
+- **The dependency graph (Phase 7.4)** gains no story and no edge, so it is not re-shaped.
+- **The handoff (Phase 11)** is one of these two blocks, verbatim, every placeholder filled in, as the
+  run's last output. With remediation stories (the review's `1 A, 2 A`):
+
+  ```
+    CR-<n> APPLIED -- the stories not developed yet now follow the coding guidelines.
+    No code was written.
+
+    Requirement  : <REQ-NF-nn added | REQ-NF-nn -> @vN> -- all code follows spec/context-project/coding-guidelines/
+    Amended      : <Story X.Y, ...> -- still ToDo, they now cover it. Their acceptance criteria are unchanged.
+    Bundle       : spec/plans/change-requests/CR-<n>/
+    Commit <sha> pushed to `<epic-branch>`.
+
+    Remediation stories -- they fix the code already developed (spec/plans/remediation-graph.yml)
+      wave 1: [Remediate-1(<ID>), Remediate-2(<ID>)]
+      wave 2: [Remediate-3(<ID>)]
+    Suggested lanes   dev-1: [Remediate-1, Remediate-3] · dev-2: [Remediate-2]
+    Test plans   <[TEST] PR URL> -- the Verification Engineer reviews them there.
+
+  NEXT ACTIONS:
+     1.  Build the remediation stories wave by wave first. Every story in wave 1 can start now,
+         one developer for each story:  remediate <TICKET-ID>
+     2.  When all remediation stories are merged, build the stories not developed yet:  dev-implement <X.Y>
+         The code they write follows the coding guidelines.
+
+  Type the keyword EXACTLY as shown -- any other phrasing is not part of thee framework.
+  ```
+
+  Without remediation stories (the review's `1 B, 2 A`):
+
+  ```
+    CR-<n> APPLIED -- the stories not developed yet now follow the coding guidelines.
+    No code was written.
+
+    Requirement  : <REQ-NF-nn added | REQ-NF-nn -> @vN> -- all code follows spec/context-project/coding-guidelines/
+    Amended      : <Story X.Y, ...> -- still ToDo, they now cover it. Their acceptance criteria are unchanged.
+    Bundle       : spec/plans/change-requests/CR-<n>/
+    Commit <sha> pushed to `<epic-branch>`.
+
+    The code already developed still breaks the coding guidelines:
+    <g> findings in <f> files, in reports/reviews/<report-filename>.md.
+
+  NEXT ACTIONS:
+     1.  You can fix the code already developed later, locally, against the review
+         report by running the remediate workflow:  remediate
+     2.  Continue building the stories not developed yet:  dev-implement <X.Y>
+         The code they write follows the coding guidelines.
+
+  Type the keyword EXACTLY as shown -- any other phrasing is not part of the framework.
+  ```
 
 ---
 
@@ -431,7 +520,11 @@ write nothing. Cycles elsewhere are reported and do not block.
 - **Dependency graph** — `spec/plans/dependency-graph.yml` and the shared `## Dependency Graph`
   directly. It records the CR story's node with its `requires` / `enables` / `touches`, and any new
   edge from a not-yet-started story onto it. Run the R6 plan-time check
-  (`planning/dependency-graph-generation.md`) with the CR story included and add its R6 edges.
+  (`planning/dependency-graph-generation.md`) with the CR story included and add its R6 edges. Then
+  re-shape the staged graph — waves, lanes and maximum parallel width, for both copies
+  (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change") — and keep the
+  impact (waves before and after, where each new story lands, every existing story that moves later
+  and the edge that moves it) for the Phase 9 report and bundle Section 7.
 - **Rule 4 record** — `Requirements coverage verified post-design: [R]/[R] REQ-IDs — [timestamp] (re-verified after CR-<n>)`.
 
 ### 7.5 Coverage check (blocking, fixed silently)
@@ -458,7 +551,7 @@ malformed bundle is never shown to the operator.
 | (d) | **Bundle inventory** — `change-request.md`, `requirements-delta.md`, `impact-ledger.md` all present. |
 | (e) | **Section presence** — `change-request.md` carries all 10 `## ` sections in order, empty ones written as `(none — <reason>)`. |
 | (f) | **Fact-only scan (CR14)** — regex for severity adjectives and advisory verbs across every staged artifact; count must be 0. |
-| (g) | **Coverage** — Phase 7.5's result; plus RV-1…RV-7 from `common/requirement-versioning.md`. |
+| (g) | **Coverage** — Phase 7.5's result; plus RV-1…RV-7 from `common/requirement-versioning.md`; plus the staged graph re-shaped (Phase 7.4 — every story in exactly one wave and one lane). |
 | (h) | **One CR per run** — exactly one bundle is staged, unless this is a CR11 append (which stages zero new bundles and edits one existing). |
 
 **Emits nothing on success** — all eight results are computed, recorded in the audit trail, and
@@ -508,6 +601,11 @@ WHAT THAT MEANS FOR YOUR STORIES     Blocked: <none | N -- see below>
 TESTS          <n> may change; <m> stay as regression guards
   <file>  <test>  <action>  <- <AC-n> <class>
   ...  full list in the bundle
+
+DEPENDENCY GRAPH   +<k> stories, +<e> edges; waves <W> -> <W'>; <m> existing stories move later
+  <X.Y>  new, wave <k>
+  <N.M>  wave <a> -> <b>   <- <X.Y> requires <N.M> (<R2 | R6: path>)
+  ...  full list in the bundle Section 7
 
 WRITES         <N> files, all inside the allow-list
   CR bundle <n> · requirements.md <n> · stories.md <n> · test plans <n>
@@ -590,7 +688,9 @@ In this order, each re-asserting the snapshot status immediately before it:
    CR story and once per affected story scoped to its AMENDED / SUPERSEDED ACs, in the test-plan
    worktree opened before the first one (`common/branching-strategy.md` Section 7.2 items 1–2).
 5. **Architecture** — only when the bundle records a design change.
-6. **Dependency graph** — `spec/plans/dependency-graph.yml` + the shared `## Dependency Graph`.
+6. **Dependency graph** — `spec/plans/dependency-graph.yml` + the shared `## Dependency Graph`: the
+   nodes and edges, then the re-shaped waves, lanes and maximum parallel width in both copies
+   (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change").
 7. **Rule 4 record** — refresh `Requirements coverage verified post-design: …(re-verified after CR-<n>)`.
 
 ### 10.4 Commit the spec edits on the epic branch
@@ -637,7 +737,7 @@ touch them.
 ### 10.6 CR13 self-verification
 
 Print the Section 2 predicates of `common/change-request-rules.md` with computed results — CR3, CR4,
-CR5, CR6, CR8, CR9, CR11, CR12, CR12b, CR14, CR16, CR13-V — plus RV-1…RV-7. A predicate that could not be
+CR5, CR6, CR8, CR9, CR11, CR12, CR12b, CR14, CR16, CR13-V — plus RV-1…RV-7 and GS. A predicate that could not be
 computed counts as fail. CR10 is recorded as **staged, not enforced**: the Test Change
 Authorization list is handed to `dev-implement`, which enforces it at its own Test Impact Reconciliation.
 
@@ -751,7 +851,8 @@ The plan `dev-implement` builds from — checkboxes marked `[x]` as steps comple
 ## 7. Tracker, state and dependency actions on approval
 Tracker story created · linked to Parent Epic · comments on affected stories · comment and related
 link on the change-request story · Epic reopened (only if already Closed) · dependency edges added ·
-Story Tracker row.
+waves re-shaped (waves before and after, where each new story lands, every existing story that moves
+later and the edge that moves it, maximum parallel width before and after) · Story Tracker row.
 
 ## 8. Warnings
 Concurrent in-flight stories on the change surface · an open `[TEST]` PR on affected test-plan folders ·

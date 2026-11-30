@@ -173,7 +173,9 @@ The single home for coding guidelines. Every flow that writes code follows this 
    included. Read them again before every code-writing pass — the plan, the generation, each
    remediation round, each `pr-fix` round — never reuse a copy read earlier in the run.
 2. **None there** (folder absent, or no `.md` file): skip this step silently. Code generation works as
-   it does without guidelines.
+   it does without guidelines. Decide this only by looking in the folder, never by the
+   `Coding Guidelines` field of `runtime-artifacts/aire-state.md`: that field records the answer given
+   at workspace detection and is not updated when guidelines are added later.
 3. **Apply them to every line the change adds or modifies**: file, folder, class, function and
    variable names, file layout, patterns, error handling, logging and test style. Never reformat lines
    the change does not touch.
@@ -298,6 +300,36 @@ Coding guidelines: applied — <n> files (<file names>)[; conflicts: <guideline>
 - [ ] Follow the story's acceptance criteria
 - [ ] Respect dependencies and interfaces
 
+## Test Configurations (MANDATORY — single home)
+
+The same source can build into different programs. A build mode, profile, compile-time flag or
+environment variable can change which code is compiled in or how it runs. Tests can then pass on the
+developer's machine and fail in CI, because the local command uses the default configuration while
+the CI pipeline builds and tests with another one. So every test run of Steps 11a, 11a.5 and 11c, and
+every baseline the invoking workflow captures for them, runs in each **test configuration**:
+
+1. **The default**: what the project's test command uses when no configuration is named.
+2. **Every configuration the CI pipeline builds or tests with**: read the repository's pipeline
+   definitions and take each build mode, profile, flag or environment variable that their build and
+   test steps set and that changes what is built or how tests run.
+
+When the pipeline sets nothing beyond the default, or the repository has no pipeline, the default is
+the only test configuration.
+
+- [ ] **Record the test configurations** in `evidence-manifest.md`, each with where it came from (the
+  default of which command, or the pipeline file and line).
+- [ ] **A test must pass in every test configuration.** A test that passes in one and fails in another
+  fails this story's gate, and is fixed in the same run like any other failure (the self-healing loop of
+  that step). When the code is meant to behave differently per configuration (a guard the coding
+  guidelines require, for example), the test asserts each configuration's own behaviour; it never
+  asserts one configuration's behaviour in all of them.
+- [ ] **Baseline and regression** cover every test configuration: `baseline-regression.log` and
+  `full-regression.log` hold one labelled section per configuration (`=== Configuration: <name> ===`),
+  and Step 11c diffs each section against the same section of the baseline. A baseline that lacks a
+  configuration (one captured before this rule) gets it captured at the baseline SHA before the diff.
+- [ ] **Coverage** is measured once, in the default configuration. The pass/fail figures are reported per
+  configuration (`<name> X/X · <name> X/X`).
+
 ## Step 11a: Unit Test & Coverage (MANDATORY — after implementation, same run) — SH-LOOP-1
 
 This step is the single home of the coverage rules; every other rule file refers here.
@@ -309,7 +341,7 @@ Run each command from the project root that owns it (the folder holding its buil
 `package.json`, `pyproject.toml`, `pom.xml`, `go.mod`, `*.csproj`); never invent a path.
 
 - [ ] **Generate unit tests** covering ALL of the story's new/changed code — happy paths, edge cases, error scenarios, per acceptance criterion
-- [ ] **RUN the tests** with the project's test runner; fix any failures (in the tests or the defects they expose in the implementation) until 100% of tests pass
+- [ ] **RUN the tests** with the project's test runner, in every test configuration ("Test Configurations" above); fix any failures (in the tests or the defects they expose in the implementation) until 100% of tests pass in each
 - [ ] **Measure coverage with a machine-readable report** from the stack's own tool — lcov (jest/nyc/vitest: `--coverage --coverageReporters=lcov`), Cobertura XML (pytest-cov: `--cov-report=xml`; .NET coverlet), JaCoCo XML, or a Go coverprofile (`-coverprofile`). A terminal summary alone is never evidence.
 - [ ] **Compute changed-line coverage**: take the lines this story added or changed in its source files (`git diff` against the baseline SHA recorded with `baseline-regression.log`) and measure them against the report. Write the result to `coverage/changed-lines-coverage.json` (format: `common/story-artifacts.md`).
   - A changed source file absent from the coverage report is an ERROR (a path mismatch or an untested file) — never counted as 0/0 and never averaged away.
@@ -368,7 +400,9 @@ with a one-line reason:
 **Running and fixing:**
 - [ ] RUN the API tests with a machine-readable report: jest `--json --outputFile=<file>`, pytest
   `--junitxml=<file>`, the Surefire or Gradle `TEST-*.xml`, `go test -json`, dotnet
-  `--logger "trx;LogFileName=<file>"`, or the stack's equivalent. A log alone is not evidence.
+  `--logger "trx;LogFileName=<file>"`, or the stack's equivalent. A log alone is not evidence. Run them
+  in every test configuration ("Test Configurations" above), one report per
+  configuration.
 - [ ] A failing test exposes a defect in the endpoint: fix the implementation, never the assertion.
   Iterate in this same run. Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit
   message.
@@ -398,8 +432,8 @@ A deterministic check of WHERE this story's tests went (`common/directory-struct
 
 ## Step 11c: Full Regression (MANDATORY — after Step 11b, same run) — SH-LOOP-3
 Step 11a is scoped to the story's new/changed code. It cannot detect assertions this story invalidated in pre-existing test files — that is what this step is for.
-- [ ] **Re-run the ENTIRE repo test suite** (all pre-existing tests + this story's new tests, unit and API contract alike — `tests/unit/` and `tests/api/`) and save the raw output to `reports/unit-test-evidence/<story-key>/full-regression.log`
-- [ ] **Diff against `baseline-regression.log`**, captured on the story branch by the invoking workflow before any code was generated
+- [ ] **Re-run the ENTIRE repo test suite** (all pre-existing tests + this story's new tests, unit and API contract alike — `tests/unit/` and `tests/api/`) in every test configuration ("Test Configurations" above) and save the raw output to `reports/unit-test-evidence/<story-key>/full-regression.log`, one labelled section per configuration
+- [ ] **Diff against `baseline-regression.log`**, captured on the story branch by the invoking workflow before any code was generated, configuration by configuration
 - [ ] **NEW failures (green at baseline, red now)** — this story broke them, so this story fixes them, within THIS SAME run (no user prompt), re-running and re-diffing until the diff is clean. Fix each according to what actually broke:
   - **Obsolete expectation** — behaviour legitimately changed, the assertion encodes the old contract → update the assertion (keep the test; it still guards real behaviour)
   - **Genuinely dead** — exercises a code path this story removed → delete it after confirming the new tests cover the replacement path

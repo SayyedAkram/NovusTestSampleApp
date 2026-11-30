@@ -15,13 +15,25 @@ Stories itself performs no commit/push of its own.
 2. **Reuse `team_size` from `runtime-artifacts/aire-state.md`** — the pod size the user gave in User Stories Step 1. Do not ask it again here. The graph aims for at least `team_size` independent stories being available at any time where the architecture allows, so no developer is idle waiting on another's in-progress work. If the value is missing from state (a project that predates the question), ask it now with the User Stories Step 1 question, once, record it and continue.
 3. **Determine story dependencies —  AUTOMATIC, INFERRED. Do NOT ask the user.** For each story, derive its `requires` from the approved story set itself: the acceptance criteria, each story's `**Touches**:` line, the files/components each story creates vs consumes, and the TRUE-PARALLELISM RULES below (R1 seed files, R2 compile/runtime need, R3 mocks, R4 no narrative chains, R5 parallelism target, R6 conflict-free independence — HARD). Every inferred edge MUST be justifiable in one line ("1.3 requires 1.1 — needs the `User` entity to exist at compile time"; an R6 edge reads "1.4 requires 1.2 — conflict: both touch `src/routes.ts`"); record that justification per edge in the `## Dependency Graph` section so the user can audit the reasoning in the announcement. Never ask "which stories must be merged before Story N.M?" — the stories were just generated, approved at the Story Set Approval, and pushed to Azure DevOps Boards, and they contain everything needed to infer this.
 3.5. **R6 check (MANDATORY — silent and blocking)**: run the R6 plan-time check (Section "R6 — Conflict-Free Independence" below) over the complete graph. The stage does not complete while any two independent stories share a touched path.
-3.6. **Shape the graph for the pod**: compute the waves (stories grouped by dependency depth — wave 1 has no prerequisites; wave k needs only stories from earlier waves) and the lanes (a suggested split of the stories across `dev-1` … `dev-<team_size>`: fill each wave's stories into the lanes in story-ID order, keeping a story in the same lane as the prerequisite it extends when that keeps the lanes even). Lanes are a suggestion for the pod — any developer may pick any ready story; the Doability Gate is what enforces readiness. Record the maximum parallel width (the largest wave); when it is below `team_size`, name the edges (true dependencies or R6 conflict edges) that limit it.
+3.6. **Shape the graph for the pod** (single home — re-run after every later change to the graph, Section "Re-shaping the graph after a change" below): compute the waves (stories grouped by dependency depth — a story's wave is 1 + the highest wave of the stories it `requires`, so wave 1 has no prerequisites and wave k needs only stories from earlier waves; every story is in exactly one wave) and the lanes (a suggested split of the stories across `dev-1` … `dev-<team_size>`: fill each wave's stories into the lanes in story-ID order, keeping a story in the same lane as the prerequisite it extends when that keeps the lanes even; every story is in exactly one lane). Lanes are a suggestion for the pod — any developer may pick any ready story; the Doability Gate is what enforces readiness. Record the maximum parallel width (the size of the largest wave); when it is below `team_size`, name the edges (true dependencies or R6 conflict edges) that limit it. The waves, lanes and maximum parallel width are written to BOTH `dependency-graph.yml` (Step 5) and the `## Dependency Graph` section (Step 6), and the two copies always agree. In both copies of the waves, each wave is labelled with its number (`wave 1: …`, `wave 2: …`, one wave per line, in order) and each story is written with its ADO work item ID, `<id>(<tracker_id>)` (e.g. `1.1(4821)`); a story with no `tracker_id` yet is written as its ID alone.
 4. **Update every story** in `spec/plans/stories.md` and the Story Tracker in `runtime-artifacts/aire-state.md` with its `Requires` list
 5. **Write `spec/plans/dependency-graph.yml`** (see schema below)
 6. **Add `## Dependency Graph` section to `runtime-artifacts/aire-state.md`** containing:
    - Mermaid `graph TD` of the dependency chain
    - Ready-stories summary: which stories have no prerequisites and can start immediately, and which are blocked by what
-   - The waves and the suggested lanes (one row per developer)
+   - The waves and the suggested lanes (one row per developer), exactly as in `dependency-graph.yml`:
+
+     ```
+     ### Waves
+     - Wave 1: 1.1(4821), 1.3(4823)
+     - Wave 2: 1.2(4822)
+
+     ### Suggested lanes
+     | Lane | Stories |
+     |---|---|
+     | dev-1 | 1.1, 1.2 |
+     | dev-2 | 1.3 |
+     ```
    - `### Groups`: the breakdown approach, then one row per group from `stories.md` (User Stories
      Step 16, Grouping rule), naming each story that builds it with its layer, so a feature-based set
      shows which back-end and front-end stories deliver each feature:
@@ -36,7 +48,10 @@ Stories itself performs no commit/push of its own.
    - Total stories: K  |  Immediately startable (no prerequisites): M
    - Pod size (team_size): N  |  Max parallel width: W  [if W < N: limited by <edges>]
    - Conflict-free (R6): independent stories share no file — S shared paths ordered by R6 edges
-   - Waves: 1: [ids] · 2: [ids] · …
+   - Waves:
+     wave 1: [id(tracker id), …]
+     wave 2: [id(tracker id), …]
+     …
    - Suggested lanes: dev-1: [ids] · dev-2: [ids] · …
    - Groups ([breakdown approach]): [group]: [id (layer), …] · [group]: [id (layer), …] · …
    - Inferred edges: [story → requires, with the one-line justification for each]
@@ -116,6 +131,7 @@ added mid-epic):**
 the existing code. Once `architecture.md` is written (STOP CHECKPOINT Step 1.1), refine every story's
 `touches` to the concrete paths of the component layout, re-run the plan-time check, add any new R6
 edges, and update `dependency-graph.yml`, the `Requires` column and `stories.md` — in the design commit.
+When an edge was added, re-shape the graph (Section "Re-shaping the graph after a change" below).
 Announce the edges added (`R6 re-check: 2 new edges — 2.3 requires 2.1 (src/app.module.ts) …`).
 
 **Build-time check (R6-B — `dev-implement` Section D Step 2.5; also before every `pr-fix` commit and
@@ -150,13 +166,49 @@ checked before any PR can exist:
 A story whose path overlaps only with stories that are already MERGED is not a conflict — the
 pull-before-push merge (`dev-implement` Section D Step 4) brings their changes in before the PR opens.
 
+## Re-shaping the graph after a change (MANDATORY — single home)
+
+The waves, the lanes and the maximum parallel width are derived from the `requires` edges, so they go
+stale the moment a node or an edge changes. **Every write that adds or removes a story or a `requires`
+edge in `spec/plans/dependency-graph.yml` re-shapes the graph in the same pass, before the commit:**
+
+| Writer | Where it calls this section |
+|---|---|
+| STOP CHECKPOINT R6 re-check | `implementation/architecture-doc.md` Section 5 (when it adds an edge) |
+| `epic-change-request` | Phase 7.4 (staged, and shown at the Phase 9 gate) and Phase 10.3 item 6 |
+| `epic-enhancement`, spec-only path | Step 9.3 item 3 |
+| An edge correction the user asks for | the workflow that applies it |
+
+Writes that go only to a fragment's `## Dependency Graph Additions` (the build paths of
+`epic-enhancement` and `epic-bugfix`, and the R6 build-time check) never touch the shared graph, so
+they never re-shape it.
+
+1. **Recompute from the written graph, from scratch** — never patch the previous waves. Read every
+   story and its `requires` from `dependency-graph.yml` (every story, whatever its status) and apply
+   Step 3.6: wave = 1 + the highest wave of its `requires`.
+2. **Lanes**: every story already in a lane keeps it, even when its wave changed — a developer may
+   already be working down that lane. Each new story goes into a lane per Step 3.6. Every story is in
+   exactly one lane.
+3. **Maximum parallel width** = the size of the largest wave.
+4. **Write both copies together**: `waves:`, `lanes:` and `max_parallel_width:` in
+   `dependency-graph.yml`, and `### Waves` and `### Suggested lanes` in the shared `## Dependency Graph`
+   section (Step 6 format), with the `Ready now` summary — each wave labelled with its number and each
+   story written as `<id>(<tracker_id>)` (Step 3.6). The two copies must agree.
+5. **Announce and log the impact**, one line:
+   `Waves re-shaped: <W> -> <W'> waves; new: <id> -> wave <k>, …; moved later: <n> stories (<id> <a> -> <b>, …); max parallel width <P> -> <P'>.`
+
+The document hook enforces this on every write of `dependency-graph.yml` or `aire-state.md`
+(cross-check `graph-shape`): every story in exactly one wave and the right one, each wave labelled with
+its number and each story carrying its `tracker_id`, every story in exactly one lane, `max_parallel_width` equal to the largest wave, and the `## Dependency Graph` copy equal to
+the computed waves and to the yml lanes.
+
 ## `spec/plans/dependency-graph.yml` Schema
 
 ```yaml
 version: 1
 generated_at: YYYY-MM-DD
 team_size: 3              # the pod size given in User Stories Step 1
-max_parallel_width: 3
+max_parallel_width: 3     # the size of the largest wave
 
 shared_files:             # every path touched by 2+ stories — each pair is ordered by requires (R6)
   - path: package.json
@@ -164,11 +216,15 @@ shared_files:             # every path touched by 2+ stories — each pair is or
   - path: src/routes.ts
     stories: ["1.2", "1.4"]   # 1.4 requires 1.2 (R6 edge)
 
-waves:                    # stories startable together once every earlier wave has merged
-  - ["1.1"]
-  - ["1.2", "1.3", "2.1"]
+waves:                    # stories startable together once every earlier wave has merged; one line per
+                          # wave, labelled with its number, in order; each story as <id>(<tracker_id>);
+                          # a story's wave = 1 + the highest wave of its requires; every story in exactly
+                          # one wave — re-shaped after every graph change
+  wave 1: ["1.1(4821)"]
+  wave 2: ["1.2(4822)", "1.3(4823)", "2.1(4824)"]
 
-lanes:                    # suggested split across the pod — one developer per lane, top to bottom
+lanes:                    # suggested split across the pod — one developer per lane, top to bottom;
+                          # every story in exactly one lane
   dev-1: ["1.1", "1.2"]
   dev-2: ["1.3"]
   dev-3: ["2.1"]

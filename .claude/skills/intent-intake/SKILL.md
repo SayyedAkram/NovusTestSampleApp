@@ -26,6 +26,46 @@ Don't let it. Intake gathers six things and stops. Testable criteria, the domain
 registers — none of that belongs here; it happens later, with engineers, in intent-refinement. If you
 find yourself asking for measurable thresholds or bounded contexts, you've gone too deep — pull back.
 
+**Light means few questions, never less reading.** Everything the person shares is read in full, every
+time (next section). Skipping or skimming a link, file or screenshot to keep the intake light is a
+violation of this skill.
+
+## Read everything the person shares (MANDATORY — every step)
+
+This applies to anything the person gives you at any point in the run, whichever way they chose to start
+in Step 0.5: a link, a file path, an attached file, a screenshot or other image, pasted text.
+
+1. **Read each item in full before you pre-fill a field or ask a question.** Every page, sheet, slide,
+   tab and frame — not the first one, not a sample, not the title. A screenshot does not replace a link
+   given alongside it: read both.
+2. **Read each kind the way it can actually be read:**
+   - **Figma link** (`figma.com/design/…`, `/file/…`, `/board/…`, `/proto/…`, `/make/…`, `/slides/…`):
+     read it through the **Figma MCP**, never as a web page (figma.com needs a sign-in and returns
+     nothing useful to a fetch). Find the Figma MCP tools at runtime — load them first if they are
+     deferred — and follow the provider's own usage guidance. Take the file key and, when present, the
+     node id from the URL (`node-id=1-2` means node `1:2`). List the structure of the file or the linked
+     node, then take a screenshot of every frame in it and read the design context (text, layout,
+     components) of each. A link to one node covers that node and every frame inside it.
+   - **Screenshot or image**: view it.
+   - **File**: open the whole file — a long PDF page range by page range, Office documents with a tool that
+     reads them.
+   - **Web page or document link** (Confluence, SharePoint, Google Docs, an ADO work item, a site):
+     fetch it, through the matching connected tool when the site needs a sign-in.
+3. **If an item cannot be read or accessed, tell the person straight away** — before drafting anything —
+   naming the item and the reason: no Figma MCP connected, access denied, sign-in required, the link is
+   broken, the format cannot be opened. Ask how to go on:
+   ```
+   I could not read <item>: <reason>.
+   A) Fix access (connect the Figma MCP / grant access / send a working link) and I'll read it
+   B) Share it another way (markdown file, screenshots, or paste the content)
+   C) Continue without it — it will be recorded as an open unknown
+   [Answer]:
+   ```
+   Never continue silently, never fill a field from a link's name or a guess of what it contains, and
+   never describe an unread item as read. On C, add `<item> not read: <reason>` to the open unknowns.
+4. **Say what you read.** Before the first question, list each item with `read in full` or
+   `not read: <reason>`, and one line on what it contributed.
+
 ## Step -1 — Resolve the ADO project (read-only, no writes)
 
 Resolve the Azure DevOps organization and project, first source that gives both — reuse it silently, no question asked:
@@ -71,16 +111,20 @@ Next, ask the person this question:
 ```
 How would you like to share your idea?
 
-A) I have a document (PRD, research notes, prototype write-up, Confluence page, deck, etc.)
-   → paste or share the link/content and I'll read it first
+A) I have a document or design (PRD, research notes, prototype write-up, Confluence page, deck,
+   Figma link, screenshots, etc.)
+   → paste or share the links/files/content and I'll read them in full first
 B) I'll explain it in plain English
-   → just tell me the idea in your own words
+   → just tell me the idea in your own words 
 
 [Answer]: 
 ```
 
-- **If A**: Read the doc/link they provide, pre-fill every baseline field it already answers, then only ask about the gaps. Capture the `context_link` as the source URL or file reference.
-- **If B**: Start from their words. Ask follow-up questions for any of the six baseline fields not covered. Set `context_link` to "plain English — no external doc".
+- **If A**: Read everything they provide in full ("Read everything the person shares"), pre-fill every baseline field it already answers, then only ask about the gaps. Capture the `context_link` as the source URLs or file references — all of them.
+- **If B**: Choosing plain English never means links are ignored.
+  1. **Read what they paste first.** If their explanation, or any later answer, includes a link, a document, a file, a Figma link, a screenshot or pasted content, read each one in full exactly as in A ("Read everything the person shares") before asking anything. Pre-fill every baseline field it answers and record it in `context_link`.
+  2. Then work from their words: ask follow-up questions only for the baseline fields still not covered.
+  3. Set `context_link` to "plain English — no external doc" only when they shared nothing at all.
 
 ## Step 1 — Capture the idea
 
@@ -108,7 +152,8 @@ Using `assets/intent-template.md` as a reference shape, draft the filled baselin
 ## Step 4 — Intake gate
 
 Run the Intake gate checklist mentally. It only checks the six are present and non-garbage
-— KPI named, out-of-scope not blank, unknowns declared, context linked. It does not check for
+— KPI named, out-of-scope not blank, unknowns declared, context linked, and every item the person shared
+read in full or recorded as `not read: <reason>` with their go-ahead. It does not check for
 testable criteria; that bar is intentionally not here. Confirm with the person before proceeding.
 
 ## Hand off — Push the Epic or Story to Azure DevOps Boards

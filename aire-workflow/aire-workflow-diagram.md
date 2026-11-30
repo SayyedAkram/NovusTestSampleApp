@@ -980,22 +980,26 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    TRIGGER(["While the Epic cycle is open, the user types <b>code-review</b><br/>on its own on the <b>base branch</b>,<br/>and chooses one story or all stories."])
-    TRIGGER --> WHERE["<b>Prepare</b><br/>The framework refreshes the base branch (for example, a development branch)<br/>and reads the merged code there.<br/>The cycle's documents are opened from the Epic branch."]
+    TRIGGER(["While the Epic cycle is open, the user types <b>code-review</b><br/>on its own on the <b>base branch</b>,<br/>and chooses one story or all stories for a epic."])
+    TRIGGER --> WHERE["<b>Prepare</b><br/>The framework refreshes the base branch (for example, a development branch)<br/>and reads the merged code there.<br/>The cycle's documents are read from the Epic branch through a .aire-docs/ worktree."]
     WHERE --> REVIEW["<b>The review</b><br/>Every acceptance criterion and covered requirement of each story,<br/>and the Security Baseline on the code each story changed.<br/><b>Coding guidelines on every line</b> of each story's files, not only changed lines,<br/>so a guideline added after the code was written is caught.<br/>One finding per guideline rule per file, listing every line."]
     REVIEW --> REPORT["<b>The report</b><br/>reports/reviews/&lt;story-key or all-stories&gt;-code-review-v&lt;X&gt;.md,<br/>committed and pushed on the Epic branch."]
     REPORT --> ANY{"Blocker or High findings?"}
     ANY -->|"None"| CLEAN(["The result is shown with the next step.<br/>Nothing to remediate."])
-    ANY -->|"Yes"| OFFER{"<b>The framework asks</b><br/>Create remediation stories for these findings and post them<br/>to Azure DevOps Boards, linked to the Parent Epic?<br/>A) Yes, draft stories for my approval<br/>B) No, do not draft any stories"}
-    OFFER -->|"B"| LATER(["The run ends. The findings can be fixed<br/>by running plain <b>remediate</b> locally."])
-    OFFER -->|"A"| DRAFT["<b>Draft the stories</b><br/>Each is named <b>Remediate-1</b>, <b>Remediate-2</b> and so on,<br/>numbered on from the highest on the board.<br/><b>At most 5 stories, at most 10 acceptance criteria each</b>:<br/>one per finding, plus a last criterion that existing behaviour is unchanged.<br/>More findings than fit are folded into shared criteria, never dropped.<br/>Each file goes to one story only, and fixes that depend on each other stay together,<br/>so no story depends on another. Stories with fewer than 3 findings are merged.<br/>Findings in a file a story in progress is changing are left to that story's pr-fix."]
+    ANY -->|"Yes"| OFFER{"<b>The framework asks two questions in one prompt</b>,<br/>answered in one line, for example 1 A, 2 B<br/>1) Fix the code already developed?<br/>A) Yes, create remediation stories (coding-guideline findings included)<br/>B) No<br/>2) Make the stories not developed yet follow the coding guidelines?<br/>shown only when there are coding-guideline findings and a story in ToDo<br/>A) Yes, run the change request<br/>B) No"}
+    OFFER -->|"1 B"| CRQ{"Question 2 answered A?"}
+    CRQ -->|"2 A"| CGCR["<b>Coding-guidelines change request</b>, part of the same review run<br/>No story is created on the board and nothing is typed:<br/><b>epic-change-request</b> runs in the same session, with the review report<br/>and the guideline files (added or updated during the epic) as its source.<br/>The conformance requirement is added or versioned,<br/>and the specs of the stories still in ToDo gain it.<br/>It changes no code and creates no story;<br/>the remediation stories fix the code already developed.<br/>Its single approval checkpoint is the only question; its handoff is the last message."]
+    CRQ -->|"2 B, or not shown"| LATER(["The review run ends.<br/>Remediation stories, when created, are built next;<br/>otherwise the findings can be fixed by plain <b>remediate</b> locally."])
+    CGCR --> LATER
+    OFFER -->|"1 A"| DRAFT["<b>Draft the stories</b><br/>Named <b>Remediate-1</b>, <b>Remediate-2</b> and so on.<br/>Each story has one acceptance criterion that existing behaviour is unchanged.<br/>Every finding is covered; none is dropped.<br/>A <b>remediation dependency graph</b> groups the stories into waves:<br/>the developers follow the waves in order and build the stories of each wave in parallel."]
     DRAFT --> APPROVE{"<b>Human approval gate</b><br/>The drafted stories, and nothing else.<br/>A) Request Changes<br/>B) Approve and Push"}
     APPROVE -->|"A"| DRAFT
-    APPROVE -->|"B"| PUSH["<b>After approval</b><br/>The stories are created in Azure DevOps in ToDo as <b>Remediate-&lt;n&gt;: &lt;title&gt;</b>,<br/>linked to the Parent Epic and tagged <b>remediate-story</b>.<br/>The description names the review report's path, the findings,<br/>the files it touches and the existing tests it may change.<br/>A Closed Epic moves back to In Progress.<br/>They exist <b>only on the board</b> and in the audit log:<br/>never in stories.md, the Story Tracker or the dependency graph."]
+    APPROVE -->|"B"| PUSH["<b>After approval</b><br/>The stories are created in Azure DevOps in ToDo as <b>Remediate-&lt;n&gt;: &lt;title&gt;</b>,<br/>linked to the Parent Epic and tagged <b>remediate-story</b>.<br/>The description names the review report's path, the findings,<br/>the files it touches.<br/>If the linked Epic is closed it moves back to In Progress.<br/>The remediation dependency graph is saved to <b>spec/plans/remediation-graph.yml</b>."]
     PUSH --> VE_TP["<b>Human approval gate</b><br/><b>Verification Engineer test plan review</b><br/>Each story's test plan is committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C."]
     VE_TP --> ORDER["<b>Closing message</b><br/>Finish every remediation story first,<br/>then build the Epic's remaining stories with dev-implement<br/>on the Epic branch."]
-    ORDER --> BUILD_TRIGGER(["The developer types <b>remediate &lt;TICKET-ID&gt;</b>,<br/>or <b>remediate</b> and picks the story.<br/>The existing remediate steps run with the story's findings as the backlog."])
-    BUILD_TRIGGER --> CLAIM["<b>Claim and branch</b><br/>The story moves from ToDo to In Progress automatically and is assigned.<br/>There is no dependency check.<br/><b>remediate/&lt;n&gt;-&lt;title&gt;</b> is cut from the base branch,<br/>and the test suite and static eval baselines are captured."]
+    ORDER --> CRQ
+    LATER -->|"When remediation stories were created"| BUILD_TRIGGER(["The developer types <b>remediate &lt;TICKET-ID&gt;</b>,<br/>or <b>remediate</b> and picks the story.<br/>The existing remediate steps run with the story's findings as the backlog."])
+    BUILD_TRIGGER --> CLAIM["<b>Claim and branch</b><br/>The stories it depends on must have their PRs merged first;<br/>otherwise it stops and names the stories ready now.<br/>The story moves from ToDo to In Progress automatically and is assigned.<br/><b>remediate/&lt;n&gt;-&lt;title&gt;</b> is cut from the base branch,<br/>and the test suite and static eval baselines are captured."]
     CLAIM --> FIX["<b>Fix the findings</b><br/>Each finding is located again on the new branch; one already fixed is verified and left alone.<br/>The fixes follow each finding's rule, never suppress it,<br/>and follow the coding guidelines read at their latest version.<br/><b>Security hooks</b> check every new line against the <b>AIRE Security Baseline</b>."]
     FIX --> GATES["<b>Every dev-implement check</b><br/>Unit tests and 90 percent coverage on changed lines, API contract tests,<br/>full test suite against the baseline, static evals, judge scores of at least 0.85.<br/><b>Self-heals up to 3 attempts on each.</b><br/>(After 3 failed attempts, the framework shows the error in the Claude chat<br/>and instructs you to fix it manually.)"]
     GATES --> TCC{"<b>Test changes check</b><br/>Only the existing tests the story lists were changed?"}
@@ -1003,7 +1007,7 @@ flowchart TD
     TCC -->|"Clean"| CR["<b>Code review</b><br/>The story's acceptance criteria, the Security Baseline<br/>and the coding guidelines on the changed lines, with automatic remediation.<br/><b>Self-heals up to 3 attempts.</b>"]
     CR --> PR["<b>Commit and a [REMEDIATE] pull request</b><br/>into the branch the developer chooses (the base branch is recommended).<br/>The description names the source report and the findings resolved,<br/>and the automatic pr review follows."]
     PR --> HANDOFF["<b>Human approval gate</b><br/><b>Handoff</b><br/>The PR is approved and merged manually; if it is rejected, the developer can use pr-fix.<br/>After the deploy to the DEV environment, the developer moves the story to Ready for Testing.<br/>The Verification Engineer tests it with ve-list-work: approved moves it to <b>Closed</b>,<br/>rejected moves it to <b>Bug fixing</b>. Every remediation story is Closed before archive-epic."]
-    HANDOFF --> NEXT{"Another remediation story in ToDo?"}
+    HANDOFF --> NEXT{"Another remediation story in ToDo<br/>whose prerequisites are merged?"}
     NEXT -->|"Yes"| BUILD_TRIGGER
     NEXT -->|"No"| REST(["The developer builds the Epic's remaining stories<br/>with <b>dev-implement</b> on the <b>Epic branch</b>."])
 
@@ -1017,8 +1021,8 @@ flowchart TD
     classDef vEng fill:#B2DFDB,stroke:#00695C,stroke-width:2px,color:#1F1F1F
 
     class TRIGGER,BUILD_TRIGGER start
-    class ANY,OFFER,APPROVE,TCC,NEXT checkpoint
-    class WHERE,REVIEW,DRAFT,ORDER step
+    class ANY,OFFER,CRQ,APPROVE,TCC,NEXT checkpoint
+    class WHERE,REVIEW,DRAFT,ORDER,CGCR step
     class REPORT doc
     class PUSH,CLAIM,FIX,CR,PR build
     class GATES heal

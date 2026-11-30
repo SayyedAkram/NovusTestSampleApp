@@ -16,11 +16,11 @@ checklist; Section 4 is the check each workflow runs before it commits.
 
 | File | Content |
 |---|---|
-| `baseline-regression.log` | the whole test suite (`tests/unit/` and `tests/api/`) on the freshly cut branch, before any change |
+| `baseline-regression.log` | the whole test suite (`tests/unit/` and `tests/api/`) on the freshly cut branch, before any change — one labelled section per test configuration (`implementation/code-generation.md` "Test Configurations") |
 | `unit-test-run.log` | raw output of the final passing unit-test run |
 | `coverage/` | the coverage tool's own output: the **machine-readable report** (`lcov.info`, `coverage.xml`, `jacoco.xml`, `coverage.out` …), its summary, and the HTML report when the tool emits one |
 | `coverage/changed-lines-coverage.json` | **the gate metric**: coverage of the lines this story added or changed (Section 2.1) |
-| `full-regression.log` | the whole test suite after the change, diffed against the baseline |
+| `full-regression.log` | the whole test suite after the change, diffed against the baseline — one labelled section per test configuration |
 | `test-placement-check.log` | whenever the story changed any test file (Section 2.2) |
 | `test-impact-reconciliation.md` | change and bugfix stories (`epic-enhancement` / `epic-bugfix` / `epic-change-request`) |
 | `evidence-manifest.md` | Section 2 format |
@@ -147,7 +147,8 @@ lives in the story's folder under `test-plans/` on the Base Branch (`common/bran
 |---|---|
 
 ## Result
-Tests passed (X/X) · Changed lines covered (x/y, %) · Threshold (90%) · Whole-file coverage (for
+Test configurations, and where each came from (`<name> — default of <command> · <name> — <pipeline file>:<line>`) ·
+Tests passed (X/X, per configuration) · Changed lines covered (x/y, %) · Threshold (90%) · Whole-file coverage (for
 transparency, not the gate metric) · Baseline pass/fail · Post-change pass/fail · New failures (each with
 what broke and how it was fixed) · Test placement verdict. The API contract tests are recorded in E6, the
 static evals, judge scores and scorecard in E7.

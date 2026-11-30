@@ -391,6 +391,8 @@ before any edit. The fragment `runtime-artifacts/stories/story-<N.M>/` from Step
    directly. It records the change-story node with its `requires` / `enables` / `touches`, and the new
    edges from `ToDo` stories onto it. Run the R6 plan-time check
    (`planning/dependency-graph-generation.md`) with the change story included and add its R6 edges.
+   On the spec-only path, then re-shape the graph — waves, lanes and maximum parallel width in both
+   copies (`planning/dependency-graph-generation.md` "Re-shaping the graph after a change").
    Its `touches` list code paths only — the spec edits are on the epic branch, never in its PR.
 4. **Test plans**: invoke the `ve-implement` skill in WORKFLOW MODE — once for the change story
    (its plan includes a "Re-verification of affected stories" section listing each amended AC and the

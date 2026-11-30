@@ -7,7 +7,8 @@
   It builds one story created from a standalone review (`implementation/remediation-stories.md`),
   using the same steps of `implementation/remediate.md`:
   - the backlog is the story's findings;
-  - it is named `Remediate-<n>`, has no dependencies and is not in the dependency graph;
+  - it is named `Remediate-<n>`; its dependencies on other remediation stories are in
+    `spec/plans/remediation-graph.yml`, and it starts only once the stories it requires are merged;
   - the work happens on its own `remediate/<n>-<title>` branch;
   - the code gates and the automatic Code Review run;
   - a `[REMEDIATE]` PR is raised automatically.
