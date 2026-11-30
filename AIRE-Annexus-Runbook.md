@@ -1532,7 +1532,7 @@ Start a skill with `/<name>` or by describing what you want.
 | `epic-bugfix <TICKET-ID or description>` | A defect in what an open Epic built |
 | `epic-change-request <TICKET-ID>` | A changed requirement while an Epic is open |
 | `pr-fix [PR-NUMBER]` | Review comments on an AIRE pull request |
-| `code-review` | Review one story or all stories; run on its own, it also offers remediation stories (Part 11) |
+| `code-review` | Review one story or all stories; run on its own, it also offers remediation stories and a coding-guidelines change request (Part 11) |
 | `remediate` | Fix the findings of a review report on the current branch |
 | `remediate <TICKET-ID>` | Build one remediation story, ending in a `[REMEDIATE]` pull request (Part 11) |
 | `bug-fix-implement` | Resume a stopped bug fix (normally reached through `ticket-implement`) |
@@ -1547,89 +1547,119 @@ Start a skill with `/<name>` or by describing what you want.
 ## 11.1 Standalone Code Review
 
 While the Epic is open, type `code-review` on the base branch and choose one story or all stories.
-The review:
+
+The code review:
 
 | Check | Scope when run on its own |
 |---|---|
 | Acceptance criteria and covered requirements | Every in-scope story |
 | Security Baseline | The code each story changed |
-| Coding guidelines (`spec/context-project/coding-guidelines/`) | **Every line** of each in-scope story's files, including code written before a guideline was added |
+| Coding guidelines (`spec/context-project/coding-guidelines/`) | **Every line** of each in-scope story's files |
 
 - It reads the merged code on the base branch.
 - It writes `reports/reviews/<story-key | all-stories>-code-review-v<X>.md` and commits it to the Epic
   branch.
-- Each guideline rule broken in a file is one finding, listing every line.
-- A guideline file changed since the last review makes the review run again, even when the code did
-  not change.
 
-## 11.2 Creating Remediation Stories
 
-When the report has Blocker or High findings, the review asks one question:
+## 11.2 The Two Questions
+
+When the report has Blocker or High findings, the review shows the result and asks two questions
+in one prompt:
 
 ```
-Create remediation stories for these findings and post them to Azure DevOps Boards,
-linked to the Parent Epic?
-A) Yes — draft stories for my approval
-B) No — do not draft any stories (you can fix the findings in this report by running remediate locally)
+Code review complete — reports/reviews/<report-filename>.md
+   Target: [Story N.M | All Stories]
+   ACs verified: [met]/[total] Met | [p] Partially Met | [n] Not Met
+   Coding guidelines: [g] findings in [f] files
+   Status: [APPROVED WITH COMMENTS | CHANGES REQUESTED]
+   Issues: [a] Blocker | [b] High
+
+Answer both questions in one line, for example: 1 A, 2 B
+
+1) Fix the code already developed?
+   Every finding (coding-guideline findings included) goes into a remediation story, drafted for
+   your approval, then posted to Azure DevOps Boards under the Parent Epic.
+   A) Yes, create remediation stories
+   B) No (you can fix the findings later by running remediate locally)
+
+2) Make the stories not developed yet follow the coding guidelines?
+   A change request (epic-change-request) amends the specs of the stories still in To Do.
+   It changes no code just the specs of stories that has not being developed yet.
+   A) Yes, run the change request
+   B) No
+[Answer]:
 ```
 
-On **B** the run ends. With no findings, or on a bug or enhancement cycle, the review only reports
-its result and the next step; no stories are offered.
+Question 2 is shown only when the report has coding-guideline findings and the Epic still has stories
+in **ToDo**. Without it, answer question 1 with just A or B. 
 
-On **A**, it drafts the stories:
-
-| Rule | Value |
+| Answer | What happens |
 |---|---|
-| Name | `Remediate-1`, `Remediate-2` and so on. Numbering carries on from the highest `Remediate-` story on the board |
-| Stories per report | At most 5 |
-| Acceptance criteria per story | At most 10: one per finding, plus a last criterion that existing behaviour is unchanged. With more findings, several are folded into one criterion (same rule first, then same file, then same module), never dropped |
-| Smallest story | 3 finding criteria. Smaller stories are merged, unless the report has fewer findings |
-| Files | Each file belongs to one story, so the stories never conflict and can be built in parallel. Fixes that depend on each other stay in one story |
-| Dependencies | None. Remediation stories are not in the dependency graph, and no other story depends on them |
-| Not made into stories | Findings in a file that a story in progress is also changing. Fix them with `pr-fix` on that story's pull request |
+| `1 A` | Remediation stories are drafted for your approval (Section 11.3 below) |
+| `2 A` | The coding-guidelines change request runs in the same session (Section 11.4 below) |
+| `1 A, 2 A` | The remediation stories first, then the change request. Its handoff also lists the remediation waves |
+| `1 B, 2 B` | Nothing is created. The findings stay in the report for `remediate` |
 
-The drafted stories are shown with **Request Changes** or **Approve and Push**. That is the only
-question. On approval, automatically:
+## 11.3 Creating Remediation Stories
 
-1. The stories are created in Azure DevOps in **ToDo**, titled `Remediate-<n>: <area> — <what is
-   fixed>`, linked to the Parent Epic and tagged `remediate-story`. The acceptance criteria go in the
-   Acceptance Criteria field. The description names the review report's path, the findings, the
-   requirements covered, the files it touches and the existing tests it may change. A Closed Epic
-   moves back to In Progress.
-2. Each story's test plan is written into the `[TEST]` pull request for the Verification Engineer.
-3. The stories are logged in `runtime-artifacts/audit.md`, which is pushed on the Epic branch. They
-   are **not** written to `stories.md`, the Story Tracker or the dependency graph: they exist only on
-   the board.
-4. The closing message lists the stories and tells you to **finish every remediation story first**,
-   then build the Epic's remaining stories with `dev-implement`.
+On **1 A**, the review drafts the remediation stories:
 
-## 11.3 Building a Remediation Story
+- They are named `Remediate-1`, `Remediate-2` and so on.
+- Every finding is covered in these stories.
+- Each story has an acceptance criterion that existing behaviour is unchanged.
+- A **remediation dependency graph** groups the stories into waves. Follow the waves in order, the
+  stories of one wave are built in parallel, one developer each.
 
-**Type:** `remediate <TICKET-ID>`, or `remediate` and pick the story from the list. The existing
-remediate steps run with the story's findings as the backlog. Picking a remediation story in
-`dev-implement` points you here.
+The drafted stories are shown with **Request Changes** or **Approve and Push**. On approval,
+automatically:
 
-1. The story moves to **In Progress** and is assigned to you, as with `dev-implement`. There is no
-   dependency check.
+1. The stories are created in Azure DevOps in **ToDo**, titled `Remediate-<n>: <title>`, linked to the
+   Parent Epic. The description names the review report, the findings and the files the story
+   touches.
+2. The remediation dependency graph is saved to `spec/plans/remediation-graph.yml` on the Epic branch.
+3. Each story's test plan is written into the `[TEST]` pull request for the Verification Engineer.
+4. The closing message lists the stories by wave and tells you to **finish every remediation story
+   first**, then build the Epic's remaining stories with `dev-implement`.
+
+## 11.4 Coding-Guidelines Change Request
+
+On **2 A**, the review runs `epic-change-request` in the same session, with the review report and the
+guideline files as its source. You type no extra keyword for this.
+
+1. A requirement to follow the coding guidelines is added to `requirements.md`, or its version is
+   updated when it already exists.
+2. The stories still in **ToDo** are amended to cover it, so the code they write follows the
+   guidelines. Their acceptance criteria and test plans do not change.
+3. It changes no code. The code already developed is fixed by the remediation stories, or by
+   `remediate` locally when you declined creation of remeditation story.
+4. Its single approval checkpoint is the only question. The change is saved in
+   `spec/plans/change-requests/CR-<n>/` and pushed to the Epic branch, and its handoff is the last
+   message.
+
+## 11.5 Building a Remediation Story
+
+**Type:** `remediate <TICKET-ID>`, or `remediate` and pick the story from the list. 
+
+1. The stories it depends on in the remediation dependency graph must have their pull requests merged
+   first; otherwise it stops and names the stories ready now. The story then moves to
+   **In Progress** and is assigned to the developer who typed `remmediate`.
 2. The branch `remediate/<n>-<title>` is cut from the base branch, and the test and static-eval
    baselines are captured.
-3. Each finding is located again on the new branch. A finding already fixed there is verified and left
-   alone.
-4. The fixes are made in the code, never by suppressing a finding. All the `dev-implement` checks run
+3. The fixes are made in the code, never by suppressing a finding. All the `dev-implement` checks run
    (Phase 3, Step 14), each self-healing up to 3 attempts.
-5. A test changes check makes sure only the tests the story lists were changed; any other existing
+4. A test changes check makes sure only the tests the story lists were changed; any other existing
    test must pass unchanged.
-6. Commit, then a **`[REMEDIATE]` pull request** into the branch you choose (the base branch is
+5. Commit, then a **`[REMEDIATE]` pull request** into the branch you choose (the base branch is
    recommended), then an automatic PR review.
 
-From there it is a normal story:
+From there it is a normal story flow:
 
 1. The pull request is approved and merged manually.
-2. Move the story to Ready for Testing after the DEV deploy.
+2. Manually move the story to Ready for Testing after the PR is merged.
 3. The Verification Engineer tests and closes it.
 
-Changes requested on the pull request: `pr-fix <PR-NUMBER>`. Every remediation story must be
-**Closed** before `/archive-epic`. When all are done, go back to the Epic's remaining stories with
+Every remediation story must be
+**Closed** before `/archive-epic` skill is run to close the cycle. When all are done, go back to the Epic's remaining stories with
 `dev-implement`.
 
 ---
