@@ -173,7 +173,9 @@ The single home for coding guidelines. Every flow that writes code follows this 
    included. Read them again before every code-writing pass — the plan, the generation, each
    remediation round, each `pr-fix` round — never reuse a copy read earlier in the run.
 2. **None there** (folder absent, or no `.md` file): skip this step silently. Code generation works as
-   it does without guidelines.
+   it does without guidelines. Decide this only by looking in the folder, never by the
+   `Coding Guidelines` field of `runtime-artifacts/aire-state.md`: that field records the answer given
+   at workspace detection and is not updated when guidelines are added later.
 3. **Apply them to every line the change adds or modifies**: file, folder, class, function and
    variable names, file layout, patterns, error handling, logging and test style. Never reformat lines
    the change does not touch.

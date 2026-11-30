@@ -57,10 +57,13 @@ Before reviewing, ALWAYS check for a previous report matching the review target,
    - Previous CHANGES REQUESTED → FIX_VERIFICATION (verify prior issues fixed + new Blocker/High only; apply per-story)
 
 ### Standalone only — guidelines changed since the last report
-If a file under `spec/context-project/coding-guidelines/` has a commit newer than the latest report's
-**Date** (`git log -1 --format=%cI -- spec/context-project/coding-guidelines/`), a SKIP becomes
-NEW_CHANGES, and Phase 2.6 still covers the full scope. A guideline added later is checked against
-code written earlier.
+List the guideline files as Phase 2.6 reads them, each with its latest commit
+(`git log -1 --format=%h -- <file>`). Compare that list with the latest report's
+**Coding Guidelines Checked** line. When a file is missing from that line, or shows a different
+commit, the guidelines changed since the report: a SKIP becomes NEW_CHANGES, and Phase 2.6 covers the
+full scope. A report without the line, or one that says `none`, counts as having checked no
+guideline. A guideline added later, including one added after an earlier review that found none, is
+checked against code written earlier.
 
 ---
 
@@ -98,7 +101,13 @@ code written earlier.
 ## Phase 2.6: Coding Guidelines Check (when the team has guidelines)
 
 - [ ] Read every `.md` file in `spec/context-project/coding-guidelines/` at its latest version
-  (`implementation/code-generation.md` Step 1.8 item 1). None there → skip this phase silently.
+  (`implementation/code-generation.md` Step 1.8 item 1). On an epic cycle that folder is the
+  `.aire-docs/` copy, fast-forwarded to the epic branch on origin. None there → skip this phase
+  silently. Whether guidelines exist is decided only by looking in that folder, never by the
+  `Coding Guidelines` field of `runtime-artifacts/aire-state.md`: that field records the answer given
+  at workspace detection and is not updated when guidelines are added later.
+- [ ] Record what was read in the report's **Coding Guidelines Checked** line: every file with its
+  latest commit, or `none`.
 - [ ] **Scope depends on how the review runs**:
   - **Inside an implement workflow**: every line the change adds or modifies. Lines the change did
     not touch are out of scope.
@@ -180,6 +189,7 @@ Medium / Low do not exist in this review — anything that would have been advis
 **Review Target**: [Story N.M | All Stories]
 **Status**:  APPROVED /  APPROVED WITH COMMENTS /  CHANGES REQUESTED
 **Tracker ID**: [ADO work item ID, e.g. 4821, or list of IDs for all-stories]
+**Coding Guidelines Checked**: [`<file>.md`@<short commit>, one per guideline file | none]
 
 ## Review Summary
 **Components Reviewed**: [files]
