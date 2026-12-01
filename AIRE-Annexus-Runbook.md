@@ -1247,10 +1247,29 @@ as enabled without a row (an explicit `No` row still disables it).
 - **Env** (any other host): the host must be in the Base Branch's allow-list, and the story must be
   `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (a bug: `Resolved` or `Closed`).
 - Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
-  the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from — set them before
-  opening the session (for example `setx AUT_ADMIN_TOKEN <token>`, then restart the app). Once the plan
-  is read, the run lists any that are unset and asks: **A) Stop** (set them, restart, rerun) or **B)
-  Continue** (those cases end `not-automated`). It never asks for a value. At sign-in screens the skill hands you the browser — it never
+  the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from. The value is the
+  test account's for the environment under test (ask your test-data owner), never a production one.
+  Once the plan is read, the run lists any that are unset, prints the commands below with the real
+  name filled in, and asks: **A) Stop** (set them, restart, rerun) or **B) Continue** (those cases end
+  `not-automated`). It never asks for, or runs anything with, a value. Run the commands in your own
+  terminal, not in the chat — each asks for the value without showing it, so it stays out of your
+  shell history:
+
+  Windows (PowerShell):
+
+  ```powershell
+  $v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString
+  [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
+  ```
+
+  macOS (`~/.zshrc`; on Linux use `~/.bashrc`):
+
+  ```bash
+  printf 'AUT_ADMIN_TOKEN: '; stty -echo; read -r v; stty echo; echo
+  printf 'export AUT_ADMIN_TOKEN=%q\n' "$v" >> ~/.zshrc; unset v
+  ```
+
+  Then quit Claude Code completely (the desktop app too, not only its window), reopen it and rerun. At sign-in screens the skill hands you the browser — it never
   types a password.
 - Output: `tests/e2e/automation/<TICKET-ID>.md` (every case's state and reason) and
   `<TICKET-ID>.runs.md`, on the `automation/<TICKET-ID>-<title>` branch. The `[AUTO]` PR is raised once
@@ -1284,7 +1303,7 @@ that no longer compiles is named for a rerun.
 | Host not allowed | Use a loopback URL, or add the host (6.5.4) |
 | Status refused (env mode) | The story needs its board move (for example **Ready for Testing**), or use a local URL |
 | `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
-| `missing credentials: AUT_<ROLE>_*` | Set the named environment variables and rerun |
+| `missing credentials: AUT_<ROLE>_*` | Set the named variables with the commands in 6.5.3, restart Claude Code and rerun |
 | Compile gate failed 3 times, or failed outside this story | Read the reported errors; a pin move or base merge can break another story — rerun the named stories |
 | Leftover automation worktree | Inspect `.aire-automation/`, then `git worktree remove .aire-automation` (`--force` discards it) |
 | Base merge conflict | Resolve it by hand in `.aire-automation/`, commit, and rerun |

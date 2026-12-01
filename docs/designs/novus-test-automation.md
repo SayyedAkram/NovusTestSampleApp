@@ -387,8 +387,12 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
 4.  **Plan.** Read the approved plan (Plan Source). Select cases and record a
     reason for each case not selected (NA-03). Then check that every
     `AUT_<ROLE>_*` variable the selected cases use is set, without printing
-    it. If any is unset, ask "A) Stop — I'll set them" or "B) Continue —
-    those cases become not-automated".
+    it. If any is unset, print how to set each one (the reference's
+    `credentials` block for this operating system: a hidden prompt that
+    stores a user environment variable, then a full restart), and ask
+    "A) Stop — I'll set them" or "B) Continue — those cases become
+    not-automated". The agent never runs the block and never handles a
+    value.
 5.  **Worktree and branch.** See Automation Worktree for every command:
     *   open or reuse `.aire-automation/` on
         `automation/<TICKET-ID>-<title-kebab>`;

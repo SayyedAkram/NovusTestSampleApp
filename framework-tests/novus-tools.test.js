@@ -316,6 +316,12 @@ test('preflight: the reference lists every item, and its Required column matches
   for (const id of ['gh-auth', 'az-login', 'credentials', 'maven-central']) assert.strictEqual(table[id].agentMayInstall, false, id);
   assert.ok(cmds['novus-pin'].any.includes(PIN_SHA));
   assert.ok(cmds.maven.windows.includes('Get-FileHash'), 'the Maven download is checksum-verified');
+  for (const os of ['windows', 'macos', 'linux']) {
+    const c = cmds.credentials[os];
+    assert.ok(c && c.includes('<NAME>'), `credentials block for ${os} uses the <NAME> placeholder`);
+    assert.match(c, os === 'windows' ? /Read-Host '<NAME>' -AsSecureString/ : /stty -echo; read -r v/, `${os}: the value is read at a hidden prompt`);
+    assert.doesNotMatch(c, /<value>|setx/, `${os}: the value never goes on the command line`);
+  }
 });
 
 test('preflight: version parsers', () => {

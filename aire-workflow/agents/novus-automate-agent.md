@@ -164,18 +164,32 @@ Run items 2–4 all, then stop once, listing every failure with its fix — neve
 4. **Credentials pre-check (NA-15 item `credentials`)** — derive each selected case's `<ROLE>` with
    NA-06's rule and list the `AUT_<ROLE>_*` variables it will use (`AUT_<ROLE>_TOKEN` for API cases with
    a token). Test each one without printing it: `node -e "process.exit(process.env.<NAME> ? 0 : 1)"`.
-   Any unset → ask once (an inline one-line prompt):
+   Any unset → show how to set them, then ask once (an inline one-line prompt). For each unset
+   variable, print the reference section 1.2 `credentials` block for this operating system with
+   `<NAME>` replaced, and its prose in one line (where the value comes from, the hidden prompt, the
+   restart):
 
    ```text
-   These selected cases need credentials that are not set: <NAME> (<TC-IDs>), …
-   A) Stop — I'll set them, restart Claude Code and rerun
+   These selected cases need credentials that are not set:
+    - AUT_ADMIN_TOKEN — TC-API-01, TC-API-02 (role "admin user")
+
+   To set AUT_ADMIN_TOKEN, run this in your own PowerShell window (not in this chat). It asks for the
+   value without showing it; use the admin test account's token for this environment, never a
+   production one:
+
+     $v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString
+     [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
+
+   Then quit Claude Code completely, reopen it and rerun /novus-automate <the same arguments>.
+
+   A) Stop — I'll set them now (the commands above)
    B) Continue — those cases become not-automated (missing credentials)
    ```
 
-   A → stop, showing how to set each one in the environment Claude Code starts from (Windows:
-   `setx <NAME> "<value>"` in the person's own terminal; macOS and Linux: an `export` line in their
-   shell profile). Never ask for, read back or write a value. B → go on; Step 10 item 1 excludes those
-   cases.
+   A → stop, repeating the variable names and the rerun command. B → go on; Step 10 item 1 excludes
+   those cases. Never run the block yourself, and never ask for, read back, print or write a value —
+   if the person pastes a value into the chat, do not use or repeat it, and tell them to set it with the
+   block instead (and to rotate it if it is a real secret).
 
 ## Step 5 — Worktree and branch (NA-11)
 

@@ -212,10 +212,47 @@ Code and reruns `/novus-automate`.
 claude mcp add playwright -- npx @playwright/mcp@0.0.86
 ```
 
-Items with no block for an operating system (`gh` and `az` on Linux, `maven-central`, `credentials`)
-point the person to the item's own documentation: <https://cli.github.com>,
-<https://learn.microsoft.com/cli/azure/install-azure-cli>, the proxy or mirror settings in
-`~/.m2/settings.xml`, and `AIRE-Annexus-Runbook.md` 6.5.3.
+#### `credentials` — windows
+
+Never run by the agent: the person runs it in their own PowerShell window, once per variable, with
+`<NAME>` replaced by the variable the run named (for example `AUT_ADMIN_TOKEN`). The value is the test
+account's username, password or token for that role in the environment under test — from the team's
+test-data owner, never a production account. It is typed at a hidden prompt, so it never appears on the
+command line, in shell history or in the chat. It is stored as a user environment variable; Claude Code
+sees it after a full restart (quit the desktop app, not only the window).
+
+```powershell
+$v = Read-Host '<NAME>' -AsSecureString
+[Environment]::SetEnvironmentVariable('<NAME>', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
+```
+
+#### `credentials` — macos
+
+Never run by the agent: the person runs it in their own terminal, as for Windows. It appends an
+`export` line to `~/.zshrc`, where the value is stored as plain text (`%q` quotes any character in
+it); restart Claude Code afterwards.
+
+```bash
+printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
+printf 'export <NAME>=%q\n' "$v" >> ~/.zshrc; unset v
+```
+
+#### `credentials` — linux
+
+As for macOS, with `~/.bashrc`.
+
+```bash
+printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
+printf 'export <NAME>=%q\n' "$v" >> ~/.bashrc; unset v
+```
+
+To remove a value later: Windows `[Environment]::SetEnvironmentVariable('<NAME>', $null, 'User')`;
+macOS and Linux, delete its `export` line from the profile.
+
+Items with no block for an operating system (`gh` and `az` on Linux, `maven-central`) point the person
+to the item's own documentation: <https://cli.github.com>,
+<https://learn.microsoft.com/cli/azure/install-azure-cli>, and the proxy or mirror settings in
+`~/.m2/settings.xml`.
 
 ---
 
