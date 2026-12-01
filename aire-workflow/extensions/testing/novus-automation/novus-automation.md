@@ -9,7 +9,7 @@ tests (Java 17, Spring Boot, TestNG, Playwright) under `tests/e2e/`, runs them o
 and records what happened.
 
 **Scope of these rules**: they apply ONLY inside `/novus-automate`. No other stage loads this file;
-every other stage reports NA-01 … NA-14 as N/A in its compliance summary
+every other stage reports NA-01 … NA-15 as N/A in its compliance summary
 (`common/extensions-loading.md` Sections 2 and 5).
 
 **Companion files** (same folder):
@@ -17,7 +17,7 @@ every other stage reports NA-01 … NA-14 as N/A in its compliance summary
 | File | Role |
 |---|---|
 | `novus-syntax-reference.md` | The normative Novus source: pin, API catalogue, import allow-list, do-not-use list, selector forms, templates, worked examples |
-| `novus-tools.cjs` | Deterministic helpers: `probe`, `hash-case`, `hash-body`, `scan`, `url-scan`. Hashes and scans are never computed by the model |
+| `novus-tools.cjs` | Deterministic helpers: `preflight`, `probe`, `hash-case`, `hash-body`, `scan`, `url-scan`. Prerequisite checks, hashes and scans are never computed by the model |
 
 **Blocking findings**: a rule violation stops the run at the step that detects it, with the rule ID,
 what failed and how to fix it. Nothing is pushed after a stop (`common/branching-strategy.md` Section
@@ -40,7 +40,7 @@ this itself, BEFORE loading this file, from the cycle state it reads with `git s
   `<aire.basePackage>`; otherwise disabled.
 
 **Verification**:
-- A disabled project stops at Step 2 with the enable procedure (`AIRE-Annexus-Runbook.md`)
+- A disabled project stops at Step 2 (after the preflight) with the enable procedure (`AIRE-Annexus-Runbook.md`)
 - The enablement source (row or Base Branch scaffold) is named in the run's audit entry
 
 ---
@@ -292,11 +292,43 @@ Test data; the `@` exempts it from the URL check.
 
 ---
 
+## Rule NA-15: Preflight
+
+**Rule**: Before anything else, the agent validates every prerequisite of the run and proceeds only
+when all mandatory ones pass.
+- **What is checked**: the items of `novus-syntax-reference.md` section 1.1. `node <tools> preflight`
+  checks every item except `browser-mcp` and `credentials`, which the agent checks itself (Step 1
+  and Step 4). The model never decides an item's state from memory or by reading version strings itself.
+- **One report**: every machine item is checked before anything is reported, so the person sees all
+  missing items at once, never one per rerun.
+- **One question per missing item**, one at a time, in plan order:
+  `A) Install it for me` / `B) I'll do it myself — show me the commands`. Offered only when the item's
+  `Agent may install` is `yes` for this operating system (a `sudo` command never is); otherwise the
+  agent shows option B's commands and the reason, with no question.
+- **Install only from section 1.2**: the agent runs exactly that block — never a command it composed,
+  never a download from anywhere else. Claude Code's own permission prompt still applies to it.
+- **Never**: type or ask for a password, token or other secret; sign in for the person (`gh auth
+  login`, `az login`); add a host to `aut.allowedHosts`; change the person's PATH or shell profile.
+  Tools found off PATH are used through the preflight's `env` and the clone-local state file
+  `<git-common-dir>/aire-novus-env.json`, which is never committed.
+- **Re-check**: after each install or "done", the agent reruns the preflight; an item still failing
+  after its install is reported with the command's output and the run stops. An item that needs a
+  restart (a new MCP server, an environment variable) stops the run with the rerun command.
+
+**Verification**:
+- No cycle read, worktree, browser walk, file write or commit happens before the preflight passes
+- Every install the agent ran is a section 1.2 block, named with its result in the run's audit entry
+  (or the completion message when the run stops before the audit)
+- No secret, sign-in or allowed-host change was made by the agent
+
+---
+
 ## Enforcement Integration
 
 | Agent step (`novus-automate-agent.md`) | Rules |
 |---|---|
-| 1–2 Cycle, preconditions | NA-01 |
+| 1 Preflight | NA-15 |
+| 2 Cycle, state and enablement | NA-01 |
 | 3 Hosts and readiness | NA-02 |
 | 4 Plan | NA-03 |
 | 5 Worktree and branch | NA-11 |

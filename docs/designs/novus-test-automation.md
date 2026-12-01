@@ -253,11 +253,11 @@ AIRE framework repo (ships to every subscriber through aire-annexus)
 ├── aire-workflow/agents/novus-automate-agent.md           NEW  the step-by-step procedure (Flow)
 ├── aire-workflow/extensions/testing/novus-automation/
 │   ├── novus-automation.opt-in.md                         NEW  opt-in question (D7)
-│   ├── novus-automation.md                                NEW  rules NA-01..NA-14
+│   ├── novus-automation.md                                NEW  rules NA-01..NA-15
 │   ├── novus-syntax-reference.md                          NEW  pin, API catalogue, do-not-use list,
 │   │                                                           templates, worked examples
-│   └── novus-tools.cjs                                    NEW  deterministic helpers: probe, hash-case,
-│                                                               hash-body, scan, url-scan
+│   └── novus-tools.cjs                                    NEW  deterministic helpers: preflight, probe,
+│                                                               hash-case, hash-body, scan, url-scan
 ├── aire-workflow/common/  (9 files)                       MOD  directory structure, branching, extensions,
 │                                                               parallel state, audit, terminology, handoff,
 │                                                               tracker branch naming, process overview
@@ -297,17 +297,22 @@ Developer machine
     *   `--mode local` is accepted only when both hosts are loopback.
 *   **`--api-url`** defaults to `--url`. Its host goes through the same
     allow-list check as `--url`.
-*   **`--publish`** raises a deferred `[AUTO]` PR. It runs Steps 0, 1, the
-    enablement and repo-host parts of Step 2, then Step 12. It needs no URL,
-    browser, Novus pin, compile or run. Details are in Branch and PR.
+*   **`--publish`** raises a deferred `[AUTO]` PR. It runs Step 0, the
+    `--publish` form of the Step 1 preflight (`node`, `git` and the repo
+    host CLI only), Step 2, then Step 12. It needs no URL, browser, Novus pin,
+    compile or run. Details are in Branch and PR.
 
 ### Flow
 
 ```mermaid
 flowchart TD
-  A["/novus-automate story --url"] --> P{"Preconditions<br/>enabled? Java 17-21 and Maven?<br/>Novus pin installed? browser MCP?<br/>repo-host auth? az auth if env"}
-  P -- missing --> X1["Stop: name the missing item and its fix"]
-  P -- ok --> H{"Target hosts<br/>loopback or on the Base Branch allow-list?"}
+  A["/novus-automate story --url"] --> P{"Preflight (NA-15)<br/>node, git, Java 17-21, Maven, Novus pin,<br/>Playwright browser, browser MCP,<br/>repo-host CLI and sign-in, az if env"}
+  P -- missing items --> Q["One report; per item ask<br/>A) install it for me / B) I will do it"]
+  Q -- fixed --> P
+  Q -- sign-in, restart or stop --> X1["Stop: name every item still failing and its fix"]
+  P -- ok --> E{"Cycle found and Novus enabled?"}
+  E -- no --> X0["Stop: story not found, or the enable procedure"]
+  E -- yes --> H{"Target hosts<br/>loopback or on the Base Branch allow-list?"}
   H -- no --> X2["Stop: host not allowed"]
   H -- yes --> R{"Readiness<br/>novus-tools probe within 15 s?<br/>env mode: board status after deploy?"}
   R -- no --> X3["Stop: name the failed check"]
@@ -333,7 +338,27 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
 0.  **Arguments.** Parse the story, `--url`, `--api-url`, `--mode` and
     `--publish`. A story ID is turned into a Tracker ID through the Story
     Tracker.
-1.  **Cycle and state.** Find the story's cycle the way `ve-list-work` Step 1
+1.  **Preflight (NA-15).** `node <tools> preflight` checks every machine
+    prerequisite of the reference's section 1.1 table, and the agent adds the
+    browser MCP. All results are shown in one table before any question. For
+    each failing mandatory item the agent asks "A) Install it for me" or
+    "B) I'll do it myself", one item at a time, and re-checks after each
+    answer:
+    *   **A** runs exactly the item's section 1.2 command for this operating
+        system (winget, brew, the checksum-verified Apache Maven archive, a
+        Novus clone, the pin install, `npx playwright@1.46.0 install
+        chromium`, `claude mcp add`). Claude Code's permission prompt still
+        applies.
+    *   **B** prints the same command and waits for "done".
+    *   Sign-ins (`gh auth login`, `az login`), `sudo` commands, network
+        and proxy settings and credentials are never offered as A.
+    *   A new MCP server, or a new environment variable, needs a Claude Code
+        restart: the run stops with the rerun command.
+    *   Tools found outside PATH (a Maven unpacked into a folder, a second
+        JDK) are used for the run through the preflight's `env` and recorded
+        in `<git-common-dir>/aire-novus-env.json`, which is never committed.
+        The person's PATH and shell profile are never changed.
+2.  **Cycle, state and enablement.** Find the story's cycle the way `ve-list-work` Step 1
     does. Look for an open cycle on origin. Otherwise look for the archive on
     `origin/<base>` in any of `aire-archives/epics/`,
     `aire-archives/bugs/` or `aire-archives/enhancements/` (the epics path is
@@ -342,23 +367,16 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
     *   `## Tracker` and `### Status Map`
     *   `## Branching`
     *   the Story Tracker row (`N.M`, title, type)
-2.  **Preconditions.** Each failure stops the run with a named fix:
-    *   **Enablement (NA-01).** The agent checks it before loading the rules
-        file (file 15).
-    *   **Java 17–21, and Maven.** The pinned Novus uses Lombok 1.18.30
-        through Spring Boot 3.2.2, and that version does not build on JDK 22
-        or later.
-    *   **The Novus pin.** `<sha7>` is always taken from the reference
-        (file 16). If `1.0.0-aire-<sha7>` is missing from the local Maven
-        repository, run the install procedure (Novus Pin). The developer's
-        Novus checkout is never modified.
-    *   **A browser MCP.** It must expose navigate, snapshot, click, type and
+    Then **enablement (NA-01)**: the agent checks it before loading the
+    rules file (file 15). On `AZURE_REPOS`, the `az repos show` access
+    check of `common/repo-host.md` Section 2 runs here.
+    *   Java must be 17–21 because the pinned Novus uses Lombok 1.18.30
+        through Spring Boot 3.2.2, which does not build on JDK 22 or later.
+    *   The browser MCP must expose navigate, snapshot, click, type and
         evaluate tools; it is discovered at run time, as Helix/Atlas and
-        Figma are. If none is connected, print the install command from
-        file 16.
-    *   **The repo-host check** (`common/repo-host.md` Section 2).
-    *   **In env mode, `az account show`.**
-3.  **Hosts and readiness.**
+        Figma are.
+3.  **Hosts and readiness.** All three checks run, then every failure is
+    reported together:
     *   **Hosts:** both URLs' hosts must pass the host check (Target Hosts).
     *   **Probe:** `node <tools> probe <url>` must report HTTP status below
         500 within a 15-second timeout, for each URL. Redirects are followed,
@@ -367,7 +385,10 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
     *   **Board status, in env mode:** the story or bug status must be read
         live and fall in the allowed set (Readiness Gate).
 4.  **Plan.** Read the approved plan (Plan Source). Select cases and record a
-    reason for each case not selected (NA-03).
+    reason for each case not selected (NA-03). Then check that every
+    `AUT_<ROLE>_*` variable the selected cases use is set, without printing
+    it. If any is unset, ask "A) Stop — I'll set them" or "B) Continue —
+    those cases become not-automated".
 5.  **Worktree and branch.** See Automation Worktree for every command:
     *   open or reuse `.aire-automation/` on
         `automation/<TICKET-ID>-<title-kebab>`;
@@ -1303,7 +1324,7 @@ every new rule cites the right section.
 
 *   **Type / Scope**: Rules file, loaded only by `/novus-automate` after its
     enablement check.
-*   **Proposed Changes**: Rules NA-01 to NA-14, each with `**Rule**:` and
+*   **Proposed Changes**: Rules NA-01 to NA-15, each with `**Rule**:` and
     `**Verification**:`, in the PBT extension's format:
     *   **NA-01 Enablement**: the enablement conditions in file 4. The agent
         evaluates them itself before loading this file.
@@ -1354,6 +1375,10 @@ every new rule cites the right section.
     *   **NA-13 Audit**: the three placement cases (file 6).
     *   **NA-14 Repeatable data**: per-run suffixes for values a case
         creates.
+    *   **NA-15 Preflight**: every prerequisite in one report before
+        anything else; per failing item "A) Install it for me" or "B) I'll
+        do it myself"; installs only from the reference's section 1.2;
+        never a secret, sign-in, `sudo` or allowed-host change.
     *   An `## Enforcement Integration` table maps each rule to agent steps.
 
 #### 16. `aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md` (Create)

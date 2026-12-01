@@ -1182,17 +1182,47 @@ The developer then fixes it with `epic-bugfix` (while the Epic is open) or `tick
 `tests/e2e/`, runs them once against a URL you give it, and records the result per test case. It is
 not sign-off and never moves a status. Rules: `aire-workflow/extensions/testing/novus-automation/`.
 
-### 6.5.1 First-time machine setup
+### 6.5.1 First-time machine setup — the preflight does it with you
 
-1. **Java 17–21** and **Maven** on `PATH` (`java -version`, `mvn -v`). Java 22 or later cannot build
-   the pinned Novus.
-2. **A Novus clone**, and `NOVUS_HOME` pointing at it:
-   `git clone https://github.com/3pillarlabs/Novus.git` then set `NOVUS_HOME` to that folder. The skill
-   installs the pinned version itself (as `1.0.0-aire-<sha7>`) and never modifies your clone.
-3. **The browser MCP**, once per machine:
-   `claude mcp add playwright -- npx @playwright/mcp@0.0.86` (the version pinned in
-   `novus-syntax-reference.md`).
-4. **`az login`** (needed for env-mode runs, which read the board status).
+You don't have to prepare the machine by hand. Every `/novus-automate` run starts with a **preflight**
+that checks everything the run needs and shows the result as one table:
+
+| Item | Needed |
+|---|---|
+| Node.js (with npx) | 18 or later |
+| Git | 2.17.0 or later |
+| Java | 17–21 (22 or later cannot build the pinned Novus) |
+| Maven, running on Java 17–21 | 3.6.3 or later — found even when it is not on `PATH` |
+| Pinned Novus in your local Maven repository | `1.0.0-aire-<sha7>` |
+| A Novus clone (`NOVUS_HOME`) | only while the pinned Novus is not installed yet |
+| Playwright's Chromium | the build for Playwright 1.46.0 |
+| Browser MCP | `@playwright/mcp@0.0.86` connected to Claude Code |
+| GitHub CLI signed in, or Azure CLI with `azure-devops` | the repo host of `origin` |
+| `az login` | env-mode runs (they read the board status) |
+| Test credentials `AUT_<ROLE>_*` | checked once the plan's cases are known |
+
+For each missing item it asks, one at a time:
+
+```text
+A) Install it for me
+B) I'll do it myself — show me the commands
+```
+
+- **A** runs the one command listed for that item and your operating system in
+  `novus-syntax-reference.md` section 1.2 (winget, brew, the checksum-verified Apache Maven archive,
+  a Novus clone, the pinned Novus install, the Playwright browser install, `claude mcp add`). Claude
+  Code still asks your permission before the command runs. A `winget` install accepts the package's
+  license terms.
+- **B** prints the same commands; say "done" when finished and the preflight checks again.
+- **Always yours to do** (no option A): `gh auth login` and `az login`, any `sudo` command, proxy or
+  mirror settings, and test credentials.
+- **Restart needed**: after adding the browser MCP, or setting an environment variable, restart Claude
+  Code and rerun the same command.
+- A tool installed but not on `PATH` (for example Maven unpacked into a folder) is used where it is
+  and remembered in `.git/aire-novus-env.json` for later runs. Your `PATH` is never changed.
+
+To check a machine before opening Claude Code, from the repository root:
+`node aire-workflow/extensions/testing/novus-automation/novus-tools.cjs preflight`.
 
 ### 6.5.2 Enabling it after Requirements Analysis
 
@@ -1218,8 +1248,9 @@ as enabled without a row (an explicit `No` row still disables it).
   `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (a bug: `Resolved` or `Closed`).
 - Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
   the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from — set them before
-  opening the session (for example `setx AUT_ADMIN_TOKEN <token>`, then restart the app). A case whose
-  variable is missing ends `not-automated`, and the run names the variable to set. At sign-in screens the skill hands you the browser — it never
+  opening the session (for example `setx AUT_ADMIN_TOKEN <token>`, then restart the app). Once the plan
+  is read, the run lists any that are unset and asks: **A) Stop** (set them, restart, rerun) or **B)
+  Continue** (those cases end `not-automated`). It never asks for a value. At sign-in screens the skill hands you the browser — it never
   types a password.
 - Output: `tests/e2e/automation/<TICKET-ID>.md` (every case's state and reason) and
   `<TICKET-ID>.runs.md`, on the `automation/<TICKET-ID>-<title>` branch. The `[AUTO]` PR is raised once
@@ -1245,8 +1276,11 @@ that no longer compiles is named for a rerun.
 
 | Message | What to do |
 |---|---|
+| Preflight: an item still fails after "Install it for me" | Read the command's output in the message, then run the item's B commands yourself (often a proxy, administrator rights or a locked-down laptop) |
+| Preflight: installed, but "this session cannot see it" | Restart Claude Code so it picks up the new `PATH`, then rerun |
+| Preflight: `maven-central` warning | Only a warning: fine when Maven uses a proxy or mirror (`~/.m2/settings.xml`); otherwise configure one |
 | Pin install failed | Check `NOVUS_HOME`, Java 17–21 and network access to Maven Central; run `git -C "$NOVUS_HOME" fetch origin` |
-| No browser MCP connected | Run the install command in 6.5.1 and restart Claude Code |
+| No browser MCP connected | Choose A at the preflight question (or run `claude mcp add playwright -- npx @playwright/mcp@0.0.86`), then restart Claude Code |
 | Host not allowed | Use a loopback URL, or add the host (6.5.4) |
 | Status refused (env mode) | The story needs its board move (for example **Ready for Testing**), or use a local URL |
 | `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |

@@ -19,8 +19,132 @@ source at the pin. `framework-tests/check-novus-reference.test.js` re-checks it.
 | Stack | Spring Boot 3.2.2 · TestNG 7.10.1 · Playwright 1.46.0 · surefire 3.0.0-M7 |
 | Browser MCP | `@playwright/mcp@0.0.86` — `claude mcp add playwright -- npx @playwright/mcp@0.0.86` |
 
-**Install procedure** (agent Step 2, when `1.0.0-aire-dc3b31d` is missing from the local Maven
-repository, found with `mvn help:evaluate -Dexpression=settings.localRepository -q -DforceStdout`):
+### 1.1 Prerequisites
+
+Checked by `node <tools> preflight` (agent Step 1, NA-15) — except `browser-mcp` and `credentials`,
+which the agent checks itself. `Agent may install` = the agent may run the section 1.2 command for the
+item after the person answers **A) Install it for me**; `no` = the person always does it, because it
+needs a sign-in, a secret, a restart or a decision only they can make. A section 1.2 command that uses
+`sudo` is always the person's to run (the agent never types a password).
+
+| ID | Item | Required | Mandatory when | Agent may install |
+|---|---|---|---|---|
+| `node` | Node.js with npx | 18 or later | always | yes |
+| `git` | Git | 2.17.0 or later (worktree remove) | always | yes |
+| `java` | Java | 17–21 | not `--publish` | yes |
+| `maven` | Maven, running on Java 17–21 | 3.6.3 or later | not `--publish` | yes |
+| `novus-pin` | Pinned Novus in the local Maven repository | `1.0.0-aire-dc3b31d` (`novus`, `novus-core`, `novus-core-ui`, `novus-core-api`) | not `--publish` | yes |
+| `novus-home` | A Novus clone holding the pinned commit | `NOVUS_HOME`, or a folder recorded in the state file | `novus-pin` is missing | yes |
+| `playwright-browsers` | Playwright's Chromium for Playwright 1.46.0 | `chromium-1129` in the Playwright cache | not `--publish` | yes |
+| `maven-central` | Direct access to Maven Central | reachable | never (warning only: a proxy or mirror may serve Maven) | no |
+| `gh` | GitHub CLI | installed | repo host `GITHUB` | yes |
+| `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` | no |
+| `az` | Azure CLI | installed | repo host `AZURE_REPOS`, or env mode | yes |
+| `az-devops` | Azure CLI `azure-devops` extension | installed | repo host `AZURE_REPOS` | yes |
+| `az-login` | Azure CLI signed in | `az account show` passes | env mode | no |
+| `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | not `--publish` | yes (a restart follows) |
+| `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role | no |
+
+### 1.2 Install commands
+
+The only install commands the agent may run, one block per item and operating system (`any` = every
+system). Windows blocks are PowerShell; the others are POSIX shell. `<folder>` is the folder the person
+names. A `winget` command accepts the package's license terms — the question that offers it says so.
+
+#### `node` — windows
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
+```
+
+#### `node` — macos
+
+```bash
+brew install node
+```
+
+#### `node` — linux
+
+```bash
+sudo apt-get install -y nodejs npm
+```
+
+#### `git` — windows
+
+```powershell
+winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
+```
+
+#### `git` — macos
+
+```bash
+brew install git
+```
+
+#### `git` — linux
+
+```bash
+sudo apt-get install -y git
+```
+
+#### `java` — windows
+
+```powershell
+winget install --id Microsoft.OpenJDK.21 -e --accept-package-agreements --accept-source-agreements
+```
+
+#### `java` — macos
+
+```bash
+brew install openjdk@21
+```
+
+#### `java` — linux
+
+```bash
+sudo apt-get install -y openjdk-21-jdk
+```
+
+#### `maven` — windows
+
+Maven has no winget package: the official archive from the Apache site, checked against its published
+SHA-512, unpacked into `%USERPROFILE%\tools` (a folder the preflight searches).
+
+```powershell
+$v = '3.9.9'; $d = Join-Path $env:USERPROFILE 'tools'; New-Item -ItemType Directory -Force $d | Out-Null
+$base = "https://archive.apache.org/dist/maven/maven-3/$v/binaries/apache-maven-$v-bin.zip"
+$zip = Join-Path $d "apache-maven-$v-bin.zip"
+Invoke-WebRequest $base -OutFile $zip; Invoke-WebRequest "$base.sha512" -OutFile "$zip.sha512"
+$want = ((Get-Content "$zip.sha512" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash $zip -Algorithm SHA512).Hash -ne $want) { Remove-Item $zip, "$zip.sha512"; throw 'Maven checksum mismatch' }
+Expand-Archive $zip -DestinationPath $d -Force; Remove-Item $zip, "$zip.sha512"
+```
+
+#### `maven` — macos
+
+```bash
+brew install maven
+```
+
+#### `maven` — linux
+
+```bash
+sudo apt-get install -y maven
+```
+
+#### `novus-home` — any
+
+The agent then reruns the preflight with `--novus-home "<folder>"`, which records the folder in the
+state file for later runs.
+
+```bash
+git clone https://github.com/3pillarlabs/Novus.git "<folder>"
+```
+
+#### `novus-pin` — any
+
+Run with `NOVUS_HOME` set (the preflight's `env.NOVUS_HOME`) and every `mvn` call's working directory
+inside `<temp>`, a new temporary folder. The developer's own Novus checkout is never modified.
 
 ```bash
 git -C "$NOVUS_HOME" fetch origin
@@ -31,7 +155,67 @@ git -C "$NOVUS_HOME" worktree remove --force "<temp>"     # step 3 modified trac
 git -C "$NOVUS_HOME" worktree prune
 ```
 
-The developer's own Novus checkout is never modified.
+#### `playwright-browsers` — any
+
+```bash
+npx -y playwright@1.46.0 install chromium
+```
+
+#### `gh` — windows
+
+```powershell
+winget install --id GitHub.cli -e --accept-package-agreements --accept-source-agreements
+```
+
+#### `gh` — macos
+
+```bash
+brew install gh
+```
+
+#### `gh-auth` — any
+
+```bash
+gh auth login
+```
+
+#### `az` — windows
+
+```powershell
+winget install --id Microsoft.AzureCLI -e --accept-package-agreements --accept-source-agreements
+```
+
+#### `az` — macos
+
+```bash
+brew install azure-cli
+```
+
+#### `az-devops` — any
+
+```bash
+az extension add --name azure-devops
+```
+
+#### `az-login` — any
+
+```bash
+az login
+```
+
+#### `browser-mcp` — any
+
+Claude Code loads a new MCP server only when it starts: after this command the person restarts Claude
+Code and reruns `/novus-automate`.
+
+```bash
+claude mcp add playwright -- npx @playwright/mcp@0.0.86
+```
+
+Items with no block for an operating system (`gh` and `az` on Linux, `maven-central`, `credentials`)
+point the person to the item's own documentation: <https://cli.github.com>,
+<https://learn.microsoft.com/cli/azure/install-azure-cli>, the proxy or mirror settings in
+`~/.m2/settings.xml`, and `AIRE-Annexus-Runbook.md` 6.5.3.
 
 ---
 

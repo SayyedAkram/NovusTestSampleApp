@@ -1,7 +1,10 @@
 ---
 name: novus-automate
 description: >
-  Opt-in Novus Test Automation (aire-workflow/extensions/testing/novus-automation/). Turns ONE story's
+  Opt-in Novus Test Automation (aire-workflow/extensions/testing/novus-automation/). Starts with a
+  preflight that checks every prerequisite (Node, Git, Java 17–21, Maven, the pinned Novus, Playwright's
+  Chromium, the browser MCP, the repo-host CLI) in one report and, per missing item, asks "Install it for
+  me" or "I'll do it myself"; it goes on only when all mandatory items pass. Then turns ONE story's
   APPROVED manual test plan (test-plans/…/<TICKET-ID>-<title>/ — e2e, api, integration and security
   steps) into Novus automated tests (Java 17, Spring Boot, TestNG, Playwright) under tests/e2e/ of the
   app repo, using only the Novus classes in the pinned syntax reference. Needs a loopback URL, or a host
@@ -17,7 +20,8 @@ when_to_use: >
   Trigger when the user says: "/novus-automate 4821 --url …", "/novus-automate 1.2 --url …",
   "/novus-automate 4821 --publish", "novus-automate", "automate the test cases for 4821",
   "automate story 1.2's manual tests", "generate Novus tests for 4821", "automate the manual tests on
-  localhost", "automate the tests against DEV", "raise the AUTO PR for 4821".
+  localhost", "automate the tests against DEV", "raise the AUTO PR for 4821", "check the Novus
+  prerequisites", "is my machine ready for novus-automate".
 allowed-tools: Read Grep Glob Bash Write Edit
 ---
 

@@ -27,7 +27,7 @@ files — NOT the full rule files. Full rule files are loaded on demand, after t
   immediately at workflow start.
 - **Exception — Novus Test Automation** (`extensions/testing/novus-automation/`): an opt-in answer of
   Yes is recorded, but its rules file is NOT loaded here. It is loaded only by the `/novus-automate`
-  skill, after the skill's own enablement check. Every other stage reports its rules (NA-01 … NA-14) as
+  skill, after the skill's own enablement check. Every other stage reports its rules (NA-01 … NA-15) as
   N/A in its compliance summary.
 
 ## 3. The always-mandatory extension (never asked, never opt-out)

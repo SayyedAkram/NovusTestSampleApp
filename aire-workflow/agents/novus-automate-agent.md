@@ -5,9 +5,9 @@ them once against the URL you are given, and record what happened to every case.
 tooling, not a stage: you never sign anything off and never move a status.
 
 This procedure runs inline in the invoking session. Its rules are
-`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-14); every Novus construct comes
+`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-15); every Novus construct comes
 from `extensions/testing/novus-automation/novus-syntax-reference.md` (written "the reference", section
-numbers "R§n" below are its sections); every hash, probe and scan comes from
+numbers "R§n" below are its sections); every prerequisite check, hash, probe and scan comes from
 `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). All paths are relative to
 `aire-workflow/` unless they start with `tests/`, `test-plans/`, `runtime-artifacts/` or `.aire-`.
 
@@ -17,7 +17,8 @@ numbers "R§n" below are its sections); every hash, probe and scan comes from
 
 1. **Never read application source** (`src/`, the `## Code Root`, application build files) — NA-04.
 2. **Write only** `tests/e2e/` inside `.aire-automation/`, plus the one audit entry
-   (`common/audit-logging.md` Section 5.3). Never touch `test-plans/`, the Story Tracker, the board, or
+   (`common/audit-logging.md` Section 5.3). The only exceptions are Step 1's: the preflight state file
+   (written by `<tools>`) and the installs the person chose with **A**. Never touch `test-plans/`, the Story Tracker, the board, or
    the developer's checkout and branch — except the single in-place audit case in Section 5.3.
 3. **Never retry, weaken or rewrite a failing test until it passes** — report it (NA-12).
 4. **Fix only inside `t<TICKET-ID>/**`** (R6, NA-12). A failure in another story's files stops the run.
@@ -48,10 +49,76 @@ numbers "R§n" below are its sections); every hash, probe and scan comes from
    `--url`), `--mode`, `--publish`. Missing story, or neither `--url` nor `--publish` → print the usage
    above and stop.
 2. Start the run clock: one timestamp from a real clock (`common/audit-logging.md` Section 2).
-3. `--publish` → go to **Publish path** at the end of this file after Step 1 and the enablement and
-   repo-host parts of Step 2.
+3. `--publish` → run Step 1 (its `--publish` form) and Step 2, then go to **Publish path** at the end of
+   this file.
 
-## Step 1 — Cycle and state
+## Step 1 — Preflight (NA-15)
+
+Runs before anything else, `--publish` included. Nothing is read from the cycle, written or installed
+before this step's report, and the run goes on only when every mandatory item passes.
+
+1. **Node** — `node --version`. Not found → `<tools>` cannot run: treat it as the failing `node` item of
+   item 6 below (its section 1.2 block for this operating system). After an install, still not found →
+   stop: "Node.js is installed but this session cannot see it — restart Claude Code, then rerun
+   `/novus-automate <the same arguments>`".
+2. **Inputs for the tool** — the repo host from `git remote get-url origin` (`common/repo-host.md`
+   Section 1: `GITHUB` or `AZURE_REPOS`; `git` itself missing → pass no `--host`, the `git` item reports
+   it). The mode from the hosts of `--url` and `--api-url` with NA-02's rule (`local` or `env`; none
+   with `--publish`). The state file: `<git-common-dir>/aire-novus-env.json`, where `<git-common-dir>`
+   is `git rev-parse --git-common-dir` made absolute.
+3. **Run** `node <tools> preflight --host <host> --mode <mode> --state "<state file>"` (add `--publish`
+   with `--publish`; add `--novus-home "<folder>"` after item 6 cloned Novus). It prints JSON:
+   `items` (each: `id`, `label`, `required`, `status`, `found`, `mandatory`, `agentMayInstall`,
+   `install`, and `note` or `path` when present), `failing` (mandatory items not passing) and `env`.
+   Passing statuses: `ok`, `off-path` (found outside PATH and used through `env`), `skipped`. Failing:
+   `missing`, `wrong-version`, `stale`, `signed-out`, `unreachable`. Never decide a state yourself.
+4. **Browser MCP** (not `--publish`) — list the connected MCP servers; one exposing navigate, snapshot,
+   click, type and evaluate tools passes. Add it to the report as item `browser-mcp` (`ok` or
+   `missing`, mandatory, install block from reference section 1.2).
+5. **Report** — print every item in one table, before any question:
+
+   ```text
+   Novus preflight — windows
+    ✓ node                 node 24.22.2                 (18 or later)
+    ✓ java                 Java 17                      (17–21)
+    ✓ maven                Maven 3.9.9 at C:\…\mvn.cmd  (3.6.3 or later) — off PATH, used for this run
+    ✗ playwright-browsers  no chromium-1129 in …        (chromium-1129 in the Playwright cache)
+    ! maven-central        not reachable directly       (warning only: fine if Maven uses a proxy or mirror)
+   ```
+
+   `✓` passing, `✗` a failing mandatory item, `!` a failing item that is not mandatory (never blocks).
+   Show a `note` under its row.
+6. **Fix loop** — for each `✗` item, one at a time, in table order:
+   - `agentMayInstall: true` → ask (an inline one-line prompt, `common/question-format-guide.md`
+     exceptions), and wait for the answer:
+
+     ```text
+     <label> is <status> (found: <found>; needed: <required>). How do you want to fix it?
+     A) Install it for me — I will run the reference section 1.2 command for <id> on <os>
+     B) I'll do it myself — show me the commands
+     ```
+
+     For a `winget` command, add to option A: "(this accepts the package's license terms)".
+   - **A** → run the item's `install` block exactly as written: Windows blocks in PowerShell, the others
+     in the shell. Substitute only `<folder>` (ask the person for it first; default: a `Novus` folder next
+     to this repository) and `<temp>` (a new temporary folder). `novus-home`: rerun item 3 with
+     `--novus-home "<folder>"`. `novus-pin`: run it with the `env.NOVUS_HOME` value. `browser-mcp`: run
+     it, then stop — "Restart Claude Code, then rerun `/novus-automate <the same arguments>`" (a new
+     MCP server loads only when Claude Code starts).
+   - **B** → print the block (and its `note`), then wait for the person to say "done".
+   - `agentMayInstall: false` → ask nothing: print the block (or, with no block, the item's documentation
+     pointer from reference section 1.2) and why the person must run it — a sign-in, a `sudo` password, a
+     network or proxy setting — then wait for "done".
+   - After each A, B or "done": rerun item 3 (and item 4 for `browser-mcp`). An item still failing after
+     the agent's own install → stop with the command's output and the item's B commands; never try a
+     different command. An item still failing after "done" → show its row again and wait.
+   - Any other answer, or "stop" → stop, listing every item still failing.
+7. **Pass** — every mandatory item passes → print "Preflight passed" (with any `!` warnings) and go on.
+   From here on run every `java`, `mvn` and `git` command with the preflight's `env`: the
+   `pathPrepend` folders before PATH, plus `JAVA_HOME` and `NOVUS_HOME` when present. Name every install
+   the agent ran, with its result, in the audit entry (Step 11).
+
+## Step 2 — Cycle, state and enablement
 
 1. `git fetch origin`. Find the story's cycle exactly as `ve-list-work` Step 1 does: an open cycle on
    `origin/epic/*`, `origin/bug/*` or `origin/enhancement/*` whose `runtime-artifacts/aire-state.md`
@@ -64,33 +131,25 @@ numbers "R§n" below are its sections); every hash, probe and scan comes from
    origin".
 4. Record: `<TICKET-ID>`, `<title>`, item type (story / enhancement / bug, and whether it is an
    `epic-bugfix` bug), Base Branch `<base>`, docs branch, cycle open or archived.
-
-## Step 2 — Preconditions (each failure stops the run with its fix)
-
-1. **Enablement (NA-01)** — evaluate it yourself from Step 1's state, then load
+5. **Enablement (NA-01)** — evaluate it yourself from this state, then load
    `extensions/testing/novus-automation/novus-automation.md`. Disabled → stop and point to
    `AIRE-Annexus-Runbook.md` 6.5.2.
-2. **Repo host** — `common/repo-host.md` Section 2 access check.
-3. (Not for `--publish`) **Java 17–21 and Maven** — `java -version`, `mvn -v`.
-4. (Not for `--publish`) **Novus pin** — read the version from R§1. Find the local Maven repository
-   (`mvn help:evaluate -Dexpression=settings.localRepository -q -DforceStdout`). If
-   `com/3pillarglobal/novus-core-ui/<version>/` is missing there, run R§1's install procedure with every
-   `mvn` call's working directory inside the temporary worktree. `NOVUS_HOME` unset → stop with the
-   runbook 6.5.1 setup.
-5. (Not for `--publish`) **Browser MCP** — list the connected MCP servers; choose one that exposes
-   navigate, snapshot, click, type and evaluate tools. None → stop with R§1's install command.
-6. (Not for `--publish`) **Env mode** (decided in Step 3.1) also needs `az account show`.
+6. **Repo access** — `AZURE_REPOS`: `common/repo-host.md` Section 2's `az repos show` check (the
+   preflight covered the CLI and its extension). `GITHUB`: the preflight's `gh-auth` item covered it.
 
 ## Step 3 — Hosts and readiness (NA-02)
 
-1. **Mode** — `local` when both hosts are loopback, else `env`; apply `--mode` per NA-02.
+Run items 2–4 all, then stop once, listing every failure with its fix — never one failure per rerun.
+
+1. **Mode** — as decided in Step 1 item 2 (NA-02).
 2. **Host check** — each non-loopback host must be in `aut.allowedHosts`, read with
    `git show origin/<base>:tests/e2e/src/test/resources/application-test.properties`. Not listed, or no
-   scaffold on the Base Branch → stop: "host not allowed — use a loopback URL or add the host
-   (runbook 6.5.4)".
-3. **Probe** — `node <tools> probe <url>` for each URL; a non-zero exit → stop with its JSON error.
+   scaffold on the Base Branch → "host not allowed — use a loopback URL or add the host
+   (runbook 6.5.4)". The agent never adds a host itself.
+3. **Probe** — `node <tools> probe <url>` for each URL; a non-zero exit → its JSON error, plus "start the
+   application, or check the URL".
 4. **Board gate** (env mode) — read the story's status live (`common/tracker-sync.md` Section 4 read,
-   through the Status Map). Not in NA-02's allowed set → stop, naming the missing board move.
+   through the Status Map). Not in NA-02's allowed set → name the missing board move.
 
 ## Step 4 — Plan (NA-03)
 
@@ -102,6 +161,21 @@ numbers "R§n" below are its sections); every hash, probe and scan comes from
 2. Read each in-scope plan file with `git show`. Name the other plan files under "Not in scope".
 3. For every `### TC-…` case, decide selected / not selected with NA-03's rules. Record the System
    Under Test block's `TO CONFIRM`, if any, for `## Source`.
+4. **Credentials pre-check (NA-15 item `credentials`)** — derive each selected case's `<ROLE>` with
+   NA-06's rule and list the `AUT_<ROLE>_*` variables it will use (`AUT_<ROLE>_TOKEN` for API cases with
+   a token). Test each one without printing it: `node -e "process.exit(process.env.<NAME> ? 0 : 1)"`.
+   Any unset → ask once (an inline one-line prompt):
+
+   ```text
+   These selected cases need credentials that are not set: <NAME> (<TC-IDs>), …
+   A) Stop — I'll set them, restart Claude Code and rerun
+   B) Continue — those cases become not-automated (missing credentials)
+   ```
+
+   A → stop, showing how to set each one in the environment Claude Code starts from (Windows:
+   `setx <NAME> "<value>"` in the person's own terminal; macOS and Linux: an `export` line in their
+   shell profile). Never ask for, read back or write a value. B → go on; Step 10 item 1 excludes those
+   cases.
 
 ## Step 5 — Worktree and branch (NA-11)
 
@@ -167,8 +241,8 @@ API cases skip this step.
 
 ## Step 10 — Credentials check, then run once (NA-08, NA-12)
 
-1. For every selected case, check that each `AUT_<ROLE>_*` variable it uses is set (and
-   `AUT_<ROLE>_TOKEN` for API cases with a token). Missing → the case becomes `not-automated`
+1. Re-check, the same way as Step 4 item 4, that each `AUT_<ROLE>_*` variable a selected case uses is
+   set (and `AUT_<ROLE>_TOKEN` for API cases with a token). Missing → the case becomes `not-automated`
    (`missing credentials: AUT_<ROLE>_*`); exclude it in the suite file (R§9.10). Name every missing
    variable in the completion message ("set AUT_ADMIN_TOKEN in the environment this session starts
    from, then rerun") — never ask for its value and never write one.
@@ -218,7 +292,7 @@ API cases skip this step.
 
 ## Publish path (`--publish`)
 
-After Step 1 and the enablement and repo-host checks of Step 2:
+After Step 1 (run with `--publish`: `node`, `git` and the repo host CLI only) and Step 2:
 
 1. Derive the branch name (Section 8.1). `git ls-remote --heads origin <branch>` empty → stop:
    "nothing to publish".
