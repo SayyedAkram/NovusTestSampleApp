@@ -248,6 +248,68 @@ test('probe: a refused connection and an invalid URL are failures', async () => 
 });
 
 // ---------------------------------------------------------------------------------------------------
+// Markers (NA-09, NA-17) — which generated methods a fix round may change, and the re-stamp after it.
+
+function markedClass(bodies) {
+  // bodies: { methodName: { tc, body, stampedBody } } — the marker carries stampedBody's hash.
+  const parts = ['package com.tpg.automation.sample.t4821;', '', 'public class T4821E2eTests {'];
+  for (const [name, m] of Object.entries(bodies)) {
+    const stamped = tools.sha256(tools.normalise(m.stampedBody === undefined ? m.body : m.stampedBody));
+    parts.push(`    // aire:novus ${m.tc} case=${'c'.repeat(64)} body=${stamped}`);
+    parts.push('    @MetaData(testCaseId = "' + m.tc + '")', '    @Test', `    public void ${name}() {${m.body}}`, '');
+  }
+  parts.push('}');
+  return parts.join('\n');
+}
+
+test('markers: a method whose body still matches is clean; a changed one is hand-edited', () => {
+  const body = '\n        step("Open the items page");\n    ';
+  const src = markedClass({
+    tcE2e01Save: { tc: 'TC-E2E-01', body },
+    tcE2e02Edit: { tc: 'TC-E2E-02', body: '\n        step("changed by a person");\n    ', stampedBody: body },
+  });
+  const r = tools.markersInSource(src);
+  assert.deepStrictEqual(r.map((m) => [m.tc, m.method, m.state]), [
+    ['TC-E2E-01', 'tcE2e01Save', 'clean'],
+    ['TC-E2E-02', 'tcE2e02Edit', 'hand-edited'],
+  ]);
+  assert.strictEqual(r[0].caseHash, 'c'.repeat(64));
+  // CRLF and trailing spaces do not count as an edit.
+  assert.strictEqual(tools.markersInSource(src.replace(/\n/g, '  \r\n'))[0].state, 'clean');
+});
+
+test('markers: a fix round re-stamps only the method it changed; the hand edit stays protected', () => {
+  const dir = tmpDir();
+  const file = path.join(dir, 'T4821E2eTests.java');
+  const original = '\n        step("Press Save");\n    ';
+  fs.writeFileSync(file, markedClass({
+    tcE2e01Save: { tc: 'TC-E2E-01', body: original },
+    tcE2e02Edit: { tc: 'TC-E2E-02', body: '\n        step("hand edit");\n    ', stampedBody: original },
+  }));
+  let r = tools.markersIn(dir);
+  assert.deepStrictEqual(r.markers.map((m) => m.state), ['clean', 'hand-edited']);
+
+  // The fix round changes TC-E2E-01's body, then writes the new body hash into its marker (hash-body).
+  let src = fs.readFileSync(file, 'utf8').replace('step("Press Save");', 'step("Press Save");\n        actor.wantsTo(check);');
+  fs.writeFileSync(file, src);
+  assert.strictEqual(tools.markersIn(file).markers[0].state, 'hand-edited', 'before the re-stamp it looks edited');
+  const fixed = tools.hashBody(file, 'tcE2e01Save');
+  src = src.replace(/(aire:novus TC-E2E-01 case=\S+ body=)\S+/, `$1${fixed.hash}`);
+  fs.writeFileSync(file, src);
+  r = tools.markersIn(file);
+  assert.deepStrictEqual(r.markers.map((m) => m.state), ['clean', 'hand-edited']);
+  assert.strictEqual(r.ok, true);
+});
+
+test('markers: a marker with no method after it is reported', () => {
+  const r = tools.markersInSource('class X {\n    // aire:novus TC-E2E-09 case=a body=b\n}\n');
+  assert.strictEqual(r[0].state, 'no-method');
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'X.java'), 'class X {\n    // aire:novus TC-E2E-09 case=a body=b\n}\n');
+  assert.strictEqual(tools.markersIn(dir).ok, false);
+});
+
+// ---------------------------------------------------------------------------------------------------
 // Preflight (NA-15) — every check runs against a fake machine: no real tool is called.
 
 const PREFLIGHT_IDS = ['node', 'git', 'java', 'maven', 'novus-pin', 'novus-home', 'playwright-browsers',
@@ -447,10 +509,20 @@ test('preflight: --publish checks only node, git and the repo host; every other 
   const noAz = { ...GOOD_EXECS, 'az --version': { code: null, out: '' } };
   r = await tools.preflight({}, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noAz }).ctx);
   assert.deepStrictEqual(r.failing, ['az']);
+
+  // --fix-pr (NA-17) runs with --no-board: no az needed on a GitHub repo, but Java, Maven and the rest are.
+  r = await tools.preflight({ noBoard: true, host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noAz }).ctx);
+  assert.strictEqual(r.ok, true);
+  assert.ok(!r.items.some((i) => i.id.startsWith('az')));
+  assert.ok(['java', 'maven', 'novus-pin', 'playwright-browsers'].every((id) => item(r, id)));
+  r = await tools.preflight({ noBoard: true, host: 'AZURE_REPOS' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: signedOut }).ctx);
+  assert.deepStrictEqual(r.items.filter((i) => i.id.startsWith('az')).map((i) => i.id), ['az', 'az-devops'], 'Azure Repos still needs the CLI, not the board sign-in');
+  assert.strictEqual(r.ok, true);
 });
 
 test('preflight: flags are validated', () => {
   assert.deepStrictEqual(tools.parseFlags(['--mode', 'env', '--host', 'GITHUB', '--publish']), { mode: 'env', host: 'GITHUB', publish: true });
+  assert.deepStrictEqual(tools.parseFlags(['--no-board', '--host', 'GITHUB']), { noBoard: true, host: 'GITHUB' });
   assert.ok(tools.parseFlags(['--mode', 'prod']).error);
   assert.ok(tools.parseFlags(['--host', 'GITLAB']).error);
   assert.ok(tools.parseFlags(['--bogus']).error);

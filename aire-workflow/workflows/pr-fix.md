@@ -95,6 +95,7 @@ framework's own output by record, not by login (Step 4.3).
 |---|---|
 | The PR is **MERGED** (e.g. the Verification Engineer rejected an epic story via `ve-list-work` after its `[STORY]` PR merged — the story is now `Bug fixing`) | A merged PR cannot be updated. The finding is a bug raised with `/raise-defect` (linked to the story) and fixed under that bug (`common/status-model.md` Section 3). |
 | The PR is **CLOSED without merging** | Reopen it first, then `pr-fix`; or re-run the owning implement workflow. |
+| The PR is an `[AUTO]` PR (Novus tests, head `automation/<TICKET-ID>-…`) | Route to `/novus-automate <TICKET-ID> --fix-pr <PR-NUMBER>` (`extensions/testing/novus-automation/novus-automation.md` NA-17): it applies the review inside the story's own test files and updates the same PR. |
 | The PR is an `[EPIC]` PR, a `[TEST]` PR (Verification Engineer test plans), a `[STITCH]` PR or a distribution PR | Out of scope. Test-plan PRs are amended with `ve-list-work` Option C or `/ve-implement`. |
 | The review comment is on a PR not raised by AIRE (no `ai-generated` label) | Out of scope — there is no story, spec or evidence to re-run against. |
 

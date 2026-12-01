@@ -1198,7 +1198,7 @@ that checks everything the run needs and shows the result as one table:
 | Playwright's Chromium | the build for Playwright 1.46.0 |
 | Browser MCP | `@playwright/mcp@0.0.86` connected to Claude Code |
 | GitHub CLI signed in, or Azure CLI with `azure-devops` | the repo host of `origin` |
-| `az login` | every run except `--publish` (the run reads the ticket's status and tags) |
+| `az login` | every run except `--publish` and `--fix-pr` (the run reads the ticket's status and tags) |
 | Test credentials `AUT_<ROLE>_*` | checked once the plan's cases are known |
 
 For each missing item it asks, one at a time:
@@ -1246,7 +1246,7 @@ as enabled without a row (an explicit `No` row still disables it).
 - **Which tickets**: only a story or enhancement that is **In Testing** on the board AND carries the tag
   **`ve-verified`**, read live on every run, local or env. The Verification Engineer adds the tag on
   the board (the work item's Tags) once they have verified the story. Bugs are never automated.
-  `--publish` needs neither.
+  `--publish` and `--fix-pr` (6.5.7) need neither.
 - **Local** (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`): no allow-list needed; never sign-off.
 - **Env** (any other host): the host must be in the Base Branch's allow-list.
 - Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
@@ -1315,6 +1315,28 @@ that no longer compiles is named for a rerun.
 | Hand-edit conflict | The case changed and its method was edited by hand: merge the change into the method yourself |
 | Audit written in place, uncommitted | Commit `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` with your next change |
 | Docs push failed | Push the docs branch by hand; the automation branch is unaffected |
+| `pr-fix` refuses an `[AUTO]` PR | Expected: run `/novus-automate <TICKET-ID> --fix-pr <PR>` instead (6.5.7) |
+| `--fix-pr`: "the [AUTO] tests are merged" | A merged test is fixed by hand in a normal PR; its method then shows as hand-edited |
+| `--fix-pr`: "reopen the [AUTO] PR" | Reopen it on the repo host, then rerun `--fix-pr` |
+
+### 6.5.7 When the `[AUTO]` PR is rejected
+
+Reviewers comment on the `[AUTO]` PR (or request changes) as on any PR. Then run:
+
+```text
+/novus-automate <TICKET-ID> --fix-pr [PR-NUMBER] [--url <base-url>]
+```
+
+- It reads every comment since the last fix round, sorts each one into a class, announces the list,
+  fixes what belongs in the story's own test files, re-checks changed locators on the live page, compiles,
+  runs once, pushes to the same branch (the PR updates) and replies to every comment.
+- **Not fixed in the code, by design**: a check or step the test plan does not contain (the reply sends
+  it to the Verification Engineer — `ve-list-work` Option C; the next normal run picks up the merged plan
+  change); a sleep, retry or weaker check (declined, citing the rule); a product defect the test exposed
+  (`/raise-defect`); a method someone edited by hand (left for that person).
+- No board check: the story can be in any status while its `[AUTO]` PR is open. `--url` is needed only
+  when a locator, check or step changes — otherwise it asks for one only if needed.
+- One round per run. Reviewers resolve threads, approve and merge; AIRE never does.
 
 
 ---

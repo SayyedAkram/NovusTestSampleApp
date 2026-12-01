@@ -10,7 +10,9 @@
 //   scan <dir>                       do-not-use patterns + missing @Test annotations (*.java)
 //                                    + URL literals (*.java, *.properties). Exit 1 on findings.
 //   url-scan <dir>                   URL literals only. Exit 1 on findings.
-//   preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--state <file>]
+//   markers <java-file|dir>          every aire:novus marker and its method's state: clean (body hash
+//                                    matches), hand-edited, or no-method. Exit 1 only on no-method.
+//   preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>]
 //             [--novus-home <dir>]   machine prerequisites (NA-15). Reports only, installs nothing.
 //                                    Exit 0 when every mandatory item passes, 1 otherwise.
 //
@@ -160,6 +162,40 @@ function hashBody(javaFile, method) {
   const body = methodBody(fs.readFileSync(javaFile, 'utf8'), method);
   if (body === null) return { ok: false, error: `method ${method} not found in ${javaFile}` };
   return { ok: true, method, hash: sha256(normalise(body)) };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Markers (NA-09, NA-17): every `// aire:novus <TC-ID> case=<hash> body=<hash>` line and whether the
+// method it annotates still has the body it was generated (or last fixed) with.
+
+function markersInSource(src) {
+  const text = String(src).replace(/\r\n?/g, '\n');
+  const lines = text.split('\n');
+  const out = [];
+  lines.forEach((line, i) => {
+    const m = line.match(/^\s*\/\/ aire:novus (\S+) case=(\S+) body=(\S+)\s*$/);
+    if (!m) return;
+    // The method the marker annotates: the first "void <name>(" declaration after it.
+    const decl = lines.slice(i + 1).join('\n').match(/\bvoid\s+(\w+)\s*\(/);
+    const method = decl ? decl[1] : null;
+    const body = method ? methodBody(text, method) : null;
+    const actual = body === null ? null : sha256(normalise(body));
+    out.push({
+      tc: m[1], line: i + 1, method, caseHash: m[2], bodyHash: m[3], actualBodyHash: actual,
+      state: actual === null ? 'no-method' : actual === m[3] ? 'clean' : 'hand-edited',
+    });
+  });
+  return out;
+}
+
+function markersIn(target) {
+  const files = fs.statSync(target).isDirectory() ? walk(target).filter((f) => f.endsWith('.java')) : [target];
+  const markers = [];
+  for (const file of files) {
+    const rel = fs.statSync(target).isDirectory() ? path.relative(target, file).split(path.sep).join('/') : path.basename(file);
+    for (const mk of markersInSource(fs.readFileSync(file, 'utf8'))) markers.push({ file: rel, ...mk });
+  }
+  return { ok: markers.every((mk) => mk.state !== 'no-method'), markers };
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -674,7 +710,8 @@ async function preflight(opts = {}, ctxOverrides = {}) {
       add('gh-auth', auth.code === 0 ? 'ok' : 'signed-out', auth.code === 0 ? 'signed in' : 'not signed in');
     }
   }
-  const needAz = opts.host === 'AZURE_REPOS' || !publish;
+  const board = !publish && !opts.noBoard;   // --fix-pr runs with --no-board (NA-17)
+  const needAz = opts.host === 'AZURE_REPOS' || board;
   if (needAz) {
     const az = ctx.exec('az', ['--version']);
     add('az', az.code === 0 ? 'ok' : 'missing', az.code === 0 ? (String(az.out).match(/azure-cli\s+(\S+)/) || ['', 'installed'])[1] : 'not found');
@@ -682,7 +719,7 @@ async function preflight(opts = {}, ctxOverrides = {}) {
       // az boards (the board gate) and az repos both need the extension.
       const ext = ctx.exec('az', ['extension', 'show', '--name', 'azure-devops']);
       add('az-devops', ext.code === 0 ? 'ok' : 'missing', ext.code === 0 ? 'installed' : 'not installed');
-      if (!publish) {
+      if (board) {
         const acct = ctx.exec('az', ['account', 'show']);
         add('az-login', acct.code === 0 ? 'ok' : 'signed-out', acct.code === 0 ? 'signed in' : 'not signed in');
       }
@@ -718,6 +755,7 @@ function parseFlags(args) {
     else if (a === '--host') out.host = args[++i];
     else if (a === '--state') out.state = args[++i];
     else if (a === '--novus-home') out.novusHome = args[++i];
+    else if (a === '--no-board') out.noBoard = true;
     else return { error: `unknown option: ${a}` };
   }
   if (out.mode && !['local', 'env'].includes(out.mode)) return { error: `--mode must be local or env, not ${out.mode}` };
@@ -732,7 +770,7 @@ function print(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main(argv) {
   const [cmd, a, b] = argv;
-  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--state <file>] [--novus-home <dir>]` }); return 2; };
+  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>]` }); return 2; };
   switch (cmd) {
     case 'probe': {
       if (!a) return usage();
@@ -744,6 +782,7 @@ async function main(argv) {
     case 'hash-body': { if (!a || !b) return usage(); const r = hashBody(a, b); print(r); return r.ok ? 0 : 2; }
     case 'scan': { if (!a) return usage(); const r = scanDir(a); print(r); return r.ok ? 0 : 1; }
     case 'url-scan': { if (!a) return usage(); const r = scanDir(a, { urlOnly: true }); print(r); return r.ok ? 0 : 1; }
+    case 'markers': { if (!a) return usage(); const r = markersIn(a); print(r); return r.ok ? 0 : 1; }
     case 'preflight': {
       const flags = parseFlags(argv.slice(1));
       if (flags.error) return usage(flags.error);
@@ -760,7 +799,7 @@ module.exports = {
   doNotUsePatterns, checkDoNotUse, checkAnnotations, urlProblem, checkUrlsJava, checkUrlsProperties,
   scanDir, probe, main,
   REQUIRED, referencePin, prerequisiteTable, installCommands, compareVersions, parseJavaMajor, parseMaven,
-  expandGlob, preflight, parseFlags,
+  expandGlob, preflight, parseFlags, markersInSource, markersIn,
 };
 
 if (require.main === module) {

@@ -13,14 +13,17 @@ description: >
   source — then generates, compiles, scans and runs the tests ONCE, and records every case's state and
   reason in tests/e2e/automation/<TICKET-ID>.md. Works on its own automation/<TICKET-ID>-<title> branch
   in a .aire-automation/ worktree and writes only tests/e2e/ there, plus one audit entry. Raises the
-  [AUTO] PR only after the story's own PR has merged; `--publish` raises a deferred one without a run.
+  [AUTO] PR only after the story's own PR has merged; `--publish` raises a deferred one without a run;
+  `--fix-pr` applies the review of a rejected, still-open [AUTO] PR inside the story's own test files
+  and updates the same PR, replying to every comment.
   Never touches test-plans/, the Story Tracker or board status, and is never Verification Engineer
   sign-off.
 when_to_use: >
   Trigger when the user says: "/novus-automate 4821 --url …", "/novus-automate 1.2 --url …",
   "/novus-automate 4821 --publish", "novus-automate", "automate the test cases for 4821",
   "automate story 1.2's manual tests", "generate Novus tests for 4821", "automate the manual tests on
-  localhost", "automate the tests against DEV", "raise the AUTO PR for 4821", "check the Novus
+  localhost", "automate the tests against DEV", "raise the AUTO PR for 4821", "the AUTO PR was rejected", "fix the AUTO PR",
+  "/novus-automate 4821 --fix-pr", "address the review on the Novus PR", "check the Novus
   prerequisites", "is my machine ready for novus-automate".
 allowed-tools: Read Grep Glob Bash Write Edit
 ---

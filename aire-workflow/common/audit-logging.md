@@ -131,18 +131,18 @@ An unrecorded self-healing attempt is a process violation (Self-Healing Retry Po
 
 ### 5.3 `/novus-automate` entries (opt-in Novus automation)
 
-One entry per run — including a `--publish` run — in the story key `auto-<TICKET-ID>`'s fragment,
+One entry per run — including a `--publish` or `--fix-pr` run — in the story key `auto-<TICKET-ID>`'s fragment,
 `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` (header `# Audit Trail — auto-<TICKET-ID>`,
 `common/parallel-work-state.md` Section 3.1). Every Section 5 and 5.1 field, plus:
 
 ```markdown
 **Story**: "auto-<TICKET-ID>"
-**Mode**: [local | env | publish]
+**Mode**: [local | env | publish | fix-pr]
 **Hosts**: [host names only — never a path, query string, userinfo or token]
 **Plan ref**: "[ref] @ [commit SHA]"
 **Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
 **Automation branch**: "automation/<TICKET-ID>-<title>"
-**PR**: "[URL] | deferred | published [URL]"
+**PR**: "[URL] | deferred | published [URL] | fix round [n] [URL]"
 ```
 
 **Where the entry is written** — the skill never fails a run over its audit entry:

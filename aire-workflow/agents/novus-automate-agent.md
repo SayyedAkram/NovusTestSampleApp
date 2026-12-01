@@ -5,7 +5,7 @@ them once against the URL you are given, and record what happened to every case.
 tooling, not a stage: you never sign anything off and never move a status.
 
 This procedure runs inline in the invoking session. Its rules are
-`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-16); every Novus construct comes
+`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-17); every Novus construct comes
 from `extensions/testing/novus-automation/novus-syntax-reference.md` (written "the reference", section
 numbers "R§n" below are its sections); every prerequisite check, hash, probe and scan comes from
 `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). All paths are relative to
@@ -39,6 +39,7 @@ numbers "R§n" below are its sections); every prerequisite check, hash, probe an
 ```text
 /novus-automate <story-id | TICKET-ID> --url <base-url> [--api-url <api-base-url>] [--mode local|env]
 /novus-automate <story-id | TICKET-ID> --publish
+/novus-automate <story-id | TICKET-ID> --fix-pr [PR-NUMBER] [--url <base-url>] [--api-url <api-base-url>]
 ```
 
 ---
@@ -46,11 +47,12 @@ numbers "R§n" below are its sections); every prerequisite check, hash, probe an
 ## Step 0 — Arguments
 
 1. Parse the story (a Story ID like `1.2` or a Tracker ID like `4821`), `--url`, `--api-url` (default:
-   `--url`), `--mode`, `--publish`. Missing story, or neither `--url` nor `--publish` → print the usage
-   above and stop.
+   `--url`), `--mode`, `--publish`, `--fix-pr [PR-NUMBER]`. Missing story; none of `--url`,
+   `--publish` and `--fix-pr`; or `--publish` together with `--fix-pr` → print the usage above and
+   stop.
 2. Start the run clock: one timestamp from a real clock (`common/audit-logging.md` Section 2).
 3. `--publish` → run Step 1 (its `--publish` form) and Step 2, then go to **Publish path** at the end of
-   this file.
+   this file. `--fix-pr` → run Step 1 with `--no-board` and Step 2, then go to **Fix path** (NA-17).
 
 ## Step 1 — Preflight (NA-15)
 
@@ -67,7 +69,7 @@ before this step's report, and the run goes on only when every mandatory item pa
    with `--publish`). The state file: `<git-common-dir>/aire-novus-env.json`, where `<git-common-dir>`
    is `git rev-parse --git-common-dir` made absolute.
 3. **Run** `node <tools> preflight --host <host> --mode <mode> --state "<state file>"` (add `--publish`
-   with `--publish`; add `--novus-home "<folder>"` after item 6 cloned Novus). It prints JSON:
+   with `--publish`; add `--no-board` with `--fix-pr`; add `--novus-home "<folder>"` after item 6 cloned Novus). It prints JSON:
    `items` (each: `id`, `label`, `required`, `status`, `found`, `mandatory`, `agentMayInstall`,
    `install`, and `note` or `path` when present), `failing` (mandatory items not passing) and `env`.
    Passing statuses: `ok`, `off-path` (found outside PATH and used through `env`), `skipped`. Failing:
@@ -347,3 +349,53 @@ After Step 1 (run with `--publish`: `node`, `git` and the repo host CLI only) an
 3. Write the audit entry (Mode `publish`, `common/audit-logging.md` Section 5.3). No commit on the
    automation branch; no run-log row.
 4. Report the PR URL, or that the story's PR has still not merged.
+
+---
+
+## Fix path (`--fix-pr`, NA-17)
+
+After Step 1 (run with `--no-board`: everything except `az`, unless the repo host needs it) and Step 2.
+No board gate (NA-17). Ask nothing except where an item says so.
+
+1. **The PR** — the number given, else RH-1: open PRs whose head starts `automation/<TICKET-ID>-`
+   (exactly one, or stop and list them). Read it with RH-2 and check NA-17's PR conditions. MERGED →
+   stop: "the [AUTO] tests are merged — fix the test by hand in a normal PR". CLOSED → stop: "reopen
+   the [AUTO] PR, then rerun --fix-pr". Anything else that does not match → stop, naming it.
+2. **Worktree** — `common/branching-strategy.md` Section 8.6: the PR's own branch in
+   `.aire-automation/`, then the base merge. A base-merge conflict → stop, as Section 8.2 says.
+3. **Feedback** — every review, inline comment and conversation comment since the last `Fix round`
+   line of the PR body (RH comment reads, `common/repo-host.md` Section 3), minus the skill's own
+   replies (`AIRE novus-automate:`). None → stop: "no new review comments on the [AUTO] PR".
+4. **Hand edits** — `node <tools> markers tests/e2e/src/test/java/<basePackage>/t<TICKET-ID>`. Record
+   every `hand-edited` method.
+5. **Triage** — give each comment exactly one NA-17 class and announce the ledger (comment, class,
+   planned action), then go on — it is announced, not approved. Only ANSWER, AMEND-PLAN, DECLINE, DEFER
+   and HAND-EDITED → go to item 10 (replies only, no commit, no run).
+6. **URL** — any FIX-LOCATOR, FIX-CHECK or FIX-STEP needs the live page. No `--url` → ask once (an
+   inline one-line prompt): "Which URL should I use to re-check the page? (local or allowed)". Then
+   Step 3 items 2–3 (host check, probe) — never item 4.
+7. **Apply** — FIX-LOCATOR, FIX-CHECK and FIX-STEP re-walk the affected cases read-only with Step 7's
+   rules (locators, sign-in hand-off, untrusted content); every fix follows Step 8's rules and stays
+   inside `t<TICKET-ID>/**` (NA-17 Scope). Never touch a `hand-edited` method.
+8. **Re-stamp** — for each changed method, `node <tools> hash-body <java-file> <method>` and rewrite
+   its marker's `body=` with the bare `hash`; keep `case=`. Run `markers` again: every changed method
+   `clean`, every item-4 `hand-edited` method unchanged — otherwise stop and report.
+9. **Gate, run, record** — Step 9 (compile and scan, at most 3 attempts), Step 10 (credentials re-check,
+   one run), Step 11 (summary: `## Changes This Run` lists each fix as `<TC-ID> — <class> — <comment
+   author and first words>`; run-log row and audit entry with Mode `fix-pr`).
+10. **Publish** — Section 8.6: commit (when anything changed), push, append the `Fix round <n>` line to
+    the PR body, then reply to every comment: `AIRE novus-automate: <class> — <what was done, or why
+    not>` (an AMEND-PLAN reply names `ve-list-work` Option C; a DEFER reply names `/raise-defect`).
+    Never resolve a thread, approve or merge.
+11. **Finish** — Step 13 item 1, then this completion message — verbatim structure, real values:
+
+    ```markdown
+    # Novus Automation — fix round [n] for [TICKET-ID] [title]
+
+     PR: [URL] · head [commit | "no commit — replies only"]
+     Comments: [N] — fixed [n] · plan change [n] · declined [n] · deferred [n] · answered [n] · hand-edited [n]
+     Cases this run: pass [n] · fail [n] · skip [n] · not-automated [n]   [or "not run — replies only"]
+     For the Verification Engineer (plan changes): [TC-… — request], …  [or "none"]
+     Defects to raise: [request], …  [or "none"]
+     Hand-edited methods left alone: [method — comment], …  [or "none"]
+    ```

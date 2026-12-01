@@ -39,9 +39,9 @@ needs a sign-in, a secret, a restart or a decision only they can make. A section
 | `maven-central` | Direct access to Maven Central | reachable | never (warning only: a proxy or mirror may serve Maven) | no |
 | `gh` | GitHub CLI | installed | repo host `GITHUB` | yes |
 | `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` | no |
-| `az` | Azure CLI | installed | every run except `--publish` (the board gate), or repo host `AZURE_REPOS` | yes |
-| `az-devops` | Azure CLI `azure-devops` extension | installed | every run except `--publish` (`az boards`), or repo host `AZURE_REPOS` | yes |
-| `az-login` | Azure CLI signed in | `az account show` passes | every run except `--publish` (the board gate reads the ticket) | no |
+| `az` | Azure CLI | installed | every run except `--publish` and `--fix-pr` (the board gate), or repo host `AZURE_REPOS` | yes |
+| `az-devops` | Azure CLI `azure-devops` extension | installed | every run except `--publish` and `--fix-pr` (`az boards`), or repo host `AZURE_REPOS` | yes |
+| `az-login` | Azure CLI signed in | `az account show` passes | every run except `--publish` and `--fix-pr` (the board gate reads the ticket) | no |
 | `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | not `--publish` | yes (a restart follows) |
 | `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role | no |
 
@@ -458,6 +458,10 @@ tests/e2e/
   string literals, text blocks, character literals, line comments and block comments.
 - **Normalisation** (both): CRLF and CR → LF; trailing whitespace removed per line; runs of blank lines
   → one; leading and trailing blank lines removed. Then SHA-256, lower-case hex.
+- **Fix rounds (NA-17)**: a method changed by `--fix-pr` gets its marker's `body=` rewritten with its new
+  `hash-body` value; `case=` stays, so a later plan change still regenerates it. `node <tools> markers
+  <java-file|dir>` reports each marked method `clean`, `hand-edited` or `no-method`.
+- **Run-log Mode**: `local`, `env` or `fix-pr` (a `--publish` run adds no row).
 - **Tools**: `node <tools> hash-case <plan-file> <TC-ID>`, `node <tools> hash-body <java-file> <method>`.
   Each prints JSON (`{"ok": true, …, "hash": "<64 hex>"}`); the marker takes only the `hash` value.
 

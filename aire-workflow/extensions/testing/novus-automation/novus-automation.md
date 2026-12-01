@@ -9,7 +9,7 @@ tests (Java 17, Spring Boot, TestNG, Playwright) under `tests/e2e/`, runs them o
 and records what happened.
 
 **Scope of these rules**: they apply ONLY inside `/novus-automate`. No other stage loads this file;
-every other stage reports NA-01 … NA-16 as N/A in its compliance summary
+every other stage reports NA-01 … NA-17 as N/A in its compliance summary
 (`common/extensions-loading.md` Sections 2 and 5).
 
 **Companion files** (same folder):
@@ -17,7 +17,7 @@ every other stage reports NA-01 … NA-16 as N/A in its compliance summary
 | File | Role |
 |---|---|
 | `novus-syntax-reference.md` | The normative Novus source: pin, API catalogue, import allow-list, do-not-use list, selector forms, templates, worked examples |
-| `novus-tools.cjs` | Deterministic helpers: `preflight`, `probe`, `hash-case`, `hash-body`, `scan`, `url-scan`. Prerequisite checks, hashes and scans are never computed by the model |
+| `novus-tools.cjs` | Deterministic helpers: `preflight`, `probe`, `hash-case`, `hash-body`, `markers`, `scan`, `url-scan`. Prerequisite checks, hashes and scans are never computed by the model |
 
 **Blocking findings**: a rule violation stops the run at the step that detects it, with the rule ID,
 what failed and how to fix it. Nothing is pushed after a stop (`common/branching-strategy.md` Section
@@ -57,7 +57,7 @@ this itself, BEFORE loading this file, from the cycle state it reads with `git s
   `--mode local` is refused unless both hosts are loopback.
 - **Probe**: `node <tools> probe <url>` must exit 0 (HTTP status below 500 within a 15-second timeout,
   redirects followed, TLS errors reported as failures) for each URL.
-- **Board gate** (every run except `--publish`, in local and env mode alike): the skill automates only
+- **Board gate** (every run except `--publish` and `--fix-pr` (NA-17), in local and env mode alike): the skill automates only
   a story or enhancement that is `In Testing` on the board and carries the tag `ve-verified`. Both are read live in one call — the status through
   `common/tracker-sync.md` Section 4 "Reading a status live" and the `### Status Map`, the tag through
   "Reading tags live" (compared ignoring case). The Verification Engineer adds the tag on the board
@@ -67,7 +67,7 @@ this itself, BEFORE loading this file, from the cycle state it reads with `git s
 
 **Verification**:
 - No browser walk, file write or commit happens before all four checks pass
-- Every run except `--publish` read the ticket's status and tags live; a bug, a status other than
+- Every run except `--publish` and `--fix-pr` read the ticket's status and tags live; a bug, a status other than
   `In Testing`, or a missing `ve-verified` tag was refused
 - A local-mode summary carries "not Verification Engineer sign-off"
 - Production hosts are never listed (a team rule recorded in `aut.allowedHosts`' comment line)
@@ -365,6 +365,61 @@ plus extra Pass/Fail conditions (for example `3/3`); `Preconditions` = `checked`
 
 ---
 
+## Rule NA-17: [AUTO] PR Rework
+
+**Rule**: A rejected `[AUTO]` PR that is still open is fixed only with
+`/novus-automate <TICKET-ID> --fix-pr [PR-NUMBER]`, which updates the same PR. `pr-fix` does not
+handle `[AUTO]` PRs; it routes them here (`workflows/pr-fix.md` Section 1.5).
+- **The PR**: OPEN, titled `[AUTO][<TICKET-ID>]`, labelled `ai-generated`, head
+  `automation/<TICKET-ID>-…`, target the Base Branch. MERGED → out of scope: the test is fixed by hand
+  in a normal PR, and its method then shows as hand-edited. CLOSED → stop: reopen it first.
+- **Gates**: the preflight (NA-15) and enablement (NA-01) apply. The board gate (NA-02) does not — it was
+  passed when the tests were generated, and the open PR is the authority now. The host check and probe
+  (NA-02) apply whenever the round walks the live page.
+- **Feedback**: every human review, inline comment and conversation comment posted since the last fix
+  round. The skill's own output is told apart by record, not by login: its replies start
+  `AIRE novus-automate:` and its rounds are the `Fix round` lines of the PR body.
+- **Hand edits first**: `node <tools> markers` on the story's test classes before any change. A
+  `hand-edited` method is never changed by a fix round.
+- **Classes** — every comment gets exactly one, and one reply:
+
+  | Class | The comment asks for | What the round does |
+  |---|---|---|
+  | FIX-LOCATOR | a sturdier or correct locator | Re-resolves it on the live page with NA-05's order. No better form exists → DEFER, asking the developers for a `data-testid` |
+  | FIX-CHECK | a check the case's Expected result or Pass/Fail criteria already require | Adds it (NA-16) |
+  | FIX-STEP | the steps to follow the plan | Regenerates the case from the plan |
+  | FIX-STRUCTURE | naming, layout, reuse (a macro), readability, within the reference's rules | Changes it inside `t<TICKET-ID>/**` |
+  | FIX-LITERAL | a URL or credential literal removed | Moves it to `urlService` / `Credentials` (NA-08) |
+  | AMEND-PLAN | a step or check the plan does not contain | No code change. The reply routes it to the Verification Engineer (`ve-list-work` Option C); the next normal run regenerates the case once the plan change merges |
+  | DECLINE | what a rule forbids: a sleep, a retry, a weaker check, a construct outside the catalogue (NA-07), a change to the scaffold or another story (R6) | Not applied; the reply cites the rule |
+  | DEFER | a product defect the test exposed, or work outside this story | Not applied; the reply recommends `/raise-defect` or names the owner |
+  | ANSWER | a question | A reply only |
+  | HAND-EDITED | a change to a method a person edited | Not applied; the reply says to change it by hand, or revert the edit and rerun |
+
+  A conflict with the Base Branch is not a class: the base merge (`common/branching-strategy.md`
+  Section 8.2) resolves it, and the compile gate proves it.
+- **Scope**: changes only inside `t<TICKET-ID>/**` and the story's own suite, summary and run log
+  (NA-06, NA-12) — never the scaffold, another story, or `test-plans/`.
+- **Re-stamp**: every method the round changes gets its marker's `body=` rewritten with its new
+  `hash-body` value; `case=` stays. After the round, `markers` shows every changed method `clean` and
+  every hand-edited method unchanged.
+- **Run and record**: the compile and scan gate (NA-12), one run, the summary rewritten (its
+  `## Changes This Run` lists each fix with its class and comment), one run-log row and one audit entry
+  with Mode `fix-pr`.
+- **Publish**: commit on the same branch and push (the push updates the PR); append one
+  `Fix round <n>` line to the PR body; reply to every comment. Never force-push, resolve a thread,
+  approve or merge — reviewers do that.
+- **One round per invocation**: no automatic loop. A reviewer who rejects again gets another
+  `--fix-pr` run.
+
+**Verification**:
+- Every comment since the last round has exactly one class and one reply
+- No change outside the story's own files; changed methods are re-stamped `clean`; no hand-edited method
+  changed
+- No failing test was retried, weakened or rewritten to pass
+
+---
+
 ## Enforcement Integration
 
 | Agent step (`novus-automate-agent.md`) | Rules |
@@ -381,3 +436,4 @@ plus extra Pass/Fail conditions (for example `3/3`); `Preconditions` = `checked`
 | 10 Credentials check, run once | NA-03, NA-08, NA-12, NA-16 |
 | 11 Record | NA-10, NA-13, NA-16 |
 | 12 Publish | NA-11 |
+| Fix path (`--fix-pr`) | NA-17, NA-09, NA-12, NA-15 |

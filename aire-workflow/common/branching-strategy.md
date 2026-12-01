@@ -427,3 +427,19 @@ If `origin/<branch>` does not exist it stops with `nothing to publish`. It write
 but makes no commit on the automation branch.
 
 Humans approve and merge the `[AUTO]` PR under the Base Branch's policy. AIRE never merges it.
+
+### 8.6 Fixing a rejected `[AUTO]` PR (`--fix-pr`)
+
+`/novus-automate <TICKET-ID> --fix-pr [PR-NUMBER]` (`extensions/testing/novus-automation/novus-automation.md`
+NA-17) works on the PR's own head branch, so the push updates the same PR:
+
+1. Open or reuse `.aire-automation/` on that branch exactly as Section 8.2 does (leftover check, then
+   `git -C .aire-automation pull --ff-only`), then the base merge. History is never rewritten: no
+   rebase, no amend, no force-push.
+2. Commit with Section 8.3's staged-paths check and the message
+   `test(e2e): fix round <n> for <TICKET-ID> — <k> review comments` (`AIRE-Version: [N]` trailer), then
+   push. A round that only replies makes no commit.
+3. Append one line to the PR body with RH-4:
+   `Fix round <n> — <ISO date>: fixed <a> · plan change <b> · declined <c> · deferred <d> · answered <e> · hand-edited <f> · head <short SHA>`.
+   `<n>` is one more than the last `Fix round` line (1 when there is none).
+4. Remove the worktree as Section 8.2 item 7 says. Never resolve a review thread, approve or merge.

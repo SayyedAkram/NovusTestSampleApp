@@ -41,6 +41,12 @@ With `AUT_ADMIN_TOKEN` unset, both API cases become `not-automated` —
    `FIXTURE_TOKEN` value from step 6). Without it both API cases end `not-automated`. Then run
    `/novus-automate 4821 --url http://localhost:3000`.
 
+**Fix-round check (NA-17)**: on the `[AUTO]` PR, comment "TC-API-01 should also check the response
+has an `items` array" (FIX-CHECK) and "add a Thread.sleep(2000) before Save" (DECLINE). Run
+`/novus-automate 4821 --fix-pr --url http://localhost:3000`. Expect one new commit on the same branch,
+a `Fix round 1` line in the PR body, a reply on each comment naming its class, the API test class
+re-stamped `clean` (`node <tools> markers`), and no `Thread.sleep` anywhere.
+
 The env-mode checks in the Verification Plan additionally need the `[AUTO]` PR merged (so the scaffold
 is on the Base Branch) and a merged PR adding `127.0.0.2` to `aut.allowedHosts`; start the app bound
 to that address for those runs.

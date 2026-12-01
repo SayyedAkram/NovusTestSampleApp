@@ -220,6 +220,23 @@ Two constraints make this harder than converting prose to code:
         method was edited by hand, which is reported as a conflict).
     *   It leaves the other cases untouched and reports the changes.
 
+### CUJ 6: The `[AUTO]` PR is rejected
+
+*   **Given**: The `[AUTO]` PR for 4821 is open. A reviewer comments "the Save
+    locator is a text selector — use the data-testid", "TC-E2E-01 does not
+    check the confirmation", "add a check for the audit log" and "add a
+    Thread.sleep before Save".
+*   **When**: The developer runs `/novus-automate 4821 --fix-pr --url
+    http://localhost:3000`.
+*   **Then**:
+    *   `pr-fix` would have routed here; no board check runs.
+    *   The comments are classed FIX-LOCATOR, FIX-CHECK, AMEND-PLAN (the
+        audit log is not in the plan) and DECLINE (NA-12 forbids sleeps).
+    *   The two fixes are made inside `t4821/**`, re-stamped, compiled and
+        run once; the same branch is pushed, so the PR updates.
+    *   Every comment gets a reply naming its class; the AMEND-PLAN reply
+        points the Verification Engineer to `ve-list-work` Option C.
+
 --------------------------------------------------------------------------------
 
 ## Proposed Architecture
@@ -256,11 +273,11 @@ AIRE framework repo (ships to every subscriber through aire-annexus)
 ├── aire-workflow/agents/novus-automate-agent.md           NEW  the step-by-step procedure (Flow)
 ├── aire-workflow/extensions/testing/novus-automation/
 │   ├── novus-automation.opt-in.md                         NEW  opt-in question (D7)
-│   ├── novus-automation.md                                NEW  rules NA-01..NA-16
+│   ├── novus-automation.md                                NEW  rules NA-01..NA-17
 │   ├── novus-syntax-reference.md                          NEW  pin, API catalogue, do-not-use list,
 │   │                                                           templates, worked examples
 │   └── novus-tools.cjs                                    NEW  deterministic helpers: preflight, probe,
-│                                                               hash-case, hash-body, scan, url-scan
+│                                                               hash-case, hash-body, markers, scan, url-scan
 ├── aire-workflow/common/  (9 files)                       MOD  directory structure, branching, extensions,
 │                                                               parallel state, audit, terminology, handoff,
 │                                                               tracker branch naming, process overview
@@ -288,6 +305,7 @@ Developer machine
 ```text
 /novus-automate <story-id | TICKET-ID> --url <base-url> [--api-url <api-base-url>] [--mode local|env]
 /novus-automate <story-id | TICKET-ID> --publish
+/novus-automate <story-id | TICKET-ID> --fix-pr [PR-NUMBER] [--url <base-url>]
 ```
 
 *   **Mode.**
@@ -474,7 +492,7 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
 *   **Limit.** The list declares intent and is reviewed. It is not a security
     boundary: anyone who can merge to the Base Branch can change it.
 
-### Readiness Gate (every run except `--publish`)
+### Readiness Gate (every run except `--publish` and `--fix-pr`)
 
 *   **Only a story or enhancement that is `In Testing` AND tagged
     `ve-verified`** is automated, in local and env mode alike. Both are read
@@ -1336,7 +1354,7 @@ every new rule cites the right section.
 
 *   **Type / Scope**: Rules file, loaded only by `/novus-automate` after its
     enablement check.
-*   **Proposed Changes**: Rules NA-01 to NA-16, each with `**Rule**:` and
+*   **Proposed Changes**: Rules NA-01 to NA-17, each with `**Rule**:` and
     `**Verification**:`, in the PBT extension's format:
     *   **NA-01 Enablement**: the enablement conditions in file 4. The agent
         evaluates them itself before loading this file.
@@ -1399,6 +1417,10 @@ every new rule cites the right section.
         after the checks, on this case's own values only; Priority becomes a
         TestNG group; a Performance, Accessibility or Contract Type is out of
         scope.
+    *   **NA-17 [AUTO] PR rework**: `--fix-pr` fixes a rejected, open
+        `[AUTO]` PR on its own branch: every comment classed (fix, plan
+        change, decline, defer, answer, hand-edited) and answered; fixes only
+        inside the story's files, re-stamped; one run; no board gate.
     *   An `## Enforcement Integration` table maps each rule to agent steps.
 
 #### 16. `aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md` (Create)
