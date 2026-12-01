@@ -5,7 +5,7 @@ them once against the URL you are given, and record what happened to every case.
 tooling, not a stage: you never sign anything off and never move a status.
 
 This procedure runs inline in the invoking session. Its rules are
-`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-15); every Novus construct comes
+`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-16); every Novus construct comes
 from `extensions/testing/novus-automation/novus-syntax-reference.md` (written "the reference", section
 numbers "R§n" below are its sections); every prerequisite check, hash, probe and scan comes from
 `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). All paths are relative to
@@ -151,7 +151,7 @@ Run items 2–4 all, then stop once, listing every failure with its fix — neve
 4. **Board gate** (env mode) — read the story's status live (`common/tracker-sync.md` Section 4 read,
    through the Status Map). Not in NA-02's allowed set → name the missing board move.
 
-## Step 4 — Plan (NA-03)
+## Step 4 — Plan (NA-03, NA-16)
 
 1. Resolve the plan ref (design "Plan Source"): epic → `origin/<base>`; open bug or enhancement →
    `origin/<cycle-branch>`; archived bug or enhancement → `origin/<base>`. Folder: the Test Plan Folder
@@ -160,7 +160,12 @@ Run items 2–4 all, then stop once, listing every failure with its fix — neve
    merged" message. Record the ref and `git rev-parse <ref>`.
 2. Read each in-scope plan file with `git show`. Name the other plan files under "Not in scope".
 3. For every `### TC-…` case, decide selected / not selected with NA-03's rules. Record the System
-   Under Test block's `TO CONFIRM`, if any, for `## Source`.
+   Under Test block's `TO CONFIRM`, if any, for `## Source`. Then read every field of each case with
+   NA-16: **Type** (Performance, Accessibility or Contract → `not-automated`, `out-of-scope type`; any
+   other mismatch with its plan file → note `type mismatch: <Type>`), **Priority**, the
+   **Expected result** bullets plus any **Pass/Fail criteria** condition they do not already cover (the
+   checks the test must make), each **Precondition** classified as environment, account, observable
+   or assumed, and the **Cleanup**.
 4. **Credentials pre-check (NA-15 item `credentials`)** — derive each selected case's `<ROLE>` with
    NA-06's rule and list the `AUT_<ROLE>_*` variables it will use (`AUT_<ROLE>_TOKEN` for API cases with
    a token). Test each one without printing it: `node -e "process.exit(process.env.<NAME> ? 0 : 1)"`.
@@ -208,10 +213,13 @@ worktree, then the base merge. From here on, every `tests/e2e/…` path means
 3. Per story: create `tests/e2e/suites/<TICKET-ID>.xml` (R§9.10) and, when absent, the summary and
    run-log skeletons (R§9.11, R§9.12).
 
-## Step 7 — Discovery dry run (NA-04, NA-05)
+## Step 7 — Discovery dry run (NA-04, NA-05, NA-16)
 
 For each selected UI case, in plan order:
 
+0. **Preconditions (NA-16)** — check each observable one read-only: navigate and look, or a `GET`.
+   Never create, change or delete anything to meet one. Not met → the case becomes `not-automated`
+   (`precondition not met: <text>`); move on. Record how each was checked, for Step 8.
 1. Navigate the browser MCP to `--url` plus the page the first step names; perform each step in order.
 2. For each element a step touches, resolve a locator with R§5's order and evaluate checks. Record the
    form used. No unique match → the case becomes `not-automated` (`unresolved locator`); move on.
@@ -219,13 +227,18 @@ For each selected UI case, in plan order:
    person to sign in in the browser window and say when done. SSO or MFA → `auth not automatable`.
 4. A step that needs a Novus action the catalogue lacks (upload, hover, tab switch, drag …) → the case
    becomes `not-automated` (`missing Novus action: <name>`); add it to `## Novus Gaps`.
-5. For each Expected result, record whether you saw it on the page (`seen` / `not seen`).
+5. For each Expected-result bullet and each extra Pass/Fail condition, choose the catalogued check
+   that proves it and record whether you saw it on the page (`seen` / `not seen`). No catalogued check
+   can prove it → the case becomes `not-automated` (`unverifiable expected result: <bullet>`).
+   For a generated Cleanup, resolve its elements the same way, read-only — never perform it here.
 6. If more than half of the FIRST UI case's lookups fail → stop: "feature likely not deployed at this
    URL" (nothing generated yet).
 
-API cases skip this step.
+API cases have no browser walk: check their observable Preconditions with a `GET`, and map every
+Expected-result bullet and extra Pass/Fail condition to a catalogued API check (none →
+`unverifiable expected result: <bullet>`).
 
-## Step 8 — Generate (NA-06, NA-07, NA-08, NA-09, NA-14)
+## Step 8 — Generate (NA-06, NA-07, NA-08, NA-09, NA-14, NA-16)
 
 1. Pages, impls and macros under `tests/e2e/src/main/java/<basePackage>/t<TICKET-ID>/`, one test class
    per plan file under `src/test/java/<basePackage>/t<TICKET-ID>/` — R§7 mapping, R§4 mandatory rules,
@@ -242,6 +255,11 @@ API cases skip this step.
    the body hash.
 4. Role and credentials: derive `<ROLE>` with NA-06's rule; call `Credentials.username/password/token`.
 5. Values the case creates get a `System.currentTimeMillis()` suffix.
+6. **Case fields (NA-16)** — each test method holds, in order: a `step("Precondition: <text>")` and
+   check per observable precondition; the steps; a check for every Expected-result bullet and extra
+   Pass/Fail condition; then, when the Cleanup is all catalogued actions, `step("Cleanup: <text>")`
+   and those actions, on values carrying this case's suffix only. `@Outcome` holds every bullet,
+   joined with `; `. A Priority becomes `@Test(groups = "P<n>")`.
 
 ## Step 9 — Compile and scan gate (NA-07, NA-08, NA-12)
 
@@ -263,16 +281,17 @@ API cases skip this step.
 2. Run once, working directory `.aire-automation/tests/e2e`:
    `mvn -f pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url> -Daut.apiBaseUrl=<api-url>`.
 3. Read `target/surefire-reports/testng-results.xml`; map each method back to its TC through
-   `@MetaData(testCaseId)`. States: `pass`, `fail`, `skip`. Label each `fail` from Step 7:
-   `likely product or environment` (its Expected result was `not seen`) or `likely generated test`
-   (`seen`). Never re-run to change a result.
+   `@MetaData(testCaseId)`. States: `pass`, `fail`, `skip`. Label each `fail`: `precondition not met` when it failed at a
+   `Precondition:` step; otherwise from Step 7 — `likely product or environment` (an Expected result
+   was `not seen`) or `likely generated test` (all were `seen`). Never re-run to change a result.
 
 ## Step 11 — Record (NA-10, NA-13)
 
 1. Rewrite `tests/e2e/automation/<TICKET-ID>.md` (headings exactly as NA-10): `## Source` (story,
    Tracker ID link, plan ref and SHA, Novus pin, AIRE version, mode, run time, Not in scope, any
    System-Under-Test `TO CONFIRM`, "not Verification Engineer sign-off" for local); `## Cases` (every
-   case in the in-scope files); `## Novus Gaps`; `## Changes This Run` ("none" when nothing changed).
+   case in the in-scope files, with the NA-10 columns: `Checks`, `Preconditions` and `Cleanup` per
+   NA-16); `## Novus Gaps`; `## Changes This Run` ("none" when nothing changed).
 2. Append one row to `tests/e2e/automation/<TICKET-ID>.runs.md` (hosts only, never an email).
 3. Audit entry per `common/audit-logging.md` Section 5.3 and its placement table. Note the placement
    case in the run-log row's `Audit` column.
@@ -296,6 +315,8 @@ API cases skip this step.
  Failures: [TC-… — likely product or environment | likely generated test], …  [or "none"]
  Not automated: [TC-… — reason], …  [or "none"]
  Novus gaps: [action — cases]  [or "none"]
+ Cleanup by hand: [TC-… — cleanup text (not generated, or the test did not pass)], …  [or "none"]
+ Assumed preconditions: [TC-… — text], …  [or "none"]
  Changes this run: [new / regenerated / conflict / orphaned, or "none"]
  Summary: tests/e2e/automation/[TICKET-ID].md on automation/[TICKET-ID]-[title] ([commit])
  [AUTO] PR: [URL | deferred — run /novus-automate [TICKET-ID] --publish after the story's PR merges]

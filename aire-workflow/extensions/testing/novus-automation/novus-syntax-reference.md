@@ -369,6 +369,8 @@ wildcard imports.
 5. Step text is passed to `step(...)` unchanged: Novus passes it as a value, not as a format pattern.
 6. Credentials only through the `Credentials` template (`Credentials.username("ADMIN")` …), never a
    literal. URLs only through `urlService.baseUrl()` / `urlService.apiBaseUrl()`.
+7. Inside a test method, in this order (NA-16): precondition checks, the steps, a check for every
+   Expected-result bullet and extra Pass/Fail condition, then the generated cleanup.
 
 ---
 
@@ -431,8 +433,12 @@ tests/e2e/
 |---|---|
 | `### TC-E2E-01 — Short title` | `@Test public void tcE2e01ShortTitle()` in `T<ID>E2eTests`, preceded by its marker |
 | Traces to, Tracker ID | `@MetaData(author = "AIRE novus-automate", testCaseId = "TC-E2E-01", stories = {"<ID>"}, category = "<ID>-E2E")` |
-| Short title / first Expected result | `@Description("…")` / `@Outcome("…")` |
+| Short title / all Expected-result bullets | `@Description("…")` / `@Outcome("<bullet>; <bullet>")` |
+| Priority `P1` / `P2` / `P3` | `@Test(groups = "P1")`; no Priority → plain `@Test` |
+| Each observable Precondition | `step("Precondition: <text>");` then a check, before the first step |
 | Each numbered step | `step("<text>");` then `actor.attemptsTo(<Impl>.<method>(…));` |
+| Each Expected-result bullet, each extra Pass/Fail condition | At least one check (`Verify…` or `NovusHardAssert`) after the last step |
+| Cleanup made only of catalogued actions | `step("Cleanup: <text>");` then actions on this run's suffixed values only, after the checks |
 | Element | `public static final String <NAME> = LocateBy.…;` in `t<ID>/pages/<Screen>Page.java` |
 | UI action | `public static Performable <method>(…)` in `t<ID>/impls/<Screen>PageImpl.java` |
 | Sequence used by 2+ cases | `public static Performable <name>(…)` in `t<ID>/macros/<Name>.java` |
@@ -774,8 +780,8 @@ rewrites the `<classes>` or adds `<methods><exclude …/></methods>`).
 
 ## Cases
 
-| TC | Plan file | Selected | State | Reason | Test method | Locator sources | Case hash |
-|---|---|---|---|---|---|---|---|
+| TC | Plan file | Priority | Selected | State | Reason | Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash |
+|---|---|---|---|---|---|---|---|---|---|---|---|
 
 ## Novus Gaps
 
@@ -812,6 +818,8 @@ Manual case (from `e2e-test-steps.md`):
 | Field | Value |
 |-------|-------|
 | **Traces to** | AC-1 |
+| **Type** | E2E |
+| **Priority** | P1 |
 | **Test data** | admin user; item name "Widget" |
 
 **Steps**
@@ -893,7 +901,7 @@ public class T4821E2eTests extends E2eTestBase {
     @MetaData(author = "AIRE novus-automate", testCaseId = "TC-E2E-01", stories = {"4821"}, category = "4821-E2E")
     @Description("Submit the item form")
     @Outcome("The confirmation \"Item saved\" is shown")
-    @Test
+    @Test(groups = "P1")
     public void tcE2e01SubmitTheItemForm() {
         step("Open the items page");
         actor.attemptsTo(Launch.website(urlService.baseUrl() + "/items").withConfigs(pageOptions.getDefaultSetupOptions()));

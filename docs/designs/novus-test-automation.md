@@ -253,7 +253,7 @@ AIRE framework repo (ships to every subscriber through aire-annexus)
 ├── aire-workflow/agents/novus-automate-agent.md           NEW  the step-by-step procedure (Flow)
 ├── aire-workflow/extensions/testing/novus-automation/
 │   ├── novus-automation.opt-in.md                         NEW  opt-in question (D7)
-│   ├── novus-automation.md                                NEW  rules NA-01..NA-15
+│   ├── novus-automation.md                                NEW  rules NA-01..NA-16
 │   ├── novus-syntax-reference.md                          NEW  pin, API catalogue, do-not-use list,
 │   │                                                           templates, worked examples
 │   └── novus-tools.cjs                                    NEW  deterministic helpers: preflight, probe,
@@ -1328,7 +1328,7 @@ every new rule cites the right section.
 
 *   **Type / Scope**: Rules file, loaded only by `/novus-automate` after its
     enablement check.
-*   **Proposed Changes**: Rules NA-01 to NA-15, each with `**Rule**:` and
+*   **Proposed Changes**: Rules NA-01 to NA-16, each with `**Rule**:` and
     `**Verification**:`, in the PBT extension's format:
     *   **NA-01 Enablement**: the enablement conditions in file 4. The agent
         evaluates them itself before loading this file.
@@ -1383,6 +1383,14 @@ every new rule cites the right section.
         anything else; per failing item "A) Install it for me" or "B) I'll
         do it myself"; installs only from the reference's section 1.2;
         never a secret, sign-in, `sudo` or allowed-host change.
+    *   **NA-16 Case fields**: every field of the manual case has one
+        effect. Every Expected-result bullet and extra Pass/Fail condition
+        gets a check (or the case is `unverifiable expected result`);
+        observable Preconditions are checked read-only in discovery and at
+        the start of the test; a Cleanup made of catalogued actions runs
+        after the checks, on this case's own values only; Priority becomes a
+        TestNG group; a Performance, Accessibility or Contract Type is out of
+        scope.
     *   An `## Enforcement Integration` table maps each rule to agent steps.
 
 #### 16. `aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md` (Create)

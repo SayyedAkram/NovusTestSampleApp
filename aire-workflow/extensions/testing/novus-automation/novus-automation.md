@@ -9,7 +9,7 @@ tests (Java 17, Spring Boot, TestNG, Playwright) under `tests/e2e/`, runs them o
 and records what happened.
 
 **Scope of these rules**: they apply ONLY inside `/novus-automate`. No other stage loads this file;
-every other stage reports NA-01 … NA-15 as N/A in its compliance summary
+every other stage reports NA-01 … NA-16 as N/A in its compliance summary
 (`common/extensions-loading.md` Sections 2 and 5).
 
 **Companion files** (same folder):
@@ -79,16 +79,23 @@ this itself, BEFORE loading this file, from the cycle state it reads with `git s
   - it contains the text `TO CONFIRM` (match the substring; a marker only in the System Under Test
     block excludes no case and is noted in `## Source`);
   - it is an integration or security case with any step that is not a browser action or an HTTP call;
+  - its **Type** is Performance, Accessibility or Contract, whatever file it is in (NA-16);
+  - one of its Expected results or Pass/Fail conditions cannot be checked with a catalogued check
+    (NA-16);
+  - an observable Precondition is not met on the live system during discovery (NA-16);
   - discovery cannot resolve one of its elements, or sign-in cannot be automated;
   - it needs a Novus action the catalogue lacks;
   - an `AUT_<ROLE>_*` variable it needs is unset at Step 10.
 - **States** — every case in the in-scope files ends in exactly one: `pass`, `fail`, `skip`,
   `not-automated`.
 - **Reasons** — a `not-automated` case carries exactly one of: `TO CONFIRM`, `non-UI/HTTP step`,
-  `unresolved locator`, `missing Novus action: <name>`, `auth not automatable`,
-  `missing credentials: AUT_<ROLE>_*`.
-- A `fail` carries a discovery label: `likely product or environment` (its Expected result was not
-  seen during discovery) or `likely generated test` (it was).
+  `out-of-scope type: <Type>`, `unverifiable expected result: <text>`,
+  `precondition not met: <text>`, `unresolved locator`, `missing Novus action: <name>`,
+  `auth not automatable`, `missing credentials: AUT_<ROLE>_*`. When several apply, the first in this
+  list is recorded.
+- A `fail` carries one label: `precondition not met` (it failed at a `Precondition:` step),
+  `likely product or environment` (an Expected result was not seen during discovery) or
+  `likely generated test` (all were seen).
 
 **Verification**:
 - The summary's `## Cases` table lists 100% of the cases in the in-scope plan files
@@ -222,8 +229,9 @@ changes no generated Java and no suite file; it rewrites only the summary's per-
 - `## Source`: story, Tracker ID link, plan ref and SHA, Novus pin, AIRE version, mode, run time,
   "Not in scope" plan files, any System-Under-Test `TO CONFIRM`, and "not Verification Engineer
   sign-off" for local runs.
-- `## Cases`: a table with columns `TC | Plan file | Selected | State | Reason | Test method |
-  Locator sources | Case hash`.
+- `## Cases`: a table with columns `TC | Plan file | Priority | Selected | State | Reason |
+  Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash` (`Checks`,
+  `Preconditions` and `Cleanup` as NA-16 defines them).
 - `## Novus Gaps`: each missing action and the cases it blocks, or "none".
 - `## Changes This Run`: new, regenerated, conflict and orphaned cases, or "none".
 
@@ -323,6 +331,35 @@ when all mandatory ones pass.
 
 ---
 
+## Rule NA-16: Case Fields
+
+**Rule**: Every field of the manual case format (`implementation/test-plan.md` Step 3) is read, and
+each has one defined effect. The case is the specification: the generated test checks everything it
+promises and nothing it does not.
+
+| Field | Effect |
+|---|---|
+| **Steps** | Each numbered step → `step("<text>")` and its actions, in order (reference section 7) |
+| **Test data** | Inputs used exactly as written; the account label gives the role (NA-06); a value the case creates gets a per-run suffix (NA-14) |
+| **Expected result** | **Every** bullet → at least one catalogued check, after the last step. `@Outcome` holds all bullets, joined with `; `. A bullet no catalogued check can prove (an email received, a database row, a log line) → the case is `not-automated`, `unverifiable expected result: <bullet>` — never a test that passes without checking it |
+| **Pass/Fail criteria** | Each observable condition not already an Expected-result bullet → one more check, under the same rule. A criterion that only restates the Expected result ("all expected results are met") adds nothing |
+| **Preconditions** | Each one is classified: **environment** (the System Under Test or its deployment — covered by NA-02); **account** (covered by NA-06 and the credentials check); **observable state** (a record, page or setting a person could see in the UI or with a `GET`); or **assumed** (anything else — a feature flag, a back-end service, a mail server). An observable precondition is checked read-only during discovery: not met → `not-automated`, `precondition not met: <text>`. It is also generated as a check at the start of the test, under `step("Precondition: <text>")`, so a later run that fails there is labelled `precondition not met`. The agent never creates precondition data |
+| **Cleanup** | When every cleanup action is a catalogued UI or HTTP action, it is generated as the test's last steps, under `step("Cleanup: <text>")`, after all checks — so it runs only when the test passes. It may act only on values this case created (those carrying its per-run suffix), never on anything selected by a broader filter. Otherwise, or when the test does not pass, the cleanup is the person's: listed in the summary and the completion message |
+| **Priority** | `@Test(groups = "P1")` (`P2`, `P3`), so a team can run one priority through a suite `<groups>` block. No Priority → no group |
+| **Type** | Must match the plan file (E2E ↔ `e2e-test-steps.md`, API ↔ `api-test-steps.md`, and so on). A mismatch among the four in-scope types is generated by its file and noted in the case's `Reason` column as `type mismatch: <Type>`; Performance, Accessibility or Contract → `not-automated`, `out-of-scope type: <Type>` |
+| **Traces to** | `@MetaData(stories = …, testCaseId = …)`; the AC is named in `@Description` when the title does not already say it |
+
+Summary columns (NA-10): `Priority` as written; `Checks` = checks generated / Expected-result bullets
+plus extra Pass/Fail conditions (for example `3/3`); `Preconditions` = `checked`, `assumed: <n>` or
+`none`; `Cleanup` = `generated`, `by hand` or `none`.
+
+**Verification**:
+- Every selected case's `Checks` column shows all its bullets and conditions covered (`n/n`)
+- No generated cleanup step acts on a value the case did not create
+- No precondition data was created by the agent
+
+---
+
 ## Enforcement Integration
 
 | Agent step (`novus-automate-agent.md`) | Rules |
@@ -330,12 +367,12 @@ when all mandatory ones pass.
 | 1 Preflight | NA-15 |
 | 2 Cycle, state and enablement | NA-01 |
 | 3 Hosts and readiness | NA-02 |
-| 4 Plan | NA-03 |
+| 4 Plan | NA-03, NA-16 |
 | 5 Worktree and branch | NA-11 |
 | 6 Scaffold and pin reconcile | NA-06, NA-12 |
-| 7 Discovery dry run | NA-04, NA-05 |
-| 8 Generate | NA-06, NA-07, NA-08, NA-09, NA-14 |
+| 7 Discovery dry run | NA-04, NA-05, NA-16 |
+| 8 Generate | NA-06, NA-07, NA-08, NA-09, NA-14, NA-16 |
 | 9 Compile and scan gate | NA-07, NA-08, NA-12 |
-| 10 Credentials check, run once | NA-03, NA-08, NA-12 |
-| 11 Record | NA-10, NA-13 |
+| 10 Credentials check, run once | NA-03, NA-08, NA-12, NA-16 |
+| 11 Record | NA-10, NA-13, NA-16 |
 | 12 Publish | NA-11 |
