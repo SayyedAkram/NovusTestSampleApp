@@ -148,8 +148,19 @@ Run items 2–4 all, then stop once, listing every failure with its fix — neve
    (runbook 6.5.4)". The agent never adds a host itself.
 3. **Probe** — `node <tools> probe <url>` for each URL; a non-zero exit → its JSON error, plus "start the
    application, or check the URL".
-4. **Board gate** (env mode) — read the story's status live (`common/tracker-sync.md` Section 4 read,
-   through the Status Map). Not in NA-02's allowed set → name the missing board move.
+4. **Board gate (NA-02 — local and env mode alike)** — a bug (the item type from Step 2) → refused:
+   "bugs are not automated by /novus-automate". Otherwise read the ticket live, in one call
+   (`common/tracker-sync.md` Section 4): its status ("Reading a status live", through the Status Map)
+   and its tags ("Reading tags live"). It passes only when the status is `In Testing` AND the tags
+   contain `ve-verified`. Otherwise name every missing part, for example: "4821 cannot be automated:
+   status is Ready for Testing (needs In Testing); tag ve-verified is missing — the Verification
+   Engineer adds it on the board once the story is verified".
+   The read itself fails (`Access Denied`, an expired or revoked Personal Access Token, `TF400813`,
+   `401`) → stop: "Azure DevOps refused the board read: <the az error line>. Renew your sign-in — run
+   `az devops logout`, then `az devops login` with a new token that has **Work Items (Read)** scope, or
+   set `AZURE_DEVOPS_EXT_PAT` — then rerun." A passing `az account show` (Step 1) does not prove this:
+   a token stored by `az devops login` is used first and can expire on its own. Never sign in for the
+   person and never ask for a token.
 
 ## Step 4 — Plan (NA-03, NA-16)
 

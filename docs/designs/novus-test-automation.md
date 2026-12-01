@@ -157,7 +157,9 @@ Two constraints make this harder than converting prose to code:
         branch.
 *   **When**: The developer runs `/novus-automate 4821 --url http://localhost:3000`.
 *   **Then**:
-    *   The loopback host means local mode, so the board check is skipped.
+    *   The board gate passes: story 4821 is `In Testing` and tagged
+        `ve-verified`. The loopback host means local mode, so no allow-list
+        check is needed.
     *   The agent walks each case, generates per-story page, impl and test
         classes, compiles them and runs them once.
     *   It writes `tests/e2e/automation/4821.md`, commits on
@@ -170,7 +172,8 @@ Two constraints make this harder than converting prose to code:
 ### CUJ 2: Automating after a DEV deploy, then publishing
 
 *   **Given**:
-    *   Story 4821 is `Ready for Testing`, and its `[STORY]` PR has merged.
+    *   Story 4821 is `In Testing` with the tag `ve-verified`, and its
+        `[STORY]` PR has merged.
     *   `dev.app.example.com` is in the Base Branch allow-list.
 *   **When**: A Verification Engineer runs
     `/novus-automate 4821 --url https://dev.app.example.com`.
@@ -183,13 +186,13 @@ Two constraints make this harder than converting prose to code:
 
 ### CUJ 3: Story not ready, or host not allowed
 
-*   **Given**: Story 4822 is `In Progress`, or the URL's host is not in the
-    allow-list.
+*   **Given**: Story 4822 is `In Progress` (or `In Testing` without the
+    `ve-verified` tag), or the URL's host is not in the allow-list.
 *   **When**: The skill runs with that URL.
 *   **Then**:
     *   It stops before writing anything.
-    *   It names the failed check: the missing board move (`Ready for
-        Testing`, made by the developer), or the host that has to be added
+    *   It names the failed check: what the board lacks (`In
+        Testing`, or the `ve-verified` tag the Verification Engineer adds), or the host that has to be added
         to the allow-list through a reviewed PR.
 
 ### CUJ 4: A case cannot be expressed in Novus
@@ -292,8 +295,9 @@ Developer machine
         point to loopback hosts: `localhost`, `127.0.0.1`, `[::1]`, or a name
         ending in `.localhost`.
     *   If either host is not loopback, the run is in `env` mode.
-    *   `--mode env` forces the board gate even when both hosts are loopback,
-        for example a local deployment of merged code.
+    *   `--mode env` marks a run on loopback hosts as env, for example a
+        local deployment of merged code. The board gate applies in both
+        modes.
     *   `--mode local` is accepted only when both hosts are loopback.
 *   **`--api-url`** defaults to `--url`. Its host goes through the same
     allow-list check as `--url`.
@@ -314,7 +318,7 @@ flowchart TD
   E -- no --> X0["Stop: story not found, or the enable procedure"]
   E -- yes --> H{"Target hosts<br/>loopback or on the Base Branch allow-list?"}
   H -- no --> X2["Stop: host not allowed"]
-  H -- yes --> R{"Readiness<br/>novus-tools probe within 15 s?<br/>env mode: board status after deploy?"}
+  H -- yes --> R{"Readiness<br/>novus-tools probe within 15 s?<br/>board: In Testing + tag ve-verified?"}
   R -- no --> X3["Stop: name the failed check"]
   R -- yes --> L["Read the approved plan (D12)<br/>select cases, record reasons for the rest"]
   L --> B["Open or reuse .aire-automation/ on<br/>automation/TICKET-title; merge origin/base"]
@@ -382,8 +386,8 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
         500 within a 15-second timeout, for each URL. Redirects are followed,
         and TLS errors are reported as failures. `<tools>` stands for
         `aire-workflow/extensions/testing/novus-automation/novus-tools.cjs`.
-    *   **Board status, in env mode:** the story or bug status must be read
-        live and fall in the allowed set (Readiness Gate).
+    *   **Board gate, every run:** the ticket's status and tags are read
+        live and must pass the Readiness Gate.
 4.  **Plan.** Read the approved plan (Plan Source). Select cases and record a
     reason for each case not selected (NA-03). Then check that every
     `AUT_<ROLE>_*` variable the selected cases use is set, without printing
@@ -470,15 +474,19 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
 *   **Limit.** The list declares intent and is reviewed. It is not a security
     boundary: anyone who can merge to the Base Branch can change it.
 
-### Readiness Gate (env mode)
+### Readiness Gate (every run except `--publish`)
 
-*   **Allowed statuses**, read live through `common/tracker-sync.md` and the
-    Status Map:
-    *   stories and enhancements: `Ready for Testing`, `In Testing`,
-        `Bug fixing`, `Closed`;
-    *   bugs: `Resolved`, `Closed`.
-*   **Anything earlier is refused.** The refusal names the missing board
-    move.
+*   **Only a story or enhancement that is `In Testing` AND tagged
+    `ve-verified`** is automated, in local and env mode alike. Both are read
+    live in one call through `common/tracker-sync.md` Section 4 (the status
+    through the Status Map; the tag compared ignoring case).
+*   **The tag** is added on the board by the Verification Engineer once they
+    have verified the story; AIRE never adds or removes it.
+*   **Bugs are never automated.** They have no `In Testing` status.
+*   **Anything else is refused** before any browser walk or file write. The
+    refusal names the current status and/or the missing tag.
+*   **Consequence.** A story that has moved on to `Closed` is refused too, so
+    its tests cannot be regenerated after a later plan change.
 
 ### Plan Source
 

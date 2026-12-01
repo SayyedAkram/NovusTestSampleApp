@@ -1198,7 +1198,7 @@ that checks everything the run needs and shows the result as one table:
 | Playwright's Chromium | the build for Playwright 1.46.0 |
 | Browser MCP | `@playwright/mcp@0.0.86` connected to Claude Code |
 | GitHub CLI signed in, or Azure CLI with `azure-devops` | the repo host of `origin` |
-| `az login` | env-mode runs (they read the board status) |
+| `az login` | every run except `--publish` (the run reads the ticket's status and tags) |
 | Test credentials `AUT_<ROLE>_*` | checked once the plan's cases are known |
 
 For each missing item it asks, one at a time:
@@ -1243,9 +1243,12 @@ as enabled without a row (an explicit `No` row still disables it).
 /novus-automate <TICKET-ID> --publish
 ```
 
-- **Local** (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`): no board check; never sign-off.
-- **Env** (any other host): the host must be in the Base Branch's allow-list, and the story must be
-  `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (a bug: `Resolved` or `Closed`).
+- **Which tickets**: only a story or enhancement that is **In Testing** on the board AND carries the tag
+  **`ve-verified`**, read live on every run, local or env. The Verification Engineer adds the tag on
+  the board (the work item's Tags) once they have verified the story. Bugs are never automated.
+  `--publish` needs neither.
+- **Local** (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`): no allow-list needed; never sign-off.
+- **Env** (any other host): the host must be in the Base Branch's allow-list.
 - Credentials: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
   the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from. The value is the
   test account's for the environment under test (ask your test-data owner), never a production one.
@@ -1301,7 +1304,8 @@ that no longer compiles is named for a rerun.
 | Pin install failed | Check `NOVUS_HOME`, Java 17–21 and network access to Maven Central; run `git -C "$NOVUS_HOME" fetch origin` |
 | No browser MCP connected | Choose A at the preflight question (or run `claude mcp add playwright -- npx @playwright/mcp@0.0.86`), then restart Claude Code |
 | Host not allowed | Use a loopback URL, or add the host (6.5.4) |
-| Status refused (env mode) | The story needs its board move (for example **Ready for Testing**), or use a local URL |
+| `Azure DevOps refused the board read` (expired or revoked token) | Run `az devops logout`, then `az devops login` with a new Personal Access Token that has **Work Items (Read)** scope (or set `AZURE_DEVOPS_EXT_PAT`), then rerun. `az login` alone does not replace a stored token |
+| Not `In Testing`, or tag `ve-verified` missing | Move the story to **In Testing** and have the Verification Engineer add the `ve-verified` tag on the board, then rerun. Bugs are not automated |
 | `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
 | `missing credentials: AUT_<ROLE>_*` | Set the named variables with the commands in 6.5.3, restart Claude Code and rerun |
 | Compile gate failed 3 times, or failed outside this story | Read the reported errors; a pin move or base merge can break another story — rerun the named stories |

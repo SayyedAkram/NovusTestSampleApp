@@ -426,14 +426,27 @@ test('preflight: a sudo command and a sign-in are never the agent to run', async
   assert.strictEqual(item(r, 'gh-auth').agentMayInstall, false);
 });
 
-test('preflight: --publish checks only node, git and the repo host; env mode checks the az sign-in', async () => {
+test('preflight: --publish checks only node, git and the repo host; every other run needs az for the board gate', async () => {
   let r = await tools.preflight({ publish: true, host: 'AZURE_REPOS' }, fakeMachine({ execs: GOOD_EXECS }).ctx);
   assert.deepStrictEqual(r.items.map((i) => i.id), ['node', 'git', 'az', 'az-devops']);
   assert.strictEqual(r.ok, true);
-  const execs = { ...GOOD_EXECS, 'az account show': { code: 1, out: 'Please run az login' } };
-  r = await tools.preflight({ mode: 'env', host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs }).ctx);
-  assert.strictEqual(item(r, 'az-login').status, 'signed-out');
-  assert.deepStrictEqual(r.failing, ['az-login']);
+  r = await tools.preflight({ publish: true, host: 'GITHUB' }, fakeMachine({ execs: GOOD_EXECS }).ctx);
+  assert.deepStrictEqual(r.items.map((i) => i.id), ['node', 'git', 'gh', 'gh-auth'], '--publish reads no board');
+
+  // NA-02: the board gate reads the ticket in local mode too, so az, its extension and its sign-in are mandatory.
+  const signedOut = { ...GOOD_EXECS, 'az account show': { code: 1, out: 'Please run az login' } };
+  for (const mode of ['local', 'env']) {
+    r = await tools.preflight({ mode, host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: signedOut }).ctx);
+    assert.strictEqual(item(r, 'az-login').status, 'signed-out', mode);
+    assert.deepStrictEqual(r.failing, ['az-login'], mode);
+  }
+  const noExt = { ...GOOD_EXECS, 'az extension show --name azure-devops': { code: 1, out: '' } };
+  r = await tools.preflight({ mode: 'local', host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noExt }).ctx);
+  assert.deepStrictEqual(r.failing, ['az-devops'], 'az boards needs the extension even on a GitHub repo');
+  assert.match(item(r, 'az-devops').install, /az extension add --name azure-devops/);
+  const noAz = { ...GOOD_EXECS, 'az --version': { code: null, out: '' } };
+  r = await tools.preflight({}, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noAz }).ctx);
+  assert.deepStrictEqual(r.failing, ['az']);
 });
 
 test('preflight: flags are validated', () => {

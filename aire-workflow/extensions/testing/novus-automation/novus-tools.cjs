@@ -664,7 +664,8 @@ async function preflight(opts = {}, ctxOverrides = {}) {
     }
   }
 
-  // Repo host CLI (common/repo-host.md Section 2) and az sign-in for env mode.
+  // Repo host CLI (common/repo-host.md Section 2); az and its sign-in for the board gate (NA-02), which
+  // reads the ticket's status and tags on every run except --publish.
   if (opts.host === 'GITHUB') {
     const gh = ctx.exec('gh', ['--version']);
     add('gh', gh.code === 0 ? 'ok' : 'missing', gh.code === 0 ? String(gh.out).split(/\r?\n/)[0] : 'not found');
@@ -673,16 +674,15 @@ async function preflight(opts = {}, ctxOverrides = {}) {
       add('gh-auth', auth.code === 0 ? 'ok' : 'signed-out', auth.code === 0 ? 'signed in' : 'not signed in');
     }
   }
-  const needAz = opts.host === 'AZURE_REPOS' || opts.mode === 'env';
+  const needAz = opts.host === 'AZURE_REPOS' || !publish;
   if (needAz) {
     const az = ctx.exec('az', ['--version']);
     add('az', az.code === 0 ? 'ok' : 'missing', az.code === 0 ? (String(az.out).match(/azure-cli\s+(\S+)/) || ['', 'installed'])[1] : 'not found');
     if (az.code === 0) {
-      if (opts.host === 'AZURE_REPOS') {
-        const ext = ctx.exec('az', ['extension', 'show', '--name', 'azure-devops']);
-        add('az-devops', ext.code === 0 ? 'ok' : 'missing', ext.code === 0 ? 'installed' : 'not installed');
-      }
-      if (opts.mode === 'env') {
+      // az boards (the board gate) and az repos both need the extension.
+      const ext = ctx.exec('az', ['extension', 'show', '--name', 'azure-devops']);
+      add('az-devops', ext.code === 0 ? 'ok' : 'missing', ext.code === 0 ? 'installed' : 'not installed');
+      if (!publish) {
         const acct = ctx.exec('az', ['account', 'show']);
         add('az-login', acct.code === 0 ? 'ok' : 'signed-out', acct.code === 0 ? 'signed in' : 'not signed in');
       }

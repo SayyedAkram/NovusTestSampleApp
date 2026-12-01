@@ -35,7 +35,7 @@ to type `dev-implement`.
 > 2.  After the PR is approved and merged manually and is deployed to DEV, move the story to
 >     **Ready for Testing** on the board.
 [IF Novus Test Automation is enabled (`common/extensions-loading.md` Section 5):]
-> To automate a story's manual cases in Novus, run `/novus-automate <story> --url <local or allowed URL>`.
+> Once a story is `In Testing` and the Verification Engineer has tagged it `ve-verified` on the board, automate its manual cases in Novus with `/novus-automate <story> --url <local or allowed URL>`.
 
 > **<u>Verification Engineer — the manual test plans are in the `[TEST]` PR into `[base-branch]`.</u>**
 > Review every story's folder under `[test-plan-folder]` in that PR. Changes needed? Run

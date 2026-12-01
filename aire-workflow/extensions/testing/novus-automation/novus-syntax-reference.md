@@ -39,9 +39,9 @@ needs a sign-in, a secret, a restart or a decision only they can make. A section
 | `maven-central` | Direct access to Maven Central | reachable | never (warning only: a proxy or mirror may serve Maven) | no |
 | `gh` | GitHub CLI | installed | repo host `GITHUB` | yes |
 | `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` | no |
-| `az` | Azure CLI | installed | repo host `AZURE_REPOS`, or env mode | yes |
-| `az-devops` | Azure CLI `azure-devops` extension | installed | repo host `AZURE_REPOS` | yes |
-| `az-login` | Azure CLI signed in | `az account show` passes | env mode | no |
+| `az` | Azure CLI | installed | every run except `--publish` (the board gate), or repo host `AZURE_REPOS` | yes |
+| `az-devops` | Azure CLI `azure-devops` extension | installed | every run except `--publish` (`az boards`), or repo host `AZURE_REPOS` | yes |
+| `az-login` | Azure CLI signed in | `az account show` passes | every run except `--publish` (the board gate reads the ticket) | no |
 | `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | not `--publish` | yes (a restart follows) |
 | `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role | no |
 

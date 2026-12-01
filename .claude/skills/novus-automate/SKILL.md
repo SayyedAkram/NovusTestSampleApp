@@ -7,9 +7,9 @@ description: >
   me" or "I'll do it myself"; it goes on only when all mandatory items pass. Then turns ONE story's
   APPROVED manual test plan (test-plans/…/<TICKET-ID>-<title>/ — e2e, api, integration and security
   steps) into Novus automated tests (Java 17, Spring Boot, TestNG, Playwright) under tests/e2e/ of the
-  app repo, using only the Novus classes in the pinned syntax reference. Needs a loopback URL, or a host
-  on the Base Branch's aut.allowedHosts list (env mode also needs the story in a post-deploy board
-  status). Walks each case in a browser MCP to find locators on the live page — never reads application
+  app repo, using only the Novus classes in the pinned syntax reference. Automates only a story or
+  enhancement that is In Testing on the ADO board AND tagged ve-verified (read live; bugs never), and
+  needs a loopback URL or a host on the Base Branch's aut.allowedHosts list. Walks each case in a browser MCP to find locators on the live page — never reads application
   source — then generates, compiles, scans and runs the tests ONCE, and records every case's state and
   reason in tests/e2e/automation/<TICKET-ID>.md. Works on its own automation/<TICKET-ID>-<title> branch
   in a .aire-automation/ worktree and writes only tests/e2e/ there, plus one audit entry. Raises the

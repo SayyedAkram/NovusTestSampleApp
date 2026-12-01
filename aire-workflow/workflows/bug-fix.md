@@ -271,8 +271,6 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 > pick **C** — it updates the plan on the bug branch and pushes it (the `[BUG]` PR picks it up).
 > Once the fix is merged, deployed to DEV and the ticket is `Resolved`, retest it by executing this
 > test plan, then use `ve-list-work` to close the ticket or send it back to `Active`.
-[IF Novus Test Automation is enabled (`common/extensions-loading.md` Section 5):]
-> To automate this ticket's manual cases in Novus, run `/novus-automate [TICKET-ID] --url <local or allowed URL>`.
 
 > ** <u>**DEV — continue to the fix implementation**</u>**
 > **Continue to bug fix implementation now? (yes / no)**
@@ -294,7 +292,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
    - On no — halt here. The break is the end of the run; say nothing further.
    - On yes — read `workflows/bug-fix-implement.md` and follow it exactly from its Step 1, in the same session, as if the user had typed `bug-fix-implement`. That workflow is fully automatic — it asks only which branch the `[BUG]` PR goes into: the fix plan is announced and executed, and any code-review finding is auto-remediated and re-reviewed until the verdict is clean, after which the `[BUG]` PR is raised on its own.
 
-Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. Emit the Novus line only when that extension is enabled, and never emit the `[IF …]` marker itself. Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
+Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
 
 ---
 

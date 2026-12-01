@@ -57,13 +57,18 @@ this itself, BEFORE loading this file, from the cycle state it reads with `git s
   `--mode local` is refused unless both hosts are loopback.
 - **Probe**: `node <tools> probe <url>` must exit 0 (HTTP status below 500 within a 15-second timeout,
   redirects followed, TLS errors reported as failures) for each URL.
-- **Board gate** (env mode only): the story's status, read live through `common/tracker-sync.md` and
-  the `### Status Map`, must be `Ready for Testing`, `In Testing`, `Bug fixing` or `Closed` (stories and
-  enhancements), or `Resolved` or `Closed` (bugs). Anything earlier is refused, naming the missing
-  board move.
+- **Board gate** (every run except `--publish`, in local and env mode alike): the skill automates only
+  a story or enhancement that is `In Testing` on the board and carries the tag `ve-verified`. Both are read live in one call — the status through
+  `common/tracker-sync.md` Section 4 "Reading a status live" and the `### Status Map`, the tag through
+  "Reading tags live" (compared ignoring case). The Verification Engineer adds the tag on the board
+  once they have verified the story (`common/status-model.md` Section 6); AIRE never adds or removes
+  it. **Bugs are never automated.** Anything else is refused before any browser walk or file write,
+  naming each missing part — the current status and `In Testing`, and/or the missing tag.
 
 **Verification**:
 - No browser walk, file write or commit happens before all four checks pass
+- Every run except `--publish` read the ticket's status and tags live; a bug, a status other than
+  `In Testing`, or a missing `ve-verified` tag was refused
 - A local-mode summary carries "not Verification Engineer sign-off"
 - Production hosts are never listed (a team rule recorded in `aut.allowedHosts`' comment line)
 

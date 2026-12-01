@@ -153,6 +153,12 @@ triggers a tracker call.
 **Merge state is never inferred from status** — whether a story's code is merged is decided by its
 PR (`common/tracker-sync.md` Section 4.1).
 
+**The `ve-verified` tag is not a status.** The Verification Engineer adds it on the board, in the work
+item's Tags, once they have verified a story that is `In Testing`; AIRE never adds or removes it.
+`/novus-automate` reads it live (`common/tracker-sync.md` Section 4 "Reading tags live") and automates
+only a story or enhancement that is `In Testing` and carries it — never a bug
+(`extensions/testing/novus-automation/novus-automation.md` NA-02).
+
 ---
 
 ## 7. Rules

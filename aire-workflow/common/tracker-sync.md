@@ -187,6 +187,12 @@ name back to the canonical status through the Status Map. An unmapped name is re
 it re-runs the board check (`common/status-model.md` Section 5), since columns can be added after
 Project Resolution.
 
+**Reading tags live**: the same `az boards work-item show --id X --project "{PROJECT}" -o json` call
+returns `fields."System.Tags"` — the tags separated by `;` (the field is absent when the item has
+none). Split on `;`, trim each one and compare ignoring case, as ADO does: `VE-Verified` is
+`ve-verified`. Read tags only live, never from a local file. Used by the `/novus-automate` board gate
+(`extensions/testing/novus-automation/novus-automation.md` NA-02).
+
 **Sync rule**:
 - Every status change moves the work item via the commands above AND the local Story Tracker.
   VERIFY the transition landed (re-read the item) before considering the change complete. A rejected
