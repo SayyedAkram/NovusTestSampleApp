@@ -237,6 +237,22 @@ Two constraints make this harder than converting prose to code:
     *   Every comment gets a reply naming its class; the AMEND-PLAN reply
         points the Verification Engineer to `ve-list-work` Option C.
 
+### CUJ 7: Automating again after an `[AUTO]` PR merged
+
+*   **Given**: `[AUTO][4821]` was squash-merged into develop and its branch
+    deleted. Story 4822's `[AUTO]` PR merged after it. The QA's local develop
+    is a week old. The plan for 4821 then changes.
+*   **When**: The QA runs `/novus-automate 4821 --url http://localhost:3000`.
+*   **Then**:
+    *   The run never reads the QA's local develop: it fetches origin.
+    *   The latest round's PR is merged, so it starts
+        `automation/4821-item-management-r2` from `origin/develop`, which
+        already holds 4821's and 4822's tests and the scaffold.
+    *   Only the changed case is regenerated (NA-09).
+    *   Another PR merges into develop while the tests run: before the push
+        it is merged in and the tests are re-compiled, not re-run; the
+        summary and the PR body say so and record both commits.
+
 --------------------------------------------------------------------------------
 
 ## Proposed Architecture
@@ -768,6 +784,9 @@ commit.
 
 ### Automation Worktree
 
+*   **Round.** A branch whose `[AUTO]` PR merged is never reused; the
+    next run starts `-r<n+1>` from `origin/<base>` (squash merges and
+    delete-on-merge stay safe).
 *   **Open.**
     1.  Add `.aire-automation/` to `.git/info/exclude` if it is not there.
     2.  If the branch exists on origin, run
@@ -775,8 +794,15 @@ commit.
         `git -C .aire-automation pull --ff-only`.
     3.  Otherwise, run
         `git worktree add -b <branch> .aire-automation origin/<base>`.
+    4.  A reused worktree is fetched and fast-forwarded too; a diverged
+        branch stops the run.
 *   **Base merge.**
     *   `git -C .aire-automation merge --no-edit -m "chore(e2e): merge <base> into <branch>" -m "AIRE-Version: [N]" origin/<base>`.
+    *   Its commit is the run base, recorded in the summary, the audit entry
+        and the PR body.
+    *   After the commit and before the push, `origin/<base>` is fetched
+        again; when it moved, it is merged and only the compile and scan
+        gate reruns.
     *   On a conflict, abort the merge and stop with "base merge conflict in
         <files>; resolve by hand".
 *   **Leftover worktree at start.**

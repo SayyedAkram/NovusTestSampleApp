@@ -212,8 +212,11 @@ Run items 2–4 all, then stop once, listing every failure with its fix — neve
 ## Step 5 — Worktree and branch (NA-11)
 
 Follow `common/branching-strategy.md` Section 8.1–8.2 exactly: name the branch (title from the plan
-folder, 60-character cut), exclude `.aire-automation/`, run the leftover check, open or reuse the
-worktree, then the base merge. From here on, every `tests/e2e/…` path means
+folder, 60-character cut), **pick the round** (Section 8.1: a merged `[AUTO]` PR means a new `-r<n>`
+branch from `origin/<base>`; a merged branch is never reused), exclude `.aire-automation/`, run the
+leftover check, open or reuse the worktree (fetch and `pull --ff-only` either way; stop when diverged),
+then the base merge. Record the **run base** (`git rev-parse origin/<base>` after the merge) for Step 11
+and the audit entry. From here on, every `tests/e2e/…` path means
 `.aire-automation/tests/e2e/…`. On any stop from here on, keep the worktree and report its path.
 
 ## Step 6 — Scaffold and pin reconcile
@@ -303,7 +306,7 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
 ## Step 11 — Record (NA-10, NA-13)
 
 1. Rewrite `tests/e2e/automation/<TICKET-ID>.md` (headings exactly as NA-10): `## Source` (story,
-   Tracker ID link, plan ref and SHA, Novus pin, AIRE version, mode, run time, Not in scope, any
+   Tracker ID link, plan ref and SHA, the run base (`<base> @ <sha>`, Step 5), Novus pin, AIRE version, mode, run time, Not in scope, any
    System-Under-Test `TO CONFIRM`, "not Verification Engineer sign-off" for local); `## Cases` (every
    case in the in-scope files, with the NA-10 columns: `Checks`, `Preconditions` and `Cleanup` per
    NA-16); `## Novus Gaps`; `## Changes This Run` ("none" when nothing changed).
@@ -314,7 +317,10 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
 ## Step 12 — Publish (NA-11)
 
 1. `common/branching-strategy.md` Section 8.3: staged-paths check, commit
-   (`test(e2e): Novus automation for <TICKET-ID> — <n> cases`, `AIRE-Version: [N]` trailer), push.
+   (`test(e2e): Novus automation for <TICKET-ID> — <n> cases`, `AIRE-Version: [N]` trailer), then the
+   **base re-check**: `origin/<base>` moved since Step 5 → merge it, rerun only Step 9 (never the
+   tests), add the `Base at push` row, commit; a conflict or a failing gate → stop before the push and
+   keep the worktree. Then push.
 2. Section 8.4: merge check; passed → create or update the `[AUTO]` PR; not passed → report deferred.
 
 ## Step 13 — Finish
@@ -333,7 +339,8 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
  Cleanup by hand: [TC-… — cleanup text (not generated, or the test did not pass)], …  [or "none"]
  Assumed preconditions: [TC-… — text], …  [or "none"]
  Changes this run: [new / regenerated / conflict / orphaned, or "none"]
- Summary: tests/e2e/automation/[TICKET-ID].md on automation/[TICKET-ID]-[title] ([commit])
+ Summary: tests/e2e/automation/[TICKET-ID].md on automation/[TICKET-ID]-[title][-r<n>] ([commit])
+ Built on: [base] @ [short SHA]  [— base at push [short SHA], compiled, not rerun]
  [AUTO] PR: [URL | deferred — run /novus-automate [TICKET-ID] --publish after the story's PR merges]
  Audit: [written to the docs branch | written in place, uncommitted — commit runtime-artifacts/stories/auto-[TICKET-ID]/audit.md with your next change | skipped: cycle archived]
 ```
@@ -344,8 +351,9 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
 
 After Step 1 (run with `--publish`: `node`, `git` and the repo host CLI only) and Step 2:
 
-1. Derive the branch name (Section 8.1). `git ls-remote --heads origin <branch>` empty → stop:
-   "nothing to publish".
+1. Derive the branch name and its latest round (Section 8.1). `git ls-remote --heads origin <branch>`
+   empty → stop: "nothing to publish". Latest round's `[AUTO]` PR already merged → stop: "nothing to
+   publish — the last round is merged".
 2. Run `common/branching-strategy.md` Section 8.4, reading the PR body's counts and summary path from
    `origin/<branch>:tests/e2e/automation/<TICKET-ID>.md`.
 3. Write the audit entry (Mode `publish`, `common/audit-logging.md` Section 5.3). No commit on the
@@ -364,7 +372,8 @@ No board gate (NA-17). Ask nothing except where an item says so.
    stop: "the [AUTO] tests are merged — fix the test by hand in a normal PR". CLOSED → stop: "reopen
    the [AUTO] PR, then rerun --fix-pr". Anything else that does not match → stop, naming it.
 2. **Worktree** — `common/branching-strategy.md` Section 8.6: the PR's own branch in
-   `.aire-automation/`, then the base merge. A base-merge conflict → stop, as Section 8.2 says.
+   `.aire-automation/` (fetch and `pull --ff-only`; diverged → stop), then the base merge; record the
+   run base. A base-merge conflict → stop, as Section 8.2 says.
 3. **Feedback** — every review, inline comment and conversation comment since the last `Fix round`
    line of the PR body (RH comment reads, `common/repo-host.md` Section 3), minus the skill's own
    replies (`AIRE novus-automate:`). None → stop: "no new review comments on the [AUTO] PR".
@@ -385,7 +394,7 @@ No board gate (NA-17). Ask nothing except where an item says so.
 9. **Gate, run, record** — Step 9 (compile and scan, at most 3 attempts), Step 10 (credentials re-check,
    one run), Step 11 (summary: `## Changes This Run` lists each fix as `<TC-ID> — <class> — <comment
    author and first words>`; run-log row and audit entry with Mode `fix-pr`).
-10. **Publish** — Section 8.6: commit (when anything changed), push, append the `Fix round <n>` line to
+10. **Publish** — Section 8.6: commit (when anything changed), the Section 8.3 base re-check, push, append the `Fix round <n>` line to
     the PR body, then reply to every comment: `AIRE novus-automate: <class> — <what was done, or why
     not>` (an AMEND-PLAN reply names `ve-list-work` Option C; a DEFER reply names `/raise-defect`).
     Never resolve a thread, approve or merge.

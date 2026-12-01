@@ -231,7 +231,8 @@ changes no generated Java and no suite file; it rewrites only the summary's per-
 ## Changes This Run
 ```
 
-- `## Source`: story, Tracker ID link, plan ref and SHA, Novus pin, AIRE version, mode, run time,
+- `## Source`: story, Tracker ID link, plan ref and SHA, the run base (`<base> @ <sha>`, plus a
+  `Base at push` row when NA-11's re-check moved it), Novus pin, AIRE version, mode, run time,
   "Not in scope" plan files, any System-Under-Test `TO CONFIRM`, and "not Verification Engineer
   sign-off" for local runs.
 - `## Cases`: a table with columns `TC | Plan file | Priority | Selected | State | Reason |
@@ -258,9 +259,22 @@ kept on a stop, removed on finish), staging only `tests/e2e/`, the merge check, 
 `--publish`. The developer's checkout and branch are never touched, except the one uncommitted audit
 case in NA-13.
 
+**Up to date, always** (`common/branching-strategy.md` Sections 8.1–8.3):
+- A branch whose `[AUTO]` PR has merged is never reused: the next run starts round `-r<n+1>` from
+  `origin/<base>`.
+- A reused branch is fetched and fast-forwarded before anything is generated; a diverged branch stops the
+  run. The skill never rebases, resets or force-pushes.
+- The tests are generated against `origin/<base>`, never the developer's local Base Branch. Its commit
+  (the run base) is recorded in the summary, the audit entry and the `[AUTO]` PR body.
+- After the commit and before the push, `origin/<base>` is fetched again; when it moved it is merged and
+  the compile and scan gate reruns (the tests do not — NA-12). A conflict or failing gate stops before
+  the push.
+
 **Verification**:
 - `git -C .aire-automation diff --name-only --cached | grep -v '^tests/e2e/'` prints nothing before
   every commit
+- No run reused a branch whose `[AUTO]` PR had merged; no push followed a base move without the compile
+  and scan gate
 - The `[AUTO]` PR is raised only after the merge check passes
 
 ---

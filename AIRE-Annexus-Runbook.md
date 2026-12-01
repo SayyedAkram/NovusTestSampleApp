@@ -1318,6 +1318,9 @@ that no longer compiles is named for a rerun.
 | `pr-fix` refuses an `[AUTO]` PR | Expected: run `/novus-automate <TICKET-ID> --fix-pr <PR>` instead (6.5.7) |
 | `--fix-pr`: "the [AUTO] tests are merged" | A merged test is fixed by hand in a normal PR; its method then shows as hand-edited |
 | `--fix-pr`: "reopen the [AUTO] PR" | Reopen it on the repo host, then rerun `--fix-pr` |
+| A new `automation/<ID>-…-r2` branch appeared | Expected: the previous `[AUTO]` PR merged, so this run started a new round from the latest Base Branch (6.5.8) |
+| `local <branch> has diverged from origin` | Someone committed to the automation branch on two machines. Inspect `.aire-automation`, push or reset it by hand, then rerun |
+| Summary says `Base at push … compiled, not rerun` | The Base Branch moved during the run; the tests compiled against it but ran against the run base. Rerun to run them against the latest |
 
 ### 6.5.7 When the `[AUTO]` PR is rejected
 
@@ -1337,6 +1340,24 @@ Reviewers comment on the `[AUTO]` PR (or request changes) as on any PR. Then run
 - No board check: the story can be in any status while its `[AUTO]` PR is open. `--url` is needed only
   when a locator, check or step changes — otherwise it asks for one only if needed.
 - One round per run. Reviewers resolve threads, approve and merge; AIRE never does.
+
+### 6.5.8 Staying on the latest Base Branch
+
+You never need to pull or rebase before `/novus-automate`: it never uses your local Base Branch.
+
+- **Every run starts from origin.** It fetches, cuts or fast-forwards its own `automation/` branch and
+  merges `origin/<base>` into it before generating. Your own checkout and branch are never touched.
+- **After an `[AUTO]` PR merges**, the next run for that story starts a new round branch,
+  `automation/<ID>-<title>-r2` (then `-r3` …), from the latest Base Branch, so a squash merge or a
+  deleted branch can never cause a conflict.
+- **If the Base Branch moves during the run**, it is merged again before the push and the tests are
+  re-compiled (not re-run); the summary and the PR body say so.
+- **Built on**: the summary, the audit entry and the `[AUTO]` PR body record the Base Branch commit the
+  tests were built on.
+- **Tests written by hand, outside `/novus-automate`**, are not covered by any of this. Protect the
+  Base Branch with a policy: on GitHub, "Require branches to be up to date before merging"; on Azure
+  Repos, a build-validation policy that compiles `tests/e2e` (`mvn -f tests/e2e/pom.xml test-compile`)
+  and re-runs when the Base Branch changes.
 
 
 ---

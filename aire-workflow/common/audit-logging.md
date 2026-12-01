@@ -140,8 +140,9 @@ One entry per run — including a `--publish` or `--fix-pr` run — in the story
 **Mode**: [local | env | publish | fix-pr]
 **Hosts**: [host names only — never a path, query string, userinfo or token]
 **Plan ref**: "[ref] @ [commit SHA]"
+**Base**: "[base] @ [run base SHA][ → [SHA] at push, compiled, not rerun]"
 **Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
-**Automation branch**: "automation/<TICKET-ID>-<title>"
+**Automation branch**: "automation/<TICKET-ID>-<title>[-r<n>]"
 **PR**: "[URL] | deferred | published [URL] | fix round [n] [URL]"
 ```
 

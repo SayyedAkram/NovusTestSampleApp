@@ -776,6 +776,7 @@ rewrites the `<classes>` or adds `<methods><exclude …/></methods>`).
 |---|---|
 | Story | … |
 | Plan ref | `<ref>` @ `<sha>` |
+| Base | `<base>` @ `<sha>` (the run base) |
 | Novus pin | {{novusVersion}} |
 | AIRE version | v[N] |
 | Mode | local — not Verification Engineer sign-off / env |
