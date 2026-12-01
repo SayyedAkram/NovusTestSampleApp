@@ -925,7 +925,14 @@ test('hook log: a checker failure is logged ERROR where the event would have gon
 
 const AUTO_AWS_KEY = 'AKIA' + 'Q7Z2M4N8P1R5T3V6';
 const E2E_JAVA = 'tests/e2e/src/test/java/com/tpg/automation/app/t4821/T4821E2eTests.java';
-const AUTO_SUMMARY = '# Novus Automation — 4821 Create invoice\n\n## Source\n\n| Item | Value |\n|---|---|\n| Mode | local |\n\n## Cases\n\n| TC | Plan file | Selected | State | Reason | Test method | Locator sources | Case hash |\n|---|---|---|---|---|---|---|---|\n| TC-API-01 | api-test-steps.md | yes | pass | — | tcApi01 | — | abc |\n\n## Novus Gaps\n\nnone\n\n## Changes This Run\n\nnone\n';
+// The ## Cases header is taken from the reference's summary template (section 9.11), so the hook's
+// pattern and the template the agent writes can never drift apart unnoticed.
+const AUTO_CASES_HEADER = fs.readFileSync(path.join(__dirname, '..', 'aire-workflow', 'extensions', 'testing',
+  'novus-automation', 'novus-syntax-reference.md'), 'utf8').match(/^\| TC \| Plan file \|.*$/m)[0].trim();
+const AUTO_CASES_COLS = AUTO_CASES_HEADER.split('|').length - 2;
+const AUTO_SUMMARY = '# Novus Automation — 4821 Create invoice\n\n## Source\n\n| Item | Value |\n|---|---|\n| Mode | local |\n\n## Cases\n\n'
+  + `${AUTO_CASES_HEADER}\n|${'---|'.repeat(AUTO_CASES_COLS)}\n| TC-API-01 | api-test-steps.md${' | x'.repeat(AUTO_CASES_COLS - 2)} |\n`
+  + '\n## Novus Gaps\n\nnone\n\n## Changes This Run\n\nnone\n';
 
 function automationRun() {
   const root = storyRun();
@@ -965,16 +972,30 @@ test('automation worktree: on a branch that is not automation/... nothing may be
   assert.match(r.text, /automation\/<TICKET-ID>-<title> branch/);
 });
 
-test('main tree: story, bug, enhancement and ve runs may not write tests/e2e/; a null key may', () => {
+const NOVUS_POM = '<project>\n  <properties>\n    <aire.basePackage>com.tpg.automation.app</aire.basePackage>\n  </properties>\n</project>\n';
+
+test('main tree: once tests/e2e/ is the Novus module, story, bug, enhancement and ve runs may not write it; a null key may', () => {
   for (const branch of ['story/1.1-create-invoice', 'bug/4840-login', 'enhancement/4850-export', 've/4821-reset']) {
     const root = makeWorkspace({}, { gitInit: true });
     git(root, 'checkout', '-q', '-b', branch);
-    const r = preWrite(root, 'tests/e2e/pom.xml', '<project/>\n');
+    write(root, 'tests/e2e/pom.xml', NOVUS_POM);
+    const r = preWrite(root, E2E_JAVA, 'class T4821E2eTests {}\n');
     assert.equal(r.kind, 'deny', branch);
     assert.match(r.text, /rule 4d/, branch);
   }
   const base = makeWorkspace({}, { gitInit: true }); // epic branch: no story key
-  assert.notEqual(preWrite(base, 'tests/e2e/pom.xml', '<project/>\n').kind, 'deny');
+  write(base, 'tests/e2e/pom.xml', NOVUS_POM);
+  assert.notEqual(preWrite(base, E2E_JAVA, 'class A {}\n').kind, 'deny');
+});
+
+test('main tree: a project\'s own tests/e2e/ (no Novus module) is written as on a project without Novus', () => {
+  for (const branch of ['story/1.1-create-invoice', 'bug/4840-login', 'enhancement/4850-export', 've/4821-reset']) {
+    const root = makeWorkspace({}, { gitInit: true });
+    git(root, 'checkout', '-q', '-b', branch);
+    assert.notEqual(preWrite(root, 'tests/e2e/cypress/login.cy.ts', 'it("logs in", () => {});\n').kind, 'deny', `${branch}: no pom.xml`);
+    write(root, 'tests/e2e/pom.xml', '<project><artifactId>their-own-e2e</artifactId></project>\n');
+    assert.notEqual(preWrite(root, 'tests/e2e/src/test/java/LoginIT.java', 'class LoginIT {}\n').kind, 'deny', `${branch}: a pom without <aire.basePackage>`);
+  }
 });
 
 test('automation worktree: the summary is checked for its NA-10 headings; the run log is not', () => {

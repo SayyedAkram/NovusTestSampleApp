@@ -1261,6 +1261,14 @@ function appendAutomationLog(autoRoot, key, e) {
 const inAutomation = (rel) => `${AUTOMATION_WORKTREE}/${rel}`;
 const E2E_RX = /^tests\/e2e\//;
 
+// True only when tests/e2e/ is the opt-in Novus module — its pom.xml carries <aire.basePackage>
+// (novus-automation.md NA-01, NA-06). A project's own E2E tests in tests/e2e/ (Cypress, Playwright JS,
+// Selenium …) are not the Novus module, and story, bug, enhancement and ve runs keep writing them as on
+// a project without Novus.
+function isNovusModule(root) {
+  try { return /<aire\.basePackage>/.test(fs.readFileSync(path.join(root, 'tests', 'e2e', 'pom.xml'), 'utf8')); } catch (_) { return false; }
+}
+
 // PreToolUse / PostToolUse for a file inside the automation worktree.
 function automationHook(ev, autoRoot, file) {
   const manifest = loadManifest();
@@ -1376,9 +1384,10 @@ function hookMain(raw) {
         log([w.rel], { ...entry, checks: ['hook log lock'], result: 'BLOCKED', reason: HOOK_LOG_LOCKED });
         return deny(`${H}: ${HOOK_LOG_LOCKED}`);
       }
-      // tests/e2e/ belongs to /novus-automate's automation worktree, never to a story, bug, enhancement or ve run.
-      if (E2E_RX.test(w.rel) && /^(story|bug|enhancement|ve)-/.test(ctx.key || '')) {
-        const msg = `tests/e2e/ is written only by /novus-automate on an automation/ branch (common/directory-structure.md rule 4d) — not by a ${ctx.key} run.`;
+      // Once tests/e2e/ is the Novus module, it belongs to /novus-automate's automation worktree, never to a
+      // story, bug, enhancement or ve run. Otherwise this check does not apply.
+      if (E2E_RX.test(w.rel) && /^(story|bug|enhancement|ve)-/.test(ctx.key || '') && isNovusModule(root)) {
+        const msg = `tests/e2e/ is the Novus module, written only by /novus-automate on an automation/ branch (common/directory-structure.md rule 4d) — not by a ${ctx.key} run.`;
         log([w.rel], { ...entry, checks: ['e2e ownership'], result: 'BLOCKED', reason: msg });
         return deny(`${H}: ${msg}`);
       }

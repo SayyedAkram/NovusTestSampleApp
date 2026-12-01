@@ -215,16 +215,19 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
    4b. Rule 4a (and 4c, 4d below) is checked on every story, not merely narrated. The Test Placement
    check (`implementation/code-generation.md` Step 11b, SH-LOOP-2) checks the story's diff on every
    implement run and writes `test-placement-check.log`. A misplaced test file is a gate failure,
-   capped at 3 self-healing attempts, never a silent drift left for a later cleanup. This includes a
-   story-diff path under `tests/e2e/`, whose fix is to revert it, never to move it.
+   capped at 3 self-healing attempts, never a silent drift left for a later cleanup. When `tests/e2e/` is
+   the Novus module (rule 4d), this includes a story-diff path under it, whose fix is to revert it, never
+   to move it.
    4c. API contract tests live under `tests/api/<mirror-of-src>/` — a test that calls an endpoint
    through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
    `tests/unit/`, never under `src/`.
    4d. Novus E2E tests live only under `tests/e2e/`, a standalone Maven module that is never listed in
    a root `pom.xml` reactor or a Gradle `settings` file. Only the opt-in `/novus-automate` skill writes
    there, on an `automation/<TICKET-ID>-<title>` branch (`common/branching-strategy.md` Section 8,
-   `extensions/testing/novus-automation/novus-automation.md`). Story, bug, enhancement and `ve` runs
-   never write there.
+   `extensions/testing/novus-automation/novus-automation.md`). Once `tests/e2e/pom.xml` contains `<aire.basePackage>`, story, bug, enhancement and
+   `ve` runs never write there. A project whose own E2E tests already live in `tests/e2e/` without that
+   marker is not affected: those tests are written exactly as on a project without Novus, and
+   `/novus-automate` refuses to scaffold into that folder.
 5. **Generated outputs are not specifications.** Raw tool output and review reports go under the
    top-level `reports/` root (`reports/unit-test-evidence/`, `reports/api-contract-test-evidence/`,
    `reports/eval-evidence/`, `reports/reviews/`,

@@ -1009,7 +1009,7 @@
       "when": "autoKey",
       "optional": true,
       "headings": ["^# Novus Automation — ", "^## Source$", "^## Cases$", "^## Novus Gaps$", "^## Changes This Run$"],
-      "patterns": [{ "re": "^\\|\\s*TC\\s*\\|\\s*Plan file\\s*\\|\\s*Selected\\s*\\|\\s*State\\s*\\|\\s*Reason\\s*\\|\\s*Test method\\s*\\|\\s*Locator sources\\s*\\|\\s*Case hash\\s*\\|", "msg": "the ## Cases table header must be \"| TC | Plan file | Selected | State | Reason | Test method | Locator sources | Case hash |\"" }]
+      "patterns": [{ "re": "^\\|\\s*TC\\s*\\|\\s*Plan file\\s*\\|\\s*Priority\\s*\\|\\s*Selected\\s*\\|\\s*State\\s*\\|\\s*Reason\\s*\\|\\s*Test method\\s*\\|\\s*Checks\\s*\\|\\s*Preconditions\\s*\\|\\s*Cleanup\\s*\\|\\s*Locator sources\\s*\\|\\s*Case hash\\s*\\|", "msg": "the ## Cases table header must be \"| TC | Plan file | Priority | Selected | State | Reason | Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash |\"" }]
     }
   }
 }

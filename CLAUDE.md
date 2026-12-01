@@ -495,7 +495,7 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
 - **`src/`** — ALL application code, greenfield AND brownfield. If a brownfield repo keeps code
   elsewhere, record that root ONCE as `## Code Root` in `runtime-artifacts/aire-state.md` and treat it
   as `src/`. Never a second code location; never mass-move an existing tree.
-- **`tests/`** — `unit/`, `api/` (each mirroring `src/`); `e2e/` only via `/novus-automate`
+- **`tests/`** — `unit/`, `api/` (each mirroring `src/`); `e2e/`, once it is the Novus module, only via `/novus-automate`
 - **`spec/`** — specs/docs ONLY, never a source file. Subfolders: `plans/` — flat
   planning/design docs (`architecture.md`, `atlas-deep-dive.md` + the flat RE docs, `requirements.md`,
   `stories.md`, `personas.md`, `epic-brief.md`, `dependency-graph.yml`, the design docs, and

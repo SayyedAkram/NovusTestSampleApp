@@ -218,7 +218,9 @@ worktree, then the base merge. From here on, every `tests/e2e/…` path means
 
 ## Step 6 — Scaffold and pin reconcile
 
-1. `tests/e2e/pom.xml` absent → write every once-per-repo template from R§9 (9.1–9.9) at its R§7
+1. `tests/e2e/` already holds files but no `pom.xml` containing `<aire.basePackage>` → stop: "tests/e2e/
+   holds the project's own tests — the Novus module cannot be created there" (nothing written).
+   `tests/e2e/pom.xml` absent → write every once-per-repo template from R§9 (9.1–9.9) at its R§7
    path, substituting `{{basePackage}}` (`com.tpg.automation.<pkg>`, NA-06 — e.g. repo `novus-trial`
    → `com.tpg.automation.novustrial`), `{{repo}}` (the repository name as it is) and
    `{{novusVersion}}`. Write them byte-for-byte: no timestamps, no reformatting.
