@@ -25,7 +25,21 @@ asked when one of them does**:
 3. **Neither gives them** → ask ONCE, in the chat (never a question file):
    ` Azure DevOps organization URL and project name? (e.g. https://dev.azure.com/myorg, "MyProject")`
 
-Verify auth: `az account show`; if it fails, tell the user to run `az login` first and wait.
+Verify auth with the **ADO Auth Check** below.
+
+**ADO Auth Check** (the ONLY sign-in check — never `az account show`, which is empty after a PAT
+sign-in). The same check is written inline in `implementation/story-selection.md` and the
+`raise-defect`, `ve-list-work`, `ve-validate` and `ve-regression` skills, each naming where it reads
+`Organization` from, so they need not load this file — change all copies together:
+`az devops project list --organization "<org-url>" --top 1 --query "value[].name" -o tsv`, where
+`<org-url>` is the organization just resolved above (it is recorded in `## Tracker` right after) —
+never a hardcoded organization.
+- Exit 0 → connected, however the user signed in: `az devops login` with a PAT, `az login`, or the
+  `AZURE_DEVOPS_EXT_PAT` environment variable.
+- `az devops` not recognized → `az extension add --name azure-devops`, then run the check again.
+- Any other failure → stop and tell the user:
+  `Not signed in to Azure DevOps for <org-url>. Run: az devops login --organization <org-url> and paste a PAT (Work Items: Read & write; add Code: Read & write when the repository is on Azure Repos). Then say continue.`
+  Wait, then run the check again.
 
 Record immediately in `runtime-artifacts/aire-state.md`:
 ```markdown
@@ -225,10 +239,10 @@ the Epic status sync, `ve-list-work`, the resolved Story Tracker view):
    --assigned-to "<session-email>"` → verify with `az boards work-item show` that
    `System.AssignedTo` → `uniqueName` matches.
 2. **Fallback — the update fails or the read-back does not match** (the session email is not the
-   operator's ADO identity): assign the identity the ADO CLI is signed in as, read from
-   `az devops invoke --org "{ORG}" --area Location --resource connectionData --api-version 7.1-preview -o json`
-   → `authenticatedUser.properties.Account.$value` (unknown resource → `az rest --method GET --resource
-   499b84ac-1321-427f-aa17-267ca6975798 --url "{ORG}/_apis/connectionData"`). Same update, same verify.
+   operator's ADO identity): assign the identity the ADO CLI is signed in as —
+   `az boards work-item update --id X --org "{ORG}" --assigned-to me`. The `azure-devops` extension
+   resolves `me` to the signed-in identity, so this works for a PAT `az devops login` and for
+   `az login` alike. Same verify: `<b>` is the `System.AssignedTo` → `uniqueName` read back.
    Announce: `Session email <a> is not an ADO identity — assigned to the ADO sign-in <b>.`
 3. **Both fail** → leave unassigned, warn the user, continue (non-blocking).
 

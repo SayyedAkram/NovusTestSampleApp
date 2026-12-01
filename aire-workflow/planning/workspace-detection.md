@@ -39,7 +39,7 @@ This step ONLY synchronizes the local base branch; it does not create the epic b
 
 **Skip entirely if `runtime-artifacts/aire-state.md` already contains a `## Tracker` section** (resumed project) — reuse the recorded values, do NOT re-ask.
 
-Otherwise, load `common/tracker-sync.md` Section 1 and execute it exactly: resolve the Azure DevOps organization and project from the Epic link the user pasted, else from `## Repo Host` when it is Azure Repos, else ask ONCE in the chat; record them in `## Tracker` in `runtime-artifacts/aire-state.md`, then write and verify the `### Status Map`. Verify `az` auth (`az account show`) at this point; if it fails, tell the user to run `az login` first and wait.
+Otherwise, load `common/tracker-sync.md` Section 1 and execute it exactly: resolve the Azure DevOps organization and project from the Epic link the user pasted, else from `## Repo Host` when it is Azure Repos, else ask ONCE in the chat; record them in `## Tracker` in `runtime-artifacts/aire-state.md`, then write and verify the `### Status Map`. Verify sign-in at this point with the ADO Auth Check in `common/tracker-sync.md` Section 1 (`az devops project list` against the resolved organization — never `az account show`, which is empty after a PAT `az devops login`); on failure, show that check's message and wait.
 
 Log the resolution (and, when asked, the question and the complete raw answer) in `runtime-artifacts/audit.md`. This MUST run before Step 1.8 — Parent Epic Capture queries the resolved ADO project.
 

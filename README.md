@@ -795,8 +795,16 @@ Note: AIRE Annexus never approves or merges a pull request. Those steps are alwa
 | → **Closed** | Framework, confirm-first | Every story is `Closed`. `/ve-list-work` asks after the approval that closes the last story |
 | Closed → **In Progress** | Framework | New work is added to a closed Epic: `epic-enhancement`, `epic-bugfix`, `epic-change-request` or approved remediation stories |
 
-A framework move is made only after a confirmation or an approval in its workflow. The exceptions
-are automatic: picking a story, starting a bug, and the Epic's move to In Progress.
+### Change request story
+
+The change request story (created with `/intent-intake`, labelled `change-request`) is tracked too.
+Its stories are the story `epic-change-request` creates for it and every story it amends in place.
+
+| Transition | Owner | Type | When and how |
+|---|---|---|---|
+| ToDo → **In Progress** | The person who runs `epic-change-request` | Framework | On Approve & Apply of change request plan, the change request story is moved and assigned to that person automatically |
+| In Progress → **Closed** | Verification Engineer | Framework | When `/ve-list-work` Option B closes the last of its stories, the change request story closes with it, automatically|
+
 
 ---
 

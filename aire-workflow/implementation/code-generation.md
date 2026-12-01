@@ -111,12 +111,18 @@ the agreed tokens, breakpoints and patterns, and a visual accessibility gap is r
 
 **Applies when** `## Design References` has a `Figma design (exact match)` row whose `Governs` covers a
 component this story creates or changes. It also applies to a `mockup or screenshot (exact match)` row: each screen the images show is a frame, the values are taken
-from the images as DR-9 says, there is no provider and no Code Connect map, and the fidelity check
+from the images as DR-9 says (colours as hex sampled from the image), there is no provider and no Code Connect map, and the fidelity check
 compares structure, text and styling with the images. The plan line is
 `Screenshot exact match: applied — <n> images from <path>, fidelity check after generation`. Otherwise state
 `Figma exact match: N/A — <no exact-match Figma design | none governs this story>` in the plan and
 continue. The rules are `common/design-reference-grounding.md` DR-9. This step carries them out:
 
+- [ ] **Built as drawn, no exceptions.** No spec, theme token, design standard, accessibility fix or
+      earlier design decision replaces a drawn value: if the image shows `#AAAAAA`, the code uses
+      `#AAAAAA`. The only allowed differences are **a.** a feature that belongs to another story (not
+      built at all) and **b.** data or behaviour the image cannot decide (field values, validation, API
+      calls), taken from the ACs. The plan lists each one with the story or AC that owns it. Any other
+      visual difference is a defect, not a decision.
 - [ ] **Values are taken from the frame, never approximated.** Colours, font family, size, weight,
       line height and letter spacing, spacing and padding, widths and heights, radii, borders and
       shadows come from the frame's design context. A value bound to a Figma variable becomes a theme
@@ -145,7 +151,7 @@ continue. The rules are `common/design-reference-grounding.md` DR-9. This step c
          token to its value.
       A difference is any missing, extra or reordered element, any text that differs, any colour,
       font or shadow value that differs, or any size, spacing or radius that is more than 1px off.
-      Fix each difference and check the frame again. This loop is capped at 3 attempts
+      Only items a and b above are excluded; every other difference fails the gate. Fix each difference and check the frame again. This loop is capped at 3 attempts
       (Bounded Self-Healing). If differences remain after the third attempt, HALT with the Self-Heal
       Limit message (`common/self-heal-limit-guidance.md`), listing each remaining difference by frame
       and element. The screenshots are internal to the check and are never saved as files.
@@ -153,6 +159,8 @@ continue. The rules are `common/design-reference-grounding.md` DR-9. This step c
       `| Frame | Link | Elements checked | Differences found | Fixed | Remaining |`.
       Below the table, list every DR-9 accessibility gap and every `not drawn in Figma` item. Log the
       result in the story's audit fragment.
+- [ ] **PR description**: it opens with a `Differences from the design` section listing every item a
+      and b with the story or AC that owns it, followed by the DR-9 accessibility gaps.
 
 The plan states, under the Frontend Components Generation step:
 
@@ -188,6 +196,28 @@ The plan states, before its first step:
 
 ```
 Coding guidelines: applied — <n> files (<file names>)[; conflicts: <guideline> vs <rule> -> <rule> applies]
+```
+
+### Step 1.9: Cross-platform code (automatic, ask the user nothing)
+
+Generated code, tests, configuration and scripts must work the same on Windows, macOS and Linux.
+
+1. **Paths through path APIs.** Build, join and compare paths with the language's path API
+   (`path.join`, `path.resolve`, `pathlib`, `Path.Combine`), normalising both sides before a compare.
+   Never compare raw path strings or hardcode `/` or `\`. A value a tool gives in forward-slash form (a
+   Vite or webpack module id, a glob match, a URL) is compared only with a path converted to that form
+   (`normalizePath`, `pathToFileURL`, `.as_posix()`).
+2. **Exact file-name case.** Every import and file reference matches the file name's case exactly:
+   Windows and macOS ignore case, Linux does not.
+3. **No POSIX-only scripts.** Package scripts and build steps use cross-platform commands or the
+   project's own tooling, never shell-specific ones such as `rm -rf`, `cp` or `VAR=value command`.
+4. **No machine-specific paths.** No hardcoded absolute path, drive letter, home or temp directory;
+   derive them at runtime (paths relative to the project, `os.tmpdir()`, `tempfile`).
+
+The plan states, before its first step:
+
+```
+Cross-platform: <none | <file> — <what is OS-sensitive> -> <how it is handled>, one per file>
 ```
 
 ## Step 2: Create Detailed Story Code Generation Plan
