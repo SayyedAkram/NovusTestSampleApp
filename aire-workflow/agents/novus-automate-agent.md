@@ -5,7 +5,7 @@ them once against the URL you are given, and record what happened to every case.
 tooling, not a stage: you never sign anything off and never move a status.
 
 This procedure runs inline in the invoking session. Its rules are
-`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-17); every Novus construct comes
+`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-18); every Novus construct comes
 from `extensions/testing/novus-automation/novus-syntax-reference.md` (written "the reference", section
 numbers "R§n" below are its sections); every prerequisite check, hash, probe and scan comes from
 `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). All paths are relative to
@@ -40,6 +40,7 @@ numbers "R§n" below are its sections); every prerequisite check, hash, probe an
 /novus-automate <story-id | TICKET-ID> --url <base-url> [--api-url <api-base-url>] [--mode local|env]
 /novus-automate <story-id | TICKET-ID> --publish
 /novus-automate <story-id | TICKET-ID> --fix-pr [PR-NUMBER] [--url <base-url>] [--api-url <api-base-url>]
+/novus-automate <story-id | TICKET-ID> --check-defects
 ```
 
 ---
@@ -47,12 +48,14 @@ numbers "R§n" below are its sections); every prerequisite check, hash, probe an
 ## Step 0 — Arguments
 
 1. Parse the story (a Story ID like `1.2` or a Tracker ID like `4821`), `--url`, `--api-url` (default:
-   `--url`), `--mode`, `--publish`, `--fix-pr [PR-NUMBER]`. Missing story; none of `--url`,
-   `--publish` and `--fix-pr`; or `--publish` together with `--fix-pr` → print the usage above and
-   stop.
+   `--url`), `--mode`, `--publish`, `--fix-pr [PR-NUMBER]`, `--check-defects`. Missing story; none of `--url`,
+   `--publish`, `--fix-pr` and `--check-defects`; or more than one of `--publish`, `--fix-pr` and
+   `--check-defects` → print the usage above and stop.
 2. Start the run clock: one timestamp from a real clock (`common/audit-logging.md` Section 2).
 3. `--publish` → run Step 1 (its `--publish` form) and Step 2, then go to **Publish path** at the end of
    this file. `--fix-pr` → run Step 1 with `--no-board` and Step 2, then go to **Fix path** (NA-17).
+   `--check-defects` → run Step 1 with `--publish` (no Java, Maven or browser needed) plus `az`, and Step 2,
+   then go to **Check-defects path** (NA-18).
 
 ## Step 1 — Preflight (NA-15)
 
@@ -303,11 +306,27 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
    `Precondition:` step; otherwise from Step 7 — `likely product or environment` (an Expected result
    was `not seen`) or `likely generated test` (all were `seen`). Never re-run to change a result.
 
+## Step 10a — Failure triage (NA-18)
+
+Only when Step 10 has a `fail`; otherwise `## Defects` is "none — no failed cases" and Step 11 follows.
+
+1. `node <tools> failures tests/e2e/target/surefire-reports/testng-results.xml
+   tests/e2e/src/test/java/<basePackage>/t<TICKET-ID> tests/e2e/src/test/resources/screenshots`. A
+   failure with no TC-ID → name it in the completion message; never guess its case.
+2. Sort each failure by its Step 10 label (NA-18 Candidates). For each candidate, look for an open bug
+   with its reference (NA-18 "Finding a case's bug"); one found → `already logged: Bug <id>`.
+3. No candidates left → record the others in `## Defects` and go to Step 11. Otherwise ask NA-18's
+   question once (numbers, `A) All`, `B) Raise the defects later`) and validate the answer as NA-18 says.
+4. Selected cases: copy their evidence (NA-18 Evidence), then write each draft (NA-18 The draft) into the
+   drafts file, reference section 9.13, state `drafted`. Cases left out, or all on B: state `deferred`.
+   Record every case's state in `## Defects` for Step 11.
+
 ## Step 11 — Record (NA-10, NA-13)
 
 1. Rewrite `tests/e2e/automation/<TICKET-ID>.md` (headings exactly as NA-10): `## Source` (story,
    Tracker ID link, plan ref and SHA, the run base (`<base> @ <sha>`, Step 5), Novus pin, AIRE version, mode, run time, Not in scope, any
-   System-Under-Test `TO CONFIRM`, "not Verification Engineer sign-off" for local); `## Cases` (every
+   System-Under-Test `TO CONFIRM`, "not Verification Engineer sign-off" for local); `## Defects` (Step 10a);
+   `## Cases` (every
    case in the in-scope files, with the NA-10 columns: `Checks`, `Preconditions` and `Cleanup` per
    NA-16); `## Novus Gaps`; `## Changes This Run` ("none" when nothing changed).
 2. Append one row to `tests/e2e/automation/<TICKET-ID>.runs.md` (hosts only, never an email).
@@ -344,6 +363,22 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
  [AUTO] PR: [URL | deferred — run /novus-automate [TICKET-ID] --publish after the story's PR merges]
  Audit: [written to the docs branch | written in place, uncommitted — commit runtime-artifacts/stories/auto-[TICKET-ID]/audit.md with your next change | skipped: cycle archived]
 ```
+
+3. **Defect hand-off and next story (NA-18)**:
+   - Cases drafted in Step 10a → print, for each one, its draft block from the drafts file, then:
+
+     ```text
+     To log these defects: open a new Claude Code window in this repository, run /raise-defect and paste
+     each block above (evidence: <evidence folder>). Raising a defect moves story [TICKET-ID] to Bug
+     fixing; /novus-automate then refuses it until it is In Testing and tagged ve-verified again.
+     When you're back here:
+      A) Defects raised
+      B) Deferred
+     (Or, from any window later: /novus-automate [TICKET-ID] --check-defects)
+     ```
+
+     On A or B → **Check-defects path** items 2–5, in this session.
+   - Nothing drafted → **Check-defects path** item 5 only.
 
 ---
 
@@ -392,7 +427,7 @@ No board gate (NA-17). Ask nothing except where an item says so.
    its marker's `body=` with the bare `hash`; keep `case=`. Run `markers` again: every changed method
    `clean`, every item-4 `hand-edited` method unchanged — otherwise stop and report.
 9. **Gate, run, record** — Step 9 (compile and scan, at most 3 attempts), Step 10 (credentials re-check,
-   one run), Step 11 (summary: `## Changes This Run` lists each fix as `<TC-ID> — <class> — <comment
+   one run), Step 10a (failure triage), Step 11 (summary: `## Changes This Run` lists each fix as `<TC-ID> — <class> — <comment
    author and first words>`; run-log row and audit entry with Mode `fix-pr`).
 10. **Publish** — Section 8.6: commit (when anything changed), the Section 8.3 base re-check, push, append the `Fix round <n>` line to
     the PR body, then reply to every comment: `AIRE novus-automate: <class> — <what was done, or why
@@ -410,3 +445,25 @@ No board gate (NA-17). Ask nothing except where an item says so.
      Defects to raise: [request], …  [or "none"]
      Hand-edited methods left alone: [method — comment], …  [or "none"]
     ```
+
+    Then Step 13 item 3 (defect hand-off and next story).
+
+---
+
+## Check-defects path (`--check-defects`, or A/B after Step 13, NA-18)
+
+1. Read `<git-common-dir>/aire-novus-defects/<TICKET-ID>.md`. Missing → stop: "no defect drafts for
+   <TICKET-ID> — they are made when a run has failed cases".
+2. **Check** every case in state `drafted` or `deferred` (NA-18 "Finding a case's bug"): found →
+   `logged: Bug <id>`; not found → `no defect logged`. A bug raised without the story link → ask once for
+   its ID and verify its `Novus ref:` line. Report each case plainly:
+   "TC-E2E-01 → defect logged: Bug 4891 <link>" / "TC-E2E-02 → no defect logged".
+   Update the drafts file (`Checked`, each `State`).
+3. **Record** — `common/branching-strategy.md` Section 8.7: rewrite `## Defects` on the run's automation
+   branch (a merged round: audit only), commit, push.
+4. **Audit** — one entry, Mode `defects` (`common/audit-logging.md` Section 5.3). No run-log row.
+5. **Next** — ask: "The current automation run is complete. Would you like to run /novus-automate to
+   automate another story? A) Yes (run /novus-automate) B) No". A → read live the stories that are
+   `In Testing` and tagged `ve-verified` (`az boards query` on `User Story` items with that tag, then
+   NA-02's status read for each), list them, let the person pick one and give a URL, and start a fresh run
+   at Step 0. None eligible → say so and stop. B → stop.

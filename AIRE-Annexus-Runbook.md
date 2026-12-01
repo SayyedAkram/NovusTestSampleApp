@@ -1318,6 +1318,8 @@ that no longer compiles is named for a rerun.
 | `pr-fix` refuses an `[AUTO]` PR | Expected: run `/novus-automate <TICKET-ID> --fix-pr <PR>` instead (6.5.7) |
 | `--fix-pr`: "the [AUTO] tests are merged" | A merged test is fixed by hand in a normal PR; its method then shows as hand-edited |
 | `--fix-pr`: "reopen the [AUTO] PR" | Reopen it on the repo host, then rerun `--fix-pr` |
+| `no defect drafts for <ID>` | Drafts exist only for a run that had failed cases; rerun, or check the run's summary `## Defects` |
+| `--check-defects` says "no defect logged" after you raised it | Raise it with the Linked story field set (it is pre-filled in the draft), or give the bug ID when asked |
 | A new `automation/<ID>-…-r2` branch appeared | Expected: the previous `[AUTO]` PR merged, so this run started a new round from the latest Base Branch (6.5.8) |
 | `local <branch> has diverged from origin` | Someone committed to the automation branch on two machines. Inspect `.aire-automation`, push or reset it by hand, then rerun |
 | Summary says `Base at push … compiled, not rerun` | The Base Branch moved during the run; the tests compiled against it but ran against the run base. Rerun to run them against the latest |
@@ -1358,6 +1360,33 @@ You never need to pull or rebase before `/novus-automate`: it never uses your lo
   Base Branch with a policy: on GitHub, "Require branches to be up to date before merging"; on Azure
   Repos, a build-validation policy that compiles `tests/e2e` (`mvn -f tests/e2e/pom.xml test-compile`)
   and re-runs when the Base Branch changes.
+
+### 6.5.9 Failed tests → defects
+
+When a run (or a `--fix-pr` round) has failed cases, `/novus-automate` asks which to raise:
+
+```text
+Which failed test cases would you like to raise a bug for?
+ 1. TC-E2E-01 — Save an item — confirmation is shown: expected "Item stored" but was "Item saved"
+ A) All
+ B) Raise the defects later
+```
+
+- **Offered**: only failures labelled *likely product or environment*. A *likely generated test*
+  failure points to `--fix-pr` or a rerun; *precondition not met* points to seeding the data. A case
+  that already has an open bug shows as *already logged*.
+- **For each selected case** it drafts every `/raise-defect` field (project, title, description with a
+  `Novus ref: <ID>/<TC-ID>` last line, steps, expected and actual result, suggested severity,
+  attachments, linked story) and copies the screenshot and error to `.git/aire-novus-evidence/`. The
+  drafts are kept in `.git/aire-novus-defects/<ID>.md`.
+- **Raise them in a new Claude Code window** with `/raise-defect`, pasting each block; it asks only for
+  the sprint and anything you change. Raising one moves the story to **Bug fixing**.
+- **Come back** and answer *A) Defects raised* or *B) Deferred* — or run
+  `/novus-automate <ID> --check-defects` from any window. It finds each bug by its `Novus ref:` line
+  among the story's linked work items, reports *defect logged* or *no defect logged*, and records the
+  result in the summary's `## Defects` and the audit.
+- It always ends with "Automate another story? A) Yes B) No"; *Yes* lists the stories that are In
+  Testing and tagged `ve-verified`. It never creates a work item itself and never closes an AIRE cycle.
 
 
 ---

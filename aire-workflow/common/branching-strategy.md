@@ -477,3 +477,17 @@ NA-17) works on the PR's own head branch, so the push updates the same PR:
    `Fix round <n> — <ISO date>: fixed <a> · plan change <b> · declined <c> · deferred <d> · answered <e> · hand-edited <f> · head <short SHA>`.
    `<n>` is one more than the last `Fix round` line (1 when there is none).
 4. Remove the worktree as Section 8.2 item 7 says. Never resolve a review thread, approve or merge.
+
+### 8.7 Recording defects after the run (`--check-defects`)
+
+The defect check (`extensions/testing/novus-automation/novus-automation.md` NA-18) records its result
+in the summary of the run it belongs to — the automation branch named in the drafts file:
+
+1. That branch's `[AUTO]` PR is open, or it has none yet → open or reuse `.aire-automation/` on it as
+   Section 8.2 does (leftover check, fetch, `pull --ff-only`, stop when diverged). No base merge: only the
+   summary changes.
+2. Rewrite only `## Defects` in `tests/e2e/automation/<TICKET-ID>.md`, run Section 8.3's staged-paths
+   check, commit `docs(e2e): defects for <TICKET-ID> run <run>` (`AIRE-Version: [N]` trailer), push
+   (an open `[AUTO]` PR updates), and remove the worktree.
+3. Its `[AUTO]` PR has merged, or the branch is gone → no commit (a merged round is never reused,
+   Section 8.1): the result goes to the audit entry and the drafts file only, and the report says so.

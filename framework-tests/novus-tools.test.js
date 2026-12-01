@@ -310,6 +310,79 @@ test('markers: a marker with no method after it is reported', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------
+// Failures (NA-18) — failed methods from testng-results.xml, mapped to TC-IDs and screenshots.
+
+const TESTNG_RESULTS = `<?xml version="1.0" encoding="UTF-8"?>
+<testng-results ignored="0" total="4" passed="1" failed="2" skipped="1">
+  <suite name="4821 Novus automation" duration-ms="9000">
+    <test name="4821" duration-ms="9000">
+      <class name="com.tpg.automation.sample.t4821.T4821E2eTests">
+        <test-method is-config="true" signature="openBrowser()" name="openBrowser" status="FAIL" duration-ms="1">
+          <exception class="java.lang.IllegalStateException"><message><![CDATA[config failure, not a case]]></message></exception>
+        </test-method>
+        <test-method signature="tcE2e01Save()[pri:0]" name="tcE2e01Save" status="FAIL" duration-ms="4100" description="Save an item">
+          <exception class="java.lang.AssertionError">
+            <message>
+              <![CDATA[confirmation is shown: expected text "Item stored" but was "Item saved"
+second line of detail]]>
+            </message>
+            <full-stacktrace><![CDATA[java.lang.AssertionError: ...]]></full-stacktrace>
+          </exception>
+        </test-method>
+        <test-method signature="tcE2e02Edit()[pri:0]" name="tcE2e02Edit" status="SKIP" duration-ms="0"/>
+      </class>
+      <class name="com.tpg.automation.sample.t4821.T4821ApiTests">
+        <test-method signature="tcApi01List()[pri:0]" name="tcApi01List" status="PASS" duration-ms="200"/>
+        <test-method signature="tcApi02Create()[pri:0]" name="tcApi02Create" status="FAIL" duration-ms="300">
+          <exception class="java.lang.AssertionError"><message><![CDATA[status code: expected 201 but was 500]]></message></exception>
+        </test-method>
+      </class>
+    </test>
+  </suite>
+</testng-results>
+`;
+
+function failureFixture() {
+  const dir = tmpDir();
+  const results = path.join(dir, 'testng-results.xml');
+  fs.writeFileSync(results, TESTNG_RESULTS);
+  const tests = path.join(dir, 'java');
+  fs.mkdirSync(tests);
+  fs.writeFileSync(path.join(tests, 'T4821E2eTests.java'), markedClass({ tcE2e01Save: { tc: 'TC-E2E-01', body: '\n    ' } }));
+  fs.writeFileSync(path.join(tests, 'T4821ApiTests.java'), markedClass({ tcApi02Create: { tc: 'TC-API-02', body: '\n    ' } }));
+  const shots = path.join(dir, 'screenshots');
+  fs.mkdirSync(shots);
+  for (const n of ['T4821E2eTests_tcE2e01Save1700000000000.jpg', 'T4821E2eTests_tcE2e01Save1700000009999.jpg', 'T4821E2eTests_tcE2e01SaveAll1700000099999.jpg']) fs.writeFileSync(path.join(shots, n), 'jpg');
+  return { results, tests, shots };
+}
+
+test('failures: only FAIL test methods count — not config methods, skips or passes', () => {
+  const f = tools.failedMethods(TESTNG_RESULTS);
+  assert.deepStrictEqual(f.map((x) => [x.simpleClass, x.method]), [['T4821E2eTests', 'tcE2e01Save'], ['T4821ApiTests', 'tcApi02Create']]);
+  assert.strictEqual(f[0].message, 'confirmation is shown: expected text "Item stored" but was "Item saved" · second line of detail', 'the first two non-empty lines');
+  assert.strictEqual(f[0].exception, 'java.lang.AssertionError');
+});
+
+test('failures: each failure gets its TC-ID from the markers and its newest own screenshot', () => {
+  const { results, tests, shots } = failureFixture();
+  const r = tools.failuresIn(results, tests, shots);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.count, 2);
+  assert.deepStrictEqual(r.failures.map((x) => x.tc), ['TC-E2E-01', 'TC-API-02']);
+  assert.strictEqual(path.basename(r.failures[0].screenshot), 'T4821E2eTests_tcE2e01Save1700000009999.jpg', 'newest, and not tcE2e01SaveAll');
+  assert.strictEqual(r.failures[1].screenshot, null, 'API tests take no screenshot');
+});
+
+test('failures: a failed method with no marker is reported (ok false); no screenshots folder is fine', () => {
+  const { results, tests } = failureFixture();
+  fs.rmSync(path.join(tests, 'T4821ApiTests.java'));
+  const r = tools.failuresIn(results, tests, path.join(tests, 'missing'));
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.failures[1].tc, null);
+  assert.strictEqual(r.failures[0].screenshot, null);
+});
+
+// ---------------------------------------------------------------------------------------------------
 // Preflight (NA-15) — every check runs against a fake machine: no real tool is called.
 
 const PREFLIGHT_IDS = ['node', 'git', 'java', 'maven', 'novus-pin', 'novus-home', 'playwright-browsers',

@@ -795,6 +795,10 @@ none
 ## Changes This Run
 
 none
+
+## Defects
+
+none — no failed cases
 ```
 
 ### 9.12 Run log skeleton — `automation/<TICKET-ID>.runs.md` (per story)
@@ -805,6 +809,44 @@ none
 | Timestamp | Mode | Hosts | Plan SHA | pass | fail | skip | not-automated | PR | Audit |
 |---|---|---|---|---|---|---|---|---|---|
 ```
+
+### 9.13 Defect drafts — `<git-common-dir>/aire-novus-defects/<TICKET-ID>.md` (per story, never committed)
+
+One section per offered case; `State` is one of `drafted`, `deferred`, `logged: Bug <id>`,
+`no defect logged`. `## Defects` in the summary uses the same states, plus `already logged: Bug <id>` and
+`not offered — <label>`.
+
+````markdown
+# Novus defect drafts — {{TICKET_ID}}
+
+| Item | Value |
+|---|---|
+| Run | <ISO 8601> |
+| Automation branch | automation/{{TICKET_ID}}-<title>[-r<n>] |
+| Summary | tests/e2e/automation/{{TICKET_ID}}.md |
+| Checked | <ISO 8601 | not yet> |
+
+## TC-E2E-01 — <case title>
+
+State: drafted
+
+Paste into /raise-defect:
+
+~~~text
+1. Project: <organization> / <project>
+2. Title: [{{TICKET_ID}}] TC-E2E-01 fails: <what went wrong>
+3. Description: <what failed; expected against actual; mode and host; run time>
+   Novus ref: {{TICKET_ID}}/TC-E2E-01
+4. Steps to reproduce:
+   1. <step>
+5. Expected result: <the case's Expected result>
+6. Actual result: <first two error lines; what discovery saw>
+7. Severity: <High | Medium | Low>
+8. Iteration #:
+9. Attachments: <evidence path>, <evidence path>
+10. Linked story: {{TICKET_ID}}
+~~~
+````
 
 ---
 

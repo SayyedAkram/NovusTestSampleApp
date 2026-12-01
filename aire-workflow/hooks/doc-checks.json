@@ -1008,7 +1008,7 @@
       "scope": "story",
       "when": "autoKey",
       "optional": true,
-      "headings": ["^# Novus Automation — ", "^## Source$", "^## Cases$", "^## Novus Gaps$", "^## Changes This Run$"],
+      "headings": ["^# Novus Automation — ", "^## Source$", "^## Cases$", "^## Novus Gaps$", "^## Changes This Run$", "^## Defects$"],
       "patterns": [{ "re": "^\\|\\s*TC\\s*\\|\\s*Plan file\\s*\\|\\s*Priority\\s*\\|\\s*Selected\\s*\\|\\s*State\\s*\\|\\s*Reason\\s*\\|\\s*Test method\\s*\\|\\s*Checks\\s*\\|\\s*Preconditions\\s*\\|\\s*Cleanup\\s*\\|\\s*Locator sources\\s*\\|\\s*Case hash\\s*\\|", "msg": "the ## Cases table header must be \"| TC | Plan file | Priority | Selected | State | Reason | Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash |\"" }]
     }
   }

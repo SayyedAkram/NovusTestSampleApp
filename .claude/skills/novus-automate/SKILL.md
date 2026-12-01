@@ -15,7 +15,9 @@ description: >
   in a .aire-automation/ worktree and writes only tests/e2e/ there, plus one audit entry. Raises the
   [AUTO] PR only after the story's own PR has merged; `--publish` raises a deferred one without a run;
   `--fix-pr` applies the review of a rejected, still-open [AUTO] PR inside the story's own test files
-  and updates the same PR, replying to every comment.
+  and updates the same PR, replying to every comment. When tests fail it offers the product failures as
+  defect candidates, drafts each bug for /raise-defect (run in a new window), then checks the board
+  (`--check-defects`) and records the outcome.
   Never touches test-plans/, the Story Tracker or board status, and is never Verification Engineer
   sign-off.
 when_to_use: >
@@ -23,7 +25,8 @@ when_to_use: >
   "/novus-automate 4821 --publish", "novus-automate", "automate the test cases for 4821",
   "automate story 1.2's manual tests", "generate Novus tests for 4821", "automate the manual tests on
   localhost", "automate the tests against DEV", "raise the AUTO PR for 4821", "the AUTO PR was rejected", "fix the AUTO PR",
-  "/novus-automate 4821 --fix-pr", "address the review on the Novus PR", "check the Novus
+  "/novus-automate 4821 --fix-pr", "address the review on the Novus PR", "raise bugs for the failed Novus tests",
+  "/novus-automate 4821 --check-defects", "did my Novus defects get logged", "check the Novus
   prerequisites", "is my machine ready for novus-automate".
 allowed-tools: Read Grep Glob Bash Write Edit
 ---

@@ -237,6 +237,23 @@ Two constraints make this harder than converting prose to code:
     *   Every comment gets a reply naming its class; the AMEND-PLAN reply
         points the Verification Engineer to `ve-list-work` Option C.
 
+### CUJ 8: Failed tests become defects
+
+*   **Given**: A run of 4821 ends with TC-E2E-01 failed as "likely product or
+    environment" and TC-E2E-03 failed as "likely generated test".
+*   **When**: The run reaches failure triage.
+*   **Then**:
+    *   Only TC-E2E-01 is offered; TC-E2E-03 is listed with "fix the test:
+        --fix-pr or regenerate".
+    *   The Verification Engineer answers 1. The screenshot and error are
+        copied to `.git/aire-novus-evidence/`, and a full `/raise-defect`
+        draft ending `Novus ref: 4821/TC-E2E-01` is shown and saved.
+    *   They raise it in a new window, come back and answer A. The check finds
+        the bug among 4821's linked items by that line, reports "defect
+        logged: Bug 4891", rewrites `## Defects` on the automation branch and
+        writes a `defects` audit entry.
+    *   It asks "automate another story?"; B stops.
+
 ### CUJ 7: Automating again after an `[AUTO]` PR merged
 
 *   **Given**: `[AUTO][4821]` was squash-merged into develop and its branch
@@ -289,11 +306,12 @@ AIRE framework repo (ships to every subscriber through aire-annexus)
 ├── aire-workflow/agents/novus-automate-agent.md           NEW  the step-by-step procedure (Flow)
 ├── aire-workflow/extensions/testing/novus-automation/
 │   ├── novus-automation.opt-in.md                         NEW  opt-in question (D7)
-│   ├── novus-automation.md                                NEW  rules NA-01..NA-17
+│   ├── novus-automation.md                                NEW  rules NA-01..NA-18
 │   ├── novus-syntax-reference.md                          NEW  pin, API catalogue, do-not-use list,
 │   │                                                           templates, worked examples
 │   └── novus-tools.cjs                                    NEW  deterministic helpers: preflight, probe,
-│                                                               hash-case, hash-body, markers, scan, url-scan
+│                                                               hash-case, hash-body, markers, failures, scan,
+│                                                               url-scan
 ├── aire-workflow/common/  (9 files)                       MOD  directory structure, branching, extensions,
 │                                                               parallel state, audit, terminology, handoff,
 │                                                               tracker branch naming, process overview
@@ -1380,7 +1398,7 @@ every new rule cites the right section.
 
 *   **Type / Scope**: Rules file, loaded only by `/novus-automate` after its
     enablement check.
-*   **Proposed Changes**: Rules NA-01 to NA-17, each with `**Rule**:` and
+*   **Proposed Changes**: Rules NA-01 to NA-18, each with `**Rule**:` and
     `**Verification**:`, in the PBT extension's format:
     *   **NA-01 Enablement**: the enablement conditions in file 4. The agent
         evaluates them itself before loading this file.
@@ -1447,6 +1465,13 @@ every new rule cites the right section.
         `[AUTO]` PR on its own branch: every comment classed (fix, plan
         change, decline, defer, answer, hand-edited) and answered; fixes only
         inside the story's files, re-stamped; one run; no board gate.
+    *   **NA-18 Failure triage and defect hand-off**: product failures
+        offered as defect candidates (numbers, All, Later); each selected
+        case drafted with every `/raise-defect` field and a `Novus ref:` line;
+        evidence kept outside the worktree; the person raises them in a new
+        window; `--check-defects` finds each bug by its reference among the
+        story's links and records the result; ends with "automate another
+        story?". Never creates a work item or closes an AIRE cycle.
     *   An `## Enforcement Integration` table maps each rule to agent steps.
 
 #### 16. `aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md` (Create)

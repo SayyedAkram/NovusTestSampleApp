@@ -932,7 +932,7 @@ const AUTO_CASES_HEADER = fs.readFileSync(path.join(__dirname, '..', 'aire-workf
 const AUTO_CASES_COLS = AUTO_CASES_HEADER.split('|').length - 2;
 const AUTO_SUMMARY = '# Novus Automation — 4821 Create invoice\n\n## Source\n\n| Item | Value |\n|---|---|\n| Mode | local |\n\n## Cases\n\n'
   + `${AUTO_CASES_HEADER}\n|${'---|'.repeat(AUTO_CASES_COLS)}\n| TC-API-01 | api-test-steps.md${' | x'.repeat(AUTO_CASES_COLS - 2)} |\n`
-  + '\n## Novus Gaps\n\nnone\n\n## Changes This Run\n\nnone\n';
+  + '\n## Novus Gaps\n\nnone\n\n## Changes This Run\n\nnone\n\n## Defects\n\nnone — no failed cases\n';
 
 function automationRun() {
   const root = storyRun();

@@ -10,6 +10,9 @@
 //   scan <dir>                       do-not-use patterns + missing @Test annotations (*.java)
 //                                    + URL literals (*.java, *.properties). Exit 1 on findings.
 //   url-scan <dir>                   URL literals only. Exit 1 on findings.
+//   failures <testng-results.xml> <test-src-dir> [screenshots-dir]
+//                                    failed test methods with TC-ID (via markers), first two error lines
+//                                    and newest screenshot. Exit 1 when a failure has no TC-ID.
 //   markers <java-file|dir>          every aire:novus marker and its method's state: clean (body hash
 //                                    matches), hand-edited, or no-method. Exit 1 only on no-method.
 //   preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>]
@@ -196,6 +199,50 @@ function markersIn(target) {
     for (const mk of markersInSource(fs.readFileSync(file, 'utf8'))) markers.push({ file: rel, ...mk });
   }
   return { ok: markers.every((mk) => mk.state !== 'no-method'), markers };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Failures (NA-18): the failed test methods of one run, from TestNG's testng-results.xml, each mapped
+// to its TC-ID through the aire:novus markers and to its screenshot (E2eTestBase names it
+// <Class>_<method><epochMillis>.jpg under src/test/resources/screenshots/).
+
+function xmlAttrs(tag) {
+  const out = {};
+  for (const m of tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) out[m[1]] = m[2].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return out;
+}
+
+function failedMethods(resultsXml) {
+  const xml = String(resultsXml);
+  const out = [];
+  for (const cls of xml.matchAll(/<class\s+name="([^"]+)"\s*>([\s\S]*?)<\/class>/g)) {
+    for (const tm of cls[2].matchAll(/<test-method\b([^>]*?)(\/>|>([\s\S]*?)<\/test-method>)/g)) {
+      const a = xmlAttrs(tm[1]);
+      if (a.status !== 'FAIL' || a['is-config'] === 'true') continue;
+      const body = tm[3] || '';
+      const exClass = ((body.match(/<exception\s+class="([^"]+)"/) || [])[1]) || null;
+      const raw = ((body.match(/<message>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/message>/) || [])[1]) || '';
+      // The first two non-empty lines: Playwright states the expectation on the first and what it
+      // received on the second ("Received: Item saved").
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2).map((l) => l.slice(0, 200));
+      const message = lines.length ? lines.join(' · ') : null;
+      out.push({ class: cls[1], simpleClass: cls[1].split('.').pop(), method: a.name, exception: exClass, message });
+    }
+  }
+  return out;
+}
+
+function failuresIn(resultsFile, testDir, screenshotsDir) {
+  const failed = failedMethods(fs.readFileSync(resultsFile, 'utf8'));
+  const marks = testDir && fs.existsSync(testDir) ? markersIn(testDir).markers : [];
+  const shots = screenshotsDir && fs.existsSync(screenshotsDir) ? fs.readdirSync(screenshotsDir) : [];
+  const failures = failed.map((f) => {
+    const mk = marks.find((m) => m.method === f.method);
+    const rx = new RegExp('^' + escapeRx(`${f.simpleClass}_${f.method}`) + '(\\d+)\\.jpg$');
+    const shot = shots.map((n) => ({ n, t: Number((n.match(rx) || [])[1]) })).filter((s) => s.t).sort((x, y) => y.t - x.t)[0];
+    return { tc: mk ? mk.tc : null, ...f, screenshot: shot ? path.join(screenshotsDir, shot.n) : null };
+  });
+  return { ok: failures.every((f) => f.tc), count: failures.length, failures };
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -770,7 +817,7 @@ function print(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main(argv) {
   const [cmd, a, b] = argv;
-  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>]` }); return 2; };
+  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>]` }); return 2; };
   switch (cmd) {
     case 'probe': {
       if (!a) return usage();
@@ -782,6 +829,7 @@ async function main(argv) {
     case 'hash-body': { if (!a || !b) return usage(); const r = hashBody(a, b); print(r); return r.ok ? 0 : 2; }
     case 'scan': { if (!a) return usage(); const r = scanDir(a); print(r); return r.ok ? 0 : 1; }
     case 'url-scan': { if (!a) return usage(); const r = scanDir(a, { urlOnly: true }); print(r); return r.ok ? 0 : 1; }
+    case 'failures': { if (!a || !b) return usage(); const r = failuresIn(a, b, argv[3]); print(r); return r.ok ? 0 : 1; }
     case 'markers': { if (!a) return usage(); const r = markersIn(a); print(r); return r.ok ? 0 : 1; }
     case 'preflight': {
       const flags = parseFlags(argv.slice(1));
@@ -799,7 +847,7 @@ module.exports = {
   doNotUsePatterns, checkDoNotUse, checkAnnotations, urlProblem, checkUrlsJava, checkUrlsProperties,
   scanDir, probe, main,
   REQUIRED, referencePin, prerequisiteTable, installCommands, compareVersions, parseJavaMajor, parseMaven,
-  expandGlob, preflight, parseFlags, markersInSource, markersIn,
+  expandGlob, preflight, parseFlags, markersInSource, markersIn, failedMethods, failuresIn,
 };
 
 if (require.main === module) {
