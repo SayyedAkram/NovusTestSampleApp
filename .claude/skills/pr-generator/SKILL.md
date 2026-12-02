@@ -192,8 +192,8 @@ Phase 5 confirmation.)
 - The prefix follows the current branch: a target other than the Base Branch, chosen at Phase 1 Step 2, keeps it.
 - If `## Branching` is missing or no pattern matches, ASK the user: "Is this an epic, story, remediation, bug, or enhancement PR? ([EPIC] / [STORY] / [REMEDIATE] / [BUG] / [ENH])" — never omit the prefix and never guess.
 
-After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Story ID / Tracker ID when clearly identifiable.
-Examples: `[STORY][S-014] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[REMEDIATE][4871] Payments — input validation and naming`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
+After the prefix: short (< 70 chars total), imperative, describing the net effect. Include the Tracker ID when clearly identifiable. Never put the local story number (`N.M`, such as `9.9` or `(Story 9.9)`) anywhere in the title: the Tracker ID is the only ID it carries.
+Examples: `[STORY][4814] Add payment retry logic`, `[STORY][4822] Session timeout fix`, `[EPIC][4800] Payment platform — planning & stories`, `[REMEDIATE][4871] Payments — input validation and naming`, `[BUG][4840] Fix login session timeout`, `[ENH][4856] Export to CSV`.
 
 ### Work item (`[STORY]`, `[REMEDIATE]`, `[BUG]`, `[ENH]` only)
 

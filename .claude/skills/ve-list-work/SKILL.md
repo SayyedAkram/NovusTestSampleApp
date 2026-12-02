@@ -49,6 +49,7 @@ allowed-tools: Read Grep Glob Edit Write Bash
 | Bug `Resolved` | `reject` (retest failed) | → `Active`, with a mandatory comment saying what still fails | B9 |
 | Bug `In-Revision` | `approve` (agree it is not a bug) | → `Closed`, and its linked story → `Closed` when this was the story's last open bug | B5, S9 |
 | Bug `In-Revision` | `reject` (it is a bug) | no move — a comment confirming the bug; the developer's re-run moves it to `Active` | B4 |
+| Change request story `In Progress` | (none — made with the approval that closes its last story) | → `Closed`, once every story of the change request is `Closed` | CS2 |
 | Parent Epic | (asked) | → `Closed`, once every story is `Closed` | Section 4 |
 
 **Never offered, never made here**: `Ready for Testing` (the developer, on the board, after the DEV
@@ -116,8 +117,18 @@ Run Step 1 item 1 first: it finds the cycle and the ref `<ref>` its state is rea
 `runtime-artifacts/…` read below means `git show <ref>:runtime-artifacts/…`.
 
 1. Read `## Tracker` (and its `### Status Map`) from `runtime-artifacts/aire-state.md` — for an
-   archived ticket, from the archived copy (Step 1.4). Confirm `az account show` succeeds. If it fails,
-   stop and tell the user to run `az login` first — do not attempt workarounds. (Option C never needs it.)
+   archived ticket, from the archived copy (Step 1.4). Then run the **ADO sign-in check**
+   (Option C never needs it):
+   ```bash
+   az devops project list --organization "<org-url>" --top 1 --query "value[].name" -o tsv
+   ```
+   `<org-url>` is `Organization` under that `## Tracker` — read with
+   `git show <ref>:runtime-artifacts/aire-state.md`, or from the archived copy for an archived ticket;
+   never a hardcoded organization. Exit 0 → signed in, however the user signed in: `az devops login`
+   with a PAT, `az login`, or `AZURE_DEVOPS_EXT_PAT`. Never use `az account show` — it is empty after
+   a PAT sign-in. `az devops` not recognized → `az extension add --name azure-devops`, then run the
+   check again. Any other failure → stop, no workarounds:
+   `Not signed in to Azure DevOps for <org-url>. Run: az devops login --organization <org-url> and paste a PAT (Work Items: Read & write; add Code: Read & write when the repository is on Azure Repos), then run /ve-list-work again.`
 2. On an epic cycle the state must hold a `## Story Tracker` and a `## Branching` section. If no open
    cycle is found on origin and no ticket was named, stop and say there is no open AIRE cycle on
    origin to read.
@@ -212,6 +223,10 @@ linked to one of the cycle's stories on the board — the links `/raise-defect` 
 A bug's linked story is the story it was found through (or the one its Story Tracker entry names;
 otherwise `—`). An archived ticket (Step 1.4) is the single row of its cycle.
 
+**Change requests** (epic cycle) — every block of the shared `## Change Request Additions` that has a
+`Work item:` line: the change request story's ID, its `Stories:` list (the story it created and every
+story it amended in place) and its `Status:`. Read the work item's status live, like every other item.
+
 **Status comes from the board LIVE** for every item — read it and map it back through
 the Status Map (`common/tracker-sync.md` Section 4; `common/status-model.md` Section 6). That
 means the board column first, then the state — `Ready for Testing`, `In Testing` and `Bug fixing`
@@ -254,7 +269,15 @@ writes it into the full resolved row; Option A only reports it — `common/track
   not a bug / `reject` = it is a bug).
 - Story 1.3 is in Bug fixing and all its bugs are Resolved or Closed — retest them with **B**
   (`approve` / `reject`); approving the last one closes the story too.
+
+## Change requests
+| CR | Change request story | Live status | Stories still open |
+|----|----------------------|-------------|--------------------|
+| CR-1 | 4850 | In Progress | 2.1 (4824) |
 ```
+
+The `## Change requests` table is printed only when the cycle has a change request with a work item
+that is not `Closed`. It takes no decision: a change request closes with its last story (Step 4).
 
 Rows are ordered by lifecycle (`common/status-model.md` Section 1), `Closed` last. A `Needs your attention` line is printed only
 for an item that has one; when there is none, print `Nothing is waiting on you.` On a bug/enhancement
@@ -326,6 +349,10 @@ Rules for interpreting the answer:
   by the same yes — never asked separately. Another linked bug still open → the story stays where
   it is; name the open bugs in the plan. A bug with no linked story, or a story already `Closed`, adds
   nothing.
+- **A change request closes with its last story** (CS2): when this run's story closes (S6 or S9)
+  leave every story on a change request's `Stories:` line `Closed` — read live, counting this run's own
+  approvals — the move of its change request story to `Closed` is added to the plan below and covered
+  by the same yes, never asked separately. Any of its stories still open → it stays `In Progress`.
 - If nothing actionable remains, skip to Step 9.
 
 **Collect the comments before confirming:**
@@ -342,6 +369,7 @@ These changes will be made (tracker + local Story Tracker):
   • Bug 4841           In-Revision → Closed        comment
   • Bug 4839           Resolved    → Closed        comment + ve-approved
   • Story 1.3 (4823)   Bug fixing  → Closed        comment + ve-approved  (its last open bug, 4839, approved)
+  • Change request 4850 (CR-1)  In Progress → Closed   comment  (its last story, 1.1, approved)
 Apply them? (yes / change)
 ```
 
@@ -352,7 +380,9 @@ On change, take the corrections and show the list again. Nothing moves before ye
 ## Step 5: Apply Each Decision  *(Option B only)*
 
 For every confirmed item, in this order: comment → label → move → verify → Story Tracker — bugs
-first, then the stories their `approve` closes (S9), each only after its last open bug's move verified. The
+first, then the stories their `approve` closes (S9), each only after its last open bug's move verified,
+then the change requests whose last story this run closed (CS2), each only after every one of its
+stories' `Closed` verified. The
 move dispatches through `common/tracker-sync.md` Section 4 with the Status Map name; verify by
 re-reading the item. A rejected move → list the states it can move to, report it honestly, and stop for
 that item — never pick another state, never claim a move that did not land.
@@ -372,6 +402,7 @@ APPEND, never replace — re-read the current tags, add the new one, write the f
 | story `reject` | `Verification Engineer rejected the story.` + the finding | `ve-rejected` | → `Bug fixing` |
 | bug `Resolved` `approve` | `Verification Engineer retested the bug — passed.` | `ve-approved` | → `Closed` |
 | its linked story (S9) | `Verification Engineer approved the story — its last open bug <bug link> is closed (passed retest / agreed not a bug).` | `ve-approved` | → `Closed` |
+| its change request (CS2) | `Verification Engineer closed the change request — every story it created or amended is closed: <Story N.M (<ID>), …>.` | — | → `Closed` |
 | bug `Resolved` `reject` | `Verification Engineer retested the bug — still failing.` + what still fails | `ve-rejected` | → `Active` |
 | bug `In-Revision` `approve` | `Verification Engineer agrees this is not a bug.` + reasoning | — | → `Closed` |
 | bug `In-Revision` `reject` | `Verification Engineer confirms this is a valid bug — please move it back to Active by re-running the fix.` + reasoning | — | none (stays `In-Revision`) |
@@ -384,15 +415,18 @@ from the resolved view, the live status from Step 3, then the change: Status →
 Merged → `yes` when the PR read live as MERGED; End → today (`YYYY-MM-DD`) when the item reached
 `Closed`; Recorded → now (real clock). Never edit a fragment. A bug found only on the tracker (no
 row) has no local side — the tracker move is the whole record. An archived ticket (Step 1.4) gets the
-tracker side only.
+tracker side only. For a change request closed here, set the `Status:` line of its block in the shared
+`## Change Request Additions` to `Closed (<timestamp>)`, real clock.
 
 Announce each item in one plain line, e.g.
 ` Story 1.1 (4821) — approved → Closed (comment + ve-approved, verified).`
 ` Bug 4840 — retest failed → back to Active (comment + ve-rejected, verified).`
 ` Story 1.3 (4823) — last open bug 4839 passed → Closed (comment + ve-approved, verified).`
+` Change request 4850 (CR-1) — its last story 1.1 closed → Closed (comment, verified).`
 
 A story's S9 move is made only when its bug's move verified; a bug move that did not land leaves the
-story where it is, and says so.
+story where it is, and says so. Likewise, a story move that did not land leaves its change request
+`In Progress`, and says so.
 
 ---
 
@@ -410,7 +444,7 @@ raised, and record the skip.
 ## Step 7: Parent Epic → Closed (EPIC CYCLES ONLY, confirm-first)  *(Option B only)*
 
 Run only when this run's approvals made every story of the cycle `Closed` (re-read live, after
-Step 5). Skip silently on bug/enhancement cycles, or when `Parent Epic: none`.
+Step 5, which has already closed the change requests). Skip silently on bug/enhancement cycles, or when `Parent Epic: none`.
 
 ```
  All [N] stories are Closed.
@@ -522,6 +556,7 @@ Then:
 **Bugs closed**: [4841 (not a bug), 4839 (retest passed), … — or "none"]
 **Bugs back to Active**: [4840, … — or "none"]
 **Bugs confirmed valid (developer to move back to Active)**: [… — or "none"]
+**Change requests closed**: [CR-1 (4850), … — or "none"]
 **Refused**: [item — the board move it needs first, … — or "none"]
 **Parent Epic**: [EPIC-KEY → Closed (verified) / skipped / not applicable]
 **Branch**: `<docs-branch>` — pushed [commit sha]   (archived ticket: "tracker only — nothing committed")
@@ -603,6 +638,7 @@ In Testing`, with each story moved in `Decisions`.
 **Tracker labels/tags applied**: "[ve-approved → 4821 | ve-rejected → 4840 | none]"
 **Test-plan edit**: "[Story N.M (<work item ID>) — <file> — TC-[PLAN]-[nn] added/changed, traced to AC-[n] | n/a]"
 **Epic transition**: "[EPIC-KEY → Closed (verified) / skipped by user / n/a]"
+**Change request transitions**: "[CR-1 (4850) → Closed (verified), … | none]"
 **Approve / Request Changes gate**: "[Approved / Request Changes → re-did [step]]"
 **AI Response**: "[what was changed, with verification results]"
 **AIRE VERSION**: "[N — read live from CLAUDE.md]"
@@ -618,7 +654,7 @@ work-item URL), never bare text.
 
 ## Critical Rules
 
-- **Only the Verification Engineer's moves** (S5, S6, S7, S9, B5, B8, B9 and the Epic `Closed`, plus the B4
+- **Only the Verification Engineer's moves** (S5, S6, S7, S9, B5, B8, B9, CS2 and the Epic `Closed`, plus the B4
   comment) — `common/status-model.md`. Never make `Ready for Testing` or `Resolved`; make
   `In Testing` only for the stories named in Step 3a. When a decision needs one of them first, refuse
   that item and name the move.
@@ -630,6 +666,8 @@ work-item URL), never bare text.
   what still fails; a rejected story goes straight to `/raise-defect` with the story linked.
 - **A bug's `approve` closes its linked story too** when it was the story's last open bug (S9) — in the
   same confirmed plan, never a separate question, and only after the bug's move verified.
+- **A change request closes with its last story** (CS2) — in the same confirmed plan, never a separate
+  question, and only after every one of its stories' `Closed` verified.
 - **Status is read LIVE** for every item and mapped through the Status Map; the local
   column is a lagging copy.
 - **Start on any branch, switch nothing** — the cycle is found and read on origin

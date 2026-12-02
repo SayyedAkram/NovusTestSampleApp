@@ -94,6 +94,7 @@ checked against code written earlier.
 - [ ] **Requirements coverage**: verify each requirement mapped to the story (from `requirements.md` / the story narrative) is implemented as written — same Met / Partially Met / Not Met verdicts with evidence
 - [ ] **Genuine defects only**: report a bug, crash, security hole, or broken flow ONLY when it prevents an AC/requirement from actually working (e.g., the AC's flow throws, auth required by the story is absent, data required by an AC is never persisted)
 - [ ] **Tests as AC evidence — STATIC check only, never re-run**: verify unit tests covering the ACs exist by READING them (they were generated + executed during the Unit Test & Coverage gate, `implementation/code-generation.md` Step 11a). Do NOT re-execute the unit test suite or re-measure coverage in this review — when invoked via `dev-implement`, the gate just ran in the same session; reuse the passed-in/audit-recorded results (tests X/X passing, coverage %) as the report's evidence. Report a finding ONLY if an AC has no verification at all — do not nitpick test style or demand extra tests beyond the ACs
+- [ ] **Cross-platform code** (`implementation/code-generation.md` Step 1.9): in the code under review, a raw path string compare, a hardcoded path separator, an import whose case differs from the file name, a POSIX-only script or a machine-specific path is a **High** finding (`ISS-`, with `Cross-platform code (code-generation.md Step 1.9)` as its AC/Requirement), even when every AC is Met
 - [ ] **Extension compliance** — if any extensions are enabled in `runtime-artifacts/aire-state.md`, verify applicable rules (mark N/A where not relevant); violations of enabled extension rules are genuine findings
 
 **Explicitly OUT of scope** (do NOT check, do NOT report): code style, naming, formatting, file organization, magic numbers, comment/documentation quality, SOLID/DRY/refactoring opportunities, performance ideas not required by an AC/NFR, and any "good to have" suggestion — except where the team's coding guidelines state the rule (Phase 2.6). If everything traces to Met with no defects → verdict is  APPROVED with zero issues.
@@ -165,7 +166,7 @@ The AIRE Security Baseline is always mandatory and blocking for every project (`
 | Level | Meaning | Action |
 |-------|---------|--------|
 | Blocker | AC/requirement NOT met, or a defect that breaks it | MUST fix before approval |
-| High | AC/requirement PARTIALLY met / deviates from spec, or a line in Phase 2.6 scope breaks a coding guideline | SHOULD fix |
+| High | AC/requirement PARTIALLY met / deviates from spec, code that is not portable across Windows, macOS and Linux (Phase 2), or a line in Phase 2.6 scope breaks a coding guideline | SHOULD fix |
 
 Medium / Low do not exist in this review — anything that would have been advisory (style, refactoring, nice-to-have) is out of scope and is not reported at all.
 
@@ -251,7 +252,7 @@ Medium / Low do not exist in this review — anything that would have been advis
 ## Anti-Loop Protection
 1. ALWAYS check for previous reviews first
 2. SKIP if already approved and code unchanged
-3. Only Blocker + High exist in this review — every finding must map to a specific AC/requirement, a SECURITY-XX baseline rule (Phase 2.5) or a rule stated in a coding guideline file (Phase 2.6). Those are the ONLY admissible grounds for a finding
+3. Only Blocker + High exist in this review — every finding must map to a specific AC/requirement, a cross-platform rule (Phase 2), a SECURITY-XX baseline rule (Phase 2.5) or a rule stated in a coding guideline file (Phase 2.6). Those are the ONLY admissible grounds for a finding
 4. DON'T invent findings — a clean review (zero issues) is valid and expected when all ACs are Met and the diff is security-clean
 5. DON'T surface style/refactor/nice-to-have items a coding guideline does not state — they are out of scope, on first review AND re-reviews. Security Medium / Low go in the explicitly non-blocking advisory section, never the issue list
 5b.  DON'T scope the security review to the whole repo, and DON'T report pre-existing security findings as this story's — both flood the remediate loop with debt the change didn't introduce. Diff scope only; pre-existing findings are labelled and surfaced, never remediated here (Phase 2.5)
@@ -341,8 +342,9 @@ Next step: [remediate — fixes the findings on this cycle branch | none — imp
 Runs on `2 A`, after the remediation stories when `1 A` was also chosen. The code breaks the coding guidelines (Phase 2.6 checks
 every line against their latest version), and the stories not developed yet must follow them too.
 That is a change to what the epic agreed, so it goes through `epic-change-request`: the conformance
-requirement is recorded and versioned, and the specs of the stories still in `ToDo` are amended. It
-never touches the code already developed: the remediation stories fix that, or, when the user
+requirement is recorded and versioned, and every spec and test plan that contradicts a guideline is
+amended where it is: those of the stories still in `ToDo`, and, with remediation stories, those of the
+developed stories whose code a remediation story changes. It never touches the code already developed: the remediation stories fix that, or, when the user
 declined them, the report's findings stay for `remediate`. It continues this review run: no story is
 created on the board for it, and the user types no keyword and no ID. The specs and stories change
 only at `epic-change-request`'s single approval checkpoint. Every `spec/…`, `runtime-artifacts/…` and `reports/…`

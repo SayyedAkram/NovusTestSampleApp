@@ -748,9 +748,11 @@ flowchart TD
     CP -->|"A: overrule any decision; the draft is redone"| VER
     CP -->|"B"| APPLY["<b>Phase 10: apply</b><br/>The current state is checked again, then the Change request information is written to<br/>spec/plans/change-requests/CR-n/ together with the amended requirements,<br/>stories, architecture and graph, committed and pushed on the Epic branch.<br/>The amended test plans go in the base by [TEST] pull request."]
     APPLY --> VE_TP["<b>Human approval gate</b><br/><b>Verification Engineer test plan review</b><br/>The amended test plans are committed and pushed on the test-plan branch<br/><b>test-plans/&lt;epic-id&gt;-&lt;epic-title&gt;</b>, in the [TEST] pull request.<br/>The Verification Engineer pulls that branch and reviews them.<br/>To change a test plan, the Verification Engineer runs <b>/ve-list-work</b> and chooses Option C.<br/>It updates the test plan on the test plans branch and updates the [TEST] pull request."]
-    VE_TP --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment. The change-request story gets a comment<br/>and is linked to the new story. If the Epic was already Closed,<br/>its status changes from Closed back to In Progress automatically."]
+    VE_TP --> TRACKER["<b>Tracker updates</b><br/>Any new change request story is created, linked to the Parent Epic<br/>and left at ToDo. Affected stories<br/>receive a comment. The change-request story gets a comment,<br/>is linked to the new story, moves to <b>In Progress</b><br/>and is assigned to the person who ran epic-change-request.<br/>Its stories and status are recorded in aire-state.md. If the Epic was already Closed,<br/>its status changes from Closed back to In Progress automatically."]
     TRACKER --> HANDOFF["<b>Handoff</b><br/>To build the new story, type dev-implement on the Epic branch and pick it. It runs every check<br/>and raises the [STORY] pull request."]
     APPLY -.->|"When every affected story was not yet started"| SPECDONE["Nothing needs building now.<br/>The amended stories are built<br/>with dev-implement on the Epic branch, as usual."]
+    HANDOFF --> CRCLOSE(["<b>Change request story closes</b><br/>When the Verification Engineer closes the last of its stories<br/>(the new story and every story amended in place) with /ve-list-work,<br/>the change request story moves to <b>Closed</b> automatically,<br/>and aire-state.md records it as Closed."])
+    SPECDONE --> CRCLOSE
 
     classDef start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#1F1F1F
     classDef checkpoint fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#1F1F1F
@@ -770,7 +772,7 @@ flowchart TD
     class VER doc
     class APPLY,TRACKER build
     class BLOCK stop
-    class HANDOFF,SPECDONE done
+    class HANDOFF,SPECDONE,CRCLOSE done
     class VE_TP vEng
 ```
 

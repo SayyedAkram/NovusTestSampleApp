@@ -86,7 +86,16 @@ High findings in it.
    - `git status --porcelain` must print nothing. Otherwise stop:
      `Commit or stash your changes on <branch>, then run /ve-validate again.`
    - `git pull --ff-only`.
-4. `az account show` must succeed. Otherwise stop: `Run az login first.`
+4. **ADO sign-in check** — run:
+   ```bash
+   az devops project list --organization "<org-url>" --top 1 --query "value[].name" -o tsv
+   ```
+   `<org-url>` is `Organization` under `## Tracker` in `runtime-artifacts/aire-state.md` read from
+   `<docs>` (item 2) — never a hardcoded organization. Exit 0 → signed in, however the user signed in:
+   `az devops login` with a PAT, `az login`, or `AZURE_DEVOPS_EXT_PAT`. Never use `az account show` —
+   it is empty after a PAT sign-in. `az devops` not recognized → `az extension add --name
+   azure-devops`, then run the check again. Any other failure → stop:
+   `Not signed in to Azure DevOps for <org-url>. Run: az devops login --organization <org-url> and paste a PAT (Work Items: Read & write; add Code: Read & write when the repository is on Azure Repos), then run /ve-validate again.`
 5. On a GitHub repo host, `gh auth status` must succeed. Otherwise stop: `Run gh auth login first.`
 
 ---

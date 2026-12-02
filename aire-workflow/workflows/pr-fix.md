@@ -470,7 +470,9 @@ Write `spec/spec-generation/<story-key>-pr-fix-round-<R>.md`:
   (blocking, fixed silently before announcing),
 - nothing that is not traceable to a ledger item — no opportunistic refactors,
 - the `Coding guidelines:` line, with every fix following them (`implementation/code-generation.md`
-  Step 1.8).
+  Step 1.8),
+- the `Cross-platform:` line, with every fix portable across Windows, macOS and Linux
+  (`implementation/code-generation.md` Step 1.9).
 
 Re-read the file from disk to confirm it exists, then announce it and log it under a plain heading
 (`## pr-fix Round <R> — Plan Finalized (auto-approved, no gate)`). Never ask for approval.

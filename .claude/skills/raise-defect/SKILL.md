@@ -36,8 +36,18 @@ fields.**
    `runtime-artifacts/…` read below comes from there.
    If no open cycle has `## Tracker`, the organization and project come from item 3 and field 1, and
    the Status Map from the board check (`aire-workflow/common/status-model.md` Section 5).
-2. Confirm `az account show` succeeds. If it fails, stop and tell the tester to run `az login` first —
-   do not attempt workarounds.
+2. **ADO sign-in check** — once the organization is known (item 3, or field 1 when it has to be
+   asked), run:
+   ```bash
+   az devops project list --organization "<org-url>" --top 1 --query "value[].name" -o tsv
+   ```
+   `<org-url>` is that organization — from item 3 it is usually `Organization` under `## Tracker` in
+   the cycle's state read with `git show origin/<cycle-branch>:runtime-artifacts/aire-state.md`
+   (item 1); never a hardcoded organization. Exit 0 → signed in, however the tester signed in:
+   `az devops login` with a PAT, `az login`, or `AZURE_DEVOPS_EXT_PAT`. Never use `az account show` —
+   it is empty after a PAT sign-in. `az devops` not recognized → `az extension add --name
+   azure-devops`, then run the check again. Any other failure → stop, no workarounds:
+   `Not signed in to Azure DevOps for <org-url>. Run: az devops login --organization <org-url> and paste a PAT (Work Items: Read & write), then run /raise-defect again.`
 3. Work out the proposed ADO organization + project for field 1: the one the tester already named,
    else `## Tracker` → `Organization` and `Project` in `runtime-artifacts/aire-state.md`, else the
    organization and project in a work-item URL the tester pasted, else `## Repo Host` when it is

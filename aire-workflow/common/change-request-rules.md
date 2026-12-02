@@ -128,7 +128,7 @@ after.
 | (d) | `spec/plans/dependency-graph.yml` | The CR story's node and edges, and the re-shaped `waves`, `lanes` and `max_parallel_width`. |
 | (e) | `test-plans/<cycle>/<TICKET-ID>-<title>/**` | Via the `ve-implement` skill in WORKFLOW MODE only — never hand-edited. Written in the test-plan worktree and published through the cycle's `[TEST]` PR into the Base Branch (`common/branching-strategy.md` Section 7.2), never on the epic branch. |
 | (f) | `spec/plans/architecture.md`, and `spec/plans/judge-rubrics.md` re-derived with it | Only when the CR changes a design decision (`implementation/architecture-doc.md` Sections 3 and 6). |
-| (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph` (with its `### Waves` and `### Suggested lanes`), `## Change Request Additions`, audit entries. |
+| (g) | `runtime-artifacts/aire-state.md`, `runtime-artifacts/audit.md` | The shared state and audit trail — Story Tracker row, `## Dependency Graph` (with its `### Waves` and `### Suggested lanes`), `## Change Request Additions` (with the change request story's `Work item`, `Stories` and `Status` lines), audit entries. |
 
 `src/**`, `tests/**` and `reports/**` are never written by a Change Request: the build is
 `dev-implement`'s.

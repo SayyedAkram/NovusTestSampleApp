@@ -107,7 +107,10 @@ Current step/gate: <…> · Gates passed: <list> · Last updated: <ISO timestamp
  needed it — implementation/package-dependencies-doc.md Section 6>
 
 ## Change Request Additions            (epic-change-request only)
-<CR id; per amended requirement: REQ-ID, version transition, class (AMENDED/ADDED/SUPERSEDED);
+<CR id; with a change request story (not the coding-guidelines change request): `Work item: <ID>`,
+ `Stories: Story <N.M> (<Tracker ID>), …` (the story it created and every story it amended in place)
+ and `Status: In Progress (<timestamp>)`, which ve-list-work sets to `Closed (<timestamp>)` when the
+ last of those stories closes (common/status-model.md Section 4.1); per amended requirement: REQ-ID, version transition, class (AMENDED/ADDED/SUPERSEDED);
  per affected story: the route taken. Kept in the fragment so parallel runs never collide on the
  shared requirements record — `archive-epic` folds it in at cycle close.>
 

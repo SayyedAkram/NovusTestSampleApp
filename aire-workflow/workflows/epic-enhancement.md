@@ -299,6 +299,7 @@ Acceptance criteria:
 
 ## 6. Implementation plan  (this section IS the code-generation plan — checkboxes marked as work completes)
 Coding guidelines: applied — <n> files (<file names>) | none   (implementation/code-generation.md Step 1.8)
+Cross-platform: <none | <file> — <what is OS-sensitive> -> <how it is handled>>   (implementation/code-generation.md Step 1.9)
 - [ ] Step 1 — … (AC-n / REQ-ID)
 Trace check: every change-story AC and every AMENDED/SUPERSEDED AC appears in ≥1 step.
 

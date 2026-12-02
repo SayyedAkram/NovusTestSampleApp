@@ -21,7 +21,7 @@ Instead, dependency readiness is checked live, per prerequisite, only for the st
 ## Step 1: Verify Tracker Availability
 
 Read `## Tracker` in `runtime-artifacts/aire-state.md` and verify:
-- [ ] Confirm `az boards` is authenticated (`az account show`). If not, STOP and tell the user to run `az login` first.
+- [ ] **ADO sign-in check** — run `az devops project list --organization "<org-url>" --top 1 --query "value[].name" -o tsv`, where `<org-url>` is `Organization` under `## Tracker` in `.aire-docs/runtime-artifacts/aire-state.md` (the docs worktree on the epic branch — never a hardcoded organization). Exit 0 → signed in, however the developer signed in: `az devops login` with a PAT, `az login`, or `AZURE_DEVOPS_EXT_PAT`. Never use `az account show` — it is empty after a PAT sign-in. `az devops` not recognized → `az extension add --name azure-devops`, then run the check again. Any other failure → STOP: `Not signed in to Azure DevOps for <org-url>. Run: az devops login --organization <org-url> and paste a PAT (Work Items: Read & write; add Code: Read & write when the repository is on Azure Repos), then run dev-implement again.`
 - [ ] **Repo Host** (independent of the tracker — the Doability Gate reads PR state): run the access check for the recorded `## Repo Host` per `common/repo-host.md` Section 2 (GitHub or Azure Repos). If it fails, STOP with that section's instruction.
 
 ## Step 2: Present Story Selection Prompt

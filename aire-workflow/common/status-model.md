@@ -18,6 +18,7 @@ Azure DevOps board's own UI.
 | **Story** (epic stories, `epic-enhancement` / `epic-change-request` change stories, enhancement tickets) | `ToDo` → `In Progress` → `Ready for Testing` → `In Testing` → `Bug fixing` → `Closed` |
 | **Bug** (every defect: `raise-defect` bugs, `epic-bugfix` bugs, bug tickets) | `New` → `Active` → `In-Revision` → `Resolved` → `Closed` |
 | **Parent Epic** | The story statuses — only `In Progress` and `Closed` are ever set by AIRE |
+| **Change request story** (the `change-request` work item `epic-change-request` applies) | The story statuses — only `In Progress` and `Closed` are ever set by AIRE (Section 4.1) |
 
 These are the only valid values of the Story Tracker `Status` column. A bug recorded in the Story
 Tracker (an `epic-bugfix` bugfix story, a bug cycle's ticket) uses the bug set.
@@ -70,6 +71,21 @@ bugs together.
   back to `In Progress`, authorised by that workflow's own approval, verified, logged. A `Closed`
   story is never reopened — the new change or bugfix story carries the retest.
 - AIRE sets no other Epic status. Skip silently when `Parent Epic: none`.
+
+### 4.1 Change request story
+
+The work item a change request is applied from (`/intent-intake`, label `change-request`). Its stories
+are the story `epic-change-request` created for it and every story it amended in place, listed on the
+`Stories:` line of its block in `## Change Request Additions` (`common/parallel-work-state.md`).
+
+| # | Move | Who | How AIRE takes part |
+|---|---|---|---|
+| CS1 | `ToDo` → `In Progress`, assigned | The person who runs `epic-change-request`, at its Approve & Apply | Automatic — the approval authorised it. Assigned to that person (`common/tracker-sync.md` Section 5); the move and the assignment are verified and announced |
+| CS2 | `In Progress` → `Closed` | Verification Engineer, with the `ve-list-work` Option B approval that closes the change request's last open story (S6 or S9) | Made in the same confirm-first plan as that story's move, never asked separately, once every one of its stories is `Closed` (read live) and before the Parent Epic question |
+
+A `Closed` change request story is never re-applied or reopened: a further change is a new change
+request story. The coding-guidelines change request run from `code-review` has no work item, so none
+of this applies to it.
 
 ---
 

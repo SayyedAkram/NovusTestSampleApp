@@ -113,6 +113,7 @@ Read the chosen report end-to-end before touching code. A remediation story → 
   - **Plan file, before any code.** Write the backlog to
     `spec/spec-generation/remediate-<n>-code-generation.md`:
     - the line `Coding guidelines: applied — …` (`implementation/code-generation.md` Step 1.8);
+    - the line `Cross-platform: …` (`implementation/code-generation.md` Step 1.9);
     - one checkbox step per AC, with its finding IDs, `file:line`, rule and planned fix.
 
     Mark each step `[x]` as it completes. Every file it changes is in `**Touches**:`.
@@ -137,7 +138,7 @@ Read the chosen report end-to-end before touching code. A remediation story → 
 
 ## Step 4 — Remediate Per Issue
 
-Iterate the backlog in severity order (Blocker → High). Every fix follows the team's coding guidelines, re-read at their latest version (`implementation/code-generation.md` Step 1.8). For EACH issue:
+Iterate the backlog in severity order (Blocker → High). Every fix follows the team's coding guidelines, re-read at their latest version (`implementation/code-generation.md` Step 1.8), and is portable across Windows, macOS and Linux (Step 1.9). For EACH issue:
 - [ ] 1. **Apply the fix**: follow the report's "Suggested Fix" when sound; deviate only with a logged justification
 - [ ] 2. Write/Update a unit test that reproduces the defect scenario against the fixed code; run it — must pass
 - [ ] If the issue is non-testable — pure rename/doc — note this explicitly instead of a test

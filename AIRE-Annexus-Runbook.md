@@ -78,6 +78,13 @@ items are tracked in Azure DevOps Boards.
 | **Resolved** | The Developer | Manually on the board after the bug fix PR is merged |
 | **Closed** | The Verification Engineer | When the retest passes and bug is fixed or the bug is agreed not to be a bug, both should be handled using `/ve-list-work` skill Option B |
 
+**Change request story** (created with `/intent-intake`; its stories are the story `epic-change-request` creates for it and every story it amends in place):
+
+| Status | Moved by | How |
+|---|---|---|
+| **In Progress** | AIRE Annexus, automatically | When `epic-change-request` is approved and applied. It is also assigned to the person who ran it |
+| **Closed** | The Verification Engineer | When `/ve-list-work` skill Option B closes the last of its stories, it closes with it automatically. `runtime-artifacts/aire-state.md` records it as Closed |
+
 
 > **Note:** The board must have a column for every status above, with the same name.
 
@@ -1254,8 +1261,11 @@ code.
    `spec/plans/change-requests/CR-<n>/` with the amended requirements, stories, architecture and graph,
    committed and pushed on the Epic branch. Amended test plans go through the `[TEST]` pull request.
 9. **Board updates:** new stories are created at ToDo and linked to the Parent Epic. Affected stories
-   and the change request story get comments. The change request story is linked to the new story.
-10. **Next:** build each new story with `dev-implement`, as usual.
+   and the change request story get comments. The change request story is linked to the new stories and
+   moved to **In Progress** and assigned to you. Its stories (the new story and every story amended in
+   place) and its status are recorded in `runtime-artifacts/aire-state.md`.
+10. **Next:** build each new story with `dev-implement`, as usual. When the Verification Engineer
+    closes the last of its stories with `/ve-list-work`, the change request story closes too.
 
 ---
 
@@ -1308,7 +1318,8 @@ and recorded in the Story Tracker.
 | Bug Resolved (retest) | **Closed**. If it was the story's last open bug, the story is Closed too | Back to **Active**, with a mandatory comment saying what still fails |
 | Bug In-Revision ("not a bug?") | Agreed, not a bug: **Closed** (and the story too, if it was its last open bug) | It is a bug: a comment. The developer moves it back to Active |
 
-When the approval closes the Epic's last story, you are offered to move the **Parent Epic to Closed**.
+When the approval closes the last story of a change request, its **change request story closes** automatically. When the approval closes the Epic's last story, you are offered to move the
+**Parent Epic to Closed**.
 
 **C) Request changes to a test plan.** Edits a story's test plan (add or adjust a test case), without
 touching code, branches or status.
