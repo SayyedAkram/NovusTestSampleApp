@@ -3,7 +3,7 @@
 ## Project Information
 - **Project Type**: Greenfield
 - **Start Date**: 2026-12-04T11:29:32Z
-- **Current Stage**: PLANNING - Workflow Planning
+- **Current Stage**: IMPLEMENTATION - STOP CHECKPOINT
 
 ## Workspace State
 - **Existing Code**: Yes (framework tooling only — not application code; see note)
@@ -161,10 +161,55 @@ Text alternative: 1.1 has no prerequisites. 1.2 and 2.1 need 1.1. 1.3 needs 1.2.
 - **R6**: 2 shared paths, each ordered — `src/server.js` (1.1 → 1.2 → 1.3), `src/site/index.html`
   (2.1 → 2.2). No two independent stories share a path.
 
+## Execution Plan Summary
+- **Total Stages**: 15 (planning, implementation design, test plans, code generation)
+- **Stages to Execute**: Workspace Detection, Requirements Analysis, User Stories, Dependency Graph, Workflow Planning, Test Plans, Code Generation
+- **Stages to Skip**: Reverse Engineering (greenfield), Application Design (two trivial components fixed by the stories), Functional Design (no data or business logic), NFR Requirements (stack decided, NFRs already testable requirements), NFR Design (NFR Requirements skipped), Infrastructure Design (localhost only)
+
+## Requirements Coverage
+- Requirements coverage verified post-design: 17/17 REQ-IDs — 2026-12-04T12:12:36Z
+- Basis: all design stages skipped (no design artifacts to refine or contradict the stories); coverage matrix in spec/plans/stories.md re-checked — no reconciliations
+
 ## Stage Progress
 ### PLANNING PHASE
 - [x] Workspace Detection
 - [x] Requirements Analysis
 - [x] User Stories
 - [x] Dependency Graph
-- [ ] Workflow Planning
+- [x] Workflow Planning
+- [x] Application Design - SKIP
+
+### IMPLEMENTATION PHASE
+- [x] Functional Design - SKIP
+- [x] NFR Requirements - SKIP
+- [x] NFR Design - SKIP
+- [x] Infrastructure Design - SKIP
+- [x] Test Plans - EXECUTE (ALWAYS) — 8/8 stories, 40/40 ACs, [TEST] PR #1
+- [ ] Code Generation - EXECUTE
+
+### Verification Engineer TRACK (parallel, Verification Engineer-initiated — not scheduled here)
+- Test Plan per story — `/ve-implement`
+- Verification Engineer Sign-off — `ve-list-work`
+
+## Test Plans
+- **Folder**: test-plans/737-welcome-home-page-with-info-page-navigation/ (on the base branch via the [TEST] PR)
+- **Branch**: test-plans/737-welcome-home-page-with-info-page-navigation (commit 288a9b8)
+- **[TEST] PR**: https://github.com/SayyedAkram/NovusTestSampleApp/pull/1 — into feat/NovusTestSampleApp, labels ai-generated, aire-anx-v1.1 (verified)
+- **Coverage**: 40/40 acceptance criteria covered, 87 test cases, 8/8 story folders
+
+| Story | Tracker ID | Folder | Plans | Cases |
+|---|---|---|---|---|
+| 1.1 | 748 | 748-serve-the-site-on-localhost | API, Security | 11 |
+| 1.2 | 749 | 749-refuse-unknown-and-unsafe-paths | API, Security | 12 |
+| 1.3 | 750 | 750-send-security-headers-on-every-response | API, Security | 8 |
+| 2.1 | 751 | 751-welcome-user-home-page-heading | E2E, Accessibility | 10 |
+| 2.2 | 752 | 752-home-page-link-list | E2E, Accessibility | 10 |
+| 3.1 | 753 | 753-personal-information-page | E2E, Accessibility | 12 |
+| 3.2 | 754 | 754-contact-information-page | E2E, Accessibility | 12 |
+| 3.3 | 755 | 755-hobby-page | E2E, Accessibility | 12 |
+
+## Current Status
+- **Lifecycle Phase**: IMPLEMENTATION
+- **Current Stage**: STOP CHECKPOINT complete
+- **Next Stage**: Development Handoff — dev-implement
+- **Status**: Design complete — awaiting dev-implement
