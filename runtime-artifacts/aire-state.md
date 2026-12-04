@@ -194,7 +194,7 @@ Text alternative: 1.1 has no prerequisites. 1.2 and 2.1 need 1.1. 1.3 needs 1.2.
 ## Test Plans
 - **Folder**: test-plans/737-welcome-home-page-with-info-page-navigation/ (on the base branch via the [TEST] PR)
 - **Branch**: test-plans/737-welcome-home-page-with-info-page-navigation (commit 288a9b8)
-- **[TEST] PR**: https://github.com/SayyedAkram/NovusTestSampleApp/pull/1 — into feat/NovusTestSampleApp, labels ai-generated, aire-anx-v1.1 (verified)
+- **[TEST] PR**: https://github.com/SayyedAkram/NovusTestSampleApp/pull/1 — MERGED 2026-12-04T12:33:14Z — into feat/NovusTestSampleApp, labels ai-generated, aire-anx-v1.1 (verified)
 - **Coverage**: 40/40 acceptance criteria covered, 87 test cases, 8/8 story folders
 
 | Story | Tracker ID | Folder | Plans | Cases |
