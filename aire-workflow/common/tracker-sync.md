@@ -189,9 +189,16 @@ Project Resolution.
 
 **Reading tags live**: the same `az boards work-item show --id X --project "{PROJECT}" -o json` call
 returns `fields."System.Tags"` — the tags separated by `;` (the field is absent when the item has
-none). Split on `;`, trim each one and compare ignoring case, as ADO does: `VE-Verified` is
-`ve-verified`. Read tags only live, never from a local file. Used by the `/novus-automate` board gate
-(`extensions/testing/novus-automation/novus-automation.md` NA-02).
+none). Split on `;`, trim each one and compare ignoring case, as ADO does: `automation-verified` is
+`Automation-Verified`. Read tags only live, never from a local file. Used by `/novus-automate`
+(`extensions/testing/novus-automation/novus-automation.md` NA-02, NA-19).
+
+**Adding a tag** (`/novus-automate` Option C only — NA-20): read the tags live, then write the whole
+list back with the new one added, so no existing tag is lost:
+`az boards work-item update --id X --project "{PROJECT}" --fields "System.Tags=<existing tags>; <new tag>"`
+(`<existing tags>` exactly as read; the tag alone when there were none). **Verify** by reading the tags
+live again: the new tag and every earlier one must be there. A tag is not a status: it never touches
+the Story Tracker.
 
 **Sync rule**:
 - Every status change moves the work item via the commands above AND the local Story Tracker.

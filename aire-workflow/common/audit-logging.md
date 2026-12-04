@@ -131,20 +131,21 @@ An unrecorded self-healing attempt is a process violation (Self-Healing Retry Po
 
 ### 5.3 `/novus-automate` entries (opt-in Novus automation)
 
-One entry per run — including a `--publish`, `--fix-pr` or `--check-defects` run — in the story key `auto-<TICKET-ID>`'s fragment,
+One entry per action — an Option A run, its defect hand-off, an Option B fix round or an Option C close — in the story key `auto-<TICKET-ID>`'s fragment,
 `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` (header `# Audit Trail — auto-<TICKET-ID>`,
 `common/parallel-work-state.md` Section 3.1). Every Section 5 and 5.1 field, plus:
 
 ```markdown
 **Story**: "auto-<TICKET-ID>"
-**Mode**: [local | env | publish | fix-pr | defects]
+**Mode**: [local | env | fix-pr | defects | close]
 **Hosts**: [host names only — never a path, query string, userinfo or token]
 **Plan ref**: "[ref] @ [commit SHA]"
 **Base**: "[base] @ [run base SHA][ → [SHA] at push, compiled, not rerun]"
 **Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
-**Defects**: "logged [n] · no defect logged [n] · deferred [n] · already logged [n] · not offered [n]"
+**Defects**: "logged [n] · no defect logged [n] · deferred [n] · raise later [n] · not raised [n] · already logged [n] · not offered [n]"
 **Automation branch**: "automation/<TICKET-ID>-<title>[-r<n>]"
-**PR**: "[URL] | deferred | published [URL] | fix round [n] [URL]"
+**PR**: "[URL] | not raised — merge check | fix round [n] [URL] | merged [URL]"
+**Board**: "[close only: Automation-Verified added; In Testing → Closed (verified) | kept In Testing | Closed, tag only][; Parent Epic → Closed (verified) | skipped]"
 ```
 
 **Where the entry is written** — the skill never fails a run over its audit entry:

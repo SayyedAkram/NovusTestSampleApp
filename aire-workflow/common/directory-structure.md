@@ -252,7 +252,7 @@ pushed to the base branch directly** — artifacts reach base through the cycle'
 | `runtime-artifacts/{audit.md,aire-state.md}`  | cycle branch     | Created by Workspace Detection at cycle start  |
 | `runtime-artifacts/stories/<story-key>/`      | cycle branch (epic cycle: through `.aire-docs/`) | Written by that story's own runs (`common/parallel-work-state.md`) |
 | `src/**`, `tests/unit/**`, `tests/api/**`   | story branch     | Generated during code generation                |
-| `tests/e2e/**`                              | `automation/<TICKET-ID>-<title>` | Each `/novus-automate` run; reaches the Base Branch through the `[AUTO]` PR (`common/branching-strategy.md` Section 8) |
+| `tests/e2e/**`                              | `automation/<TICKET-ID>-<title>` | Each `/novus-automate` run; reaches the Base Branch through the `[AUTOMATION]` PR (`common/branching-strategy.md` Section 8) |
 | `reports/**` (generated evidence)             | cycle branch (epic cycle: through `.aire-docs/`) | Written during code generation, review and pr-fix |
 | `spec/plans/delta/<CYCLE-ID>-<slug>/delta.md` | cycle branch | At cycle close — `archive-epic` Step 3. One folder per cycle, so parallel cycles never collide. Archived with the rest of `spec/`; `stitch-delta` reads it from the archive |
 | `aire-archives/stitch-ledger.md` | **base**, via a `stitch-delta/<name>` PR | Written by `stitch-delta` alone, one appended row per delta after its Atlas write verifies. `archive-epic` never writes it, there is no pending row, and no row is ever edited — a delta is pending precisely because it has none |

@@ -21,35 +21,36 @@ source at the pin. `framework-tests/check-novus-reference.test.js` re-checks it.
 
 ### 1.1 Prerequisites
 
-Checked by `node <tools> preflight` (agent Step 1, NA-15) — except `browser-mcp` and `credentials`,
-which the agent checks itself. `Agent may install` = the agent may run the section 1.2 command for the
-item after the person answers **A) Install it for me**; `no` = the person always does it, because it
-needs a sign-in, a secret, a restart or a decision only they can make. A section 1.2 command that uses
-`sudo` is always the person's to run (the agent never types a password).
+`/novus-automate` assumes these are installed (NA-15): it never asks about them and never installs
+anything. `node <tools> preflight --host <GITHUB|AZURE_REPOS>` checks every item except `browser-mcp`
+and `credentials` — the agent runs it silently at the start of a session only to learn its `env`, and a
+person runs it to check a machine (runbook 6.5.1). `Unattended install` = the item's section 1.2
+command needs no sign-in, secret, restart or decision; `no` = the person must take part. A section 1.2
+command that uses `sudo` is never unattended.
 
-| ID | Item | Required | Mandatory when | Agent may install |
+| ID | Item | Required | Mandatory when | Unattended install |
 |---|---|---|---|---|
 | `node` | Node.js with npx | 18 or later | always | yes |
 | `git` | Git | 2.17.0 or later (worktree remove) | always | yes |
-| `java` | Java | 17–21 | not `--publish` | yes |
-| `maven` | Maven, running on Java 17–21 | 3.6.3 or later | not `--publish` | yes |
-| `novus-pin` | Pinned Novus in the local Maven repository | `1.0.0-aire-dc3b31d` (`novus`, `novus-core`, `novus-core-ui`, `novus-core-api`) | not `--publish` | yes |
+| `java` | Java | 17–21 | always | yes |
+| `maven` | Maven, running on Java 17–21 | 3.6.3 or later | always | yes |
+| `novus-pin` | Pinned Novus in the local Maven repository | `1.0.0-aire-dc3b31d` (`novus`, `novus-core`, `novus-core-ui`, `novus-core-api`) | always | yes |
 | `novus-home` | A Novus clone holding the pinned commit | `NOVUS_HOME`, or a folder recorded in the state file | `novus-pin` is missing | yes |
-| `playwright-browsers` | Playwright's Chromium for Playwright 1.46.0 | `chromium-1129` in the Playwright cache | not `--publish` | yes |
+| `playwright-browsers` | Playwright's Chromium for Playwright 1.46.0 | `chromium-1129` in the Playwright cache | always | yes |
 | `maven-central` | Direct access to Maven Central | reachable | never (warning only: a proxy or mirror may serve Maven) | no |
 | `gh` | GitHub CLI | installed | repo host `GITHUB` | yes |
 | `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` | no |
-| `az` | Azure CLI | installed | every run except `--publish` and `--fix-pr` (the board gate), or repo host `AZURE_REPOS` | yes |
-| `az-devops` | Azure CLI `azure-devops` extension | installed | every run except `--publish` and `--fix-pr` (`az boards`), or repo host `AZURE_REPOS` | yes |
-| `az-login` | Azure CLI signed in | `az account show` passes | every run except `--publish` and `--fix-pr` (the board gate reads the ticket) | no |
-| `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | not `--publish` | yes (a restart follows) |
+| `az` | Azure CLI | installed | always (the menu reads the board) | yes |
+| `az-devops` | Azure CLI `azure-devops` extension | installed | always (`az boards`) | yes |
+| `az-login` | Azure CLI signed in | `az account show` passes | always (the menu reads the board) | no |
+| `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | always | yes (a restart follows) |
 | `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role | no |
 
 ### 1.2 Install commands
 
-The only install commands the agent may run, one block per item and operating system (`any` = every
-system). Windows blocks are PowerShell; the others are POSIX shell. `<folder>` is the folder the person
-names. A `winget` command accepts the package's license terms — the question that offers it says so.
+The install commands for a person setting up a machine, one block per item and operating system
+(`any` = every system). Windows blocks are PowerShell; the others are POSIX shell. `<folder>` is a
+folder of your choice. A `winget` command accepts the package's license terms.
 
 #### `node` — windows
 
@@ -134,8 +135,8 @@ sudo apt-get install -y maven
 
 #### `novus-home` — any
 
-The agent then reruns the preflight with `--novus-home "<folder>"`, which records the folder in the
-state file for later runs.
+Then run the preflight with `--novus-home "<folder>"`, which records the folder in the state file for
+later runs.
 
 ```bash
 git clone https://github.com/3pillarlabs/Novus.git "<folder>"
@@ -403,7 +404,7 @@ This is the complete set. `novus-tools.cjs scan` parses the `Pattern` column of 
 Fixed in the templates, not on this list (they are base-class overrides, not calls to avoid):
 `NovusGuiTestBase.afterMethodSetup` screenshots through `new Actor()` (no page) and
 `NovusApiTestBase.afterMethodSetup` passes a `null` screenshot path to `attachResult`; both throw a
-NullPointerException on a failing test. `E2eTestBase` and `ApiTestBase` (R§9.6, R§9.7) override
+NullPointerException on a failing test. `E2eTestBase` and `ApiTestBase` (Ref 9.6, Ref 9.7) override
 `afterMethodSetup` and report failures with `reportingService.fail(...)`.
 
 Known and accepted: `Verify`'s failure branches call `getMessage().substring(1, 150)`, so a short
@@ -458,10 +459,10 @@ tests/e2e/
   string literals, text blocks, character literals, line comments and block comments.
 - **Normalisation** (both): CRLF and CR → LF; trailing whitespace removed per line; runs of blank lines
   → one; leading and trailing blank lines removed. Then SHA-256, lower-case hex.
-- **Fix rounds (NA-17)**: a method changed by `--fix-pr` gets its marker's `body=` rewritten with its new
+- **Fix rounds (NA-17)**: a method changed by an Option B fix round gets its marker's `body=` rewritten with its new
   `hash-body` value; `case=` stays, so a later plan change still regenerates it. `node <tools> markers
   <java-file|dir>` reports each marked method `clean`, `hand-edited` or `no-method`.
-- **Run-log Mode**: `local`, `env` or `fix-pr` (a `--publish` run adds no row).
+- **Run-log Mode**: `local`, `env` or `fix-pr` (the defect hand-off and Option C add no row).
 - **Tools**: `node <tools> hash-case <plan-file> <TC-ID>`, `node <tools> hash-body <java-file> <method>`.
   Each prints JSON (`{"ok": true, …, "hash": "<64 hex>"}`); the marker takes only the `hash` value.
 
@@ -801,6 +802,18 @@ none
 none — no failed cases
 ```
 
+When the run has failed cases, `## Defects` is a table (NA-10, NA-18) — one row per failed case:
+
+```markdown
+## Defects
+
+| TC | Failure | State | Reason |
+|---|---|---|---|
+| TC-E2E-01 | likely product or environment — Locator expected to contain text: Item stored | logged: Bug 4891 | |
+| TC-E2E-04 | likely product or environment — Expected 1 row, found 2 | deferred | Waiting for the data fix in the next sprint |
+| TC-E2E-07 | likely generated test — Timeout 30000ms waiting for #save | not offered — likely generated test | |
+```
+
 ### 9.12 Run log skeleton — `automation/<TICKET-ID>.runs.md` (per story)
 
 ```markdown
@@ -812,9 +825,10 @@ none — no failed cases
 
 ### 9.13 Defect drafts — `<git-common-dir>/aire-novus-defects/<TICKET-ID>.md` (per story, never committed)
 
-One section per offered case; `State` is one of `drafted`, `deferred`, `logged: Bug <id>`,
-`no defect logged`. `## Defects` in the summary uses the same states, plus `already logged: Bug <id>` and
-`not offered — <label>`.
+One section per candidate; `State` is one of `pending`, `logged: Bug <id>`, `no defect logged`,
+`deferred — <reason>`, `raise later`, `not raised`. `## Defects` in the summary uses the same states (a
+deferred case's reason goes in its `Reason` column), plus `already logged: Bug <id>`,
+`not offered — <label>` and `not offered — fix round`.
 
 ````markdown
 # Novus defect drafts — {{TICKET_ID}}
@@ -828,7 +842,7 @@ One section per offered case; `State` is one of `drafted`, `deferred`, `logged: 
 
 ## TC-E2E-01 — <case title>
 
-State: drafted
+State: pending
 
 Paste into /raise-defect:
 

@@ -18,6 +18,9 @@
 //   preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>]
 //             [--novus-home <dir>]   machine prerequisites (NA-15). Reports only, installs nothing.
 //                                    Exit 0 when every mandatory item passes, 1 otherwise.
+//   lists --plans <file> --prs <file.json> --board <file.json> --in-testing <map value> --closed <map value>
+//                                    the /novus-automate menu lists (NA-19): A automatable stories,
+//                                    B open Automation PRs with unanswered comments, C merged ones.
 //
 // Hashes, scans and prerequisite checks are computed here, never by the model.
 
@@ -793,6 +796,124 @@ async function preflight(opts = {}, ctxOverrides = {}) {
   };
 }
 
+// ---------------------------------------------------------------------------------------------------
+// Menu lists (NA-19): which stories Options A, B and C offer. Inputs are files the agent writes from
+// git, the repo host and the board; this function only sorts them.
+
+const AUTOMATION_TITLE = '[AUTOMATION]';
+const AUTOMATION_TAG = 'Automation-Verified';
+const OWN_REPLY = 'AIRE novus-automate:';
+
+const eqi = (a, b) => String(a == null ? '' : a).trim().toLowerCase() === String(b == null ? '' : b).trim().toLowerCase();
+
+// "<ref>\t<path>" lines (git ls-tree -r --name-only output, prefixed with its ref). A plan folder is a
+// directory holding a *-test-steps.md file whose name starts with digits and a hyphen. The first ref
+// listed wins when two refs hold the same ID.
+function planFolders(text) {
+  const out = new Map();
+  for (const raw of String(text).replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const tab = line.indexOf('\t');
+    const ref = tab >= 0 ? line.slice(0, tab).trim() : '';
+    const file = (tab >= 0 ? line.slice(tab + 1) : line).trim().replace(/\\/g, '/');
+    if (!/-test-steps\.md$/.test(file)) continue;
+    const folder = file.slice(0, file.lastIndexOf('/'));
+    const m = /^(\d+)-/.exec(folder.slice(folder.lastIndexOf('/') + 1));
+    if (!m || out.has(m[1])) continue;
+    out.set(m[1], { ref, folder });
+  }
+  return out;
+}
+
+// One normalised PR: { number, url, state: OPEN|MERGED|CLOSED, title, head, comments: [{ author, body, at, resolved }] }.
+function prTicket(pr) {
+  const m = /^automation\/(\d+)-/.exec(String(pr.head || ''));
+  if (!m || !String(pr.title || '').startsWith(AUTOMATION_TITLE)) return null;
+  return m[1];
+}
+
+function prRound(pr) {
+  const m = /-r(\d+)$/.exec(String(pr.head || ''));
+  return m ? Number(m[1]) : 1;
+}
+
+// Unanswered review comments: not resolved, not empty, not the skill's own reply, and newer than the
+// skill's newest reply (every fix round replies to every comment it read).
+function unansweredComments(pr) {
+  const comments = Array.isArray(pr.comments) ? pr.comments : [];
+  const time = (c) => { const t = Date.parse(c.at || ''); return Number.isNaN(t) ? 0 : t; };
+  const own = comments.filter((c) => String(c.body || '').trim().startsWith(OWN_REPLY));
+  const lastReply = own.reduce((max, c) => Math.max(max, time(c)), 0);
+  return comments.filter((c) => {
+    const body = String(c.body || '').trim();
+    return body && !c.resolved && !body.startsWith(OWN_REPLY) && time(c) > lastReply;
+  }).length;
+}
+
+// az boards query -o json: an array of { id, fields: {...} } (or { value | workItems: [...] }).
+function boardItems(json) {
+  const list = Array.isArray(json) ? json : (json && (json.value || json.workItems)) || [];
+  const out = new Map();
+  for (const w of list) {
+    const f = (w && w.fields) || {};
+    const id = String(f['System.Id'] != null ? f['System.Id'] : w.id);
+    out.set(id, {
+      type: f['System.WorkItemType'] || '',
+      state: f['System.State'] || '',
+      column: f['System.BoardColumn'] || '',
+      title: f['System.Title'] || '',
+      tags: String(f['System.Tags'] || '').split(';').map((t) => t.trim()).filter(Boolean),
+    });
+  }
+  return out;
+}
+
+// A Status Map value is "<State>/<Column>" (a board column) or "<State>" (state only).
+function hasStatus(item, mapValue) {
+  const v = String(mapValue || '');
+  const slash = v.indexOf('/');
+  if (slash < 0) return eqi(item.state, v);
+  return eqi(item.state, v.slice(0, slash)) && eqi(item.column, v.slice(slash + 1));
+}
+
+function menuLists({ plansText, prs, board, inTesting, closed }) {
+  if (!inTesting || !closed) return { ok: false, error: 'the In Testing and Closed Status Map values are required' };
+  const plans = planFolders(plansText || '');
+  const items = boardItems(board);
+  const byTicket = new Map();
+  for (const pr of Array.isArray(prs) ? prs : []) {
+    const id = prTicket(pr);
+    if (!id) continue;
+    if (!byTicket.has(id)) byTicket.set(id, []);
+    byTicket.get(id).push(pr);
+  }
+  const ids = [...new Set([...plans.keys(), ...byTicket.keys()])].sort((a, b) => Number(a) - Number(b));
+  const lists = { A: [], B: [], C: [], waiting: [], notes: [] };
+  for (const id of ids) {
+    const item = items.get(id);
+    if (!item) { lists.notes.push(`${id}: not found on the board`); continue; }
+    if (eqi(item.type, 'Bug')) continue;
+    const status = hasStatus(item, inTesting) ? 'In Testing' : hasStatus(item, closed) ? 'Closed' : null;
+    if (!status) continue;
+    const tagged = item.tags.some((t) => eqi(t, AUTOMATION_TAG));
+    const own = (byTicket.get(id) || []).slice().sort((a, b) => prRound(a) - prRound(b) || Number(a.number) - Number(b.number));
+    const open = own.filter((p) => p.state === 'OPEN').pop();
+    const merged = own.filter((p) => p.state === 'MERGED').pop();
+    const pr = (p, extra = {}) => ({ number: p.number, url: p.url, head: p.head, ...extra });
+    const base = { id, title: item.title, type: item.type, status };
+    if (open) {
+      const n = unansweredComments(open);
+      (n ? lists.B : lists.waiting).push({ ...base, pr: pr(open, { openComments: n }) });
+      continue;
+    }
+    if (tagged) continue;
+    if (merged) { lists.C.push({ ...base, pr: pr(merged) }); continue; }
+    if (plans.has(id)) lists.A.push({ ...base, plan: plans.get(id) });
+  }
+  return { ok: true, ...lists };
+}
+
 function parseFlags(args) {
   const out = {};
   for (let i = 0; i < args.length; i++) {
@@ -810,6 +931,18 @@ function parseFlags(args) {
   return out;
 }
 
+function parseListFlags(args) {
+  const names = { '--plans': 'plans', '--prs': 'prs', '--board': 'board', '--in-testing': 'inTesting', '--closed': 'closed' };
+  const out = {};
+  for (let i = 0; i < args.length; i++) {
+    const key = names[args[i]];
+    if (!key || i + 1 >= args.length) return { error: `unknown or incomplete option: ${args[i]}` };
+    out[key] = args[++i];
+  }
+  const missing = Object.entries(names).filter(([, k]) => !out[k]).map(([f]) => f);
+  return missing.length ? { error: `missing ${missing.join(', ')}` } : out;
+}
+
 // ---------------------------------------------------------------------------------------------------
 // CLI
 
@@ -817,7 +950,7 @@ function print(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main(argv) {
   const [cmd, a, b] = argv;
-  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>]` }); return 2; };
+  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>] | lists --plans <file> --prs <file> --board <file> --in-testing <value> --closed <value>` }); return 2; };
   switch (cmd) {
     case 'probe': {
       if (!a) return usage();
@@ -831,6 +964,23 @@ async function main(argv) {
     case 'url-scan': { if (!a) return usage(); const r = scanDir(a, { urlOnly: true }); print(r); return r.ok ? 0 : 1; }
     case 'failures': { if (!a || !b) return usage(); const r = failuresIn(a, b, argv[3]); print(r); return r.ok ? 0 : 1; }
     case 'markers': { if (!a) return usage(); const r = markersIn(a); print(r); return r.ok ? 0 : 1; }
+    case 'lists': {
+      const flags = parseListFlags(argv.slice(1));
+      if (flags.error) return usage(flags.error);
+      let input;
+      try {
+        input = {
+          plansText: fs.readFileSync(flags.plans, 'utf8'),
+          prs: JSON.parse(fs.readFileSync(flags.prs, 'utf8')),
+          board: JSON.parse(fs.readFileSync(flags.board, 'utf8')),
+          inTesting: flags.inTesting,
+          closed: flags.closed,
+        };
+      } catch (e) { print({ ok: false, error: `cannot read the inputs: ${e.message}` }); return 2; }
+      const r = menuLists(input);
+      print(r);
+      return r.ok ? 0 : 2;
+    }
     case 'preflight': {
       const flags = parseFlags(argv.slice(1));
       if (flags.error) return usage(flags.error);
@@ -848,6 +998,7 @@ module.exports = {
   scanDir, probe, main,
   REQUIRED, referencePin, prerequisiteTable, installCommands, compareVersions, parseJavaMajor, parseMaven,
   expandGlob, preflight, parseFlags, markersInSource, markersIn, failedMethods, failuresIn,
+  planFolders, unansweredComments, boardItems, hasStatus, menuLists, parseListFlags,
 };
 
 if (require.main === module) {

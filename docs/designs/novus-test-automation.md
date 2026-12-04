@@ -4,7 +4,31 @@
 *   **Status:** Proposed. Revised on 2026-11-24 after the EGM review and its Stage 9 re-audit. The
     author decided E1–E8 and Q1. Fixes P1–P28 and the re-audit fixes have been applied; see
     [the review record](#additional-resources).
-*   **Date:** 2026-11-23 (revised 2026-11-24)
+*   **Date:** 2026-11-23 (revised 2026-11-24; the menu revision 2026-12-04)
+
+--------------------------------------------------------------------------------
+
+## Revision 2026-12-04: the `/novus-automate` menu
+
+This revision follows the author's "Novus Workflow" document and the decisions taken on it. Where it
+and the sections below disagree, **this section and the rule files win**
+(`aire-workflow/extensions/testing/novus-automation/novus-automation.md` NA-01 … NA-20,
+`aire-workflow/agents/novus-automate-agent.md`). The sections below are kept as the record of the
+original design; their command lines (`--url`, `--publish`, `--fix-pr`, `--check-defects`) no longer
+exist.
+
+| Topic | Original design (below) | Now |
+|---|---|---|
+| Command | `/novus-automate <story> --url …`, plus `--publish`, `--fix-pr`, `--check-defects` | `/novus-automate` with no arguments opens a menu: **A** stories that can be automated, **B** stories with an Automation PR pending, **C** stories whose Automation PR has merged, **D** Exit. Every action returns to the menu (NA-19) |
+| Lists | The person names the story | `novus-tools.cjs lists` sorts the plan folders, every Automation PR (with its comments) and one live board query into the three lists. Each list takes exactly one choice |
+| Prerequisites | A preflight with "Install it for me / I'll do it myself" per item (NA-15) | Assumed installed. A silent check only learns where tools are; a missing one is named and the session stops. Nothing is installed |
+| Board gate (D8) | `In Testing` AND tagged `ve-verified` | `In Testing` OR `Closed`, NOT tagged `Automation-Verified`; the Verification Engineer's verification is not needed. Bugs never |
+| PR name | `[AUTO]` | `[AUTOMATION]` — "the Automation PR", one per story round |
+| PR timing (D5) | Deferred until the story's code PR merges; `--publish` later | Raised right after the run (Alternative O, without its note). The merge check stays as a guard; when it fails the PR is not raised and the story stays in list A |
+| Defects (CUJ 8) | Multi-select (`1, 3`, All, later), then `--check-defects` | "Raise a defect? Yes / No", then ONE failed case at a time: the draft, `/raise-defect` in a new window, then "Defect raised" (checked on the board) or "Deferred" with a one-line reason, each recorded and pushed to the Automation PR (NA-18) |
+| Rework (CUJ 6) | `--fix-pr` on one named PR | Option B lists every open Automation PR with unanswered comments, one at a time (NA-17) |
+| After the merge | Nothing | Option C adds the `Automation-Verified` tag; a story still `In Testing` is moved to `Closed` only when the person chooses "Close it" — board and Story Tracker, then the Epic question when it was the last story (NA-20, `status-model.md` S10) |
+| Summary location | The automation branch | Unchanged: the Automation PR's branch. The epic branch keeps only the audit entries (new Modes `defects` and `close`) |
 
 --------------------------------------------------------------------------------
 
@@ -164,7 +188,7 @@ Two constraints make this harder than converting prose to code:
         classes, compiles them and runs them once.
     *   It writes `tests/e2e/automation/4821.md`, commits on
         `automation/4821-…` and pushes.
-    *   The story's `[STORY]` PR has not merged yet, so the `[AUTO]` PR is
+    *   The story's `[STORY]` PR has not merged yet, so the `[AUTOMATION]` PR is
         deferred.
     *   The summary says the run was local and is not Verification Engineer
         sign-off.
@@ -180,7 +204,7 @@ Two constraints make this harder than converting prose to code:
 *   **Then**:
     *   The host is allowed, so the run is in env mode.
     *   The board status is read live and accepted.
-    *   Generation and the run go as in CUJ 1, and the `[AUTO]` PR is raised.
+    *   Generation and the run go as in CUJ 1, and the `[AUTOMATION]` PR is raised.
     *   For a story first automated in CUJ 1, `/novus-automate 4821 --publish`
         raises the deferred PR without a browser, compile or run.
 
@@ -220,9 +244,9 @@ Two constraints make this harder than converting prose to code:
         method was edited by hand, which is reported as a conflict).
     *   It leaves the other cases untouched and reports the changes.
 
-### CUJ 6: The `[AUTO]` PR is rejected
+### CUJ 6: The `[AUTOMATION]` PR is rejected
 
-*   **Given**: The `[AUTO]` PR for 4821 is open. A reviewer comments "the Save
+*   **Given**: The `[AUTOMATION]` PR for 4821 is open. A reviewer comments "the Save
     locator is a text selector — use the data-testid", "TC-E2E-01 does not
     check the confirmation", "add a check for the audit log" and "add a
     Thread.sleep before Save".
@@ -254,10 +278,10 @@ Two constraints make this harder than converting prose to code:
         writes a `defects` audit entry.
     *   It asks "automate another story?"; B stops.
 
-### CUJ 7: Automating again after an `[AUTO]` PR merged
+### CUJ 7: Automating again after an `[AUTOMATION]` PR merged
 
-*   **Given**: `[AUTO][4821]` was squash-merged into develop and its branch
-    deleted. Story 4822's `[AUTO]` PR merged after it. The QA's local develop
+*   **Given**: `[AUTOMATION][4821]` was squash-merged into develop and its branch
+    deleted. Story 4822's `[AUTOMATION]` PR merged after it. The QA's local develop
     is a week old. The plan for 4821 then changes.
 *   **When**: The QA runs `/novus-automate 4821 --url http://localhost:3000`.
 *   **Then**:
@@ -287,7 +311,7 @@ decision rejected.
 | D2 | Locator source | The live page at the target URL, through a browser MCP | No application source is read. Each developer connects a browser MCP | D, E |
 | D3 | Test home | A standalone `tests/e2e/` Maven module in the app repo | Directory rules, the placement check and the hook must allow it | F, G |
 | D4 | Novus dependency | A local install from a temporary worktree at the pinned commit, versioned `1.0.0-aire-<sha7>` | No registry. Each project's `pom.xml` records its pin. Several pins can sit side by side in the local Maven repository | H, I |
-| D5 | Branch and PR | An `automation/<TICKET-ID>-<title>` branch, pushed on every run. The `[AUTO]` PR is raised only after the story's PR merges, by any run or by `--publish` | The Base Branch never holds tests ahead of their feature | J, K, O, P |
+| D5 | Branch and PR | An `automation/<TICKET-ID>-<title>` branch, pushed on every run. The `[AUTOMATION]` PR is raised only after the story's PR merges, by any run or by `--publish` | The Base Branch never holds tests ahead of their feature | J, K, O, P |
 | D6 | Novus gaps | Core Novus only, with a do-not-use list | Cases that need a missing action are reported, never faked | L, M |
 | D7 | Enablement (E1) | Keep the opt-in extension. The agent checks enablement itself | Every subscriber answers one question at Requirements Analysis | Q |
 | D8 | Readiness gate (E2) | A hard board gate in env mode, accepting every status after deploy | Tracker reads, cycle and archive lookup, and `az` login stay for env mode | R, S |
@@ -353,7 +377,7 @@ Developer machine
     *   `--mode local` is accepted only when both hosts are loopback.
 *   **`--api-url`** defaults to `--url`. Its host goes through the same
     allow-list check as `--url`.
-*   **`--publish`** raises a deferred `[AUTO]` PR. It runs Step 0, the
+*   **`--publish`** raises a deferred `[AUTOMATION]` PR. It runs Step 0, the
     `--publish` form of the Step 1 preflight (`node`, `git` and the repo
     host CLI only), Step 2, then Step 12. It needs no URL, browser, Novus pin,
     compile or run. Details are in Branch and PR.
@@ -385,7 +409,7 @@ flowchart TD
   T --> W["Write summary + run log; audit fragment"]
   W --> K["Commit tests/e2e/ and push"]
   K --> M{"Story PR merged into the Base Branch?"}
-  M -- yes --> PR["Raise or update the AUTO PR"]
+  M -- yes --> PR["Raise or update the Automation PR"]
   M -- no --> DEF["Report: PR deferred; run --publish after the merge"]
 ```
 
@@ -504,7 +528,7 @@ The agent procedure (file 27) uses the same numbering, Steps 0–13:
         `test(e2e): Novus automation for <TICKET-ID> — <n> cases` and the
         `AIRE-Version: [N]` trailer. Push.
     *   Run the merge check (Branch and PR). If it passes, create or update
-        the `[AUTO]` PR. If not, report it as deferred.
+        the `[AUTOMATION]` PR. If not, report it as deferred.
 13. **Finish.** Remove the worktree (Automation Worktree) and present the
     counts for each state and the summary path.
 
@@ -802,7 +826,7 @@ commit.
 
 ### Automation Worktree
 
-*   **Round.** A branch whose `[AUTO]` PR merged is never reused; the
+*   **Round.** A branch whose `[AUTOMATION]` PR merged is never reused; the
     next run starts `-r<n+1>` from `origin/<base>` (squash merges and
     delete-on-merge stay safe).
 *   **Open.**
@@ -850,8 +874,8 @@ commit.
     least one of those PRs has merged into the Base Branch and none is still
     open. A PR merged into another branch does not count, and the report says
     so.
-*   **The `[AUTO]` PR.** RH-3:
-    *   title: `[AUTO][<TICKET-ID>] Novus tests — <title>`;
+*   **The `[AUTOMATION]` PR.** RH-3:
+    *   title: `[AUTOMATION][<TICKET-ID>] Novus tests — <title>`;
     *   target: the Base Branch;
     *   labels: `ai-generated` and `aire-anx-v[N]`;
     *   body: case counts per state and the summary path, read from
@@ -1026,7 +1050,7 @@ decision. The reasons below give the trade-off that decided each one.
 *   **Reason for Rejection**: Sign-in and local environments need a person in
     version 1. Listed under Future Improvements.
 
-### Alternative O: Raise the `[AUTO]` PR at once, with a merge-order note (D5)
+### Alternative O: Raise the `[AUTOMATION]` PR at once, with a merge-order note (D5)
 
 *   **Pros**: Nothing is forgotten, and no merge check is needed.
 *   **Cons**: Order depends on reviewers reading a note.
@@ -1034,7 +1058,7 @@ decision. The reasons below give the trade-off that decided each one.
     that is not deployed on the Base Branch. The cheap `--publish` removes the
     re-run cost that motivated this option.
 
-### Alternative P: Raise the `[AUTO]` PR at once as a draft (D5)
+### Alternative P: Raise the `[AUTOMATION]` PR at once as a draft (D5)
 
 *   **Pros**: Visible straight away, and draft status blocks merging.
 *   **Cons**: It needs a new repo-host operation to mark a draft ready, still
@@ -1161,7 +1185,7 @@ decision. The reasons below give the trade-off that decided each one.
 *   **Where Novus gaps are reported.** Should AIRE also raise or update a work
     item for Novus maintainers, and in which ADO project? Or does the
     summary's gap list stay the only record?
-*   **CI for the `[AUTO]` PR.** Should the app repo's CI build and run
+*   **CI for the `[AUTOMATION]` PR.** Should the app repo's CI build and run
     `tests/e2e/`? If so, each CI agent needs `NOVUS_HOME` and the pin install
     step. Who owns that pipeline change?
 
@@ -1238,7 +1262,7 @@ that check must pass before the next phase starts.
             `tests/api/**`.
         *   Add the row `tests/e2e/**` | `automation/<TICKET-ID>-<title>` |
             "each `/novus-automate` run; reaches the Base Branch through the
-            `[AUTO]` PR".
+            `[AUTOMATION]` PR".
     *   **Rule 5:** add an exception for `tests/e2e/automation/*.md`, which
         are records committed with the tests.
 
@@ -1269,7 +1293,7 @@ that check must pass before the next phase starts.
     *   The commit message and trailer.
     *   From Proposed Architecture → Branch and PR: the merge-check
         prefixes, the `epic-bugfix` case, the rules for several PRs and for
-        PRs into other targets, the `[AUTO]` PR rules (title, labels, body
+        PRs into other targets, the `[AUTOMATION]` PR rules (title, labels, body
         source, RH-12), and the `--publish` path.
     *   Section 7.5 gains one sentence: `archive-epic` never removes
         `tests/e2e/`.
@@ -1331,7 +1355,7 @@ that check must pass before the next phase starts.
 
 *   **Type / Scope**: Glossary.
 *   **Proposed Changes**:
-    *   Add these terms: Automation Branch, Automation Worktree, `[AUTO]` PR,
+    *   Add these terms: Automation Branch, Automation Worktree, `[AUTOMATION]` PR,
         Automation Summary, Run Log, Local mode / Env mode, Novus pin,
         Allowed Hosts.
     *   Under "ve TRACK", add: `/novus-automate` is optional tooling that
@@ -1461,8 +1485,8 @@ every new rule cites the right section.
         after the checks, on this case's own values only; Priority becomes a
         TestNG group; a Performance, Accessibility or Contract Type is out of
         scope.
-    *   **NA-17 [AUTO] PR rework**: `--fix-pr` fixes a rejected, open
-        `[AUTO]` PR on its own branch: every comment classed (fix, plan
+    *   **NA-17 [AUTOMATION] PR rework**: `--fix-pr` fixes a rejected, open
+        `[AUTOMATION]` PR on its own branch: every comment classed (fix, plan
         change, decline, defer, answer, hand-edited) and answered; fixes only
         inside the story's files, re-stamped; one run; no board gate.
     *   **NA-18 Failure triage and defect hand-off**: product failures
@@ -1949,7 +1973,7 @@ checks them.
                 `missing Novus action: file upload`;
             *   E2E 3: `not-automated`, reason `TO CONFIRM`;
             *   both API cases: `pass`, with `AUT_ADMIN_TOKEN` set;
-        *   the `[AUTO]` PR is deferred, and an audit entry is written.
+        *   the `[AUTOMATION]` PR is deferred, and an audit entry is written.
     3.  Unset `AUT_ADMIN_TOKEN` and rerun. Both API cases become
         `not-automated`, reason `missing credentials: AUT_ADMIN_*`.
     4.  Rerun with no plan change. No change to generated Java, suite files
@@ -1958,9 +1982,9 @@ checks them.
     5.  Edit and merge one case. Only that method is regenerated.
     6.  Hand-edit a method, then change its case. The result is a
         hand-edit conflict, and the method is not overwritten.
-    7.  Merge the story PR and run `--publish`. The `[AUTO]` PR is raised
+    7.  Merge the story PR and run `--publish`. The `[AUTOMATION]` PR is raised
         with no browser run, and an audit entry is written.
-    8.  Merge the `[AUTO]` PR, and merge a PR that adds `127.0.0.2` to
+    8.  Merge the `[AUTOMATION]` PR, and merge a PR that adds `127.0.0.2` to
         `aut.allowedHosts`. Then:
         *   an env-mode run against an unlisted host is refused before any
             write;

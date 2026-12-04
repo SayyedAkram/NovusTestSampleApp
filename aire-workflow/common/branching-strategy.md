@@ -359,7 +359,9 @@ removes `tests/e2e/` either: the Novus automation module is team code on the Bas
 The opt-in `/novus-automate` skill (`extensions/testing/novus-automation/novus-automation.md`) turns a
 story's approved manual test plan into Novus tests under `tests/e2e/` (`common/directory-structure.md`
 rule 4d). It never writes the developer's checkout or the story branch. Its work lives on its own
-branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]` PR.
+branch, in its own worktree, and reaches the Base Branch through its own Automation PR (titled
+`[AUTOMATION]…`). The skill is a menu: Option A runs and raises the PR, Option B applies its review,
+Option C tags (and, on request, closes) the story after it merges.
 
 ### 8.1 The branch
 
@@ -370,15 +372,15 @@ branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]
 - **Rounds.** The first round is the name above; later rounds add `-r2`, `-r3` … after the cut (the
   same convention as a bug's re-fix branch). Before opening the worktree, find the story's latest round
   — the highest `-r<n>` among `git ls-remote --heads origin 'automation/<TICKET-ID>-*'` and the
-  `[AUTO]` PRs whose head starts `automation/<TICKET-ID>-` (RH-1, all states) — and read its newest
-  `[AUTO]` PR (RH-2):
+  `[AUTOMATION]` PRs whose head starts `automation/<TICKET-ID>-` (RH-1, all states) — and read its newest
+  `[AUTOMATION]` PR (RH-2):
 
   | Latest round | Branch for this run |
   |---|---|
-  | Its `[AUTO]` PR is **MERGED** | A new round, `-r<n+1>`, cut from `origin/<base>`. A merged branch is never reused: after a squash merge its commits are not in the Base Branch's history, and its next base merge would conflict with its own changes; after a delete-on-merge it no longer exists |
-  | Its `[AUTO]` PR is **OPEN**, or it has none yet (deferred) | Reuse it |
-  | Its `[AUTO]` PR is **CLOSED** without merging, branch still on origin | Reuse it; Section 8.4 raises a new PR |
-  | Branch gone from origin and never merged | STOP: `the automation branch <branch> was deleted without merging — restore it, or close its [AUTO] PR and delete nothing else, then rerun` |
+  | Its `[AUTOMATION]` PR is **MERGED** | A new round, `-r<n+1>`, cut from `origin/<base>`. A merged branch is never reused: after a squash merge its commits are not in the Base Branch's history, and its next base merge would conflict with its own changes; after a delete-on-merge it no longer exists |
+  | Its `[AUTOMATION]` PR is **OPEN**, or it has none yet (the merge check did not pass) | Reuse it |
+  | Its `[AUTOMATION]` PR is **CLOSED** without merging, branch still on origin | Reuse it; Section 8.4 raises a new PR |
+  | Branch gone from origin and never merged | STOP: `the automation branch <branch> was deleted without merging — restore it, or close its [AUTOMATION] PR and delete nothing else, then rerun` |
 
   Nothing is ever deleted.
 
@@ -396,7 +398,7 @@ branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]
    git worktree add -b <branch> .aire-automation origin/<base>         # new branch or new round
    ```
    **Reused** (item 2): `git fetch origin`, then `git -C .aire-automation pull --ff-only` too, so a
-   commit pushed to the branch from elsewhere (a `--fix-pr` round on another machine, a reviewer's
+   commit pushed to the branch from elsewhere (an Option B round on another machine, a reviewer's
    commit) is in the worktree before anything is generated.
    **Diverged** — `pull --ff-only` fails because the local branch has commits origin does not: STOP
    with `local <branch> has diverged from origin — inspect .aire-automation, then push or reset it by
@@ -410,7 +412,8 @@ branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]
    `.aire-automation/tests/e2e/…`.
 6. **On a STOP after item 3**, keep the worktree and its uncommitted files for inspection and report the
    path. Never remove it on a failure.
-7. **Finish** (after the push and PR step): `git worktree remove .aire-automation`.
+7. **Finish** (when the action ends — for Option A after the defect hand-off):
+   `git worktree remove .aire-automation`.
 
 ### 8.3 Commit and push
 
@@ -419,7 +422,7 @@ branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]
 - Commit message: `test(e2e): Novus automation for <TICKET-ID> — <n> cases`, with the
   `AIRE-Version: [N]` trailer.
 - **Base re-check, after the commit and before the push**: `git fetch origin <base>`. When
-  `origin/<base>` is still the run base, push. When it moved (another `[AUTO]` or story PR merged during
+  `origin/<base>` is still the run base, push. When it moved (another `[AUTOMATION]` or story PR merged during
   the run):
   1. Merge it as item 4 does. A conflict → abort, STOP before any push (the commit stays in the kept
      worktree), naming the files.
@@ -429,43 +432,42 @@ branch, in its own worktree, and reaches the Base Branch through its own `[AUTO]
      rerun`) and commit that with `chore(e2e): base moved before push — compiled, not rerun`.
 - Then `git -C .aire-automation push -u origin <branch>`.
 
-### 8.4 The merge check and the `[AUTO]` PR
+### 8.4 The merge check and the Automation PR
 
-The `[AUTO]` PR is raised only after the item's own code PR has merged, so the Base Branch never holds
-tests for a feature it does not contain.
+Option A raises the Automation PR right after the run's push. The merge check is a guard, so the Base
+Branch never holds tests for a feature it does not contain: a story is `In Testing` or `Closed` only
+after its own code PR merged, so the check normally passes.
 
 1. **Find the item's PRs** with RH-1 by source-branch prefix, all states:
    - story: `story/<N.M>-` or `story/<TICKET-ID>-<N.M>-` (an `epic-bugfix` bug uses its story prefix);
    - bug: `bug/<TICKET-ID>-`, including `-r2` and later;
    - enhancement: `enhancement/<TICKET-ID>-`.
-   (These are the item's own code PRs. The `[AUTO]` PR itself is found by head prefix
+   (These are the item's own code PRs. The Automation PR itself is found by head prefix
    `automation/<TICKET-ID>-`, which covers every `-r<n>` round.)
 2. **The check passes** when at least one of those PRs is merged into the Base Branch (RH-2) and none is
    still open. A PR merged into any other branch does not count, and the report says so.
 3. **Passed** → create the PR with RH-3, or, when one is already open for this branch, let the push update
    it and append one line to its body with RH-4:
-   - title `[AUTO][<TICKET-ID>] Novus tests — <title>`, target the Base Branch;
+   - title `[AUTOMATION][<TICKET-ID>] Novus tests — <title>`, target the Base Branch;
    - labels `ai-generated` and `aire-anx-v[N]` (verify with RH-2, add a missing one with RH-5);
    - body: case counts per state and the summary path, read from
      `origin/<branch>:tests/e2e/automation/<TICKET-ID>.md`, the story PR it follows, a
      `Built on <base> @ <short SHA>` line (the run base, plus `— base at push <short SHA>, compiled, not
      rerun` when Section 8.3's re-check moved it), and `AIRE Framework: v[N]`;
    - link the work item with RH-12.
-4. **Not passed** → report `PR deferred — run /novus-automate <TICKET-ID> --publish after the story merges`.
+4. **Not passed** → the PR is not raised. The branch stays pushed, and the story stays in Option A's list
+   (it has no open or merged Automation PR); its next run raises the PR.
 
-### 8.5 `--publish`
+### 8.5 Merging the Automation PR
 
-`/novus-automate <TICKET-ID> --publish` raises a deferred `[AUTO]` PR without a browser, Novus pin,
-compile or run. It resolves the cycle, checks enablement and repo-host access, then runs Section 8.4.
-If `origin/<branch>` does not exist it stops with `nothing to publish`. It writes the skill's audit entry
-but makes no commit on the automation branch.
+Humans approve and merge the Automation PR under the Base Branch's policy. AIRE never merges it. Once it
+has merged, the story appears in Option C's list (`extensions/testing/novus-automation/novus-automation.md`
+NA-20), which tags it `Automation-Verified`. A later change to the tests starts a new round (Section 8.1).
 
-Humans approve and merge the `[AUTO]` PR under the Base Branch's policy. AIRE never merges it.
+### 8.6 Applying the review on an Automation PR (Option B)
 
-### 8.6 Fixing a rejected `[AUTO]` PR (`--fix-pr`)
-
-`/novus-automate <TICKET-ID> --fix-pr [PR-NUMBER]` (`extensions/testing/novus-automation/novus-automation.md`
-NA-17) works on the PR's own head branch, so the push updates the same PR:
+Option B (`extensions/testing/novus-automation/novus-automation.md` NA-17) works on the PR's own head
+branch, so the push updates the same PR:
 
 1. Open or reuse `.aire-automation/` on that branch exactly as Section 8.2 does (leftover check, fetch,
    `pull --ff-only`, stop when diverged), then the base merge. History is never rewritten: no rebase,
@@ -478,16 +480,14 @@ NA-17) works on the PR's own head branch, so the push updates the same PR:
    `<n>` is one more than the last `Fix round` line (1 when there is none).
 4. Remove the worktree as Section 8.2 item 7 says. Never resolve a review thread, approve or merge.
 
-### 8.7 Recording defects after the run (`--check-defects`)
+### 8.7 Recording the defect hand-off (Option A)
 
-The defect check (`extensions/testing/novus-automation/novus-automation.md` NA-18) records its result
-in the summary of the run it belongs to — the automation branch named in the drafts file:
+The defect hand-off (`extensions/testing/novus-automation/novus-automation.md` NA-18) runs while the
+run's `.aire-automation/` worktree is still open. After every answer:
 
-1. That branch's `[AUTO]` PR is open, or it has none yet → open or reuse `.aire-automation/` on it as
-   Section 8.2 does (leftover check, fetch, `pull --ff-only`, stop when diverged). No base merge: only the
+1. Rewrite only `## Defects` in `tests/e2e/automation/<TICKET-ID>.md`.
+2. Run Section 8.3's staged-paths check, commit `docs(e2e): defects for <TICKET-ID> — <TC-ID> <state>`
+   (`AIRE-Version: [N]` trailer) and push — the open Automation PR updates. No base merge: only the
    summary changes.
-2. Rewrite only `## Defects` in `tests/e2e/automation/<TICKET-ID>.md`, run Section 8.3's staged-paths
-   check, commit `docs(e2e): defects for <TICKET-ID> run <run>` (`AIRE-Version: [N]` trailer), push
-   (an open `[AUTO]` PR updates), and remove the worktree.
-3. Its `[AUTO]` PR has merged, or the branch is gone → no commit (a merged round is never reused,
-   Section 8.1): the result goes to the audit entry and the drafts file only, and the report says so.
+3. A failed push is reported once; the drafts file (`<git-common-dir>/aire-novus-defects/<TICKET-ID>.md`)
+   keeps the state, and the next answer's push carries it.

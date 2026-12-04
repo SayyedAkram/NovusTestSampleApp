@@ -172,8 +172,11 @@ The HARD rule that two stories with no `requires` path between them never create
 ### Automation Branch and Automation Worktree
 `automation/<TICKET-ID>-<title>` — one branch per story, cut from the Base Branch, written only by `/novus-automate` and only under `tests/e2e/`. It is checked out beside the developer's own tree as the `.aire-automation/` worktree, excluded through `.git/info/exclude`. See `common/branching-strategy.md` Section 8.
 
-### `[AUTO]` PR
-The PR that carries a story's generated Novus tests into the Base Branch. Raised only after the story's own code PR has merged — by a run, or by `/novus-automate <TICKET-ID> --publish`.
+### Automation PR (`[AUTOMATION]`)
+The PR that carries a story's generated Novus tests into the Base Branch, raised by `/novus-automate` Option A right after the run (its merge check is a guard). Option B applies its review; once it merges, Option C tags the story `Automation-Verified`.
+
+### `Automation-Verified`
+The board tag `/novus-automate` Option C adds to a story whose Automation PR has merged. Option C then asks whether to move a story that is still `In Testing` to `Closed`.
 
 ### Automation Summary and Run Log
 `tests/e2e/automation/<TICKET-ID>.md` accounts for every case in the story's in-scope plan files (state, reason, test method). `tests/e2e/automation/<TICKET-ID>.runs.md` gets one appended row per run. Both are committed with the tests.

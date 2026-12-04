@@ -600,3 +600,134 @@ test('preflight: flags are validated', () => {
   assert.ok(tools.parseFlags(['--host', 'GITLAB']).error);
   assert.ok(tools.parseFlags(['--bogus']).error);
 });
+
+// ---------------------------------------------------------------------------------------------------
+// Menu lists (NA-19)
+
+const PLANS = [
+  'origin/develop\ttest-plans/4800-items/4821-item-management/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4821-item-management/api-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4822-item-search/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4823-item-export/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4824-item-delete/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4825-item-audit/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4826-item-tags/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4827-item-bug/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/4828-item-progress/e2e-test-steps.md',
+  'origin/develop\ttest-plans/4800-items/README.md',
+  'origin/enhancement/4900-csv\ttest-plans/4900-csv-export/e2e-test-steps.md',
+  'origin/enhancement/4901-other\ttest-plans/4821-item-management/e2e-test-steps.md',
+].join('\n');
+
+const boardItem = (id, type, state, column, tags = '', title = `Story ${id}`) => ({
+  id,
+  fields: {
+    'System.Id': id, 'System.WorkItemType': type, 'System.State': state, 'System.BoardColumn': column,
+    'System.Title': title, ...(tags ? { 'System.Tags': tags } : {}),
+  },
+});
+
+const BOARD = [
+  boardItem(4821, 'User Story', 'Active', 'In Testing'),                                    // A
+  boardItem(4822, 'User Story', 'Closed', 'Closed', 've-verified'),                         // A (Closed, untagged)
+  boardItem(4823, 'User Story', 'Active', 'In Testing'),                                    // B (open PR, new comment)
+  boardItem(4824, 'User Story', 'Active', 'In Testing'),                                    // waiting (all answered)
+  boardItem(4825, 'User Story', 'Closed', 'Closed'),                                        // C (merged)
+  boardItem(4826, 'User Story', 'Closed', 'Closed', 'Automation-Verified; ve-verified'),    // done: nowhere
+  boardItem(4827, 'Bug', 'Active', 'In Testing'),                                           // bugs never
+  boardItem(4828, 'User Story', 'Active', 'Bug fixing'),                                    // Bug fixing: nowhere
+  boardItem(4900, 'Enhancement', 'Active', 'In Testing'),                                   // A, from its cycle branch
+];
+
+const autoPr = (number, head, state, comments = [], title) => ({
+  number, url: `https://example.test/pr/${number}`, state, head, comments,
+  title: title || `[AUTOMATION][${head.split('/')[1].split('-')[0]}] Novus tests`,
+});
+
+const PRS = [
+  autoPr(11, 'automation/4823-item-export', 'OPEN', [
+    { author: 'rev', body: 'Use a data-testid here', at: '2026-12-01T10:00:00Z' },
+    { author: 'me', body: 'AIRE novus-automate: FIX-LOCATOR — done', at: '2026-12-01T12:00:00Z' },
+    { author: 'rev', body: 'Also check the toast', at: '2026-12-02T09:00:00Z' },
+  ]),
+  autoPr(12, 'automation/4824-item-delete', 'OPEN', [
+    { author: 'rev', body: 'Rename this', at: '2026-12-01T10:00:00Z' },
+    { author: 'me', body: 'AIRE novus-automate: FIX-STRUCTURE — renamed', at: '2026-12-01T12:00:00Z' },
+    { author: 'rev', body: 'Resolved nit', at: '2026-12-02T09:00:00Z', resolved: true },
+    { author: 'rev', body: '   ', at: '2026-12-02T09:30:00Z' },
+  ]),
+  autoPr(13, 'automation/4825-item-audit', 'MERGED'),
+  autoPr(14, 'automation/4826-item-tags', 'MERGED'),
+  autoPr(15, 'automation/4822-item-search', 'CLOSED'),                                      // closed unmerged: still A
+  autoPr(16, 'automation/4821-item-management', 'OPEN', [], '[AUTO][4821] Novus tests'),     // old prefix: ignored
+];
+
+const menu = (over = {}) => tools.menuLists({
+  plansText: PLANS, prs: PRS, board: BOARD, inTesting: 'Active/In Testing', closed: 'Closed', ...over,
+});
+const ids = (l) => l.map((e) => e.id);
+
+test('lists: A, B, C and waiting are sorted from plans, PRs and the board', () => {
+  const r = menu();
+  assert.strictEqual(r.ok, true);
+  assert.deepStrictEqual(ids(r.A), ['4821', '4822', '4900']);
+  assert.deepStrictEqual(ids(r.B), ['4823']);
+  assert.deepStrictEqual(ids(r.C), ['4825']);
+  assert.deepStrictEqual(ids(r.waiting), ['4824']);
+  assert.strictEqual(r.B[0].pr.openComments, 1, 'only the comment after the last own reply counts');
+  assert.strictEqual(r.waiting[0].pr.openComments, 0, 'resolved and empty comments do not count');
+  assert.deepStrictEqual(r.A.find((e) => e.id === '4822'), {
+    id: '4822', title: 'Story 4822', type: 'User Story', status: 'Closed',
+    plan: { ref: 'origin/develop', folder: 'test-plans/4800-items/4822-item-search' },
+  });
+  assert.strictEqual(r.A.find((e) => e.id === '4821').plan.ref, 'origin/develop', 'the first ref listed wins');
+  assert.strictEqual(r.A.find((e) => e.id === '4900').plan.folder, 'test-plans/4900-csv-export');
+});
+
+test('lists: bugs, other statuses and Automation-Verified stories are never offered', () => {
+  const r = menu();
+  const all = [...r.A, ...r.B, ...r.C, ...r.waiting].map((e) => e.id);
+  for (const id of ['4826', '4827', '4828']) assert.ok(!all.includes(id), `${id} must not be listed`);
+});
+
+test('lists: an open PR wins over a merged earlier round; a merged round alone goes to C', () => {
+  const prs = [...PRS, autoPr(17, 'automation/4825-item-audit-r2', 'OPEN', [{ author: 'rev', body: 'x', at: '2026-12-03T00:00:00Z' }])];
+  const r = menu({ prs });
+  assert.deepStrictEqual(ids(r.B), ['4823', '4825']);
+  assert.deepStrictEqual(ids(r.C), []);
+  assert.strictEqual(r.B[1].pr.number, 17);
+});
+
+test('lists: a story missing from the board is a note; state-only map values work; inputs are required', () => {
+  const board = BOARD.filter((w) => w.id !== 4900).map((w) => (w.id === 4821 ? boardItem(4821, 'User Story', 'In Testing', '') : w));
+  const r = menu({ board: { value: board }, inTesting: 'In Testing' });
+  assert.deepStrictEqual(r.notes, ['4900: not found on the board']);
+  assert.deepStrictEqual(ids(r.A), ['4821', '4822']);
+  assert.strictEqual(tools.menuLists({ plansText: '', prs: [], board: [], inTesting: '', closed: 'Closed' }).ok, false);
+});
+
+test('lists: flags are validated', () => {
+  assert.deepStrictEqual(
+    tools.parseListFlags(['--plans', 'p', '--prs', 'r', '--board', 'b', '--in-testing', 'Active/In Testing', '--closed', 'Closed']),
+    { plans: 'p', prs: 'r', board: 'b', inTesting: 'Active/In Testing', closed: 'Closed' },
+  );
+  assert.ok(tools.parseListFlags(['--plans', 'p']).error);
+  assert.ok(tools.parseListFlags(['--bogus', 'x']).error);
+});
+
+test('lists: the CLI reads its three input files', async () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'plans.txt'), PLANS);
+  fs.writeFileSync(path.join(dir, 'prs.json'), JSON.stringify(PRS));
+  fs.writeFileSync(path.join(dir, 'board.json'), JSON.stringify(BOARD));
+  const out = [];
+  const write = process.stdout.write;
+  process.stdout.write = (s) => { out.push(String(s)); return true; };
+  let code;
+  try {
+    code = await tools.main(['lists', '--plans', path.join(dir, 'plans.txt'), '--prs', path.join(dir, 'prs.json'),
+      '--board', path.join(dir, 'board.json'), '--in-testing', 'Active/In Testing', '--closed', 'Closed']);
+  } finally { process.stdout.write = write; }
+  assert.strictEqual(code, 0);
+  assert.deepStrictEqual(ids(JSON.parse(out.join('')).C), ['4825']);
+});
