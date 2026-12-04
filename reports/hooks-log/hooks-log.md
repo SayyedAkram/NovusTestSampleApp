@@ -31,3 +31,26 @@ Result: `PASS` · `BLOCKED` (PreToolUse: the write was refused) · `FAIL` (PostT
 | 2026-12-04T11:47:52Z | 6689ee58 | Stop | 6 changed since HEAD: runtime-artifacts/aire-state.md, runtime-artifacts/audit.md, spec/plans/epic-brief.md, spec/plans/requirements.md, spec/spec-generation/requirement-verification-clarification-questions.md, +1 more | workspace-detection, requirements-analysis | documents, stage markers | PASS | — |
 | 2026-12-04T11:48:53Z | 6689ee58 | PreToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection, requirements-analysis | prerequisites, stage marker | PASS | — |
 | 2026-12-04T11:49:01Z | 6689ee58 | PostToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | shape | PASS | — |
+| 2026-12-04T11:49:31Z | 6689ee58 | PreToolUse Write | spec/spec-generation/team-size-question.md | user-stories | prerequisites | PASS | — |
+| 2026-12-04T11:49:34Z | 6689ee58 | PostToolUse Write | spec/spec-generation/team-size-question.md | user-stories | shape | PASS | — |
+| 2026-12-04T11:49:38Z | 6689ee58 | Stop | 2 changed since HEAD: runtime-artifacts/audit.md, spec/spec-generation/team-size-question.md | workspace-detection, user-stories | documents | PASS | — |
+| 2026-12-04T11:52:14Z | 6689ee58 | PreToolUse Edit | spec/spec-generation/team-size-question.md | user-stories | prerequisites | PASS | — |
+| 2026-12-04T11:52:16Z | 6689ee58 | PostToolUse Edit | spec/spec-generation/team-size-question.md | user-stories | shape | PASS | — |
+| 2026-12-04T11:52:16Z | 6689ee58 | PreToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | prerequisites | PASS | — |
+| 2026-12-04T11:52:16Z | 6689ee58 | PostToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | shape | PASS | — |
+| 2026-12-04T11:53:44Z | 6689ee58 | PreToolUse Write | spec/spec-generation/story-generation.md | user-stories | prerequisites | PASS | — |
+| 2026-12-04T11:53:49Z | 6689ee58 | PostToolUse Write | spec/spec-generation/story-generation.md | user-stories | shape | PASS | — |
+| 2026-12-04T11:53:54Z | 6689ee58 | Stop | 4 changed since HEAD: runtime-artifacts/aire-state.md, runtime-artifacts/audit.md, spec/spec-generation/story-generation.md, spec/spec-generation/team-size-question.md | workspace-detection, user-stories | documents | PASS | — |
+| 2026-12-04T12:00:39Z | 6689ee58 | PreToolUse Write | spec/plans/stories.md | user-stories | prerequisites | PASS | — |
+| 2026-12-04T12:00:44Z | 6689ee58 | PostToolUse Write | spec/plans/stories.md | user-stories | shape | PASS | — |
+| 2026-12-04T12:00:45Z | 6689ee58 | PreToolUse Write | spec/plans/personas.md | user-stories | prerequisites | PASS | — |
+| 2026-12-04T12:00:45Z | 6689ee58 | PostToolUse Write | spec/plans/personas.md | user-stories | shape | PASS | — |
+| 2026-12-04T12:00:53Z | 6689ee58 | PreToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection, user-stories | prerequisites, stage marker | PASS | — |
+| 2026-12-04T12:01:01Z | 6689ee58 | PostToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | shape | PASS | — |
+| 2026-12-04T12:01:11Z | 6689ee58 | Stop | 6 changed since HEAD: runtime-artifacts/aire-state.md, runtime-artifacts/audit.md, spec/plans/personas.md, spec/plans/stories.md, spec/spec-generation/story-generation.md, +1 more | workspace-detection, user-stories | documents, stage markers | PASS | — |
+| 2026-12-04T12:06:02Z | 6689ee58 | PreToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | prerequisites | PASS | — |
+| 2026-12-04T12:06:04Z | 6689ee58 | PostToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | shape | PASS | — |
+| 2026-12-04T12:06:28Z | 6689ee58 | PreToolUse Write | spec/plans/dependency-graph.yml | dependency-graph | prerequisites | PASS | — |
+| 2026-12-04T12:06:32Z | 6689ee58 | PostToolUse Write | spec/plans/dependency-graph.yml | dependency-graph | shape | FAIL | [docs] spec/plans/dependency-graph.yml: 1.3 requires itself<br>[docs] spec/plans/dependency-graph.yml: dependency cycle 1.3 -> 1.3 |
+| 2026-12-04T12:07:08Z | 6689ee58 | PreToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | prerequisites | PASS | — |
+| 2026-12-04T12:07:18Z | 6689ee58 | PostToolUse Edit | runtime-artifacts/aire-state.md | workspace-detection | shape | PASS | — |

@@ -126,3 +126,67 @@
 **Context**: PLANNING - Requirements Analysis, Step 10
 
 ---
+
+## User Stories — Start and Team Size Question
+**Timestamp**: 2026-12-04T11:49:34Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — stage entered automatically after Requirements Analysis approval)"
+**AI Response**: "Entered User Stories (Part 1 Planning). team_size not recorded — created spec/spec-generation/team-size-question.md (1 question: pod size, A-D + Other). Awaiting answer."
+**Context**: PLANNING - User Stories, Step 1
+
+---
+
+## User Stories — Team Size Answer, SPIDR Slicing and Story Plan Questions
+**Timestamp**: 2026-12-04T11:53:49Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "2"
+**AI Response**: "Recorded team_size: 2 and story_creation_mode: all-at-once (defaulted, not asked). SPIDR slicing: local static server split on P (serve known files vs refuse unknown/unsafe paths) and R (security headers rule); home page split on S (shell + shared stylesheet, then link list); info pages split on D (one story per page); REQ-F-09 and REQ-NF-01/03/04/05/07 expressed as ACs. Shared hotspots: package.json/lockfile -> first server story; shared stylesheet -> home page heading story. Wrote spec/spec-generation/story-generation.md with 4 questions (story count, recommended 8, range 6-9; breakdown approach; personas; AC format) plus the mandatory Design References question."
+**Context**: PLANNING - User Stories, Steps 1, 1.5, 2-7
+
+---
+
+## User Stories — Plan Answers, Generation, Coverage and Granularity Checks
+**Timestamp**: 2026-12-04T12:01:02Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "1) ok 2) A 3) B 4) B 5) B"
+**AI Response**: "Answers: story count 8 (recommended accepted), Feature-based, personas Site Visitor + Developer/Tester, AC format checklist statements, Design References none (story_design_references: none). No ambiguities. Story plan auto-approved (Step 12; spec/spec-generation/story-generation.md, all checklist items ticked). story_creation_mode all-at-once (not asked). Generated spec/plans/stories.md (8 stories: 1.1-1.3 server, 2.1-2.2 home page, 3.1-3.3 info pages) and spec/plans/personas.md; Story Tracker populated (Requires TBD, Status ToDo). Coverage check (Rule 3): 17/17 REQ-IDs fully covered, no gaps. Granularity check (Step 18.6): every story has 5 ACs, one layer, no title conjunction (the planned 'Home page heading and shared stylesheet' title was renamed 'Welcome User home page heading' before generation), one scenario class — 0 violations, 0 splits. Touches declared on every story; shared package.json/lockfile owned by 1.1, styles.css by 2.1."
+**Context**: PLANNING - User Stories, Steps 8-18.6
+
+---
+
+## User Stories — Story Set Approval (awaiting response)
+**Timestamp**: 2026-12-04T12:01:02Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — approval prompt logged before presenting)"
+**AI Response**: "Story set of 8 stories (Feature-based) presented for approval; coverage 17/17; granularity 0 violations; spec/plans/stories.md and spec/plans/personas.md. Options: Request Changes / Approve & Continue (push to ADO aire-anx-novus as User Story, linked to Parent Epic 737)."
+**Context**: PLANNING - User Stories, Steps 19-21
+
+---
+
+## User Stories — Story Set Approval (response received)
+**Timestamp**: 2026-12-04T12:02:44Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "Approve & Continue"
+**AI Response**: "Story set approved. Starting the tracker push (Part 3): 8 User Stories to https://dev.azure.com/aire-build-test / aire-anx-novus (from ## Tracker), each moved to ToDo (New/To Do) and linked to Parent Epic 737."
+**Context**: PLANNING - User Stories, Steps 21-24
+
+---
+
+## User Stories — Tracker Push
+**Timestamp**: 2026-12-04T12:05:46Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic after the Story Set Approval)"
+**AI Response**: "Pushed 8 User Stories to https://dev.azure.com/aire-build-test / aire-anx-novus (resolved from ## Tracker, recorded at Workspace Detection). Created: 1.1=748, 1.2=749, 1.3=750, 2.1=751, 2.2=752, 3.1=753, 3.2=754, 3.3=755. Each moved to ToDo = New / To Do column (state and column set together). Each linked to Parent Epic 737 (relation type 'Parent' = System.LinkTypes.Hierarchy-Reverse; the first attempt with the reference name was rejected by the CLI for 748 before any link existed, then retried with the friendly name). Verified by re-reading every item: state New, column To Do, tags 'ai-generated; aire-anx-v1.1', parent 737, 5 ACs in Microsoft.VSTS.Common.AcceptanceCriteria, no AC in System.Description, footer 'Built with AIRE v1.1' present, no Design References section (story_design_references: none). Tracker IDs written back to stories.md and the Story Tracker. Note: an earlier Node-based attempt failed before calling az (spawn EINVAL) — nothing was created by it."
+**Context**: PLANNING - User Stories, Part 3 (Steps 24-28)
+**AIRE VERSION**: "1.1"
+
+---
+
+## Dependency Graph — Generated (auto-approved)
+**Timestamp**: 2026-12-04T12:07:18Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic, no gate)"
+**AI Response**: "Stage started and completed. team_size 2 reused. Inferred edges: 1.2 requires 1.1 (extends server; R6 src/server.js); 1.3 requires 1.2 (R6 src/server.js, higher ID requires lower); 2.1 requires 1.1 (R2: unit tests need the test script and HTML parser dev dependency in package.json); 2.2 requires 2.1 (extends home page; R6 src/site/index.html); 3.1, 3.2, 3.3 each require 2.1 (R1/R2: link shared styles.css). R6 plan-time check: overlaps src/server.js (1.1,1.2,1.3) and src/site/index.html (2.1,2.2), both ordered; no independent pair shares a path. Waves: [1.1] [1.2, 2.1] [1.3, 2.2, 3.1, 3.2, 3.3]; max width 5; wave 1 width 1 limited by the package.json foundation. Lanes: dev-1 1.1,1.2,1.3,3.2; dev-2 2.1,2.2,3.1,3.3. Wrote spec/plans/dependency-graph.yml (the AIRE doc-check hook flagged inline comments on requires lines as a self-cycle for 1.3; comments removed, justifications kept in aire-state ## Dependency Graph; re-check exit 0), stamped Requires in stories.md and the Story Tracker."
+**Context**: PLANNING - Dependency Graph, Steps 1-8
+
+---

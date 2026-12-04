@@ -1,9 +1,9 @@
-# aire State Tracking
+755 2026-12-04T12:05:46Z |754 2026-12-04T12:05:46Z |753 2026-12-04T12:05:46Z |752 2026-12-04T12:05:46Z |751 2026-12-04T12:05:46Z |750 2026-12-04T12:05:46Z |749 2026-12-04T12:05:46Z |748 2026-12-04T12:05:46Z |# aire State Tracking
 
 ## Project Information
 - **Project Type**: Greenfield
 - **Start Date**: 2026-12-04T11:29:32Z
-- **Current Stage**: PLANNING - User Stories
+- **Current Stage**: PLANNING - Workflow Planning
 
 ## Workspace State
 - **Existing Code**: Yes (framework tooling only — not application code; see note)
@@ -81,8 +81,90 @@
 - **Figma File**: —
 - **Decided At**: Requirements Analysis
 
+## User Stories Settings
+- team_size: 2
+- story_creation_mode: all-at-once
+- target_story_count: 8
+- story_design_references: none
+
+## Story Tracker
+
+| Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
+|-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
+| 1.1 | Serve the site on localhost | none | 748 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 1.3 | Send security headers on every response | 1.2 | 750 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 2.1 | Welcome User home page heading | 1.1 | 751 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 2.2 | Home page link list | 2.1 | 752 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 3.1 | Personal Information page | 2.1 | 753 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 3.2 | Contact Information page | 2.1 | 754 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 3.3 | Hobby page | 2.1 | 755 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+
+## Dependency Graph
+
+Generated 2026-12-04T12:06:17Z — `spec/plans/dependency-graph.yml`. Auto-approved (no gate).
+
+```mermaid
+graph TD
+    S11["1.1 Serve the site on localhost"]
+    S12["1.2 Refuse unknown and unsafe paths"]
+    S13["1.3 Send security headers"]
+    S21["2.1 Welcome User home page heading"]
+    S22["2.2 Home page link list"]
+    S31["3.1 Personal Information page"]
+    S32["3.2 Contact Information page"]
+    S33["3.3 Hobby page"]
+    S11 --> S12
+    S12 --> S13
+    S11 --> S21
+    S21 --> S22
+    S21 --> S31
+    S21 --> S32
+    S21 --> S33
+```
+
+Text alternative: 1.1 has no prerequisites. 1.2 and 2.1 need 1.1. 1.3 needs 1.2. 2.2, 3.1, 3.2 and
+3.3 each need 2.1.
+
+### Inferred Edges
+
+| Story | Requires | Justification |
+|---|---|---|
+| 1.2 | 1.1 | Extends the server 1.1 creates; R6 — both touch `src/server.js` |
+| 1.3 | 1.2 | R6 — 1.2 and 1.3 both touch `src/server.js`; neither consumes the other, so the higher ID requires the lower |
+| 2.1 | 1.1 | R2 — its unit tests need the `test` script and the HTML parser development dependency that 1.1 adds to `package.json` |
+| 2.2 | 2.1 | Extends the home page; R6 — both touch `src/site/index.html` |
+| 3.1 | 2.1 | R1/R2 — links the shared `styles.css` that 2.1 creates |
+| 3.2 | 2.1 | R1/R2 — links the shared `styles.css` that 2.1 creates |
+| 3.3 | 2.1 | R1/R2 — links the shared `styles.css` that 2.1 creates |
+
+### Ready Stories
+
+- **Startable now**: 1.1
+- **Blocked**: 1.2 and 2.1 (by 1.1); 1.3 (by 1.2); 2.2, 3.1, 3.2, 3.3 (by 2.1)
+
+### Waves and Lanes (team_size 2)
+
+| Wave | Stories |
+|---|---|
+| 1 | 1.1 |
+| 2 | 1.2, 2.1 |
+| 3 | 1.3, 2.2, 3.1, 3.2, 3.3 |
+
+| Lane | Stories (top to bottom) |
+|---|---|
+| dev-1 | 1.1, 1.2, 1.3, 3.2 |
+| dev-2 | 2.1, 2.2, 3.1, 3.3 |
+
+- **Max parallel width**: 5 (wave 3). Wave 1 has width 1: every story's unit tests depend on the
+  shared `package.json` that only 1.1 may create (R1 foundation).
+- **R6**: 2 shared paths, each ordered — `src/server.js` (1.1 → 1.2 → 1.3), `src/site/index.html`
+  (2.1 → 2.2). No two independent stories share a path.
+
 ## Stage Progress
 ### PLANNING PHASE
 - [x] Workspace Detection
 - [x] Requirements Analysis
-- [ ] User Stories
+- [x] User Stories
+- [x] Dependency Graph
+- [ ] Workflow Planning

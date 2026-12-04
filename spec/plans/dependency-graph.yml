@@ -1,0 +1,88 @@
+version: 1
+generated_at: 2026-12-04T12:06:17Z
+team_size: 2
+max_parallel_width: 5
+
+shared_files:             # every path touched by 2+ stories — each pair is ordered by requires (R6)
+  - path: src/server.js
+    stories: ["1.1", "1.2", "1.3"]   # 1.2 requires 1.1; 1.3 requires 1.2
+  - path: src/site/index.html
+    stories: ["2.1", "2.2"]          # 2.2 requires 2.1
+
+waves:                    # stories startable together once every earlier wave has merged
+  - ["1.1"]
+  - ["1.2", "2.1"]
+  - ["1.3", "2.2", "3.1", "3.2", "3.3"]
+
+lanes:                    # suggested split across the pod — one developer per lane, top to bottom
+  dev-1: ["1.1", "1.2", "1.3", "3.2"]
+  dev-2: ["2.1", "2.2", "3.1", "3.3"]
+
+stories:
+  - id: "1.1"
+    title: Serve the site on localhost
+    tracker_id: "748"
+    requires: []
+    enables: ["1.2", "2.1"]
+    touches:
+      - package.json
+      - package-lock.json
+      - src/server.js
+      - tests/unit/server.test.js
+  - id: "1.2"
+    title: Refuse unknown and unsafe paths
+    tracker_id: "749"
+    requires: ["1.1"]
+    enables: ["1.3"]
+    touches:
+      - src/server.js
+      - tests/unit/server-refusals.test.js
+  - id: "1.3"
+    title: Send security headers on every response
+    tracker_id: "750"
+    requires: ["1.2"]
+    enables: []
+    touches:
+      - src/server.js
+      - tests/unit/server-headers.test.js
+  - id: "2.1"
+    title: Welcome User home page heading
+    tracker_id: "751"
+    requires: ["1.1"]
+    enables: ["2.2", "3.1", "3.2", "3.3"]
+    touches:
+      - src/site/index.html
+      - src/site/styles.css
+      - tests/unit/site/home-heading.test.js
+  - id: "2.2"
+    title: Home page link list
+    tracker_id: "752"
+    requires: ["2.1"]
+    enables: []
+    touches:
+      - src/site/index.html
+      - tests/unit/site/home-links.test.js
+  - id: "3.1"
+    title: Personal Information page
+    tracker_id: "753"
+    requires: ["2.1"]
+    enables: []
+    touches:
+      - src/site/personal-information.html
+      - tests/unit/site/personal-information.test.js
+  - id: "3.2"
+    title: Contact Information page
+    tracker_id: "754"
+    requires: ["2.1"]
+    enables: []
+    touches:
+      - src/site/contact-information.html
+      - tests/unit/site/contact-information.test.js
+  - id: "3.3"
+    title: Hobby page
+    tracker_id: "755"
+    requires: ["2.1"]
+    enables: []
+    touches:
+      - src/site/hobby.html
+      - tests/unit/site/hobby.test.js
