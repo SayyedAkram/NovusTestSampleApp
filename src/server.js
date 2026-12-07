@@ -37,6 +37,19 @@ const SECURITY_HEADERS = Object.freeze({
 
 const NOT_FOUND = 'Not Found';
 const SERVER_ERROR = 'Internal Server Error';
+const BAD_REQUEST = 'Bad Request';
+
+// The reply to a request Node's HTTP parser rejects before the handler runs,
+// written straight to the socket; it carries the same security headers.
+const BAD_REQUEST_RESPONSE = [
+  'HTTP/1.1 400 Bad Request',
+  ...Object.entries(SECURITY_HEADERS).map(([name, value]) => `${name}: ${value}`),
+  `Content-Type: ${TEXT}`,
+  `Content-Length: ${Buffer.byteLength(BAD_REQUEST)}`,
+  'Connection: close',
+  '',
+  BAD_REQUEST,
+].join('\r\n');
 
 function defaultLogError(message) {
   console.error(message);
@@ -67,8 +80,18 @@ function sendServerError(res) {
   send(res, 500, TEXT, SERVER_ERROR);
 }
 
+// Malformed request: answer with the fixed 400 (no request data echoed), or
+// drop the connection if it can no longer be written to.
+function handleClientError(err, socket) {
+  if (err.code === 'ECONNRESET' || !socket.writable) {
+    socket.destroy();
+    return;
+  }
+  socket.end(BAD_REQUEST_RESPONSE);
+}
+
 function createServer({ siteDir = DEFAULT_SITE_DIR, logError = defaultLogError } = {}) {
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     try {
       const route = findRoute(req.url);
       if (!route) {
@@ -92,6 +115,8 @@ function createServer({ siteDir = DEFAULT_SITE_DIR, logError = defaultLogError }
       sendServerError(res);
     }
   });
+  server.on('clientError', handleClientError);
+  return server;
 }
 
 // Reads the PORT setting: unset or empty means the default; otherwise a whole
