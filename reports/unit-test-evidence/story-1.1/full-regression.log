@@ -1,0 +1,52 @@
+# Full regression — story-1.1 — 2026-12-07T05:56:16Z
+$ npm test
+
+> welcome-site@1.0.0 test
+> node --test "tests/unit/**/*.test.js"
+
+▶ AC-1: npm start serves on 127.0.0.1:3000 and prints the address
+  ✔ defaults: host 127.0.0.1, port 3000, site folder src/site (0.5616ms)
+  ✔ package.json start script runs src/server.js (0.3866ms)
+  ✔ running the server prints the address it serves on and answers there (187.3503ms)
+  ✔ start() binds to 127.0.0.1 only and logs the address (17.6106ms)
+  ✔ start() reports a port already in use on stderr and sets exit code 1 (15.8748ms)
+✔ AC-1: npm start serves on 127.0.0.1:3000 and prints the address (222.9772ms)
+▶ AC-2: the PORT environment variable sets the port
+  ✔ resolvePort uses 3000 when PORT is unset or empty (0.2299ms)
+  ✔ resolvePort accepts whole numbers from 0 to 65535 (0.2174ms)
+  ✔ resolvePort rejects values that are not a valid port (0.5598ms)
+  ✔ start() reads PORT from the environment when no port is passed (16.125ms)
+  ✔ an invalid PORT stops the process with exit code 1 and a message (140.4409ms)
+✔ AC-2: the PORT environment variable sets the port (158.0778ms)
+▶ AC-3: / returns the home page
+  ✔ GET / returns index.html with status 200 and text/html; charset=utf-8 (19.7001ms)
+  ✔ GET /index.html and / with a query string return the home page (19.2846ms)
+✔ AC-3: / returns the home page (39.2235ms)
+▶ AC-4: pages and the stylesheet are served by path with matching content type
+  ✔ GET /personal-information.html returns personal-information.html as text/html; charset=utf-8 (13.7585ms)
+  ✔ GET /contact-information.html returns contact-information.html as text/html; charset=utf-8 (14.757ms)
+  ✔ GET /hobby.html returns hobby.html as text/html; charset=utf-8 (13.6276ms)
+  ✔ GET /styles.css returns styles.css as text/css; charset=utf-8 (13.2245ms)
+  ✔ the allow-list holds exactly the site files (0.209ms)
+  ✔ HEAD returns the headers without a body (13.4862ms)
+✔ AC-4: pages and the stylesheet are served by path with matching content type (69.4923ms)
+▶ Responses outside the allow-list and failures (architecture Section 5)
+  ✔ a path that is not a site file returns 404 Not Found as plain text (15.5169ms)
+  ✔ an allow-listed file missing from the site folder returns 404 (2.9174ms)
+  ✔ a read failure other than not-found returns a generic 500 and logs only the code (2.9137ms)
+  ✔ a failure while handling the request returns a generic 500 (1.7963ms)
+  ✔ security headers are on 200 and 404 responses (14.7127ms)
+✔ Responses outside the allow-list and failures (architecture Section 5) (38.2001ms)
+▶ AC-5: built-in modules only and the node test runner
+  ✔ src/server.js requires only node: built-in modules (0.6179ms)
+  ✔ package.json has no runtime dependencies and runs tests with node --test (0.3585ms)
+✔ AC-5: built-in modules only and the node test runner (1.0849ms)
+ℹ tests 25
+ℹ suites 6
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 682.3113
+exit=0

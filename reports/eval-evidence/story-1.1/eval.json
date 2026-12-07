@@ -1,0 +1,208 @@
+{
+  "key": "story-1.1",
+  "trackerId": "748",
+  "aireVersion": "1.1",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "changedFiles": 4,
+  "results": {
+    "D1_lint": {
+      "status": "N/A",
+      "reason": "no linter in the repo (looked for eslint local and global)"
+    },
+    "D2_types": {
+      "status": "PASS",
+      "newErrors": 0,
+      "command": "node --check src/server.js tests/unit/server.test.js"
+    },
+    "D3_sast": {
+      "status": "N/A",
+      "reason": "no SAST tool (looked for semgrep, bandit)"
+    },
+    "D4_deps": {
+      "status": "PASS",
+      "new": {
+        "critical": 0,
+        "high": 0
+      },
+      "command": "npm audit --json"
+    },
+    "D5_licenses": {
+      "status": "PASS",
+      "violations": [],
+      "note": "node-html-parser MIT; transitive MIT, ISC, BSD-2-Clause"
+    },
+    "D6_complexity": {
+      "status": "N/A",
+      "reason": "no complexity tool (looked for lizard, radon, eslint complexity rule)"
+    },
+    "D7_secrets": {
+      "status": "PASS",
+      "findings": 0,
+      "command": "git diff -U0 <base> | grep credential patterns"
+    },
+    "unitCoverage": {
+      "status": "PASS",
+      "value": 98,
+      "threshold": 90
+    },
+    "apiContract": {
+      "status": "N/A",
+      "reason": "no endpoint added or changed: the server serves static files only (architecture Section 5); HTTP behaviour is covered by the unit tests"
+    },
+    "regression": {
+      "status": "PASS",
+      "newFailures": 0
+    },
+    "J1_architecture": {
+      "status": "PASS",
+      "score": 1,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J1-01",
+          "weight": 0.25,
+          "score": 1,
+          "citation": "src/server.js:50",
+          "violation": null,
+          "note": "own-property lookup in the fixed ROUTES map; the file read uses only route.file (src/server.js:78)"
+        },
+        {
+          "id": "J1-02",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "src/server.js:78",
+          "violation": null,
+          "note": "file bytes sent unchanged"
+        },
+        {
+          "id": "J1-03",
+          "weight": 0.15,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no HTML page in this diff"
+        },
+        {
+          "id": "J1-04",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "src/server.js:70",
+          "violation": null,
+          "note": "createServer({ siteDir }) factory; listens only under require.main === module"
+        },
+        {
+          "id": "J1-05",
+          "weight": 0.15,
+          "score": 1,
+          "citation": "src/server.js:74",
+          "violation": null,
+          "note": "200 with matching type; 404 Not Found for unknown path and ENOENT; generic 500 otherwise"
+        },
+        {
+          "id": "J1-06",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no navigation links in this diff"
+        },
+        {
+          "id": "J1-07",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "package.json:14",
+          "violation": null,
+          "note": "no dependencies; only node-html-parser 9.0.10 as approved dev dependency"
+        },
+        {
+          "id": "J1-08",
+          "weight": 0.05,
+          "score": 1,
+          "citation": null,
+          "violation": null,
+          "note": "no auth, cookies, forms, storage, page JS, frameworks, TLS setup or templating"
+        }
+      ]
+    },
+    "J2_security": {
+      "status": "PASS",
+      "score": 0.975,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J2-A01",
+          "owasp": "A01:2025",
+          "weight": 0.35,
+          "score": 1,
+          "citation": "src/server.js:50",
+          "violation": null,
+          "note": "raw path must equal an allow-list key before fs is reached; encoded or traversal paths never match"
+        },
+        {
+          "id": "J2-A02",
+          "owasp": "A02:2025",
+          "weight": 0.25,
+          "score": 0.9,
+          "citation": "src/server.js:71",
+          "violation": "no clientError handler: a malformed HTTP request gets the Node.js default 400 response, which carries none of the security headers (every handled response does, via send() at src/server.js:53)",
+          "note": null
+        },
+        {
+          "id": "J2-A03",
+          "owasp": "A03:2025",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "package.json:15",
+          "violation": null,
+          "note": "exact version 9.0.10, lockfile committed with the manifest"
+        },
+        {
+          "id": "J2-A09",
+          "owasp": "A09:2025",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "src/server.js:84",
+          "violation": null,
+          "note": "logs the error code and the allow-listed file name only; no headers, env or stack"
+        },
+        {
+          "id": "J2-A10",
+          "owasp": "A10:2025",
+          "weight": 0.2,
+          "score": 1,
+          "citation": "src/server.js:91",
+          "violation": null,
+          "note": "try/catch around the handler and fs callback error branch return the generic 500; tests cover both"
+        }
+      ]
+    }
+  },
+  "selfHealing": {
+    "SH-LOOP-1": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-8": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-2": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-3": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-9": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-10": {
+      "attempts": 0,
+      "budget": 3
+    }
+  },
+  "verdict": "PASS"
+}

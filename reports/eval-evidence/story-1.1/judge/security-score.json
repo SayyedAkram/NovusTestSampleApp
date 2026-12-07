@@ -1,0 +1,56 @@
+{
+  "score": "J2",
+  "name": "Security, OWASP Top 10:2025",
+  "model": "claude-opus-5-5",
+  "rubricVersion": "1.0.0",
+  "minimum": 0.85,
+  "criteria": [
+    {
+      "id": "J2-A01",
+      "owasp": "A01:2025",
+      "weight": 0.35,
+      "score": 1,
+      "citation": "src/server.js:50",
+      "violation": null,
+      "note": "raw path must equal an allow-list key before fs is reached; encoded or traversal paths never match"
+    },
+    {
+      "id": "J2-A02",
+      "owasp": "A02:2025",
+      "weight": 0.25,
+      "score": 0.9,
+      "citation": "src/server.js:71",
+      "violation": "no clientError handler: a malformed HTTP request gets the Node.js default 400 response, which carries none of the security headers (every handled response does, via send() at src/server.js:53)",
+      "note": null
+    },
+    {
+      "id": "J2-A03",
+      "owasp": "A03:2025",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "package.json:15",
+      "violation": null,
+      "note": "exact version 9.0.10, lockfile committed with the manifest"
+    },
+    {
+      "id": "J2-A09",
+      "owasp": "A09:2025",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/server.js:84",
+      "violation": null,
+      "note": "logs the error code and the allow-listed file name only; no headers, env or stack"
+    },
+    {
+      "id": "J2-A10",
+      "owasp": "A10:2025",
+      "weight": 0.2,
+      "score": 1,
+      "citation": "src/server.js:91",
+      "violation": null,
+      "note": "try/catch around the handler and fs callback error branch return the generic 500; tests cover both"
+    }
+  ],
+  "value": 0.975,
+  "status": "PASS"
+}

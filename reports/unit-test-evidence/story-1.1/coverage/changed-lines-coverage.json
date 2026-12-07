@@ -1,0 +1,19 @@
+{
+  "key": "story-1.1",
+  "base": "1edcd88312649be2006531dcd9ddf6fbeab7e2f8",
+  "threshold": 90,
+  "files": [
+    {
+      "path": "src/server.js",
+      "changedExecutableLines": 149,
+      "coveredLines": 146,
+      "uncoveredLines": [
+        64,
+        65,
+        66
+      ]
+    }
+  ],
+  "lineCoverage": 98,
+  "status": "PASS"
+}

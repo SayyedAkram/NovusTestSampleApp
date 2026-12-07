@@ -1,0 +1,4 @@
+$ node --check <changed .js files>  (D2, node v24.22.2)
+src/server.js: ok
+tests/unit/server.test.js: ok
+errors: 0

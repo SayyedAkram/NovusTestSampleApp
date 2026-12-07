@@ -1,0 +1,8 @@
+# Baseline regression — story-1.1 — 2026-12-07T05:51:48Z
+# branch story/1.1-serve-the-site-on-localhost @ 1edcd88312649be2006531dcd9ddf6fbeab7e2f8 (cut from origin/feat/NovusTestSampleApp)
+$ ls tests/unit tests/api
+ls: cannot access 'tests/unit': No such file or directory
+ls: cannot access 'tests/api': No such file or directory
+$ ls package.json
+ls: cannot access 'package.json': No such file or directory
+RESULT: no test suite exists on the base branch (no tests/ folder, no package.json). 0 tests, 0 passed, 0 failed.

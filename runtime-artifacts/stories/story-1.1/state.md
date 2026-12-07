@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/1.1-serve-the-site-on-localhost · Crea
 - Parent Epic: moved to In Progress (Active) — verified 2026-12-07T05:50:31Z
 
 ## Progress
-Current step/gate: Story Branch checkpoint · Gates passed: Doability Gate (no requires) · Last updated: 2026-12-07T05:50:51Z
+Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Coverage, API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check · Last updated: 2026-12-07T05:58:26Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |

@@ -1,0 +1,75 @@
+{
+  "score": "J1",
+  "name": "Architecture conformance",
+  "model": "claude-opus-5-5",
+  "rubricVersion": "1.0.0",
+  "minimum": 0.85,
+  "criteria": [
+    {
+      "id": "J1-01",
+      "weight": 0.25,
+      "score": 1,
+      "citation": "src/server.js:50",
+      "violation": null,
+      "note": "own-property lookup in the fixed ROUTES map; the file read uses only route.file (src/server.js:78)"
+    },
+    {
+      "id": "J1-02",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/server.js:78",
+      "violation": null,
+      "note": "file bytes sent unchanged"
+    },
+    {
+      "id": "J1-03",
+      "weight": 0.15,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no HTML page in this diff"
+    },
+    {
+      "id": "J1-04",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/server.js:70",
+      "violation": null,
+      "note": "createServer({ siteDir }) factory; listens only under require.main === module"
+    },
+    {
+      "id": "J1-05",
+      "weight": 0.15,
+      "score": 1,
+      "citation": "src/server.js:74",
+      "violation": null,
+      "note": "200 with matching type; 404 Not Found for unknown path and ENOENT; generic 500 otherwise"
+    },
+    {
+      "id": "J1-06",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no navigation links in this diff"
+    },
+    {
+      "id": "J1-07",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "package.json:14",
+      "violation": null,
+      "note": "no dependencies; only node-html-parser 9.0.10 as approved dev dependency"
+    },
+    {
+      "id": "J1-08",
+      "weight": 0.05,
+      "score": 1,
+      "citation": null,
+      "violation": null,
+      "note": "no auth, cookies, forms, storage, page JS, frameworks, TLS setup or templating"
+    }
+  ],
+  "value": 1,
+  "status": "PASS"
+}

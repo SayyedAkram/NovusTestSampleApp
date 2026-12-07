@@ -1,0 +1,9 @@
+# Test placement check — story-1.1 — 2026-12-07T05:56:16Z
+# diff: git diff --name-only --diff-filter=ACMR 1edcd88312649be2006531dcd9ddf6fbeab7e2f8 (intent-to-add for new files)
+package-lock.json | other | OK
+package.json | other | OK
+src/server.js | application | OK
+tests/unit/server.test.js | unit-test | OK (rule 2: under tests/unit/)
+Rule 4: tests/unit/ top level holds server.test.js (no new subfolder) — OK
+Rule 5: tests/e2e/ is not the Novus module on this branch (no tests/e2e/pom.xml) — not applicable; no path under tests/e2e/ changed
+VERDICT: PASS — 0 violations

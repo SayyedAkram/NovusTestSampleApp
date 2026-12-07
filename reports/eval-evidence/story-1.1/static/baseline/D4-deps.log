@@ -1,0 +1,14 @@
+$ npm audit --json  (D4, npm 11.19.1)
+npm error code ENOLOCK
+npm error audit This command requires an existing lockfile.
+npm error audit Try creating one first with: npm i --package-lock-only
+npm error audit Original error: loadVirtual requires existing shrinkwrap file
+{
+  "error": {
+    "code": "ENOLOCK",
+    "summary": "This command requires an existing lockfile.",
+    "detail": "Try creating one first with: npm i --package-lock-only\nOriginal error: loadVirtual requires existing shrinkwrap file"
+  }
+}
+npm error A complete log of this run can be found in: C:\Users\sayyed.akram\AppData\Local\npm-cache\_logs\2026-12-07T05_51_50_670Z-debug-0.log
+exit=1 — no package.json / lockfile at baseline, 0 advisories

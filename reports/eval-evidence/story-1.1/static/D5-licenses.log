@@ -1,0 +1,13 @@
+$ npm view node-html-parser@9.0.10 license  (D5)
+MIT
+$ npm ls --all --parseable --long (transitive licences)
+boolbase@1.0.0 ISC
+css-select@5.2.2 BSD-2-Clause
+css-what@6.2.2 BSD-2-Clause
+dom-serializer@2.0.0 MIT
+domelementtype@2.3.0 BSD-2-Clause
+domhandler@5.0.3 BSD-2-Clause
+domutils@3.2.2 BSD-2-Clause
+entities@8.1.0 BSD-2-Clause
+node-html-parser@9.0.10 MIT
+nth-check@2.1.1 BSD-2-Clause
