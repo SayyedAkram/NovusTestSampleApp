@@ -1,0 +1,55 @@
+/* Shared stylesheet: every style the Welcome site uses. Pages link it and carry no styles of their own. */
+
+/* Keep the light colours under a dark browser preference so the contrast below always holds. */
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  padding: 3rem 1rem 2rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background-color: #ffffff;
+}
+
+/* Page heading: centred horizontally at the top of the page. */
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2rem;
+  text-align: center;
+}
+
+/* Home page: the numbered list of links, centred under the heading. */
+ol {
+  width: fit-content;
+  margin: 0 auto;
+  padding-left: 1.5rem;
+}
+
+li {
+  margin: 0.5rem 0;
+}
+
+a {
+  color: #0b57d0;
+}
+
+a:visited {
+  color: #6a1b9a;
+}
+
+/* Visible keyboard focus indicator on every link. */
+a:focus-visible {
+  outline: 3px solid #1a1a1a;
+  outline-offset: 2px;
+}
+
+/* Info pages: the "Back to Home" link in the top-right corner. */
+.back-home {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
