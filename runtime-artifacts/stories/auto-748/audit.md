@@ -22,3 +22,25 @@
 
 ---
 
+## Novus Automation — Option B Fix Round 1 (748)
+**Timestamp**: 2026-12-07T10:42:44Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "B" → "B" → "1"
+**TRACKER ITEM**: "[748](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/748)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "auto-748"
+**Mode**: fix-pr
+**Hosts**: none (no live page needed)
+**Plan ref**: "origin/feat/NovusTestSampleApp @ 6c8a0be237cfe4e0b9dce526ebe510071c050f88"
+**Base**: "feat/NovusTestSampleApp @ 6c8a0be237cfe4e0b9dce526ebe510071c050f88"
+**Counts**: "not run — replies only"
+**Defects**: "logged 0 · no defect logged 0 · deferred 0 · raise later 0 · not raised 0 · already logged 0 · not offered 0"
+**Automation branch**: "automation/748-serve-the-site-on-localhost"
+**PR**: "fix round 1 https://github.com/SayyedAkram/NovusTestSampleApp/pull/10"
+**Board**: ""
+**AI Response**: "1 unanswered comment (SayyedAkram, 2026-12-07T10:40:24Z: \"No UI tests are added hence the PR can be merged directly\") classed ANSWER; replied https://github.com/SayyedAkram/NovusTestSampleApp/pull/10#issuecomment-7479464167. No commit, no run (head stays b2235a1). Fix round 1 line appended to the PR body. No thread resolved, nothing approved or merged."
+**Context**: /novus-automate Option B, Steps B2–B11
+
+---
+
