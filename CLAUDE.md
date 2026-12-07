@@ -46,6 +46,7 @@ Every rule-file reference below (e.g. `common/process-overview.md`) is relative 
 **CRITICAL**: At workflow start, scan `extensions/` recursively and load ONLY the lightweight
 `*.opt-in.md` files — never a full rule file at this stage; that loads on demand, after the user opts
 in during Requirements Analysis. An extension with no `*.opt-in.md` is always enforced — load it now.
+Exception: `extensions/testing/novus-automation/` is never loaded here — only `/novus-automate` loads it.
 
 - **Security Baseline is ALWAYS mandatory** — load `extensions/security/baseline/security-baseline.md`
   at workflow start for EVERY project, enforce as blocking. NEVER ask whether security applies; ignore

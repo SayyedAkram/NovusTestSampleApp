@@ -87,7 +87,7 @@ test('init installs every payload file byte-for-byte; update is then a no-op', (
   assert.match(again.stderr, /already installed/);
 });
 
-test('init installs the opt-in Novus automation skill, agent and extension from the real payload', (t) => {
+test('init installs the Novus automation skill, agent and extension from the real payload', (t) => {
   const r = tmpRepo();
   t.after(() => rm(r));
   const res = cli(['init'], r);
@@ -96,7 +96,6 @@ test('init installs the opt-in Novus automation skill, agent and extension from 
   const novus = [
     '.claude/skills/novus-automate/SKILL.md',
     'aire-workflow/agents/novus-automate-agent.md',
-    'aire-workflow/extensions/testing/novus-automation/novus-automation.opt-in.md',
     'aire-workflow/extensions/testing/novus-automation/novus-automation.md',
     'aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md',
     'aire-workflow/extensions/testing/novus-automation/novus-tools.cjs',
@@ -105,6 +104,7 @@ test('init installs the opt-in Novus automation skill, agent and extension from 
     assert.ok(meta.files[rel], `${rel} is in the payload`);
     assert.equal(normHash(fs.readFileSync(path.join(r, ...rel.split('/')))), meta.files[rel], rel);
   }
+  assert.ok(!meta.files['aire-workflow/extensions/testing/novus-automation/novus-automation.opt-in.md'], 'Novus has no opt-in file: it is always available');
   for (const rel of Object.keys(meta.files)) {
     assert.ok(!rel.startsWith('framework-tests/') && !rel.startsWith('docs/'), `${rel}: tests and design docs are never shipped`);
   }

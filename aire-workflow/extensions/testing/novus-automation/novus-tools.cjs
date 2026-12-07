@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// novus-tools.cjs — deterministic helpers for the opt-in /novus-automate skill
+// novus-tools.cjs — deterministic helpers for the /novus-automate skill
 // (extensions/testing/novus-automation/novus-automation.md). No dependencies. Every command prints JSON.
 //
 //   probe <url>                      HTTP GET, 15 s timeout, redirects followed, TLS errors reported.
@@ -15,19 +15,15 @@
 //                                    and newest screenshot. Exit 1 when a failure has no TC-ID.
 //   markers <java-file|dir>          every aire:novus marker and its method's state: clean (body hash
 //                                    matches), hand-edited, or no-method. Exit 1 only on no-method.
-//   preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>]
-//             [--novus-home <dir>]   machine prerequisites (NA-15). Reports only, installs nothing.
-//                                    Exit 0 when every mandatory item passes, 1 otherwise.
 //   lists --plans <file> --prs <file.json> --board <file.json> --in-testing <map value> --closed <map value>
 //                                    the /novus-automate menu lists (NA-19): A automatable stories,
 //                                    B open Automation PRs with unanswered comments, C merged ones.
 //
-// Hashes, scans and prerequisite checks are computed here, never by the model.
+// Hashes, scans and the menu lists are computed here, never by the model.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawnSync } = require('child_process');
 
 const REFERENCE = path.join(__dirname, 'novus-syntax-reference.md');
 const SKIP_DIRS = new Set(['.git', 'target', 'node_modules', 'reports', 'screenshots']);
@@ -423,380 +419,6 @@ function probe(url, { timeoutMs = 15000, maxRedirects = 5 } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Preflight (NA-15): machine prerequisites. It reports; it never installs or changes anything except
-// the local state file (--state), which records tools found off PATH so later commands can use them.
-
-const REQUIRED = {
-  node: 18,
-  git: '2.17.0',
-  javaMin: 17,
-  javaMax: 21,
-  maven: '3.6.3',
-  playwrightChromium: '1129',
-};
-const NOVUS_ARTIFACTS = ['novus', 'novus-core', 'novus-core-ui', 'novus-core-api'];
-const OK_STATES = new Set(['ok', 'off-path', 'skipped']);
-const OS_NAMES = { win32: 'windows', darwin: 'macos', linux: 'linux' };
-const WIN_CMD = new Set(['mvn', 'npx', 'az']);   // .cmd launchers: need a shell on Windows
-
-function referencePin(referenceText) {
-  const text = referenceText === undefined ? fs.readFileSync(REFERENCE, 'utf8') : referenceText;
-  const pin = (text.match(/Pinned commit \| `([0-9a-f]{40})`/) || [])[1];
-  const version = (text.match(/Installed version \| `([^`]+)`/) || [])[1];
-  if (!pin || !version) throw new Error('novus-syntax-reference.md section 1 has no pin or installed version');
-  return { pin, version };
-}
-
-// Section 1.1 table rows: | `<id>` | item | required | mandatory when | agent may install |
-function prerequisiteTable(referenceText) {
-  const text = referenceText === undefined ? fs.readFileSync(REFERENCE, 'utf8') : referenceText;
-  const start = text.search(/^### 1\.1 Prerequisites/m);
-  if (start < 0) throw new Error('novus-syntax-reference.md has no "### 1.1 Prerequisites" section');
-  const rest = text.slice(start + 4);
-  const section = rest.slice(0, rest.search(/^#{2,3} /m) < 0 ? undefined : rest.search(/^#{2,3} /m));
-  const rows = {};
-  for (const line of section.split(/\r?\n/)) {
-    const m = line.match(/^\|\s*`([a-z0-9-]+)`\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|/);
-    const cell = (s) => s.trim().replace(/`/g, '');
-    if (m) rows[m[1]] = { label: cell(m[2]), required: cell(m[3]), mandatoryWhen: cell(m[4]), agentMayInstall: /^yes/i.test(m[5].trim()) };
-  }
-  if (!Object.keys(rows).length) throw new Error('no prerequisite rows found in section 1.1');
-  return rows;
-}
-
-// Section 1.2 blocks: "#### `<id>` — <windows|macos|linux|any>", optional prose, then one fenced block.
-function installCommands(referenceText) {
-  const text = (referenceText === undefined ? fs.readFileSync(REFERENCE, 'utf8') : referenceText).replace(/\r\n?/g, '\n');
-  const out = {};
-  const lines = text.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const h = lines[i].match(/^#### `([a-z0-9-]+)` — (windows|macos|linux|any)\s*$/);
-    if (!h) continue;
-    let j = i + 1;
-    while (j < lines.length && !/^```/.test(lines[j]) && !/^#{2,4} /.test(lines[j])) j++;
-    if (j >= lines.length || !/^```/.test(lines[j])) continue;
-    let k = j + 1;
-    while (k < lines.length && !/^```\s*$/.test(lines[k])) k++;
-    out[h[1]] = out[h[1]] || {};
-    out[h[1]][h[2]] = lines.slice(j + 1, k).join('\n').replace(/\s+$/, '');
-  }
-  return out;
-}
-
-function compareVersions(a, b) {
-  const pa = String(a).split(/[.\-_]/).map((x) => parseInt(x, 10) || 0);
-  const pb = String(b).split(/[.\-_]/).map((x) => parseInt(x, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
-  }
-  return 0;
-}
-
-function parseJavaMajor(out) {
-  const m = String(out).match(/version "(\d+)(?:\.(\d+))?/) || String(out).match(/Java version: (\d+)(?:\.(\d+))?/);
-  if (!m) return null;
-  const major = parseInt(m[1], 10);
-  return major === 1 ? parseInt(m[2], 10) : major;
-}
-
-function parseMaven(out) {
-  const v = (String(out).match(/Apache Maven (\d+\.\d+\.\d+[\w.-]*)/) || [])[1] || null;
-  const javaLine = (String(out).match(/Java version: ([^\s,]+)/) || [])[1] || null;
-  return { version: v, java: javaLine, javaMajor: javaLine ? parseJavaMajor(`Java version: ${javaLine}`) : null };
-}
-
-function defaultExec(cmd, args, { env } = {}) {
-  const win = process.platform === 'win32';
-  const base = path.basename(cmd).toLowerCase();
-  const shell = win && (WIN_CMD.has(base) || base.endsWith('.cmd') || base.endsWith('.bat'));
-  // With a shell, pass one command line: callers never put shell metacharacters in args.
-  const line = shell ? [/\s/.test(cmd) ? `"${cmd}"` : cmd, ...args].join(' ') : cmd;
-  const r = spawnSync(line, shell ? [] : args, { encoding: 'utf8', shell, env: env || process.env, timeout: 60000, windowsHide: true });
-  if (r.error) return { code: null, out: '', error: r.error.code || r.error.message };
-  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
-}
-
-function defaultContext(overrides = {}) {
-  const os = require('os');
-  return {
-    platform: process.platform,
-    env: process.env,
-    home: os.homedir(),
-    nodeVersion: process.versions.node,
-    exec: defaultExec,
-    exists: (p) => { try { fs.statSync(p); return true; } catch (e) { return false; } },
-    readdir: (p) => { try { return fs.readdirSync(p); } catch (e) { return []; } },
-    readFile: (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; } },
-    writeFile: (p, t) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); },
-    reach: async (url) => { const r = await probe(url, { timeoutMs: 8000 }); return Boolean(r.status) || r.ok; },
-    ...overrides,
-  };
-}
-
-// Expand a path whose segments may contain '*' (one directory level per '*' segment).
-function expandGlob(ctx, pattern) {
-  const sep = /[\\/]/;
-  const parts = pattern.split(sep);
-  let paths = [parts[0] === '' ? '/' : /:$/.test(parts[0]) ? parts[0] + path.sep : parts[0]];
-  for (const part of parts.slice(1)) {
-    if (part === '') continue;
-    const next = [];
-    for (const p of paths) {
-      if (part.includes('*')) {
-        const rx = new RegExp('^' + part.split('*').map(escapeRx).join('.*') + '$', 'i');
-        for (const e of ctx.readdir(p).sort().reverse()) if (rx.test(e)) next.push(path.join(p, e));
-      } else next.push(path.join(p, part));
-    }
-    paths = next;
-  }
-  return paths.filter((p) => ctx.exists(p));
-}
-
-function candidateDirs(ctx, tool, state) {
-  const e = ctx.env;
-  const h = ctx.home;
-  const win = ctx.platform === 'win32';
-  const pf = e.ProgramFiles || 'C:\\Program Files';
-  const list = [];
-  if (tool === 'java') {
-    if (state.JAVA_HOME) list.push(path.join(state.JAVA_HOME, 'bin'));
-    if (e.JAVA_HOME) list.push(path.join(e.JAVA_HOME, 'bin'));
-    if (win) {
-      for (const v of ['Microsoft', 'Eclipse Adoptium', 'Java', 'Zulu', 'Amazon Corretto']) list.push(...expandGlob(ctx, path.join(pf, v, '*', 'bin')));
-    } else {
-      list.push(...expandGlob(ctx, '/Library/Java/JavaVirtualMachines/*/Contents/Home/bin'));
-      list.push('/opt/homebrew/opt/openjdk@21/bin', '/usr/local/opt/openjdk@21/bin');
-      list.push(...expandGlob(ctx, '/usr/lib/jvm/*/bin'));
-    }
-    list.push(...expandGlob(ctx, path.join(h, '.sdkman', 'candidates', 'java', '*', 'bin')));
-  }
-  if (tool === 'mvn') {
-    if (state.MAVEN_BIN) list.push(state.MAVEN_BIN);
-    if (e.MAVEN_HOME) list.push(path.join(e.MAVEN_HOME, 'bin'));
-    if (e.M2_HOME) list.push(path.join(e.M2_HOME, 'bin'));
-    if (win) {
-      list.push(...expandGlob(ctx, path.join(h, 'tools', 'apache-maven-*', 'bin')));
-      list.push(...expandGlob(ctx, 'C:\\maven\\*\\bin'), ...expandGlob(ctx, 'C:\\tools\\apache-maven-*\\bin'));
-      list.push(...expandGlob(ctx, path.join(pf, 'Apache', '*maven*', 'bin')));
-      list.push(path.join(h, 'scoop', 'apps', 'maven', 'current', 'bin'));
-      list.push(...expandGlob(ctx, 'C:\\ProgramData\\chocolatey\\lib\\maven\\apache-maven-*\\bin'));
-    } else {
-      list.push('/opt/homebrew/bin', '/usr/local/bin', '/usr/share/maven/bin', ...expandGlob(ctx, '/opt/apache-maven-*/bin'));
-    }
-    list.push(path.join(h, '.sdkman', 'candidates', 'maven', 'current', 'bin'));
-  }
-  if (tool === 'git' && win) list.push(path.join(pf, 'Git', 'cmd'));
-  const exe = win ? { java: 'java.exe', mvn: 'mvn.cmd', git: 'git.exe' }[tool] : tool;
-  return [...new Set(list)].map((d) => path.join(d, exe)).filter((f) => ctx.exists(f));
-}
-
-function playwrightCache(ctx) {
-  const e = ctx.env;
-  if (e.PLAYWRIGHT_BROWSERS_PATH && e.PLAYWRIGHT_BROWSERS_PATH !== '0') return e.PLAYWRIGHT_BROWSERS_PATH;
-  if (ctx.platform === 'win32') return path.join(e.LOCALAPPDATA || path.join(ctx.home, 'AppData', 'Local'), 'ms-playwright');
-  if (ctx.platform === 'darwin') return path.join(ctx.home, 'Library', 'Caches', 'ms-playwright');
-  return path.join(ctx.home, '.cache', 'ms-playwright');
-}
-
-function mavenSettings(ctx, mavenBin) {
-  const files = [path.join(ctx.home, '.m2', 'settings.xml')];
-  if (mavenBin) files.push(path.join(path.dirname(path.dirname(mavenBin)), 'conf', 'settings.xml'));
-  let localRepository = null;
-  let mirror = false;
-  for (const f of files) {
-    const t = ctx.readFile(f);
-    if (!t) continue;
-    const body = t.replace(/<!--[\s\S]*?-->/g, '');
-    const lr = (body.match(/<localRepository>\s*([^<]+?)\s*<\/localRepository>/) || [])[1];
-    if (lr && !localRepository) localRepository = lr.replace(/\$\{user\.home\}/g, ctx.home);
-    // A mirror that serves Central (Maven's own default "http blocker" mirror does not).
-    for (const mm of body.matchAll(/<mirror>([\s\S]*?)<\/mirror>/g)) {
-      const of = (mm[1].match(/<mirrorOf>\s*([^<]+?)\s*<\/mirrorOf>/) || [])[1] || '';
-      if (of.split(',').some((x) => ['*', 'central', 'external:*'].includes(x.trim()))) mirror = true;
-    }
-  }
-  return { localRepository: localRepository || path.join(ctx.home, '.m2', 'repository'), mirror };
-}
-
-async function preflight(opts = {}, ctxOverrides = {}) {
-  const ctx = defaultContext(ctxOverrides);
-  const ref = opts.referenceText;
-  const table = prerequisiteTable(ref);
-  const commands = installCommands(ref);
-  const { pin, version } = referencePin(ref);
-  const osName = OS_NAMES[ctx.platform] || 'linux';
-  const publish = Boolean(opts.publish);
-  const state = (opts.state && JSON.parse(ctx.readFile(opts.state) || '{}')) || {};
-  const recorded = {};
-  const pathPrepend = [];
-  const items = [];
-  let validNovusHome = null;
-
-  const add = (id, status, found, extra = {}) => {
-    const row = table[id] || { label: id, required: '', mandatoryWhen: '', agentMayInstall: false };
-    const cmd = (commands[id] || {})[osName] || (commands[id] || {}).any || null;
-    const agentMayInstall = row.agentMayInstall && Boolean(cmd) && !/\bsudo\b/.test(cmd || '');
-    const item = {
-      id, label: row.label, required: row.required, status, found,
-      mandatory: extra.mandatory !== undefined ? extra.mandatory : true,
-      agentMayInstall, install: OK_STATES.has(status) ? null : cmd,
-      ...(extra.path ? { path: extra.path } : {}), ...(extra.note ? { note: extra.note } : {}),
-    };
-    items.push(item);
-    return item;
-  };
-  const envWith = () => {
-    const sepChar = ctx.platform === 'win32' ? ';' : ':';
-    const env = { ...ctx.env };
-    const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
-    if (pathPrepend.length) env[key] = [...pathPrepend, env[key] || ''].join(sepChar);
-    if (recorded.JAVA_HOME) env.JAVA_HOME = recorded.JAVA_HOME;
-    return env;
-  };
-  const versionOf = (bin, args, parse) => { const r = ctx.exec(bin, args, { env: envWith() }); return r.code === 0 ? parse(r.out) : null; };
-
-  // node — this process is node, so it exists; check its version (and npx, which the browser MCP uses).
-  const nodeMajor = parseInt(ctx.nodeVersion, 10);
-  const npx = ctx.exec('npx', ['--version']);
-  if (nodeMajor < REQUIRED.node) add('node', 'wrong-version', `node ${ctx.nodeVersion}`);
-  else if (npx.code !== 0) add('node', 'missing', `node ${ctx.nodeVersion}, npx not found`);
-  else add('node', 'ok', `node ${ctx.nodeVersion}`);
-
-  // git
-  const gitOf = (out) => (String(out).match(/git version (\d+\.\d+\.\d+)/) || [])[1] || null;
-  let gitV = versionOf('git', ['--version'], gitOf);
-  let gitStatus = gitV ? 'ok' : 'missing';
-  if (!gitV) {
-    for (const f of candidateDirs(ctx, 'git', state)) {
-      const v = versionOf(f, ['--version'], gitOf);
-      if (v) { gitV = v; gitStatus = 'off-path'; pathPrepend.push(path.dirname(f)); break; }
-    }
-  }
-  if (gitV && compareVersions(gitV, REQUIRED.git) < 0) gitStatus = 'wrong-version';
-  add('git', gitStatus, gitV ? `git ${gitV}` : 'not found');
-
-  if (!publish) {
-    // java 17–21 — PATH first, then the usual install folders.
-    const inRange = (m) => m !== null && m >= REQUIRED.javaMin && m <= REQUIRED.javaMax;
-    const onPath = versionOf('java', ['-version'], parseJavaMajor);
-    let javaStatus;
-    let javaFound = onPath === null ? 'not found' : `Java ${onPath}`;
-    let javaPath = null;
-    if (inRange(onPath)) javaStatus = 'ok';
-    else {
-      const hit = candidateDirs(ctx, 'java', state).map((f) => ({ f, m: versionOf(f, ['-version'], parseJavaMajor) }))
-        .filter((c) => inRange(c.m)).sort((a, b) => b.m - a.m)[0];
-      if (hit) {
-        javaStatus = 'off-path'; javaPath = hit.f; javaFound = `Java ${hit.m} at ${hit.f}${onPath !== null ? ` (PATH has Java ${onPath})` : ''}`;
-        recorded.JAVA_HOME = path.dirname(path.dirname(hit.f));
-        pathPrepend.push(path.dirname(hit.f));
-      } else javaStatus = onPath === null ? 'missing' : 'wrong-version';
-    }
-    add('java', javaStatus, javaFound, javaPath ? { path: javaPath } : {});
-
-    // maven — PATH first, then the usual install folders; the Java Maven runs on must also be 17–21.
-    const javaOk = OK_STATES.has(javaStatus);
-    let mvn = versionOf('mvn', ['-v'], parseMaven);
-    let mvnPath = null;
-    if (!mvn || !mvn.version) {
-      for (const f of candidateDirs(ctx, 'mvn', state)) {
-        const r = versionOf(f, ['-v'], parseMaven);
-        if (r && r.version) { mvn = r; mvnPath = f; break; }
-      }
-    }
-    let mvnStatus;
-    let mvnNote;
-    if (!mvn || !mvn.version) mvnStatus = 'missing';
-    else if (compareVersions(mvn.version, REQUIRED.maven) < 0) mvnStatus = 'wrong-version';
-    else if (javaOk && mvn.javaMajor !== null && !inRange(mvn.javaMajor)) {
-      mvnStatus = 'wrong-version';
-      mvnNote = `Maven runs on Java ${mvn.javaMajor}; set JAVA_HOME to a Java 17–21 installation`;
-    } else mvnStatus = mvnPath ? 'off-path' : 'ok';
-    if (mvnPath && mvnStatus === 'off-path') { recorded.MAVEN_BIN = path.dirname(mvnPath); pathPrepend.push(path.dirname(mvnPath)); }
-    add('maven', mvnStatus, mvn && mvn.version ? `Maven ${mvn.version}${mvn.java ? ` on Java ${mvn.java}` : ''}${mvnPath ? ` at ${mvnPath}` : ''}` : 'not found',
-      { ...(mvnPath ? { path: mvnPath } : {}), ...(mvnNote ? { note: mvnNote } : {}) });
-
-    // novus-pin — the pinned Novus artifacts in the local Maven repository.
-    const settings = mavenSettings(ctx, mvnPath || null);
-    const missingArtifacts = NOVUS_ARTIFACTS.filter((a) => !ctx.exists(path.join(settings.localRepository, 'com', '3pillarglobal', a, version, `${a}-${version}.pom`)));
-    const pinOk = missingArtifacts.length === 0;
-    add('novus-pin', pinOk ? 'ok' : 'missing', pinOk ? `${version} in ${settings.localRepository}` : `missing: ${missingArtifacts.join(', ')} ${version}`);
-
-    // novus-home — a Novus clone holding the pinned commit; needed only to install the pin.
-    const novusHome = opts.novusHome || ctx.env.NOVUS_HOME || state.NOVUS_HOME || null;
-    let nhStatus;
-    let nhFound;
-    if (!novusHome) { nhStatus = 'missing'; nhFound = 'NOVUS_HOME not set'; }
-    else if (!ctx.exists(path.join(novusHome, 'pom.xml')) || !ctx.exists(path.join(novusHome, '.git'))) { nhStatus = 'missing'; nhFound = `${novusHome} is not a Novus clone`; }
-    else if (ctx.exec('git', ['-C', novusHome, 'cat-file', '-e', `${pin}^{commit}`], { env: envWith() }).code !== 0) { nhStatus = 'stale'; nhFound = `${novusHome} lacks commit ${pin.slice(0, 7)}`; }
-    else {
-      nhStatus = 'ok'; nhFound = novusHome; validNovusHome = novusHome;
-      if (!ctx.env.NOVUS_HOME) recorded.NOVUS_HOME = novusHome;
-    }
-    add('novus-home', pinOk && nhStatus !== 'ok' ? 'skipped' : nhStatus, pinOk && nhStatus !== 'ok' ? 'not needed — the pin is installed' : nhFound, { mandatory: !pinOk });
-
-    // playwright-browsers — the Chromium build Playwright (section 1 stack) launches.
-    const cache = playwrightCache(ctx);
-    const chromium = path.join(cache, `chromium-${REQUIRED.playwrightChromium}`);
-    const pwOk = ctx.exists(path.join(chromium, 'INSTALLATION_COMPLETE'));
-    add('playwright-browsers', pwOk ? 'ok' : 'missing', pwOk ? chromium : `no chromium-${REQUIRED.playwrightChromium} in ${cache}`);
-
-    // maven-central — a warning only: a proxy or mirror can make Maven work when this probe cannot.
-    if (settings.mirror) add('maven-central', 'skipped', 'a Maven mirror is configured', { mandatory: false });
-    else {
-      const up = await ctx.reach('https://repo.maven.apache.org/maven2/');
-      add('maven-central', up ? 'ok' : 'unreachable', up ? 'reachable' : 'not reachable directly (fine if Maven uses a proxy)', { mandatory: false });
-    }
-  }
-
-  // Repo host CLI (common/repo-host.md Section 2); az and its sign-in for the board gate (NA-02), which
-  // reads the ticket's status and tags on every run except --publish.
-  if (opts.host === 'GITHUB') {
-    const gh = ctx.exec('gh', ['--version']);
-    add('gh', gh.code === 0 ? 'ok' : 'missing', gh.code === 0 ? String(gh.out).split(/\r?\n/)[0] : 'not found');
-    if (gh.code === 0) {
-      const auth = ctx.exec('gh', ['auth', 'status']);
-      add('gh-auth', auth.code === 0 ? 'ok' : 'signed-out', auth.code === 0 ? 'signed in' : 'not signed in');
-    }
-  }
-  const board = !publish && !opts.noBoard;   // --fix-pr runs with --no-board (NA-17)
-  const needAz = opts.host === 'AZURE_REPOS' || board;
-  if (needAz) {
-    const az = ctx.exec('az', ['--version']);
-    add('az', az.code === 0 ? 'ok' : 'missing', az.code === 0 ? (String(az.out).match(/azure-cli\s+(\S+)/) || ['', 'installed'])[1] : 'not found');
-    if (az.code === 0) {
-      // az boards (the board gate) and az repos both need the extension.
-      const ext = ctx.exec('az', ['extension', 'show', '--name', 'azure-devops']);
-      add('az-devops', ext.code === 0 ? 'ok' : 'missing', ext.code === 0 ? 'installed' : 'not installed');
-      if (board) {
-        const acct = ctx.exec('az', ['account', 'show']);
-        add('az-login', acct.code === 0 ? 'ok' : 'signed-out', acct.code === 0 ? 'signed in' : 'not signed in');
-      }
-    }
-  }
-
-  // Record tools found off PATH (and a valid NOVUS_HOME) for this clone's later commands.
-  if (opts.state && Object.keys(recorded).length) {
-    const merged = { ...state, ...recorded };
-    if (JSON.stringify(merged) !== JSON.stringify(state)) ctx.writeFile(opts.state, JSON.stringify(merged, null, 2) + '\n');
-  }
-
-  const failing = items.filter((i) => i.mandatory && !OK_STATES.has(i.status));
-  return {
-    ok: failing.length === 0,
-    platform: osName,
-    items,
-    failing: failing.map((i) => i.id),
-    env: {
-      pathPrepend,
-      ...(recorded.JAVA_HOME ? { JAVA_HOME: recorded.JAVA_HOME } : {}),
-      ...(validNovusHome ? { NOVUS_HOME: validNovusHome } : {}),
-    },
-  };
-}
-
-// ---------------------------------------------------------------------------------------------------
 // Menu lists (NA-19): which stories Options A, B and C offer. Inputs are files the agent writes from
 // git, the repo host and the board; this function only sorts them.
 
@@ -914,23 +536,6 @@ function menuLists({ plansText, prs, board, inTesting, closed }) {
   return { ok: true, ...lists };
 }
 
-function parseFlags(args) {
-  const out = {};
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    if (a === '--publish') out.publish = true;
-    else if (a === '--mode') out.mode = args[++i];
-    else if (a === '--host') out.host = args[++i];
-    else if (a === '--state') out.state = args[++i];
-    else if (a === '--novus-home') out.novusHome = args[++i];
-    else if (a === '--no-board') out.noBoard = true;
-    else return { error: `unknown option: ${a}` };
-  }
-  if (out.mode && !['local', 'env'].includes(out.mode)) return { error: `--mode must be local or env, not ${out.mode}` };
-  if (out.host && !['GITHUB', 'AZURE_REPOS'].includes(out.host)) return { error: `--host must be GITHUB or AZURE_REPOS, not ${out.host}` };
-  return out;
-}
-
 function parseListFlags(args) {
   const names = { '--plans': 'plans', '--prs': 'prs', '--board': 'board', '--in-testing': 'inTesting', '--closed': 'closed' };
   const out = {};
@@ -950,7 +555,7 @@ function print(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main(argv) {
   const [cmd, a, b] = argv;
-  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | preflight [--mode local|env] [--host GITHUB|AZURE_REPOS] [--publish] [--no-board] [--state <file>] [--novus-home <dir>] | lists --plans <file> --prs <file> --board <file> --in-testing <value> --closed <value>` }); return 2; };
+  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | lists --plans <file> --prs <file> --board <file> --in-testing <value> --closed <value>` }); return 2; };
   switch (cmd) {
     case 'probe': {
       if (!a) return usage();
@@ -981,13 +586,6 @@ async function main(argv) {
       print(r);
       return r.ok ? 0 : 2;
     }
-    case 'preflight': {
-      const flags = parseFlags(argv.slice(1));
-      if (flags.error) return usage(flags.error);
-      const r = await preflight(flags);
-      print(r);
-      return r.ok ? 0 : 1;
-    }
     default: return usage();
   }
 }
@@ -996,8 +594,7 @@ module.exports = {
   normalise, sha256, caseText, hashCase, lexJava, stripComments, codeOnly, methodBody, hashBody,
   doNotUsePatterns, checkDoNotUse, checkAnnotations, urlProblem, checkUrlsJava, checkUrlsProperties,
   scanDir, probe, main,
-  REQUIRED, referencePin, prerequisiteTable, installCommands, compareVersions, parseJavaMajor, parseMaven,
-  expandGlob, preflight, parseFlags, markersInSource, markersIn, failedMethods, failuresIn,
+  markersInSource, markersIn, failedMethods, failuresIn,
   planFolders, unansweredComments, boardItems, hasStatus, menuLists, parseListFlags,
 };
 

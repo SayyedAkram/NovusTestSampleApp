@@ -1,7 +1,8 @@
 ---
 name: novus-automate
 description: >
-  Opt-in Novus Test Automation (aire-workflow/extensions/testing/novus-automation/). /novus-automate
+  Novus Test Automation (aire-workflow/extensions/testing/novus-automation/), always available, nothing
+  to enable. /novus-automate
   takes no arguments and opens a menu it returns to after every action. A) Stories that can be
   automated — stories and enhancements that are In Testing or Closed on the ADO board, not tagged
   Automation-Verified, with no open or merged Automation PR (read live; bugs never): the person picks
@@ -9,7 +10,9 @@ description: >
   its APPROVED manual test plan (test-plans/…/<TICKET-ID>-<title>/ — e2e, api, integration and security
   steps) into Novus automated tests (Java 17, Spring Boot, TestNG, Playwright) under tests/e2e/, using
   only the Novus classes in the pinned syntax reference, walking each case in a browser MCP to find
-  locators on the live page (never reading application source), compiles, scans and runs them ONCE,
+  locators on the live page (never reading application source), compiles and scans them, reviews the
+  code against the plan and the Security Baseline (Blocker and High findings fixed, at most 3 rounds;
+  still open → stop, no run, no PR), runs them ONCE,
   records every case's state in tests/e2e/automation/<TICKET-ID>.md, raises the [AUTOMATION] PR right
   away, and walks the failed cases one at a time through a defect hand-off: a draft for /raise-defect
   in a new window, then "Defect raised" (checked on the board) or "Deferred" with a reason, recorded in
@@ -17,7 +20,7 @@ description: >
   Automation PR inside the story's own test files, updates the same PR and replies to every comment.
   C) Stories whose Automation PR has merged — adds the Automation-Verified tag and, for a story still
   In Testing, asks whether to move it to Closed (board and Story Tracker). D) Exit. Prerequisites are
-  assumed installed; it installs nothing. Works on its own automation/<TICKET-ID>-<title> branch in a
+  assumed installed; it never checks or installs them. Works on its own automation/<TICKET-ID>-<title> branch in a
   .aire-automation/ worktree; never edits test-plans/, never raises a defect itself, and is never
   Verification Engineer sign-off.
 when_to_use: >

@@ -354,9 +354,9 @@ removes `tests/e2e/` either: the Novus automation module is team code on the Bas
 
 ---
 
-## 8. Automation Branches (opt-in Novus automation — `/novus-automate`)
+## 8. Automation Branches (Novus automation — `/novus-automate`)
 
-The opt-in `/novus-automate` skill (`extensions/testing/novus-automation/novus-automation.md`) turns a
+The `/novus-automate` skill (`extensions/testing/novus-automation/novus-automation.md`) turns a
 story's approved manual test plan into Novus tests under `tests/e2e/` (`common/directory-structure.md`
 rule 4d). It never writes the developer's checkout or the story branch. Its work lives on its own
 branch, in its own worktree, and reaches the Base Branch through its own Automation PR (titled
@@ -453,7 +453,9 @@ after its own code PR merged, so the check normally passes.
    - body: case counts per state and the summary path, read from
      `origin/<branch>:tests/e2e/automation/<TICKET-ID>.md`, the story PR it follows, a
      `Built on <base> @ <short SHA>` line (the run base, plus `— base at push <short SHA>, compiled, not
-     rerun` when Section 8.3's re-check moved it), and `AIRE Framework: v[N]`;
+     rerun` when Section 8.3's re-check moved it), the code review's verdict line
+     `Code review: <clean | clean after <n> fix rounds> — Blocker <n> · High <n> fixed · Advisory <n>`
+     (`extensions/testing/novus-automation/novus-automation.md` NA-21), and `AIRE Framework: v[N]`;
    - link the work item with RH-12.
 4. **Not passed** → the PR is not raised. The branch stays pushed, and the story stays in Option A's list
    (it has no open or merged Automation PR); its next run raises the PR.
@@ -476,7 +478,7 @@ branch, so the push updates the same PR:
    `test(e2e): fix round <n> for <TICKET-ID> — <k> review comments` (`AIRE-Version: [N]` trailer), run
    Section 8.3's base re-check, then push. A round that only replies makes no commit.
 3. Append one line to the PR body with RH-4:
-   `Fix round <n> — <ISO date>: fixed <a> · plan change <b> · declined <c> · deferred <d> · answered <e> · hand-edited <f> · head <short SHA>`.
+   `Fix round <n> — <ISO date>: fixed <a> · plan change <b> · declined <c> · deferred <d> · answered <e> · hand-edited <f> · review <clean | clean after <k> fix rounds | not run — replies only> · head <short SHA>`.
    `<n>` is one more than the last `Fix round` line (1 when there is none).
 4. Remove the worktree as Section 8.2 item 7 says. Never resolve a review thread, approve or merge.
 

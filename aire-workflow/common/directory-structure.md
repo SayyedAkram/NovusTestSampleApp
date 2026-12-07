@@ -17,7 +17,7 @@ writes goes anywhere else.
 | Root         | Holds                                                                                                                                    | Rule                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `src/`     | **ALL application source code**| Greenfield AND brownfield. Never code outside it.          |
-| `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/`, plus `tests/e2e/` (Novus E2E tests, rule 4d) | Unit tests and API contract tests, plus the opt-in Novus module, at the repository root. |
+| `tests/`   | All test code: `tests/unit/` and `tests/api/`, each mirroring `src/`, plus `tests/e2e/` (Novus E2E tests, rule 4d) | Unit tests and API contract tests, plus the Novus module, at the repository root. |
 | `spec/`    | The specs and docs AIRE writes — `plans/`, `spec-generation/`, `context-project/` | The agent's source of truth for WHAT to build.             |
 | `test-plans/` | The manual test plans — one folder per cycle, one sub-folder per story (`common/branching-strategy.md` Section 7) | The only document kept on the Base Branch; a cycle writes only its own folder. |
 | `reports/` | **Generated OUTPUTS** — unit test, API contract test and eval evidence, review reports (`reviews/`, `code-security-reviews/`), pr-fix feedback, per-story code summaries (`ticket-summary/`) and the hook log (`hooks-log/`) | Generated proof/findings/summaries only; never a spec.     |
@@ -53,7 +53,7 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
 │   │   └── <mirror-of-src>/               #    MIRRORS src/, e.g. src/orders/orders.controller.ts →
 │   │                                     #    tests/api/orders/orders.api.test.ts; only for stories
 │   │                                     #    that add or change an endpoint
-│   └── e2e/                               #    OPT-IN Novus E2E module (rule 4d) — a standalone Maven
+│   └── e2e/                               #    Novus E2E module (rule 4d) — a standalone Maven
 │       ├── pom.xml                        #    module, never part of a root build. Written ONLY by
 │       ├── suites/<TICKET-ID>.xml         #    /novus-automate on an automation/ branch
 │       ├── automation/<TICKET-ID>.md      #    (branching-strategy.md Section 8): per-story summary
@@ -222,7 +222,7 @@ Session state lives in `runtime-artifacts/`: the cycle's `audit.md` (audit trail
    through an HTTP or in-process client (`implementation/code-generation.md` Step 11a.5). Never under
    `tests/unit/`, never under `src/`.
    4d. Novus E2E tests live only under `tests/e2e/`, a standalone Maven module that is never listed in
-   a root `pom.xml` reactor or a Gradle `settings` file. Only the opt-in `/novus-automate` skill writes
+   a root `pom.xml` reactor or a Gradle `settings` file. Only the `/novus-automate` skill writes
    there, on an `automation/<TICKET-ID>-<title>` branch (`common/branching-strategy.md` Section 8,
    `extensions/testing/novus-automation/novus-automation.md`). Once `tests/e2e/pom.xml` contains `<aire.basePackage>`, story, bug, enhancement and
    `ve` runs never write there. A project whose own E2E tests already live in `tests/e2e/` without that

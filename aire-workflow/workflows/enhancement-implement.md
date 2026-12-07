@@ -320,7 +320,6 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 > pick **C** — it updates the plan on the enhancement branch and pushes it (the `[ENH]` PR picks it
 > up). Once the enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
 > test plan, then use `ve-list-work` to close the ticket or send it to `Bug fixing`.
-[IF Novus Test Automation is enabled (`common/extensions-loading.md` Section 5):]
 > Once this ticket is `In Testing` (or `Closed`), automate its manual cases in Novus: run `/novus-automate`, choose **A**, and give [TICKET-ID] and a local or allowed URL.
 
 > ** <u>**DEV — continue with the implementation plan and code generation**</u>**
@@ -340,7 +339,7 @@ Use the keywords EXACTLY as shown — do not describe what you want in your own 
    phrasing is not a framework trigger and the workflow will not advance.
 ```
 
-**Block until the user answers.** On no, halt here (state is saved — re-invoking `enhancement-implement <TICKET-ID>` or `ticket-implement <TICKET-ID>` resumes at this checkpoint). On yes, log the response verbatim and continue to Phase B. Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. Emit the Novus line only when that extension is enabled, and never emit the `[IF …]` marker itself. Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
+**Block until the user answers.** On no, halt here (state is saved — re-invoking `enhancement-implement <TICKET-ID>` or `ticket-implement <TICKET-ID>` resumes at this checkpoint). On yes, log the response verbatim and continue to Phase B. Substitute every placeholder (`[TICKET-ID]`, `[base branch]`, `[commit hash]`) with real values — never ship a placeholder to the user. Present the message exactly as written and nothing else — no notes, caveats or summary before or after it; anything else worth keeping goes to `runtime-artifacts/audit.md`.
 
 ---
 

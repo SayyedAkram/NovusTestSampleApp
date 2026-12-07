@@ -2,7 +2,7 @@
 
 ## Overview
 
-These rules govern the opt-in `/novus-automate` skill
+These rules govern the `/novus-automate` skill
 (`.claude/skills/novus-automate/SKILL.md` → `aire-workflow/agents/novus-automate-agent.md`). The skill
 turns a story's **approved** manual test plan (`implementation/test-plan.md`) into Novus automated
 tests (Java 17, Spring Boot, TestNG, Playwright) under `tests/e2e/`, runs them once against a given URL,
@@ -11,7 +11,7 @@ Automation PR, Option B applies the review on an open Automation PR, Option C ta
 Automation PR has merged and, on the person's answer, closes it.
 
 **Scope of these rules**: they apply ONLY inside `/novus-automate`. No other stage loads this file;
-every other stage reports NA-01 … NA-20 as N/A in its compliance summary
+every other stage reports NA-01 … NA-21 as N/A in its compliance summary
 (`common/extensions-loading.md` Sections 2 and 5).
 
 **Companion files** (same folder):
@@ -19,7 +19,7 @@ every other stage reports NA-01 … NA-20 as N/A in its compliance summary
 | File | Role |
 |---|---|
 | `novus-syntax-reference.md` | The normative Novus source: pin, API catalogue, import allow-list, do-not-use list, selector forms, templates, worked examples |
-| `novus-tools.cjs` | Deterministic helpers: `preflight`, `probe`, `hash-case`, `hash-body`, `markers`, `failures`, `scan`, `url-scan`, `lists`. Prerequisite checks, hashes, scans and the menu lists are never computed by the model |
+| `novus-tools.cjs` | Deterministic helpers: `probe`, `hash-case`, `hash-body`, `markers`, `failures`, `scan`, `url-scan`, `lists`. Hashes, scans and the menu lists are never computed by the model |
 
 **Blocking findings**: a rule violation stops the run at the step that detects it, with the rule ID,
 what failed and how to fix it. Nothing is pushed after a stop (`common/branching-strategy.md` Section
@@ -31,19 +31,16 @@ Verification items are plain bullet points, each checked as compliant or non-com
 
 ---
 
-## Rule NA-01: Enablement
+## Rule NA-01: Availability
 
-**Rule**: The skill runs only when the extension is enabled for the story's cycle. The agent evaluates
-this itself, BEFORE loading this file, from the cycle state it reads with `git show`
-(`common/extensions-loading.md` Section 5):
-- an explicit `Novus Test Automation | No` row → disabled;
-- a `Yes` row → enabled;
-- no row → enabled only when `origin/<base>:tests/e2e/pom.xml` exists and contains
-  `<aire.basePackage>`; otherwise disabled.
+**Rule**: `/novus-automate` is available in every AIRE project, for every story cycle. There is no
+opt-in question and nothing to enable: Requirements Analysis asks nothing about it, and the agent
+never reads `## Extension Configuration` for it. A `Novus Test Automation` row left by an older cycle
+is ignored, whatever it says. It still runs only when someone types `/novus-automate`; no other
+workflow loads this file (`common/extensions-loading.md` Sections 2 and 5).
 
 **Verification**:
-- A disabled project stops the action at Step 2 with the enable procedure (`AIRE-Annexus-Runbook.md`)
-- The enablement source (row or Base Branch scaffold) is named in the run's audit entry
+- No action was refused, or allowed, because of an `## Extension Configuration` row
 
 ---
 
@@ -230,6 +227,7 @@ changes no generated Java and no suite file; it rewrites only the summary's per-
 ## Source
 ## Cases
 ## Novus Gaps
+## Code Review
 ## Changes This Run
 ## Defects
 ```
@@ -242,6 +240,7 @@ changes no generated Java and no suite file; it rewrites only the summary's per-
   Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash` (`Checks`,
   `Preconditions` and `Cleanup` as NA-16 defines them).
 - `## Novus Gaps`: each missing action and the cases it blocks, or "none".
+- `## Code Review`: the last review's verdict, fix rounds and findings (NA-21).
 - `## Changes This Run`: new, regenerated, conflict and orphaned cases, or "none".
 - `## Defects`: a table `TC | Failure | State | Reason` — one row per failed case, its state from NA-18
   and, for a deferred one, the person's reason — or "none — no failed cases".
@@ -297,6 +296,7 @@ Option A's list until the next run raises it.
   `configfailurepolicy="continue"`.
 - A failing test is never retried, weakened or rewritten until it passes; it is reported with its
   discovery label.
+- The tests run only after the code review (NA-21) is clean.
 - Compile and scan failures may be fixed only inside `t<TICKET-ID>/**`, at most 3 attempts in total
   (`common/self-heal-limit-guidance.md`). A failure in another story's files (after a pin move or the
   base merge) stops the run at once and names the stories to rerun.
@@ -335,24 +335,20 @@ Test data; the `@` exempts it from the URL check.
 
 **Rule**: The machine's prerequisites (`novus-syntax-reference.md` section 1.1 — Node, Git, Java,
 Maven, the pinned Novus, Playwright's browsers, the browser MCP, the repo-host CLI and its sign-in) are
-assumed to be met. `/novus-automate` never asks about them and never installs anything.
-- **The tools environment**: at the start of a session the agent runs `node <tools> preflight`
-  without printing its report, only to learn the `env` it records (tools found off PATH, `JAVA_HOME`,
-  `NOVUS_HOME` — kept in the clone-local state file `<git-common-dir>/aire-novus-env.json`, which is
-  never committed). The model never decides an item's state from memory or by reading version strings
-  itself.
-- **A missing tool**: when that check reports a failing mandatory item, the agent names each one and
+assumed to be met. `/novus-automate` never checks them, never asks about them and never installs
+anything. There is no prerequisite check and no prerequisite state file.
+- **The tools**: every command runs from the `PATH` of the environment Claude Code starts from. The
+  person who sets up the machine puts the tools there (section 1.2).
+- **A missing tool**: when a command fails because its tool is not found, the agent names the tool,
   points to section 1.2's commands, then stops — the person installs it and starts again.
 - **Credentials** (`AUT_<ROLE>_*`) are still checked for each story (agent Step 4 and Step 10), because
   they differ per story and per environment.
 - **Never**: install anything; type or ask for a password, token or other secret; sign in for the
   person (`gh auth login`, `az login`); add a host to `aut.allowedHosts`; change the person's PATH or
   shell profile.
-- **Manual check**: `node <tools> preflight --host <GITHUB|AZURE_REPOS>` (runbook 6.5.1) prints the
-  full report for a person setting up a machine.
 
 **Verification**:
-- No install was run and no prerequisite question was asked by the agent
+- No install was run, no prerequisite was checked and no prerequisite question was asked by the agent
 - No secret, sign-in or allowed-host change was made by the agent
 
 ---
@@ -397,7 +393,7 @@ Option B, which updates the same PR. `pr-fix` does not handle Automation PRs; it
 - **The PR**: OPEN, titled `[AUTOMATION][<TICKET-ID>]`, labelled `ai-generated`, head
   `automation/<TICKET-ID>-…`, target the Base Branch. MERGED → out of scope: the test is fixed by hand
   in a normal PR, and its method then shows as hand-edited. CLOSED → reopen it first.
-- **Gates**: enablement (NA-01) applies. The board gate (NA-02) does not — it was passed when the tests
+- **Gates**: the board gate (NA-02) does not apply — it was passed when the tests
   were generated, and the open PR is the authority now. The host check and probe (NA-02) apply whenever
   the round walks the live page.
 - **Feedback** — unanswered comments: every human review, inline comment and conversation comment that
@@ -428,7 +424,7 @@ Option B, which updates the same PR. `pr-fix` does not handle Automation PRs; it
 - **Re-stamp**: every method the round changes gets its marker's `body=` rewritten with its new
   `hash-body` value; `case=` stays. After the round, `markers` shows every changed method `clean` and
   every hand-edited method unchanged.
-- **Run and record**: the compile and scan gate (NA-12), one run, the summary rewritten (its
+- **Run and record**: the compile and scan gate (NA-12), the code review (NA-21), one run, the summary rewritten (its
   `## Changes This Run` lists each fix with its class and comment; failed cases are recorded in
   `## Defects` as `not offered — fix round`, with no defect hand-off), one run-log row and one audit
   entry with Mode `fix-pr`.
@@ -578,13 +574,95 @@ no `Automation-Verified` tag, Automation PR `MERGED`), then:
   Tracker too (or the cycle was archived)
 
 ---
+
+## Rule NA-21: Code Review Before the Run and the PR
+
+**Rule**: Every Option A run and every Option B fix round reviews the code it generated or changed
+after the compile and scan gate (NA-12) passes, and before the tests run. The tests never run, and
+nothing is committed or pushed, until the review is clean. It follows AIRE's own review
+(`workflows/code-review.md`): scope (1) is the story's specification — here the approved manual test
+plan instead of the acceptance criteria — and scope (2) is the diff-scoped Security Baseline review of
+`agents/code-security-review-agent.md`.
+- **What is reviewed**: only what this action created or changed — the story's `t<TICKET-ID>/**`
+  files, its suite file, and the case records Step 11 writes into the summary. Against: the plan files
+  read at the plan ref (`git show`) and the locators discovery recorded. Never application source
+  (NA-04).
+- **How**: as a reviewer, read-only. Re-read the plan files and the generated files from disk, never
+  from memory of what was generated. Already proved by tools, so not repeated: compile, `scan`, the
+  secret scan and the `markers`.
+- **The checks**:
+
+  | # | Check |
+  |---|---|
+  | **A. The test matches its manual case** | |
+  | A1 | Every selected case has exactly one test method, with its `testCaseId` and story in `@MetaData` |
+  | A2 | Every numbered step of the case is in the test, in the same order, on the right page, element and value |
+  | A3 | Every Expected-result bullet has a check that would fail if the result were wrong — not only "the page loaded", not a check on another element, not a check placed before the action (NA-16) |
+  | A4 | Every extra Pass/Fail condition has its check (NA-16) |
+  | A5 | Test data is used exactly as written; every value the case creates carries the per-run suffix (NA-14) |
+  | A6 | Every observable Precondition is checked read-only at the start, under `step("Precondition: …")`; no precondition data is created (NA-16) |
+  | A7 | A generated Cleanup runs after all checks and acts only on values this case created (NA-16) |
+  | A8 | Every `not-automated` case carries the one reason NA-03 gives it; no `TO CONFIRM` case was automated |
+  | A9 | `@Outcome` holds every bullet, the Priority group is right, and the AC is named in `@Description` when the title does not say it |
+  | **B. The test cannot give a false result** | |
+  | B1 | No test can pass without checking: no empty or log-only check, no caught and ignored error |
+  | B2 | Waits use `Waiting.on(…)`, never a fixed pause |
+  | B3 | Every locator is the form NA-05's order chose on the live page — no position-based path |
+  | B4 | Each test stands alone: it does not depend on another test running first |
+  | **C. The test stays in its own files** | |
+  | C1 | Every change is inside the story's own files (NA-06, R6): no scaffold file, no other story's file |
+  | C2 | Packages, classes and methods follow NA-06's layout and names |
+  | C3 | No hand-edited method was changed; an orphaned method was reported, not deleted (NA-09) |
+  | **D. Security Baseline, diff-scoped** | |
+  | D1 | No password, token or username in code, properties or the summary — only `Credentials` and `AUT_<ROLE>_*` (NA-08, SECURITY-12) |
+  | D2 | No URL in code — only the run settings (NA-08) |
+  | D3 | Nothing logs, prints or saves a secret, cookie or token (NA-05, SECURITY-03) |
+  | D4 | No security shortcut: certificate checks stay on, browser storage is never read (SECURITY-16) |
+  | D5 | No real personal data in the test data the code writes |
+  | **E. The record is true** | |
+  | E1 | The case records list every case of the in-scope plan files, each with one state or selection and, where needed, one reason (NA-03) |
+  | E2 | Each case's `Checks` count matches the checks in its test method |
+
+  The other Security Baseline rules (SECURITY-01 … SECURITY-16) are checked the way the security
+  review agent checks a diff, on these files only; most are N/A for test code, and N/A is not a
+  finding.
+- **Severity**: **Blocker** — a case with no test, an Expected result not checked, a test that can pass
+  without checking, a secret in the code, a change to a file the story does not own, a cleanup that
+  can act on data the case did not create, or a Critical/Blocker security finding. **High** — an
+  Expected result only partly checked, a step missing or out of order, wrong test data, a weak or
+  position-based locator, a wrong `not-automated` reason, a wrong `Checks` count, or a High security
+  finding. **Advisory** — naming and style, Medium or Low security findings, and anything in another
+  story's files. Zero findings is a valid result: a finding is raised only with its file, line and the
+  rule or plan text it breaks — never invented.
+- **Fix loop**: Blocker and High findings are fixed; Advisory ones are only recorded. A fix follows the
+  same rules as generation (Steps 7–8, NA-12 scope: only inside `t<TICKET-ID>/**`), never weakens a
+  check, and never makes a case `not-automated` unless NA-03 gives it a reason (for example an Expected
+  result no catalogued check can prove). After each fix round: re-stamp the changed methods (NA-09),
+  the compile and scan gate again, then the review again. At most 3 fix rounds
+  (`common/self-heal-limit-guidance.md`). A Blocker or High still open after the third → the action
+  stops with the open findings: no run, no commit, no push, no PR; the worktree is kept (NA-11).
+- **The base re-check** before the push (NA-11) reruns the compile and scan gate only, never the
+  review: the base merge changes no file of this story.
+- **Record**: the summary's `## Code Review` section (NA-10) — verdict, fix rounds, counts per
+  severity, and one row per finding with its status (`fixed in round <n>`, `advisory`). The Automation
+  PR body carries the verdict line (`common/branching-strategy.md` Section 8.4), and the audit entry
+  its `**Review**` field (`common/audit-logging.md` Section 5.3).
+- **Never**: approve, merge or comment on the Automation PR as a reviewer. People review and merge the
+  PR as before; this review only decides whether the tests are fit to run and publish.
+
+**Verification**:
+- No test ran and nothing was pushed before a review with no open Blocker or High finding
+- Every fix stayed inside `t<TICKET-ID>/**`; no fix weakened a check
+- The summary's `## Code Review` section and the PR body's verdict match the last review
+
+---
 ## Enforcement Integration
 
 | Agent step (`novus-automate-agent.md`) | Rules |
 |---|---|
 | 0 Session setup | NA-15 |
 | 1 Menu, 1a Lists, A1 / B1 / C1 picks | NA-19 |
-| 2 Cycle, state and enablement | NA-01 |
+| 2 Cycle and state | NA-01 |
 | 3 Hosts and readiness | NA-02 |
 | 4 Plan | NA-03, NA-16 |
 | 5 Worktree and branch | NA-11 |
@@ -592,9 +670,10 @@ no `Automation-Verified` tag, Automation PR `MERGED`), then:
 | 7 Discovery dry run | NA-04, NA-05, NA-16 |
 | 8 Generate | NA-06, NA-07, NA-08, NA-09, NA-14, NA-16 |
 | 9 Compile and scan gate | NA-07, NA-08, NA-12 |
+| 9a Code review | NA-21 |
 | 10 Credentials check, run once | NA-03, NA-08, NA-12, NA-16 |
 | 10a Failure facts and drafts, 14 Defect hand-off | NA-18 |
 | 11 Record | NA-10, NA-13, NA-16 |
 | 12 Publish | NA-11 |
-| Option B (B2–B12) | NA-17, NA-09, NA-12 |
+| Option B (B2–B12) | NA-17, NA-09, NA-12, NA-21 |
 | Option C (C2–C7) | NA-20, NA-13 |

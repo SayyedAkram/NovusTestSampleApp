@@ -129,7 +129,7 @@ Local templates ADD fields to this; they never remove one.
 
 An unrecorded self-healing attempt is a process violation (Self-Healing Retry Policy, SH-3).
 
-### 5.3 `/novus-automate` entries (opt-in Novus automation)
+### 5.3 `/novus-automate` entries (Novus automation)
 
 One entry per action — an Option A run, its defect hand-off, an Option B fix round or an Option C close — in the story key `auto-<TICKET-ID>`'s fragment,
 `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` (header `# Audit Trail — auto-<TICKET-ID>`,
@@ -142,6 +142,7 @@ One entry per action — an Option A run, its defect hand-off, an Option B fix r
 **Plan ref**: "[ref] @ [commit SHA]"
 **Base**: "[base] @ [run base SHA][ → [SHA] at push, compiled, not rerun]"
 **Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
+**Review**: "[local, env and fix-pr only: clean | clean after [n] fix rounds] — Blocker [n] · High [n] · Advisory [n]"
 **Defects**: "logged [n] · no defect logged [n] · deferred [n] · raise later [n] · not raised [n] · already logged [n] · not offered [n]"
 **Automation branch**: "automation/<TICKET-ID>-<title>[-r<n>]"
 **PR**: "[URL] | not raised — merge check | fix round [n] [URL] | merged [URL]"

@@ -1,7 +1,7 @@
 # Novus Automation Workflow: End-to-End Flows
 
-These diagrams show how the opt-in `/novus-automate` menu works from start to finish. The rules behind
-every box are in `novus-automation.md` (NA-01 … NA-20) and the step-by-step procedure in
+These diagrams show how the `/novus-automate` menu works from start to finish. The rules behind
+every box are in `novus-automation.md` (NA-01 … NA-21) and the step-by-step procedure in
 `aire-workflow/agents/novus-automate-agent.md`.
 
 ## Index
@@ -18,15 +18,14 @@ every box are in `novus-automation.md` (NA-01 … NA-20) and the step-by-step pr
 
 # 1. The Menu: Step 1 and its Three Lists
 
-`/novus-automate` takes no arguments. It assumes the machine's prerequisites are installed, opens the
-menu, and comes back to it after every action until you choose Exit.
+`/novus-automate` takes no arguments and needs nothing enabled. It assumes the machine's
+prerequisites are installed (it never checks them), opens the menu, and comes back to it after every action until you choose Exit.
 
 ```mermaid
 flowchart TD
     TRIGGER(["<b>The user types /novus-automate</b><br/>(no arguments)"])
-    TRIGGER --> SETUP{"<b>Session setup</b><br/>The prerequisites are assumed installed: nothing is asked or installed.<br/>A silent check only finds tools that are off PATH.<br/>Anything mandatory missing?"}
-    SETUP -->|"Yes"| MISSING["The framework names each missing item,<br/>points to the install commands in the syntax reference,<br/>and stops. Install it, then run /novus-automate again."]
-    SETUP -->|"No"| MENU{"<b>Step 1 — the menu</b><br/>A) Stories that can be automated<br/>B) Stories with an Automation PR pending<br/>C) Stories whose Automation PR has merged<br/>D) Exit"}
+    TRIGGER --> SETUP["<b>Session setup</b><br/>The prerequisites are assumed installed:<br/>nothing is checked, asked or installed. Every tool runs from PATH.<br/>The project, its base branch and the board are found on origin."]
+    SETUP --> MENU{"<b>Step 1 — the menu</b><br/>A) Stories that can be automated<br/>B) Stories with an Automation PR pending<br/>C) Stories whose Automation PR has merged<br/>D) Exit"}
     MENU -->|"D"| EXIT(["Novus Automation closed"])
     MENU --> LISTS["<b>Build the lists</b>, fresh every time<br/>Plan folders from origin, every Automation PR with its comments,<br/>and each ticket's status and tags read live in one board query,<br/>sorted by <b>novus-tools.cjs lists</b>. Bugs are never listed."]
     LISTS -->|"A"| LIST_A["<b>A</b>: In Testing or Closed,<br/>no Automation-Verified tag, a test plan,<br/>no open or merged Automation PR"]
@@ -48,8 +47,8 @@ flowchart TD
 
     class TRIGGER trigger
     class LISTS,LIST_A,LIST_B,LIST_C planning
-    class SETUP,MENU checkpoint
-    class MISSING stop
+    class SETUP planning
+    class MENU checkpoint
     class FLOW_A,FLOW_B,FLOW_C build
     class EXIT,BACK done
 ```
@@ -64,7 +63,7 @@ asked once more; a second one goes back to the menu. An empty list says why and 
 ```mermaid
 flowchart TD
     PICK(["<b>Option A</b>: the person types one number or one story ID<br/>and the URL, for example <b>1 http://localhost:3000</b><br/>(no URL: it is asked once)"])
-    PICK --> CYCLE["<b>Cycle and enablement</b><br/>The framework finds the story's cycle on origin<br/>with git show, never checking anything out.<br/>Novus must be enabled for the cycle."]
+    PICK --> CYCLE["<b>Cycle and state</b><br/>The framework finds the story's cycle on origin<br/>with git show, never checking anything out.<br/>Novus is always available: nothing to enable."]
     CYCLE --> GATES{"<b>Readiness checks</b>, all run, failures reported together<br/>1) Host: local, or in aut.allowedHosts on the base branch<br/>2) Probe: the URL answers within 15 seconds<br/>3) Board gate, read live: <b>In Testing or Closed</b>,<br/>no <b>Automation-Verified</b> tag, not a bug"}
     GATES -->|"A check fails"| GATE_STOP["Nothing is written. Each failure is named with its fix,<br/>then back to the menu."]
     GATES -->|"All pass"| PLAN["<b>Read the approved test plan</b> from origin<br/>and every field of every case. Cases with TO CONFIRM, an out-of-scope type<br/>or an unverifiable expected result are recorded as not automated."]
@@ -76,10 +75,14 @@ flowchart TD
     DISCOVER --> COMPILE{"<b>Compile and scan</b>"}
     COMPILE -->|"A failure in this story's files"| COMPILE_FIX["Fix inside t&lt;ID&gt;/ only.<br/><b>Self-heals up to 3 attempts</b>, then stops."]
     COMPILE_FIX --> COMPILE
-    COMPILE -->|"Pass"| RUN["<b>Run once</b>: every case ends pass, fail,<br/>did not run (skip) or not automated.<br/>A failing test is never retried or weakened."]
-    RUN --> RECORD["<b>Record and push</b><br/>The summary, a run-log row and the audit entry.<br/>Only tests/e2e/ is committed; the base branch is re-checked before the push."]
+    COMPILE -->|"Pass"| REVIEW{"<b>Code review</b> (NA-21), read-only<br/>Does each test do and check what its manual case says?<br/>Can it give a false result? Only this story's files?<br/>Security Baseline on these files? Is the record true?<br/>Any Blocker or High finding?"}
+    REVIEW -->|"Yes, a fix round is left"| REVIEW_FIX["Fix inside t&lt;ID&gt;/ only, never weakening a check,<br/>then compile, scan and review again.<br/><b>At most 3 fix rounds</b>."]
+    REVIEW_FIX --> COMPILE
+    REVIEW -->|"Still open after 3 fix rounds"| REVIEW_STOP["Stop: each open finding is listed.<br/>No run, no commit, no PR. The worktree is kept."]
+    REVIEW -->|"None (Advisory findings are only recorded)"| RUN["<b>Run once</b>: every case ends pass, fail,<br/>did not run (skip) or not automated.<br/>A failing test is never retried or weakened."]
+    RUN --> RECORD["<b>Record and push</b><br/>The summary (with its Code Review section),<br/>a run-log row and the audit entry.<br/>Only tests/e2e/ is committed; the base branch is re-checked before the push."]
     RECORD --> MERGECHECK{"<b>Merge check</b> (a guard)<br/>The story's own code PR has merged?"}
-    MERGECHECK -->|"Yes"| PR["<b>Raise the Automation PR</b> right away<br/>[AUTOMATION][&lt;ID&gt;] Novus tests — &lt;title&gt;,<br/>labelled ai-generated and aire-anx-v&lt;N&gt;"]
+    MERGECHECK -->|"Yes"| PR["<b>Raise the Automation PR</b> right away<br/>[AUTOMATION][&lt;ID&gt;] Novus tests — &lt;title&gt;,<br/>labelled ai-generated and aire-anx-v&lt;N&gt;,<br/>its body carrying the code review verdict"]
     MERGECHECK -->|"No"| NOPR["The PR is not raised. The branch stays pushed<br/>and the story stays in list A for the next run."]
     PR --> RESULT["<b>Results</b>: pass, fail, did not run, not automated,<br/>the Automation PR link and the summary"]
     NOPR --> RESULT
@@ -98,9 +101,9 @@ flowchart TD
 
     class PICK trigger
     class CYCLE,PLAN,WT planning
-    class GATES,CREDS,COMPILE,MERGECHECK,FAILED checkpoint
-    class GATE_STOP,NOPR stop
-    class CREDS_Q,DISCOVER,COMPILE_FIX,RUN,RECORD,RESULT,DEFECTS build
+    class GATES,CREDS,COMPILE,REVIEW,MERGECHECK,FAILED checkpoint
+    class GATE_STOP,NOPR,REVIEW_STOP stop
+    class CREDS_Q,DISCOVER,COMPILE_FIX,REVIEW_FIX,RUN,RECORD,RESULT,DEFECTS build
     class PR pr
     class FINISH done
 ```
@@ -166,7 +169,7 @@ flowchart TD
     READ --> TRIAGE["<b>Triage</b>: each comment gets one class<br/>FIX-LOCATOR · FIX-CHECK · FIX-STEP · FIX-STRUCTURE · FIX-LITERAL<br/>AMEND-PLAN · DECLINE · DEFER · ANSWER · HAND-EDITED"]
     TRIAGE --> CODE{"Any fix to the code?"}
     CODE -->|"No"| REPLY
-    CODE -->|"Yes"| FIX["Re-check the live page when a locator, check or step changes<br/>(the URL is asked once), fix inside t&lt;ID&gt;/ only,<br/>re-stamp the markers, compile and scan, run once, record"]
+    CODE -->|"Yes"| FIX["Re-check the live page when a locator, check or step changes<br/>(the URL is asked once), fix inside t&lt;ID&gt;/ only,<br/>re-stamp the markers, compile and scan,<br/><b>code review</b> (at most 3 fix rounds; still open: stop),<br/>run once, record"]
     FIX --> PUSH["Commit and push to the same branch:<br/>the Automation PR updates.<br/>A <b>Fix round</b> line is added to the PR body."]
     PUSH --> REPLY["<b>Reply to every comment</b><br/>AIRE novus-automate: &lt;class&gt; — what was done, or why not.<br/>Never resolve a thread, approve or merge."]
     REPLY --> DONE["<b>The review comments are addressed and pushed</b><br/>The worktree is removed."]
@@ -248,10 +251,10 @@ flowchart TD
     FF -->|"Yes"| MERGE
     NEWROUND --> MERGE["<b>Base merge</b>: origin's base branch is merged in<br/>and its commit is recorded as the <b>run base</b>."]
     MERGE -->|"Conflict"| CONFLICT["Stop: <b>base merge conflict</b>, naming the files."]
-    MERGE --> WORK["Discovery, generate, compile, run once, record and commit,<br/>all against the run base."]
+    MERGE --> WORK["Discovery, generate, compile, code review, run once, record and commit,<br/>all against the run base."]
     WORK --> RECHECK{"<b>Pre-push re-check</b><br/>Fetch origin's base branch again.<br/>Did it move since the run base?"}
     RECHECK -->|"No"| PUSH
-    RECHECK -->|"Yes"| REMERGE["Merge it in, then <b>compile and scan again</b><br/>(the tests are not rerun: one run per action).<br/>The summary says <b>Base at push ... compiled, not rerun</b>."]
+    RECHECK -->|"Yes"| REMERGE["Merge it in, then <b>compile and scan again</b><br/>(the review and the tests are not rerun: one run per action).<br/>The summary says <b>Base at push ... compiled, not rerun</b>."]
     REMERGE -->|"Conflict or failing compile"| HOLD["Stop before the push.<br/>The commit stays in the kept worktree."]
     REMERGE -->|"Clean"| PUSH["<b>Push</b>. The Automation PR body says<br/><b>Built on &lt;base&gt; @ &lt;commit&gt;</b>."]
     PUSH --> DONE(["Up to date with the base branch"])

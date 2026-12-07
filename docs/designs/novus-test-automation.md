@@ -4,7 +4,21 @@
 *   **Status:** Proposed. Revised on 2026-11-24 after the EGM review and its Stage 9 re-audit. The
     author decided E1–E8 and Q1. Fixes P1–P28 and the re-audit fixes have been applied; see
     [the review record](#additional-resources).
-*   **Date:** 2026-11-23 (revised 2026-11-24; the menu revision 2026-12-04)
+*   **Date:** 2026-11-23 (revised 2026-11-24; the menu revision 2026-12-04; no preflight, no opt-in
+    and the code review 2026-12-07)
+
+--------------------------------------------------------------------------------
+
+## Revision 2026-12-07: no preflight, no opt-in, a code review before the run
+
+Three author decisions. Where this section and anything below disagree, **this section and the rule
+files win** (`novus-automation.md` NA-01 … NA-21, `novus-automate-agent.md`).
+
+| Topic | Before | Now |
+|---|---|---|
+| Prerequisites (NA-15) | A silent `novus-tools.cjs preflight` at session start learned where tools were and recorded them in `<git-common-dir>/aire-novus-env.json`; a missing mandatory item stopped the session | **No preflight.** The `preflight` command, its state file and its tests are removed. Every tool runs from `PATH`; nothing is checked, asked or installed. A command whose tool is missing stops the action, naming the tool and pointing to the reference's section 1.2 install commands, which stay for people setting up a machine |
+| Enablement (NA-01, D7) | An opt-in question at Requirements Analysis (`novus-automation.opt-in.md`); the agent checked a `Novus Test Automation` row, or the Base Branch scaffold, before every action | **Always available.** The opt-in file is deleted and NA-01 is "Availability". Nothing is asked or enabled; an old row is ignored. `CLAUDE.md` and `common/extensions-loading.md` keep Novus out of workflow start: only `/novus-automate` loads its rules, so no SDLC stage changes. The handoff messages show the `/novus-automate` hint line always |
+| Review before the PR (NA-21) | None: compile and scan, then the run and the Automation PR; people review the PR | **A code review** after compile and scan and before the run, in Option A and in every Option B fix round, modelled on AIRE's `code-review` workflow: the manual test plan is the specification (checks A1–A9), plus false results (B1–B4), own files only (C1–C3), the diff-scoped Security Baseline through `code-security-review-agent.md` (D1–D5) and the record (E1–E2). Blocker and High findings are fixed, at most 3 fix rounds; still open → no run, no commit, no PR. Results go to the summary's new `## Code Review` section, the PR body and the audit entry's `**Review**` field. People still review and merge the Automation PR |
 
 --------------------------------------------------------------------------------
 
@@ -21,7 +35,7 @@ exist.
 |---|---|---|
 | Command | `/novus-automate <story> --url …`, plus `--publish`, `--fix-pr`, `--check-defects` | `/novus-automate` with no arguments opens a menu: **A** stories that can be automated, **B** stories with an Automation PR pending, **C** stories whose Automation PR has merged, **D** Exit. Every action returns to the menu (NA-19) |
 | Lists | The person names the story | `novus-tools.cjs lists` sorts the plan folders, every Automation PR (with its comments) and one live board query into the three lists. Each list takes exactly one choice |
-| Prerequisites | A preflight with "Install it for me / I'll do it myself" per item (NA-15) | Assumed installed. A silent check only learns where tools are; a missing one is named and the session stops. Nothing is installed |
+| Prerequisites | A preflight with "Install it for me / I'll do it myself" per item (NA-15) | Assumed installed. A silent check only learns where tools are; a missing one is named and the session stops. Nothing is installed. (Superseded 2026-12-07: no check at all.) |
 | Board gate (D8) | `In Testing` AND tagged `ve-verified` | `In Testing` OR `Closed`, NOT tagged `Automation-Verified`; the Verification Engineer's verification is not needed. Bugs never |
 | PR name | `[AUTO]` | `[AUTOMATION]` — "the Automation PR", one per story round |
 | PR timing (D5) | Deferred until the story's code PR merges; `--publish` later | Raised right after the run (Alternative O, without its note). The merge check stays as a guard; when it fails the PR is not raised and the story stays in list A |

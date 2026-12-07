@@ -25,9 +25,9 @@ files — NOT the full rule files. Full rule files are loaded on demand, after t
 - **Opts OUT** → the full rules file is never loaded, saving context.
 - An extension with no matching `*.opt-in.md` is always enforced — load its rules file
   immediately at workflow start.
-- **Exception — Novus Test Automation** (`extensions/testing/novus-automation/`): an opt-in answer of
-  Yes is recorded, but its rules file is NOT loaded here. It is loaded only by the `/novus-automate`
-  skill, after the skill's own enablement check. Every other stage reports its rules (NA-01 … NA-18) as
+- **Exception — Novus Test Automation** (`extensions/testing/novus-automation/`): it has no
+  `*.opt-in.md` and is never asked about, yet its rules file is NOT loaded at workflow start. It is
+  loaded only by the `/novus-automate` skill. Every other stage reports its rules (NA-01 … NA-21) as
   N/A in its compliance summary.
 
 ## 3. The always-mandatory extension (never asked, never opt-out)
@@ -58,13 +58,7 @@ Exception — UI/UX Mockups (`extensions/design/ui-ux/`): it is an optional stag
 constraints, so a missing `## Extension Configuration` row means No. It runs only when the user
 opted in.
 
-Exception — Novus Test Automation (`extensions/testing/novus-automation/`): it adds one optional
-skill and imposes no constraint on any other stage; its rules apply only inside `/novus-automate`.
-- An explicit `No` row always means No.
-- A missing row means No, **unless** `origin/<base>:tests/e2e/pom.xml` exists and contains
-  `<aire.basePackage>` — the project has already adopted it, which covers bug and enhancement cycles
-  and archived cycles that never asked the question.
-- **Enabling it after Requirements Analysis**: add the row
-  `| Novus Test Automation | Yes | <YYYY-MM-DD> manual |` to `## Extension Configuration` on the
-  cycle's docs branch (through `.aire-docs/` on an epic cycle), commit it with the `AIRE-Version: [N]`
-  trailer and push. The operator runbook (`AIRE-Annexus-Runbook.md`) gives the full procedure.
+Exception — Novus Test Automation (`extensions/testing/novus-automation/`): it is always available
+and has no `## Extension Configuration` row — nothing to enable, and a row left by an older cycle is
+ignored. It adds one skill that runs only when someone types `/novus-automate`, and imposes no
+constraint on any other stage; its rules apply only inside `/novus-automate`.

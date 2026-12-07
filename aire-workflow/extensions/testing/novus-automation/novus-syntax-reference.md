@@ -21,30 +21,28 @@ source at the pin. `framework-tests/check-novus-reference.test.js` re-checks it.
 
 ### 1.1 Prerequisites
 
-`/novus-automate` assumes these are installed (NA-15): it never asks about them and never installs
-anything. `node <tools> preflight --host <GITHUB|AZURE_REPOS>` checks every item except `browser-mcp`
-and `credentials` — the agent runs it silently at the start of a session only to learn its `env`, and a
-person runs it to check a machine (runbook 6.5.1). `Unattended install` = the item's section 1.2
-command needs no sign-in, secret, restart or decision; `no` = the person must take part. A section 1.2
-command that uses `sudo` is never unattended.
+`/novus-automate` assumes these are installed (NA-15): it never checks them, never asks about them and
+never installs anything. Every tool runs from the `PATH` of the environment Claude Code starts from; a
+missing or wrong one shows up as the error of the first command that needs it. This table and the
+section 1.2 commands are for a person setting up a machine.
 
-| ID | Item | Required | Mandatory when | Unattended install |
-|---|---|---|---|---|
-| `node` | Node.js with npx | 18 or later | always | yes |
-| `git` | Git | 2.17.0 or later (worktree remove) | always | yes |
-| `java` | Java | 17–21 | always | yes |
-| `maven` | Maven, running on Java 17–21 | 3.6.3 or later | always | yes |
-| `novus-pin` | Pinned Novus in the local Maven repository | `1.0.0-aire-dc3b31d` (`novus`, `novus-core`, `novus-core-ui`, `novus-core-api`) | always | yes |
-| `novus-home` | A Novus clone holding the pinned commit | `NOVUS_HOME`, or a folder recorded in the state file | `novus-pin` is missing | yes |
-| `playwright-browsers` | Playwright's Chromium for Playwright 1.46.0 | `chromium-1129` in the Playwright cache | always | yes |
-| `maven-central` | Direct access to Maven Central | reachable | never (warning only: a proxy or mirror may serve Maven) | no |
-| `gh` | GitHub CLI | installed | repo host `GITHUB` | yes |
-| `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` | no |
-| `az` | Azure CLI | installed | always (the menu reads the board) | yes |
-| `az-devops` | Azure CLI `azure-devops` extension | installed | always (`az boards`) | yes |
-| `az-login` | Azure CLI signed in | `az account show` passes | always (the menu reads the board) | no |
-| `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | always | yes (a restart follows) |
-| `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role | no |
+| ID | Item | Required | Needed when |
+|---|---|---|---|
+| `node` | Node.js with npx | 18 or later | always |
+| `git` | Git | 2.17.0 or later (worktree remove) | always |
+| `java` | Java | 17–21 | always |
+| `maven` | Maven, running on Java 17–21 | 3.6.3 or later | always |
+| `novus-pin` | Pinned Novus in the local Maven repository | `1.0.0-aire-dc3b31d` (`novus`, `novus-core`, `novus-core-ui`, `novus-core-api`) | always |
+| `novus-home` | A Novus clone holding the pinned commit | `NOVUS_HOME` set to its folder | `novus-pin` is missing |
+| `playwright-browsers` | Playwright's Chromium for Playwright 1.46.0 | `chromium-1129` in the Playwright cache | always |
+| `maven-central` | Direct access to Maven Central | reachable | unless a proxy or mirror serves Maven |
+| `gh` | GitHub CLI | installed | repo host `GITHUB` |
+| `gh-auth` | GitHub CLI signed in | `gh auth status` passes | repo host `GITHUB` |
+| `az` | Azure CLI | installed | always (the menu reads the board) |
+| `az-devops` | Azure CLI `azure-devops` extension | installed | always (`az boards`) |
+| `az-login` | Azure CLI signed in | `az account show` passes | always (the menu reads the board) |
+| `browser-mcp` | Browser MCP | `@playwright/mcp@0.0.86` connected | always |
+| `credentials` | Test credentials `AUT_<ROLE>_*` | set in the environment Claude Code starts from | a selected case uses the role |
 
 ### 1.2 Install commands
 
@@ -109,7 +107,7 @@ sudo apt-get install -y openjdk-21-jdk
 #### `maven` — windows
 
 Maven has no winget package: the official archive from the Apache site, checked against its published
-SHA-512, unpacked into `%USERPROFILE%\tools` (a folder the preflight searches).
+SHA-512, unpacked into `%USERPROFILE%\tools`. Add its `bin` folder to your user `PATH`, then restart Claude Code.
 
 ```powershell
 $v = '3.9.9'; $d = Join-Path $env:USERPROFILE 'tools'; New-Item -ItemType Directory -Force $d | Out-Null
@@ -135,8 +133,7 @@ sudo apt-get install -y maven
 
 #### `novus-home` — any
 
-Then run the preflight with `--novus-home "<folder>"`, which records the folder in the state file for
-later runs.
+Then set `NOVUS_HOME` to `<folder>` in your user environment.
 
 ```bash
 git clone https://github.com/3pillarlabs/Novus.git "<folder>"
@@ -144,7 +141,7 @@ git clone https://github.com/3pillarlabs/Novus.git "<folder>"
 
 #### `novus-pin` — any
 
-Run with `NOVUS_HOME` set (the preflight's `env.NOVUS_HOME`) and every `mvn` call's working directory
+Run with `NOVUS_HOME` set and every `mvn` call's working directory
 inside `<temp>`, a new temporary folder. The developer's own Novus checkout is never modified.
 
 ```bash
@@ -793,6 +790,16 @@ rewrites the `<classes>` or adds `<methods><exclude …/></methods>`).
 
 none
 
+## Code Review
+
+| Item | Value |
+|---|---|
+| Verdict | clean / clean after <n> fix rounds |
+| Reviewed | <ISO 8601> — plan fidelity, false results, ownership, Security Baseline (diff-scoped), the record (NA-21) |
+| Findings | Blocker <n> · High <n> · Advisory <n> |
+
+none
+
 ## Changes This Run
 
 none
@@ -800,6 +807,16 @@ none
 ## Defects
 
 none — no failed cases
+```
+
+When the review had findings, the `none` line under `## Code Review` is a table (NA-21) — one row per
+finding:
+
+```markdown
+| # | Severity | Check | File:line | Finding | Status |
+|---|---|---|---|---|---|
+| 1 | High | A3 | `t4821/T4821E2eTests.java:58` | "Item saved" is checked before Save is clicked | fixed in round 1 |
+| 2 | Advisory | C2 | `t4821/impls/ItemImpl.java:12` | Method name does not say what it does | advisory |
 ```
 
 When the run has failed cases, `## Defects` is a table (NA-10, NA-18) — one row per failed case:

@@ -13,7 +13,7 @@ You are optional tooling, not a stage: you never sign anything off. The only sta
 Option C's `In Testing` → `Closed`, and only on the person's answer.
 
 This procedure runs inline in the invoking session. Its rules are
-`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-20); every Novus construct comes
+`extensions/testing/novus-automation/novus-automation.md` (NA-01 … NA-21); every Novus construct comes
 from `extensions/testing/novus-automation/novus-syntax-reference.md` (written "the reference", section
 numbers "Ref n" below are its sections); every prerequisite check, hash, probe, scan and menu list comes
 from `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). All paths are relative to
@@ -26,11 +26,12 @@ from `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). 
 1. **Never read application source** (`src/`, the `## Code Root`, application build files) — NA-04.
 2. **Write only**: `tests/e2e/` inside `.aire-automation/`; the audit entries
    (`common/audit-logging.md` Section 5.3); the clone-local files under `<git-common-dir>`
-   (`aire-novus-env.json`, `aire-novus-defects/`, `aire-novus-evidence/`, the menu's temporary list
+   (`aire-novus-defects/`, `aire-novus-evidence/`, the menu's temporary list
    inputs); and, in Option C only, the story's tag and status on the board and its Story Tracker row
    (NA-20). Never touch `test-plans/`, any other work item, or the developer's checkout and branch —
    except the single in-place audit case in Section 5.3.
-3. **Never retry, weaken or rewrite a failing test until it passes** — report it (NA-12).
+3. **Never retry, weaken or rewrite a failing test until it passes** — report it (NA-12). **Nothing
+   runs or is pushed before a clean code review** (Step 9a, NA-21).
 4. **Fix only inside `t<TICKET-ID>/**`** (R6, NA-12). A failure in another story's files stops the run.
 5. **No URL or credential literal** in generated code — URLs through `urlService`, credentials through
    `Credentials` (NA-08).
@@ -61,17 +62,13 @@ menu; you choose the story and the URL there." — and the menu opens.
 
 ## Step 0 — Session setup (once per invocation, NA-15)
 
-1. **Tools environment** — the preconditions are assumed to be met; nothing is installed and nothing is
-   asked. The repo host from `git remote get-url origin` (`common/repo-host.md` Section 1: `GITHUB` or
-   `AZURE_REPOS`); the state file `<git-common-dir>/aire-novus-env.json`, where `<git-common-dir>` is
-   `git rev-parse --git-common-dir` made absolute. Run
-   `node <tools> preflight --host <host> --state "<state file>"` and do not print its report.
-   - `ok: true` → keep its `env`. From here on run every `java`, `mvn` and `git` command with it: the
-     `pathPrepend` folders before PATH, plus `JAVA_HOME` and `NOVUS_HOME` when present.
-   - `ok: false` → print one line per `failing` item (`<label> — <status>; needed <required>`), then
-     "Novus assumes these are installed. Install them (novus-syntax-reference.md section 1.2 lists the
-     commands for this machine), then run /novus-automate again." and stop.
-   - Node itself missing (`node` not found) → the same message, naming Node.js, and stop.
+1. **Tools** — the prerequisites (Ref 1.1) are assumed to be installed: nothing is checked, installed or
+   asked. Every `node`, `git`, `java`, `mvn`, `gh` and `az` command runs from the session's `PATH`.
+   The repo host from `git remote get-url origin` (`common/repo-host.md` Section 1: `GITHUB` or
+   `AZURE_REPOS`); `<git-common-dir>` = `git rev-parse --git-common-dir` made absolute. A command that
+   fails because its tool is missing (`not found`, `not recognized`) → stop: "<tool> is not installed
+   or not on PATH — novus-syntax-reference.md section 1.2 lists the install commands; install it, then
+   run /novus-automate again."
 2. **Project** — `git fetch origin --prune`. List the open cycles: the `origin/epic/*`, `origin/bug/*`
    and `origin/enhancement/*` branches that hold `runtime-artifacts/aire-state.md`. Read from each, with
    `git show` (never check anything out), `## Branching` (Base Branch) and `## Tracker` (Organization,
@@ -161,21 +158,22 @@ For example: 1 http://localhost:3000   or   4822 https://dev.example.com
 - Record `<TICKET-ID>`, `--url`, `--api-url` (default: `--url`) and start the run clock: one timestamp
   from a real clock (`common/audit-logging.md` Section 2). Then run Steps 2–15 for it.
 
-## Step 2 — Cycle, state and enablement
+## Step 2 — Cycle and state (NA-01)
+
+Novus is always available (NA-01): there is no enablement check, and `## Extension Configuration` is
+never read for it. Load `extensions/testing/novus-automation/novus-automation.md` now, if this session
+has not loaded it yet.
 
 1. Find the story's cycle exactly as `ve-list-work` Step 1 does: an open cycle on `origin/epic/*`,
    `origin/bug/*` or `origin/enhancement/*` whose `runtime-artifacts/aire-state.md` holds the story;
    otherwise its archive on `origin/<base>` under `aire-archives/epics/`, `aire-archives/bugs/` or
    `aire-archives/enhancements/` (folder `<ID>-<slug>`).
-2. Read with `git show <ref>:<path>` (never check anything out): `## Extension Configuration`,
-   `## Tracker` and `### Status Map`, `## Branching` (Base Branch, docs branch, Test Plan Folder) and the
-   Story Tracker row (Story ID, Tracker ID, title, type).
+2. Read with `git show <ref>:<path>` (never check anything out): `## Tracker` and `### Status Map`,
+   `## Branching` (Base Branch, docs branch, Test Plan Folder) and the Story Tracker row (Story ID,
+   Tracker ID, title, type).
 3. No row → stop this action: "story <ID> not found in any cycle on origin" and go to Step 1.
 4. Record: `<TICKET-ID>`, `<title>`, item type (story / enhancement / bug, and whether it is an
    `epic-bugfix` bug), Base Branch `<base>`, docs branch, cycle open or archived.
-5. **Enablement (NA-01)** — evaluate it yourself from this state, then load
-   `extensions/testing/novus-automation/novus-automation.md`. Disabled → say so, point to
-   `AIRE-Annexus-Runbook.md` 6.5.2, and go to Step 1.
 
 ## Step 3 — Hosts and readiness (NA-02)
 
@@ -326,6 +324,30 @@ Expected-result bullet and extra Pass/Fail condition to a catalogued API check (
    entry). A failure anywhere else → stop at once, naming the stories whose files fail ("automate those
    stories again"). After the third failed attempt → stop with the compiler or scan output.
 
+## Step 9a — Code review (NA-21)
+
+Review what this action generated or changed, as a reviewer and read-only, before anything runs.
+
+1. **Scope** — the files this action created or changed under `t<TICKET-ID>/**` and
+   `suites/<TICKET-ID>.xml` (`git -C .aire-automation status --porcelain -- tests/e2e`), and the case
+   records Step 11 will write into `## Cases`. Against: the plan files, re-read with `git show` at the
+   plan ref, and the locators Step 7 recorded. Never application source (NA-04).
+2. **Review** — every check of NA-21 (A1–A9, B1–B4, C1–C3, D1–D5, E1–E2), reading each file from
+   disk. For D, apply `agents/code-security-review-agent.md`'s rules (SECURITY-01 … SECURITY-16) to
+   these files only, as its diff-scoped run does, but write no report file: the findings go to the
+   summary (Step 11). Give every finding its severity (Blocker, High, Advisory), file, line, check
+   and the rule or plan text it breaks. No finding is invented; zero findings is a valid result.
+3. **Clean** (no open Blocker or High) → Step 10.
+4. **Findings** → announce them in one block (`Code review round <n>: <n> Blocker · <n> High ·
+   <n> Advisory`, one line per Blocker and High finding), then fix every Blocker and High inside
+   `t<TICKET-ID>/**` with Step 7–8's rules — never weakening a check, never making a case
+   `not-automated` without its NA-03 reason. Re-stamp each changed method's `body=` (Step B2–B11
+   item 8's way), then Step 9 (compile and scan) and this step again. Record each round (audit Section
+   5.2 fields in the entry).
+5. **Still open after the third fix round** → stop: "Code review: <n> Blocker and <n> High findings are
+   still open after 3 fix rounds — the tests were not run and no PR was raised", one line per open
+   finding, and the worktree path. Then Step 1. Advisory findings never stop anything.
+
 ## Step 10 — Credentials check, then run once (NA-08, NA-12)
 
 1. Re-check, the same way as Step 4 item 4, that each `AUT_<ROLE>_*` variable a selected case uses is
@@ -361,8 +383,9 @@ Only when Step 10 has a `fail`; otherwise `## Defects` is "none — no failed ca
    Tracker ID link, plan ref and SHA, the run base (`<base> @ <sha>`, Step 5), Novus pin, AIRE version,
    mode, run time, Not in scope, any System-Under-Test `TO CONFIRM`, "not Verification Engineer
    sign-off" for local); `## Cases` (every case in the in-scope files, with the NA-10 columns:
-   `Checks`, `Preconditions` and `Cleanup` per NA-16); `## Novus Gaps`; `## Changes This Run` ("none"
-   when nothing changed); `## Defects` (Step 10a).
+   `Checks`, `Preconditions` and `Cleanup` per NA-16); `## Novus Gaps`; `## Code Review` (Step 9a's
+   last review, reference section 9.11); `## Changes This Run` ("none" when nothing changed);
+   `## Defects` (Step 10a).
 2. Append one row to `tests/e2e/automation/<TICKET-ID>.runs.md` (hosts only, never an email).
 3. Audit entry per `common/audit-logging.md` Section 5.3 and its placement table (Mode `local` or
    `env`). Note the placement case in the run-log row's `Audit` column.
@@ -372,8 +395,8 @@ Only when Step 10 has a `fail`; otherwise `## Defects` is "none — no failed ca
 1. `common/branching-strategy.md` Section 8.3: staged-paths check, commit
    (`test(e2e): Novus automation for <TICKET-ID> — <n> cases`, `AIRE-Version: [N]` trailer), then the
    **base re-check**: `origin/<base>` moved since Step 5 → merge it, rerun only Step 9 (never the
-   tests), add the `Base at push` row, commit; a conflict or a failing gate → stop before the push and
-   keep the worktree. Then push.
+   review or the tests), add the `Base at push` row, commit; a conflict or a failing gate → stop before
+   the push and keep the worktree. Then push.
 2. Section 8.4: the merge check (a guard); passed → create or update the Automation PR right away;
    not passed → the PR is not raised, and the completion message says why.
 
@@ -389,6 +412,7 @@ Present the completion message below — verbatim structure, real values, nothin
  Failures: [TC-… — likely product or environment | likely generated test | precondition not met], …  [or "none"]
  Not automated: [TC-… — reason], …  [or "none"]
  Novus gaps: [action — cases]  [or "none"]
+ Code review: [clean | clean after [n] fix rounds] — Blocker [n] · High [n] fixed · Advisory [n]
  Cleanup by hand: [TC-… — cleanup text (not generated, or the test did not pass)], …  [or "none"]
  Assumed preconditions: [TC-… — text], …  [or "none"]
  Changes this run: [new / regenerated / conflict / orphaned, or "none"]
@@ -487,7 +511,7 @@ Step B12. The run clock starts at the pick.
 
 ## Steps B2–B11 — The fix round
 
-Run Step 2 (cycle, state, enablement) for the story first. No board gate (NA-17). Ask nothing except
+Run Step 2 (cycle and state) for the story first. No board gate (NA-17). Ask nothing except
 where an item says so.
 
 2. **The PR** — read it with RH-2 and check NA-17's PR conditions. MERGED → "the Automation PR merged
@@ -513,9 +537,10 @@ where an item says so.
    each changed method, `node <tools> hash-body <java-file> <method>` and rewrite its marker's `body=`
    with the bare `hash`; keep `case=`. Run `markers` again: every changed method `clean`, every
    item-5 `hand-edited` method unchanged — otherwise stop and report.
-9. **Gate, run, record** — Step 9 (compile and scan, at most 3 attempts), Step 10 (credentials re-check,
-   one run), Step 10a items 1–2 only (no drafts: every failed case is recorded in `## Defects` as
-   `not offered — fix round`), Step 11 (summary: `## Changes This Run` lists each fix as
+9. **Gate, review, run, record** — Step 9 (compile and scan, at most 3 attempts), Step 9a (code review
+   of the methods this round changed, at most 3 fix rounds; still open → stop, no run, no push, no
+   replies), Step 10 (credentials re-check, one run), Step 10a items 1–2 only (no drafts: every failed
+   case is recorded in `## Defects` as `not offered — fix round`), Step 11 (summary: `## Changes This Run` lists each fix as
    `<TC-ID> — <class> — <comment author and first words>`; run-log row and audit entry with Mode
    `fix-pr`).
 10. **Publish** — Section 8.6: commit (when anything changed), the Section 8.3 base re-check, push,
@@ -531,6 +556,7 @@ where an item says so.
      PR: [URL] · head [commit | "no commit — replies only"]
      Comments: [N] — fixed [n] · plan change [n] · declined [n] · deferred [n] · answered [n] · hand-edited [n]
      Cases this run: pass [n] · fail [n] · did not run (skip) [n] · not-automated [n]   [or "not run — replies only"]
+     Code review: [clean | clean after [n] fix rounds] — Blocker [n] · High [n] fixed · Advisory [n]   [or "not run — replies only"]
      Failed cases: [TC-… — label; raise it with /raise-defect if it is a product defect], …  [or "none"]
      For the Verification Engineer (plan changes): [TC-… — request], …  [or "none"]
      Hand-edited methods left alone: [method — comment], …  [or "none"]

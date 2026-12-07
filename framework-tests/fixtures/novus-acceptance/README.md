@@ -29,8 +29,8 @@ With `AUT_ADMIN_TOKEN` unset, both API cases become `not-automated` —
 1. Create a scratch Azure DevOps project and a scratch GitHub repository owned by the AIRE
    maintainers (never a team's real project).
 2. In a clone of the scratch repo: `aire-annexus init`.
-3. Run a minimal epic cycle with one story (Tracker ID 4821, "Item management"); answer **A) Yes** to
-   the Novus Test Automation opt-in during Requirements Analysis.
+3. Run a minimal epic cycle with one story (Tracker ID 4821, "Item management"). Novus needs no
+   opt-in: it is always available.
 4. Copy `plan/4821-item-management/` into the cycle's Test Plan Folder and merge it through the
    `[TEST]` PR.
 5. On the scratch board, move story 4821 to **In Testing** (no `Automation-Verified` tag). The menu's
