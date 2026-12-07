@@ -44,3 +44,25 @@
 
 ---
 
+## Novus Automation — Option C Tag (748)
+**Timestamp**: 2026-12-07T10:51:39Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "C" → "C" → "1" → "B"
+**TRACKER ITEM**: "[748](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/748)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "auto-748"
+**Mode**: close
+**Hosts**: none
+**Plan ref**: "origin/feat/NovusTestSampleApp @ 6c8a0be237cfe4e0b9dce526ebe510071c050f88"
+**Base**: "feat/NovusTestSampleApp @ 6c8a0be237cfe4e0b9dce526ebe510071c050f88"
+**Counts**: "pass 0 · fail 0 · skip 0 · not-automated 11"
+**Defects**: "logged 0 · no defect logged 0 · deferred 0 · raise later 0 · not raised 0 · already logged 0 · not offered 0"
+**Automation branch**: "automation/748-serve-the-site-on-localhost"
+**PR**: "merged https://github.com/SayyedAkram/NovusTestSampleApp/pull/10"
+**Board**: "Automation-Verified added; kept In Testing"
+**AI Response**: "Read live: 748 User Story, Active/In Testing, tags ai-generated; aire-anx-v1.1; PR #10 MERGED 2026-12-07T10:45:59Z (merge commit 1a9b526). Tag Automation-Verified written with existing tags kept and verified by re-read. Status prompt answered B: 748 stays In Testing — the Verification Engineer can close it with ve-list-work. No Story Tracker change, no Parent Epic check (no move to Closed)."
+**Context**: /novus-automate Option C, Steps C2–C6
+
+---
+
