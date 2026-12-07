@@ -1,0 +1,2 @@
+$ node --check src/server.js  (D2, node v24.22.2)
+exit=0 — 0 errors (no .js under src/site at baseline)
