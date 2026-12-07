@@ -4,7 +4,7 @@ Workflow: dev-implement · Branch: story/3.1-personal-information-page · Create
 ## Story Tracker Row
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
-| 3.1 | Personal Information page | 2.1 | 753 | In Progress | — | — | 2026-12-07 | | 2026-12-07T07:40:36Z |
+| 3.1 | Personal Information page | 2.1 | 753 | In Progress | [#7](https://github.com/SayyedAkram/NovusTestSampleApp/pull/7) | no | 2026-12-07 | | 2026-12-07T07:46:04Z |
 
 ## Claim
 - Tracker: ADO 753 · In Progress (Active/In Progress) — verified 2026-12-07T07:40:36Z
@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/3.1-personal-information-page · Create
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T07:43:43Z
+Current step/gate: Handoff (Section F) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED, PR #7 raised, Auto PR Review posted · Last updated: 2026-12-07T07:46:04Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |
