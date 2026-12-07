@@ -1,0 +1,211 @@
+{
+  "key": "story-1.2",
+  "trackerId": "749",
+  "aireVersion": "1.1",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "changedFiles": 1,
+  "results": {
+    "D1_lint": {
+      "status": "N/A",
+      "reason": "no linter in the repo (looked for eslint local and global)"
+    },
+    "D2_types": {
+      "status": "PASS",
+      "newErrors": 0,
+      "command": "node --check tests/unit/server-refusals.test.js"
+    },
+    "D3_sast": {
+      "status": "N/A",
+      "reason": "no SAST tool (looked for semgrep, bandit)"
+    },
+    "D4_deps": {
+      "status": "PASS",
+      "new": {
+        "critical": 0,
+        "high": 0
+      },
+      "command": "npm audit --json"
+    },
+    "D5_licenses": {
+      "status": "PASS",
+      "violations": [],
+      "note": "no package added or changed"
+    },
+    "D6_complexity": {
+      "status": "N/A",
+      "reason": "no complexity tool (looked for lizard, radon, eslint complexity rule)"
+    },
+    "D7_secrets": {
+      "status": "PASS",
+      "findings": 0,
+      "patternMatches": 2,
+      "triage": "both matches are the word passwd inside traversal test inputs (/etc/passwd paths), not credentials",
+      "command": "git diff -U0 <base> | grep credential patterns"
+    },
+    "unitCoverage": {
+      "status": "N/A",
+      "value": null,
+      "threshold": 90,
+      "reason": "no testable source changed (test file only); src/server.js whole-file 97.99%"
+    },
+    "apiContract": {
+      "status": "N/A",
+      "reason": "no endpoint added or changed: static files only (architecture Section 5)"
+    },
+    "regression": {
+      "status": "PASS",
+      "newFailures": 0
+    },
+    "J1_architecture": {
+      "status": "PASS",
+      "score": 1,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J1-01",
+          "weight": 0.25,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no routing or file-read code in this diff (src/server.js unchanged)"
+        },
+        {
+          "id": "J1-02",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no response-body code in this diff"
+        },
+        {
+          "id": "J1-03",
+          "weight": 0.15,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no HTML page in this diff"
+        },
+        {
+          "id": "J1-04",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "tests/unit/server-refusals.test.js:76",
+          "violation": null,
+          "note": "tests use the createServer({ siteDir, logError }) factory against a temporary site folder, as architecture Section 3 intends"
+        },
+        {
+          "id": "J1-05",
+          "weight": 0.15,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no status-code code in this diff; the tests assert the existing 404/500 behaviour"
+        },
+        {
+          "id": "J1-06",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no navigation links in this diff"
+        },
+        {
+          "id": "J1-07",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "tests/unit/server-refusals.test.js:5",
+          "violation": null,
+          "note": "tests require only node: built-ins; no dependency added"
+        },
+        {
+          "id": "J1-08",
+          "weight": 0.05,
+          "score": 1,
+          "citation": null,
+          "violation": null,
+          "note": "nothing out of scope added (no auth, storage, frameworks, templating)"
+        }
+      ]
+    },
+    "J2_security": {
+      "status": "PASS",
+      "score": 1,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J2-A01",
+          "owasp": "A01:2025",
+          "weight": 0.35,
+          "score": 1,
+          "citation": "tests/unit/server-refusals.test.js:127",
+          "violation": null,
+          "note": "16 plain, encoded, double-encoded, null-byte, drive and absolute traversal paths each assert 404 with zero fs.readFile calls; a sweep asserts every read stays inside the site folder"
+        },
+        {
+          "id": "J2-A02",
+          "owasp": "A02:2025",
+          "weight": 0.25,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no header or configuration code in this diff (security headers are Story 1.3)"
+        },
+        {
+          "id": "J2-A03",
+          "owasp": "A03:2025",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no dependency change"
+        },
+        {
+          "id": "J2-A09",
+          "owasp": "A09:2025",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "tests/unit/server-refusals.test.js:229",
+          "violation": null,
+          "note": "asserts the logged line carries only the error code and allow-listed file name, never the folder path"
+        },
+        {
+          "id": "J2-A10",
+          "owasp": "A10:2025",
+          "weight": 0.2,
+          "score": 1,
+          "citation": "tests/unit/server-refusals.test.js:221",
+          "violation": null,
+          "note": "asserts the generic 500 body has no path, error code or stack and the server keeps serving"
+        }
+      ]
+    }
+  },
+  "selfHealing": {
+    "SH-LOOP-1": {
+      "attempts": 1,
+      "budget": 3
+    },
+    "SH-LOOP-8": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-2": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-3": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-9": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-10": {
+      "attempts": 0,
+      "budget": 3
+    }
+  },
+  "verdict": "PASS"
+}

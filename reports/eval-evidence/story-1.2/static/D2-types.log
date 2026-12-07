@@ -1,0 +1,3 @@
+$ node --check <changed .js files>  (D2, node v24.22.2)
+tests/unit/server-refusals.test.js: ok
+errors: 0 (baseline 0, new 0)

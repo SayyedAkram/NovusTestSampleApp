@@ -1,0 +1,20 @@
+{
+  "key": "story-1.2",
+  "base": "0594bd4489de75543c1d6cb82e36ee75ee906c67",
+  "threshold": 90,
+  "files": [],
+  "lineCoverage": null,
+  "status": "N/A",
+  "reason": "no testable source changed: the diff adds only tests/unit/server-refusals.test.js; src/server.js is unchanged (the refusal behaviour shipped in Story 1.1)",
+  "supplementary": {
+    "path": "src/server.js",
+    "wholeFileLinesCovered": 146,
+    "wholeFileLines": 149,
+    "wholeFileLineCoverage": 97.99,
+    "uncoveredLines": [
+      64,
+      65,
+      66
+    ]
+  }
+}

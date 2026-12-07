@@ -1,0 +1,55 @@
+{
+  "check": "J2",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "score": 1,
+  "min": 0.85,
+  "status": "PASS",
+  "criteria": [
+    {
+      "id": "J2-A01",
+      "owasp": "A01:2025",
+      "weight": 0.35,
+      "score": 1,
+      "citation": "tests/unit/server-refusals.test.js:127",
+      "violation": null,
+      "note": "16 plain, encoded, double-encoded, null-byte, drive and absolute traversal paths each assert 404 with zero fs.readFile calls; a sweep asserts every read stays inside the site folder"
+    },
+    {
+      "id": "J2-A02",
+      "owasp": "A02:2025",
+      "weight": 0.25,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no header or configuration code in this diff (security headers are Story 1.3)"
+    },
+    {
+      "id": "J2-A03",
+      "owasp": "A03:2025",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no dependency change"
+    },
+    {
+      "id": "J2-A09",
+      "owasp": "A09:2025",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "tests/unit/server-refusals.test.js:229",
+      "violation": null,
+      "note": "asserts the logged line carries only the error code and allow-listed file name, never the folder path"
+    },
+    {
+      "id": "J2-A10",
+      "owasp": "A10:2025",
+      "weight": 0.2,
+      "score": 1,
+      "citation": "tests/unit/server-refusals.test.js:221",
+      "violation": null,
+      "note": "asserts the generic 500 body has no path, error code or stack and the server keeps serving"
+    }
+  ]
+}

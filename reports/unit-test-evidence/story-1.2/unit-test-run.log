@@ -1,0 +1,100 @@
+▶ AC-1: a path that is not a site file returns 404 with a short plain-text message
+  ✔ GET /about.html returns 404 Not Found without reading any file (56.125ms)
+  ✔ GET /index.htm returns 404 Not Found without reading any file (26.2313ms)
+  ✔ GET /INDEX.HTML returns 404 Not Found without reading any file (22.9705ms)
+  ✔ GET /Index.html returns 404 Not Found without reading any file (22.0172ms)
+  ✔ GET /styles.css.map returns 404 Not Found without reading any file (20.5153ms)
+  ✔ GET /favicon.ico returns 404 Not Found without reading any file (20.6552ms)
+  ✔ site pages still load after refusals (30.2197ms)
+✔ AC-1: a path that is not a site file returns 404 with a short plain-text message (200.8727ms)
+▶ AC-2: path-traversal requests return 404 and read nothing outside the site folder
+  ✔ GET /../package.json returns 404 and touches no file (21.6697ms)
+  ✔ GET /%2e%2e/package.json returns 404 and touches no file (22.3955ms)
+  ✔ GET /..%2fpackage.json returns 404 and touches no file (21.0759ms)
+  ✔ GET /..%5cpackage.json returns 404 and touches no file (23.4882ms)
+  ✔ GET /%2e%2e%2f%2e%2e%2fpackage.json returns 404 and touches no file (21.2398ms)
+  ✔ GET /....//package.json returns 404 and touches no file (20.7067ms)
+  ✔ GET /%252e%252e/package.json returns 404 and touches no file (21.7706ms)
+  ✔ GET /..%00/package.json returns 404 and touches no file (21.1403ms)
+  ✔ GET /src/server.js returns 404 and touches no file (26.0975ms)
+  ✔ GET /../src/server.js returns 404 and touches no file (21.4629ms)
+  ✔ GET /index.html/../../package.json returns 404 and touches no file (22.5873ms)
+  ✔ GET /./index.html/../package.json returns 404 and touches no file (20.8553ms)
+  ✔ GET /C:/Windows/win.ini returns 404 and touches no file (19.9527ms)
+  ✔ GET /%2fetc%2fpasswd returns 404 and touches no file (20.0318ms)
+  ✔ GET //etc/passwd returns 404 and touches no file (21.0672ms)
+  ✔ GET /%2e%2e%5c%2e%2e%5cpackage.json returns 404 and touches no file (16.9709ms)
+  ✔ every file the server reads is inside the site folder (35.5867ms)
+  ✔ the server keeps answering after every traversal attempt (29.8285ms)
+✔ AC-2: path-traversal requests return 404 and read nothing outside the site folder (409.6525ms)
+▶ AC-3: folder paths other than / return 404 and never list contents
+  ✔ GET /site/ returns 404 with no listing (22.8704ms)
+  ✔ GET /src/ returns 404 with no listing (20.4152ms)
+  ✔ GET /tests/ returns 404 with no listing (21.6142ms)
+  ✔ GET /node_modules/ returns 404 with no listing (20.7141ms)
+  ✔ GET // returns 404 with no listing (22.4553ms)
+  ✔ GET /index.html/ returns 404 with no listing (21.2878ms)
+  ✔ GET /site returns 404 with no listing (21.7665ms)
+  ✔ GET /. returns 404 with no listing (24.8584ms)
+  ✔ / is the only folder-style path served, and it returns the home page (25.6931ms)
+✔ AC-3: folder paths other than / return 404 and never list contents (202.6933ms)
+▶ AC-4: an unexpected read failure returns 500 with a generic message
+  ✔ the response is a plain 500 with no stack trace, error code or path (50.6408ms)
+  ✔ the server keeps serving other pages after a read failure (50.0065ms)
+  ✔ a missing allow-listed page is a 404, not a 500 (43.9285ms)
+✔ AC-4: an unexpected read failure returns 500 with a generic message (145.1272ms)
+▶ AC-1: npm start serves on 127.0.0.1:3000 and prints the address
+  ✔ defaults: host 127.0.0.1, port 3000, site folder src/site (1.2873ms)
+  ✔ package.json start script runs src/server.js (0.6153ms)
+  ✔ running the server prints the address it serves on and answers there (244.7512ms)
+  ✔ start() binds to 127.0.0.1 only and logs the address (21.8292ms)
+  ✔ start() reports a port already in use on stderr and sets exit code 1 (16.4063ms)
+✔ AC-1: npm start serves on 127.0.0.1:3000 and prints the address (287.1507ms)
+▶ AC-2: the PORT environment variable sets the port
+  ✔ resolvePort uses 3000 when PORT is unset or empty (0.2525ms)
+  ✔ resolvePort accepts whole numbers from 0 to 65535 (0.2173ms)
+  ✔ resolvePort rejects values that are not a valid port (0.898ms)
+  ✔ start() reads PORT from the environment when no port is passed (19.9166ms)
+  ✔ an invalid PORT stops the process with exit code 1 and a message (214.4191ms)
+✔ AC-2: the PORT environment variable sets the port (236.2528ms)
+▶ AC-3: / returns the home page
+  ✔ GET / returns index.html with status 200 and text/html; charset=utf-8 (24.9901ms)
+  ✔ GET /index.html and / with a query string return the home page (21.2435ms)
+✔ AC-3: / returns the home page (46.568ms)
+▶ AC-4: pages and the stylesheet are served by path with matching content type
+  ✔ GET /personal-information.html returns personal-information.html as text/html; charset=utf-8 (18.8736ms)
+  ✔ GET /contact-information.html returns contact-information.html as text/html; charset=utf-8 (16.6146ms)
+  ✔ GET /hobby.html returns hobby.html as text/html; charset=utf-8 (17.2162ms)
+  ✔ GET /styles.css returns styles.css as text/css; charset=utf-8 (16.1173ms)
+  ✔ the allow-list holds exactly the site files (0.385ms)
+  ✔ HEAD returns the headers without a body (17.7398ms)
+✔ AC-4: pages and the stylesheet are served by path with matching content type (87.5998ms)
+▶ Responses outside the allow-list and failures (architecture Section 5)
+  ✔ a path that is not a site file returns 404 Not Found as plain text (23.1365ms)
+  ✔ an allow-listed file missing from the site folder returns 404 (4.9945ms)
+  ✔ a read failure other than not-found returns a generic 500 and logs only the code (6.8969ms)
+  ✔ a failure while handling the request returns a generic 500 (3.4359ms)
+  ✔ security headers are on 200 and 404 responses (18.4779ms)
+✔ Responses outside the allow-list and failures (architecture Section 5) (57.7303ms)
+▶ AC-5: built-in modules only and the node test runner
+  ✔ src/server.js requires only node: built-in modules (0.9648ms)
+  ✔ package.json has no runtime dependencies and runs tests with node --test (0.6009ms)
+✔ AC-5: built-in modules only and the node test runner (1.7358ms)
+ℹ tests 62
+ℹ suites 10
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1204.1606
+ℹ start of coverage report
+ℹ -----------------------------------------------------------
+ℹ file       | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------
+ℹ src        |        |          |         | 
+ℹ  server.js |  97.99 |    88.57 |  100.00 | 64-66
+ℹ -----------------------------------------------------------
+ℹ all files  |  97.99 |    88.57 |  100.00 | 
+ℹ -----------------------------------------------------------
+ℹ end of coverage report

@@ -1,0 +1,6 @@
+# Test placement check — story-1.2 — 2026-12-07T06:30:57Z
+# diff: git diff --name-only --diff-filter=ACMR 0594bd4489de75543c1d6cb82e36ee75ee906c67 (intent-to-add for new files)
+tests/unit/server-refusals.test.js | unit-test | OK (rule 2: under tests/unit/)
+Rule 4: tests/unit/ top level holds server-refusals.test.js (no new subfolder) — OK
+Rule 5: tests/e2e/ is not the Novus module on this branch (no tests/e2e/pom.xml) — not applicable; no path under tests/e2e/ changed
+VERDICT: PASS — 0 violations
