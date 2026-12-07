@@ -22,3 +22,28 @@
 
 ---
 
+## Novus Automation — Option B Fix Round 1 (755)
+**Timestamp**: 2026-12-07T13:01:14Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "B" → "1" → "http://127.0.0.1:3000/"
+**TRACKER ITEM**: "[755](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/755)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "auto-755"
+**Mode**: fix-pr
+**Hosts**: 127.0.0.1
+**Plan ref**: "origin/feat/NovusTestSampleApp @ 1a9b526ab975cbebd05a7ca6f8f8b11a04569925"
+**Base**: "feat/NovusTestSampleApp @ 1a9b526ab975cbebd05a7ca6f8f8b11a04569925"
+**Counts**: "pass 2 · fail 0 · skip 0 · not-automated 6"
+**Defects**: "logged 0 · no defect logged 0 · deferred 0 · raise later 0 · not raised 0 · already logged 0 · not offered 0"
+**Automation branch**: "automation/755-hobby-page"
+**PR**: "fix round 1 https://github.com/SayyedAkram/NovusTestSampleApp/pull/11"
+**Board**: ""
+**AI Response**: "1 unanswered comment (SayyedAkram, 2026-12-07T12:54:27Z: \"Fix the Test case \") classed FIX-CHECK. TC-E2E-06 body-text whitespace regex corrected (a single-backslash escape that Java reads as a space, replaced by the regex \s+); live page re-checked read-only; body hash re-stamped, case hash kept, markers clean; compile and scan clean on attempt 1; one run: pass 2, fail 0. Commit 31ff9d0 pushed; Fix round 1 line appended to the PR body; reply posted (issuecomment-7482813897, text corrected once for a lost backslash). No thread resolved, nothing approved or merged."
+**Context**: /novus-automate Option B, Steps B2–B11
+**SH-LOOP**: "0 of 3 (compile and scan passed first time)"
+**Root cause**: "Shell heredoc collapsed a double backslash when the test was generated, leaving \"\s+\" with one backslash"
+**Verification**: "mvn test-compile exit 0; scan findings []; testng-results: TC-E2E-02 PASS, TC-E2E-06 PASS"
+
+---
+
