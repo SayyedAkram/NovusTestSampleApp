@@ -4,7 +4,7 @@ Workflow: dev-implement · Branch: story/3.3-hobby-page · Created: 2026-12-07T0
 ## Story Tracker Row
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
-| 3.3 | Hobby page | 2.1 | 755 | In Progress | — | — | 2026-12-07 | | 2026-12-07T07:54:16Z |
+| 3.3 | Hobby page | 2.1 | 755 | In Progress | [#9](https://github.com/SayyedAkram/NovusTestSampleApp/pull/9) | no | 2026-12-07 | | 2026-12-07T07:57:35Z |
 
 ## Claim
 - Tracker: ADO 755 · In Progress (Active/In Progress) — verified 2026-12-07T07:54:16Z
@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/3.3-hobby-page · Created: 2026-12-07T0
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T07:55:18Z
+Current step/gate: Handoff (Section F) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED, PR #9 raised, Auto PR Review posted · Last updated: 2026-12-07T07:57:35Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |
