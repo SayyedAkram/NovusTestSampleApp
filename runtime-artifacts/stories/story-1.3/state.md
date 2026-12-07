@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/1.3-send-security-headers-on-every-resp
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Story Branch (Step 1.5) · Gates passed: Doability · Last updated: 2026-12-07T07:15:37Z
+Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Coverage, API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T07:20:06Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |

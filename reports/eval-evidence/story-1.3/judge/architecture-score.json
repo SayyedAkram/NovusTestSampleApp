@@ -1,0 +1,74 @@
+{
+  "check": "J1",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "score": 1,
+  "min": 0.85,
+  "status": "PASS",
+  "criteria": [
+    {
+      "id": "J1-01",
+      "weight": 0.25,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "routing unchanged in this diff"
+    },
+    {
+      "id": "J1-02",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/server.js:44",
+      "violation": null,
+      "note": "the new 400 is a fixed string; page markup is still never read or rewritten"
+    },
+    {
+      "id": "J1-03",
+      "weight": 0.15,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no HTML page in this diff"
+    },
+    {
+      "id": "J1-04",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/server.js:118",
+      "violation": null,
+      "note": "handler registered inside the createServer() factory; still listens only when run directly"
+    },
+    {
+      "id": "J1-05",
+      "weight": 0.15,
+      "score": 1,
+      "citation": "src/server.js:90",
+      "violation": null,
+      "note": "200/404/500 contract unchanged; malformed requests now get a fixed plain-text 400 instead of the Node default"
+    },
+    {
+      "id": "J1-06",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no navigation links in this diff"
+    },
+    {
+      "id": "J1-07",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "tests/unit/server-headers.test.js:11",
+      "violation": null,
+      "note": "built-ins only (node:net in tests); no dependency added"
+    },
+    {
+      "id": "J1-08",
+      "weight": 0.05,
+      "score": 1,
+      "citation": null,
+      "violation": null,
+      "note": "nothing out of scope added"
+    }
+  ]
+}
