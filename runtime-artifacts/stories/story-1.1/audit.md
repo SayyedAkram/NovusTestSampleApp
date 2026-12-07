@@ -107,3 +107,42 @@ Branch: story/1.1-serve-the-site-on-localhost · Workflow: dev-implement
 **Context**: dev-implement Section B/C routing
 
 ---
+
+## PR Target Branch — Prompt (Story 1.1)
+**Timestamp**: 2026-12-07T06:03:20Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(pending)"
+**TRACKER ITEM**: "[748](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/748)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.1"
+**AI Response**: "Which branch should this PR be raised into? A) feat/NovusTestSampleApp (Recommended — the recorded Base Branch) B) Another branch — type its name [Answer]:"
+**Context**: pr-generator Phase 1 Step 2 (workflow mode, invoked by dev-implement Section D). Preconditions: working tree clean, GitHub access OK, no open PR for the branch.
+
+---
+
+## PR Target Branch — Response (Story 1.1)
+**Timestamp**: 2026-12-07T06:08:40Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "A"
+**TRACKER ITEM**: "[748](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/748)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.1"
+**AI Response**: "Target resolved: feat/NovusTestSampleApp (same as the passed target; no extra pull-before-push needed)."
+**Context**: pr-generator Phase 1 Step 2
+
+---
+
+## PR Raised (Story 1.1)
+**Timestamp**: 2026-12-07T06:10:01Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[748](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/748)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.1"
+**AI Response**: "PR #2 https://github.com/SayyedAkram/NovusTestSampleApp/pull/2 — '[STORY][748] Serve the site on localhost', story/1.1-serve-the-site-on-localhost → feat/NovusTestSampleApp. Code commit 000d1d7, docs commit 2ef24f3. Labels read back: ai-generated, aire-anx-v1.1. Body carries AB#748 and the Tests & Review block (verified). Work item link NOT present on ADO 748 after two checks (Azure Boards GitHub app not connected to SayyedAkram/NovusTestSampleApp) — warned, non-blocking. Archive check: story PR, not triggered. R6 re-check: PR files = declared touch set; no other open story PR into base. Story Tracker: PR #2, Merged=no, status stays In Progress."
+**Context**: dev-implement Section D; pr-generator Phases 1-7
+
+---
