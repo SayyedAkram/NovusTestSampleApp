@@ -4,7 +4,7 @@ Workflow: dev-implement · Branch: story/2.1-welcome-user-home-page-heading · C
 ## Story Tracker Row
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
-| 2.1 | Welcome User home page heading | 1.1 | 751 | In Progress | — | — | 2026-12-07 | | 2026-12-07T06:57:42Z |
+| 2.1 | Welcome User home page heading | 1.1 | 751 | In Progress | [#4](https://github.com/SayyedAkram/NovusTestSampleApp/pull/4) | no | 2026-12-07 | | 2026-12-07T06:57:42Z |
 
 ## Claim
 - Tracker: ADO 751 · In Progress (Active/In Progress) — verified 2026-12-07T06:57:42Z
@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/2.1-welcome-user-home-page-heading · C
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML/CSS), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T07:02:36Z
+Current step/gate: Auto PR Review (Section E) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML/CSS), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED, PR #4 raised · Last updated: 2026-12-07T07:05:09Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |

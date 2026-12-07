@@ -17,3 +17,4 @@ Result: `PASS` · `BLOCKED` (PreToolUse: the write was refused) · `FAIL` (PostT
 | 2026-12-07T07:01:22Z | 6689ee58 | PostToolUse Write | reports/eval-evidence/story-2.1/eval-summary.md | story-run | shape | PASS | — |
 | 2026-12-07T07:01:23Z | 6689ee58 | PreToolUse Write | reports/unit-test-evidence/story-2.1/evidence-manifest.md | story-run | prerequisites | PASS | — |
 | 2026-12-07T07:01:23Z | 6689ee58 | PostToolUse Write | reports/unit-test-evidence/story-2.1/evidence-manifest.md | story-run | shape | PASS | — |
+| 2026-12-07T07:03:11Z | 6689ee58 | Stop | 1 changed since HEAD: runtime-artifacts/stories/story-2.1/audit.md | story-run | documents | PASS | — |
