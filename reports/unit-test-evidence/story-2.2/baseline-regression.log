@@ -1,0 +1,147 @@
+
+> welcome-site@1.0.0 test
+> node --test "tests/unit/**/*.test.js"
+
+▶ AC-1 to AC-4: the four security headers on 200, 404 and 500 responses
+  ✔ a 200 page (/) carries every security header (41.8596ms)
+  ✔ a 200 stylesheet (/styles.css) carries every security header (12.5776ms)
+  ✔ a 404 (/no-such-page.html) carries every security header (9.8396ms)
+  ✔ a 404 traversal attempt (/../package.json) carries every security header (10.0134ms)
+  ✔ a 500 (/hobby.html) carries every security header (11.1392ms)
+  ✔ the exported header set is exactly the expected one (1.1269ms)
+✔ AC-1 to AC-4: the four security headers on 200, 404 and 500 responses (88.5763ms)
+▶ AC-1: the Content-Security-Policy allows no scripts, styles only from the site, and no framing
+  ✔ default-src is none and no directive allows scripts (0.28ms)
+  ✔ style-src allows only the site itself (no inline styles, no other origin) (0.1309ms)
+  ✔ frame-ancestors is 'none' and base-uri / form-action are locked down (0.1726ms)
+  ✔ no directive contains a wildcard or an unsafe keyword (0.5688ms)
+✔ AC-1: the Content-Security-Policy allows no scripts, styles only from the site, and no framing (1.4974ms)
+▶ Every response includes the parser-level 400 for a malformed request
+  ✔ a malformed request line gets 400 Bad Request with every security header (13.936ms)
+  ✔ a malformed header gets the same 400 and echoes nothing from the request (10.1844ms)
+  ✔ the server keeps serving after a malformed request (14.2561ms)
+  ✔ a socket that can no longer be written to is destroyed without a reply (9.5893ms)
+✔ Every response includes the parser-level 400 for a malformed request (48.2944ms)
+▶ AC-1: a path that is not a site file returns 404 with a short plain-text message
+  ✔ GET /about.html returns 404 Not Found without reading any file (48.1788ms)
+  ✔ GET /index.htm returns 404 Not Found without reading any file (23.8903ms)
+  ✔ GET /INDEX.HTML returns 404 Not Found without reading any file (20.6276ms)
+  ✔ GET /Index.html returns 404 Not Found without reading any file (22.6713ms)
+  ✔ GET /styles.css.map returns 404 Not Found without reading any file (22.6941ms)
+  ✔ GET /favicon.ico returns 404 Not Found without reading any file (21.8784ms)
+  ✔ site pages still load after refusals (27.4019ms)
+✔ AC-1: a path that is not a site file returns 404 with a short plain-text message (189.3023ms)
+▶ AC-2: path-traversal requests return 404 and read nothing outside the site folder
+  ✔ GET /../package.json returns 404 and touches no file (23.554ms)
+  ✔ GET /%2e%2e/package.json returns 404 and touches no file (18.5762ms)
+  ✔ GET /..%2fpackage.json returns 404 and touches no file (21.6342ms)
+  ✔ GET /..%5cpackage.json returns 404 and touches no file (21.581ms)
+  ✔ GET /%2e%2e%2f%2e%2e%2fpackage.json returns 404 and touches no file (19.9087ms)
+  ✔ GET /....//package.json returns 404 and touches no file (20.7173ms)
+  ✔ GET /%252e%252e/package.json returns 404 and touches no file (20.8758ms)
+  ✔ GET /..%00/package.json returns 404 and touches no file (17.8892ms)
+  ✔ GET /src/server.js returns 404 and touches no file (21.1336ms)
+  ✔ GET /../src/server.js returns 404 and touches no file (19.8671ms)
+  ✔ GET /index.html/../../package.json returns 404 and touches no file (18.1147ms)
+  ✔ GET /./index.html/../package.json returns 404 and touches no file (17.9978ms)
+  ✔ GET /C:/Windows/win.ini returns 404 and touches no file (16.7842ms)
+  ✔ GET /%2fetc%2fpasswd returns 404 and touches no file (17.5047ms)
+  ✔ GET //etc/passwd returns 404 and touches no file (16.5928ms)
+  ✔ GET /%2e%2e%5c%2e%2e%5cpackage.json returns 404 and touches no file (16.7715ms)
+  ✔ every file the server reads is inside the site folder (28.0106ms)
+  ✔ the server keeps answering after every traversal attempt (22.2971ms)
+✔ AC-2: path-traversal requests return 404 and read nothing outside the site folder (361.2269ms)
+▶ AC-3: folder paths other than / return 404 and never list contents
+  ✔ GET /site/ returns 404 with no listing (20.1967ms)
+  ✔ GET /src/ returns 404 with no listing (17.7241ms)
+  ✔ GET /tests/ returns 404 with no listing (17.9769ms)
+  ✔ GET /node_modules/ returns 404 with no listing (17.8701ms)
+  ✔ GET // returns 404 with no listing (18.7412ms)
+  ✔ GET /index.html/ returns 404 with no listing (19.8855ms)
+  ✔ GET /site returns 404 with no listing (18.603ms)
+  ✔ GET /. returns 404 with no listing (18.5016ms)
+  ✔ / is the only folder-style path served, and it returns the home page (20.1108ms)
+✔ AC-3: folder paths other than / return 404 and never list contents (170.2783ms)
+▶ AC-4: an unexpected read failure returns 500 with a generic message
+  ✔ the response is a plain 500 with no stack trace, error code or path (37.449ms)
+  ✔ the server keeps serving other pages after a read failure (35.9659ms)
+  ✔ a missing allow-listed page is a 404, not a 500 (34.3791ms)
+✔ AC-4: an unexpected read failure returns 500 with a generic message (108.0803ms)
+▶ AC-1: npm start serves on 127.0.0.1:3000 and prints the address
+  ✔ defaults: host 127.0.0.1, port 3000, site folder src/site (0.7333ms)
+  ✔ package.json start script runs src/server.js (0.4887ms)
+  ✔ running the server prints the address it serves on and answers there (608.2925ms)
+  ✔ start() binds to 127.0.0.1 only and logs the address (15.9743ms)
+  ✔ start() reports a port already in use on stderr and sets exit code 1 (13.3919ms)
+✔ AC-1: npm start serves on 127.0.0.1:3000 and prints the address (640.3069ms)
+▶ AC-2: the PORT environment variable sets the port
+  ✔ resolvePort uses 3000 when PORT is unset or empty (0.2359ms)
+  ✔ resolvePort accepts whole numbers from 0 to 65535 (0.1872ms)
+  ✔ resolvePort rejects values that are not a valid port (0.5133ms)
+  ✔ start() reads PORT from the environment when no port is passed (15.0291ms)
+  ✔ an invalid PORT stops the process with exit code 1 and a message (147.2142ms)
+✔ AC-2: the PORT environment variable sets the port (163.6999ms)
+▶ AC-3: / returns the home page
+  ✔ GET / returns index.html with status 200 and text/html; charset=utf-8 (20.3534ms)
+  ✔ GET /index.html and / with a query string return the home page (17.5887ms)
+✔ AC-3: / returns the home page (38.1623ms)
+▶ AC-4: pages and the stylesheet are served by path with matching content type
+  ✔ GET /personal-information.html returns personal-information.html as text/html; charset=utf-8 (17.8395ms)
+  ✔ GET /contact-information.html returns contact-information.html as text/html; charset=utf-8 (14.1269ms)
+  ✔ GET /hobby.html returns hobby.html as text/html; charset=utf-8 (13.6072ms)
+  ✔ GET /styles.css returns styles.css as text/css; charset=utf-8 (19.5647ms)
+  ✔ the allow-list holds exactly the site files (0.1805ms)
+  ✔ HEAD returns the headers without a body (15.3385ms)
+✔ AC-4: pages and the stylesheet are served by path with matching content type (81.0415ms)
+▶ Responses outside the allow-list and failures (architecture Section 5)
+  ✔ a path that is not a site file returns 404 Not Found as plain text (15.381ms)
+  ✔ an allow-listed file missing from the site folder returns 404 (2.7432ms)
+  ✔ a read failure other than not-found returns a generic 500 and logs only the code (3.1109ms)
+  ✔ a failure while handling the request returns a generic 500 (1.7583ms)
+  ✔ security headers are on 200 and 404 responses (14.8637ms)
+✔ Responses outside the allow-list and failures (architecture Section 5) (38.2162ms)
+▶ AC-5: built-in modules only and the node test runner
+  ✔ src/server.js requires only node: built-in modules (0.6888ms)
+  ✔ package.json has no runtime dependencies and runs tests with node --test (0.3762ms)
+✔ AC-5: built-in modules only and the node test runner (1.1843ms)
+▶ AC-1: index.html is an HTML5 page with lang="en", the title and one "Welcome User" heading
+  ✔ starts with the HTML5 doctype (0.6843ms)
+  ✔ the html element has lang="en" (1.3336ms)
+  ✔ declares UTF-8 and a viewport (0.4758ms)
+  ✔ the title is exactly "Welcome User" (0.2897ms)
+  ✔ there is exactly one h1, reading exactly "Welcome User" (0.267ms)
+  ✔ no other heading level competes with the h1 (0.179ms)
+✔ AC-1: index.html is an HTML5 page with lang="en", the title and one "Welcome User" heading (4.2711ms)
+▶ AC-2: the heading is centred at the top of the page
+  ✔ the h1 is the first content element of the body (0.2901ms)
+  ✔ styles.css centres the h1 horizontally (0.1616ms)
+  ✔ the page carries no alignment of its own (centring comes only from styles.css) (0.2229ms)
+✔ AC-2: the heading is centred at the top of the page (0.9095ms)
+▶ AC-3: the page uses only the shared stylesheet, with no inline styles or scripts
+  ✔ exactly one stylesheet link, pointing to styles.css (0.3267ms)
+  ✔ no style attribute, style block or script (0.1745ms)
+  ✔ no inline event handlers or javascript: URLs (0.3672ms)
+  ✔ styles.css styles the numbered list (0.0786ms)
+  ✔ styles.css places the "Back to Home" link in the top-right corner (0.0878ms)
+  ✔ styles.css gives links a visible keyboard focus indicator (0.1245ms)
+  ✔ every rule in styles.css is one of the site styles checked here (0.8396ms)
+✔ AC-3: the page uses only the shared stylesheet, with no inline styles or scripts (2.2642ms)
+▶ AC-4: text and link colours meet WCAG 2.1 AA contrast (at least 4.5:1)
+  ✔ the page keeps light colours under a dark preference (0.1704ms)
+  ✔ body text colour has at least 4.5:1 contrast against the background (0.2635ms)
+  ✔ link colour has at least 4.5:1 contrast against the background (0.0714ms)
+  ✔ visited link colour has at least 4.5:1 contrast against the background (0.0497ms)
+  ✔ focus outline colour has at least 4.5:1 contrast against the background (0.0548ms)
+  ✔ the contrast calculation matches known WCAG values (0.0936ms)
+✔ AC-4: text and link colours meet WCAG 2.1 AA contrast (at least 4.5:1) (0.8811ms)
+▶ The home page and stylesheet are served from src/site
+  ✔ GET / returns index.html and GET /styles.css returns the stylesheet (42.9906ms)
+✔ The home page and stylesheet are served from src/site (43.2273ms)
+ℹ tests 99
+ℹ suites 18
+ℹ pass 99
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1467.9379

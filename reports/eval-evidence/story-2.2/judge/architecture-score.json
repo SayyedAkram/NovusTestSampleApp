@@ -1,0 +1,74 @@
+{
+  "check": "J1",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "score": 1,
+  "min": 0.85,
+  "status": "PASS",
+  "criteria": [
+    {
+      "id": "J1-01",
+      "weight": 0.25,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no server code in this diff"
+    },
+    {
+      "id": "J1-02",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no server code in this diff"
+    },
+    {
+      "id": "J1-03",
+      "weight": 0.15,
+      "score": 1,
+      "citation": "src/site/index.html:12",
+      "violation": null,
+      "note": "the list is plain markup; no script, style block or style attribute added; styling comes from the existing styles.css"
+    },
+    {
+      "id": "J1-04",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no server code in this diff"
+    },
+    {
+      "id": "J1-05",
+      "weight": 0.15,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no response code in this diff"
+    },
+    {
+      "id": "J1-06",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "src/site/index.html:13",
+      "violation": null,
+      "note": "relative page links personal-information.html, contact-information.html, hobby.html (lines 13-15); no target attribute; all three are on the Section 3 allow-list"
+    },
+    {
+      "id": "J1-07",
+      "weight": 0.1,
+      "score": 1,
+      "citation": "tests/unit/site/home-links.test.js:12",
+      "violation": null,
+      "note": "no dependency added; the test uses the approved node-html-parser dev dependency"
+    },
+    {
+      "id": "J1-08",
+      "weight": 0.05,
+      "score": 1,
+      "citation": null,
+      "violation": null,
+      "note": "no JavaScript in the page, no forms, storage, frameworks or templating"
+    }
+  ]
+}

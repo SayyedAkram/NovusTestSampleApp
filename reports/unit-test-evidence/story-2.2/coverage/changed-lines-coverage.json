@@ -1,0 +1,21 @@
+{
+  "key": "story-2.2",
+  "base": "97b26baf7c848ae50389fc2d70c1a412dbefece8",
+  "threshold": 90,
+  "files": [
+    {
+      "path": "src/site/index.html",
+      "changedExecutableLines": 0,
+      "coveredLines": 0,
+      "note": "HTML markup: no executable lines"
+    }
+  ],
+  "lineCoverage": null,
+  "status": "N/A",
+  "reason": "the only changed source file is HTML, which holds no executable lines; the stack coverage tool (node --experimental-test-coverage, V8) instruments JavaScript only and no line-coverage tool exists for HTML in this stack. Structural coverage instead: 17 unit tests assert every element this story adds to index.html (the ol, its 3 li, each a with its text, href and absent target/tabindex) and its position after the h1.",
+  "structural": {
+    "htmlElementsAsserted": "body > main > h1 + ol, 3 x li > a (text, href, no target, no tabindex), no base, no script, no style",
+    "linesAdded": 5,
+    "linesAsserted": 5
+  }
+}
