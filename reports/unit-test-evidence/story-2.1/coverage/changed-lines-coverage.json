@@ -1,0 +1,27 @@
+{
+  "key": "story-2.1",
+  "base": "7d0b744e50e6cc346b3612d1f08dc4ab809a751e",
+  "threshold": 90,
+  "files": [
+    {
+      "path": "src/site/index.html",
+      "changedExecutableLines": 0,
+      "coveredLines": 0,
+      "note": "HTML markup: no executable lines"
+    },
+    {
+      "path": "src/site/styles.css",
+      "changedExecutableLines": 0,
+      "coveredLines": 0,
+      "note": "CSS: no executable lines"
+    }
+  ],
+  "lineCoverage": null,
+  "status": "N/A",
+  "reason": "the changed source files are HTML and CSS, which hold no executable lines; the stack coverage tool (node --experimental-test-coverage, V8) instruments JavaScript only and no line-coverage tool exists for HTML/CSS in this stack. Structural coverage instead: 23 unit tests assert every element of index.html and all 9 rules (9/9 selectors) of styles.css, including the contrast of every colour.",
+  "structural": {
+    "htmlElementsAsserted": "doctype, html[lang], meta charset, meta viewport, title, link[rel=stylesheet], body > main > h1",
+    "cssRulesAsserted": 9,
+    "cssRulesTotal": 9
+  }
+}

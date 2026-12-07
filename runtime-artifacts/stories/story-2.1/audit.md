@@ -40,3 +40,68 @@ Branch: story/2.1-welcome-user-home-page-heading · Workflow: dev-implement
 **Context**: story-selection Steps 5-6
 
 ---
+
+## Story Branch and Baseline (Story 2.1)
+**Timestamp**: 2026-12-07T06:58:03Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[751](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/751)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-2.1"
+**AI Response**: "Dependency-merge check: Story 1.1 code present on origin/feat/NovusTestSampleApp. Story branch story/2.1-welcome-user-home-page-heading cut from origin/feat/NovusTestSampleApp @ 7d0b744e50e6cc346b3612d1f08dc4ab809a751e. Baseline regression (npm test): 62 tests, 62 pass, 0 fail — reports/unit-test-evidence/story-2.1/baseline-regression.log. Static baseline: D2 0 errors, D4 0 advisories, D1/D3/D6 no tool."
+**Context**: dev-implement Step 1.5
+
+---
+
+## Code Generation Part 1 — Plan Finalized (auto-approved, no approval step) (Story 2.1)
+**Timestamp**: 2026-12-07T06:59:00Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[751](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/751)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-2.1"
+**AI Response**: "Plan spec/spec-generation/story-2.1-code-generation.md, 16 steps. Trace: REQ-F-01 (7,8), REQ-NF-01 (7,8), REQ-NF-03 (7,8), REQ-NF-04 (7), REQ-NF-07 (7,8), REQ-NF-05 (8); AC-1..AC-5 each in at least one step. Shared-style contract recorded: plain <ol> for the home list, class back-home for the info pages' top-right link."
+**Context**: code-generation.md Steps 1-9
+
+---
+
+## Code Generation Part 2 — Generation and Test Gates (Story 2.1)
+**Timestamp**: 2026-12-07T07:01:48Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[751](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/751)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-2.1"
+**AI Response**: "Created src/site/index.html, src/site/styles.css, tests/unit/site/home-heading.test.js (23 tests). Gates: unit 85/85; coverage N/A — changed source is HTML/CSS with no executable lines, V8 coverage is JavaScript-only, no HTML/CSS coverage tool (c8/nyc absent) — exception recorded and to be surfaced to the user; structural coverage every page element and 9/9 CSS rules; API contract N/A; placement PASS; regression 85/85, 0 new failures; static D2/D4/D5/D7 PASS, D1/D3/D6 N/A; J1 1.000, J2 1.000; eval PASS; manual test plan present (751-welcome-user-home-page-heading, 10 cases). Contrast: text 17.40:1, link 6.39:1, visited 9.39:1, focus 17.40:1. All SH loops 0/3."
+**Context**: code-generation.md Steps 10-13, 11a-11d
+
+---
+
+## Auto Code Review — Review v1 (Story 2.1)
+**Timestamp**: 2026-12-07T07:02:36Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[751](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/751)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-2.1"
+**AI Response**: "INITIAL_REVIEW, APPROVED. AC-1..AC-5 Met; REQ-F-01, REQ-NF-01, REQ-NF-03, REQ-NF-04, REQ-NF-07, REQ-NF-05 Met, with file:line evidence. Tests reviewed statically. Security Baseline diff-scoped: 16/16 checked, 2 compliant, 14 N/A, 0 findings; 3 pre-existing Story 1.1 advisories not re-reported. Reports: reports/reviews/story-2.1-code-review-v1.md, reports/code-security-reviews/story-2.1-security-review-v1.md."
+**Context**: dev-implement Section A; workflows/code-review.md
+
+---
+
+## Review Verdict — Clean, Proceeding to PR (Story 2.1)
+**Timestamp**: 2026-12-07T07:02:36Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[751](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/751)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-2.1"
+**AI Response**: "Verdict clean — zero Blocker, zero High. Remediation skipped. Proceeding to Section D (commit, push, PR)."
+**Context**: dev-implement Section B/C routing
+
+---

@@ -1,0 +1,94 @@
+
+> welcome-site@1.0.0 test
+> node --test "tests/unit/**/*.test.js"
+
+▶ AC-1: a path that is not a site file returns 404 with a short plain-text message
+  ✔ GET /about.html returns 404 Not Found without reading any file (50.6491ms)
+  ✔ GET /index.htm returns 404 Not Found without reading any file (21.8393ms)
+  ✔ GET /INDEX.HTML returns 404 Not Found without reading any file (18.2234ms)
+  ✔ GET /Index.html returns 404 Not Found without reading any file (18.3532ms)
+  ✔ GET /styles.css.map returns 404 Not Found without reading any file (18.6397ms)
+  ✔ GET /favicon.ico returns 404 Not Found without reading any file (18.7324ms)
+  ✔ site pages still load after refusals (23.4963ms)
+✔ AC-1: a path that is not a site file returns 404 with a short plain-text message (171.5999ms)
+▶ AC-2: path-traversal requests return 404 and read nothing outside the site folder
+  ✔ GET /../package.json returns 404 and touches no file (19.083ms)
+  ✔ GET /%2e%2e/package.json returns 404 and touches no file (16.7183ms)
+  ✔ GET /..%2fpackage.json returns 404 and touches no file (21.2247ms)
+  ✔ GET /..%5cpackage.json returns 404 and touches no file (18.7909ms)
+  ✔ GET /%2e%2e%2f%2e%2e%2fpackage.json returns 404 and touches no file (18.1022ms)
+  ✔ GET /....//package.json returns 404 and touches no file (18.4651ms)
+  ✔ GET /%252e%252e/package.json returns 404 and touches no file (19.0682ms)
+  ✔ GET /..%00/package.json returns 404 and touches no file (17.8867ms)
+  ✔ GET /src/server.js returns 404 and touches no file (19.702ms)
+  ✔ GET /../src/server.js returns 404 and touches no file (18.8668ms)
+  ✔ GET /index.html/../../package.json returns 404 and touches no file (17.1125ms)
+  ✔ GET /./index.html/../package.json returns 404 and touches no file (18.0021ms)
+  ✔ GET /C:/Windows/win.ini returns 404 and touches no file (16.5447ms)
+  ✔ GET /%2fetc%2fpasswd returns 404 and touches no file (16.5993ms)
+  ✔ GET //etc/passwd returns 404 and touches no file (17.0507ms)
+  ✔ GET /%2e%2e%5c%2e%2e%5cpackage.json returns 404 and touches no file (17.3474ms)
+  ✔ every file the server reads is inside the site folder (33.8007ms)
+  ✔ the server keeps answering after every traversal attempt (22.9038ms)
+✔ AC-2: path-traversal requests return 404 and read nothing outside the site folder (348.7205ms)
+▶ AC-3: folder paths other than / return 404 and never list contents
+  ✔ GET /site/ returns 404 with no listing (17.7161ms)
+  ✔ GET /src/ returns 404 with no listing (17.284ms)
+  ✔ GET /tests/ returns 404 with no listing (19.9377ms)
+  ✔ GET /node_modules/ returns 404 with no listing (18.9917ms)
+  ✔ GET // returns 404 with no listing (17.3383ms)
+  ✔ GET /index.html/ returns 404 with no listing (17.9659ms)
+  ✔ GET /site returns 404 with no listing (17.6643ms)
+  ✔ GET /. returns 404 with no listing (17.5605ms)
+  ✔ / is the only folder-style path served, and it returns the home page (18.67ms)
+✔ AC-3: folder paths other than / return 404 and never list contents (163.8529ms)
+▶ AC-4: an unexpected read failure returns 500 with a generic message
+  ✔ the response is a plain 500 with no stack trace, error code or path (34.9712ms)
+  ✔ the server keeps serving other pages after a read failure (33.3759ms)
+  ✔ a missing allow-listed page is a 404, not a 500 (33.1257ms)
+✔ AC-4: an unexpected read failure returns 500 with a generic message (101.8167ms)
+▶ AC-1: npm start serves on 127.0.0.1:3000 and prints the address
+  ✔ defaults: host 127.0.0.1, port 3000, site folder src/site (0.6849ms)
+  ✔ package.json start script runs src/server.js (0.4381ms)
+  ✔ running the server prints the address it serves on and answers there (198.7968ms)
+  ✔ start() binds to 127.0.0.1 only and logs the address (17.2072ms)
+  ✔ start() reports a port already in use on stderr and sets exit code 1 (12.6175ms)
+✔ AC-1: npm start serves on 127.0.0.1:3000 and prints the address (231.0728ms)
+▶ AC-2: the PORT environment variable sets the port
+  ✔ resolvePort uses 3000 when PORT is unset or empty (0.2238ms)
+  ✔ resolvePort accepts whole numbers from 0 to 65535 (0.1853ms)
+  ✔ resolvePort rejects values that are not a valid port (0.5556ms)
+  ✔ start() reads PORT from the environment when no port is passed (15.0542ms)
+  ✔ an invalid PORT stops the process with exit code 1 and a message (166.5481ms)
+✔ AC-2: the PORT environment variable sets the port (183.0835ms)
+▶ AC-3: / returns the home page
+  ✔ GET / returns index.html with status 200 and text/html; charset=utf-8 (20.3666ms)
+  ✔ GET /index.html and / with a query string return the home page (19.9623ms)
+✔ AC-3: / returns the home page (40.6064ms)
+▶ AC-4: pages and the stylesheet are served by path with matching content type
+  ✔ GET /personal-information.html returns personal-information.html as text/html; charset=utf-8 (17.2107ms)
+  ✔ GET /contact-information.html returns contact-information.html as text/html; charset=utf-8 (15.8092ms)
+  ✔ GET /hobby.html returns hobby.html as text/html; charset=utf-8 (13.8839ms)
+  ✔ GET /styles.css returns styles.css as text/css; charset=utf-8 (14.9466ms)
+  ✔ the allow-list holds exactly the site files (0.2435ms)
+  ✔ HEAD returns the headers without a body (13.8875ms)
+✔ AC-4: pages and the stylesheet are served by path with matching content type (76.5095ms)
+▶ Responses outside the allow-list and failures (architecture Section 5)
+  ✔ a path that is not a site file returns 404 Not Found as plain text (17.9359ms)
+  ✔ an allow-listed file missing from the site folder returns 404 (2.9421ms)
+  ✔ a read failure other than not-found returns a generic 500 and logs only the code (3.755ms)
+  ✔ a failure while handling the request returns a generic 500 (2.2272ms)
+  ✔ security headers are on 200 and 404 responses (15.6227ms)
+✔ Responses outside the allow-list and failures (architecture Section 5) (42.9775ms)
+▶ AC-5: built-in modules only and the node test runner
+  ✔ src/server.js requires only node: built-in modules (0.7983ms)
+  ✔ package.json has no runtime dependencies and runs tests with node --test (0.4962ms)
+✔ AC-5: built-in modules only and the node test runner (1.4413ms)
+ℹ tests 62
+ℹ suites 10
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 956.4589
