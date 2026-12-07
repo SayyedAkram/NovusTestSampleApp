@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="748 Novus automation" configfailurepolicy="continue">
+    <parameter name="report-name" value="748"/>
+    <test name="748">
+        <classes>
+        </classes>
+    </test>
+</suite>
