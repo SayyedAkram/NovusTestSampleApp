@@ -1,4 +1,6 @@
-# Audit — story-1.2
+# Audit Trail — story-1.2
+Story: Story 1.2 — Refuse unknown and unsafe paths
+Branch: story/1.2-refuse-unknown-and-unsafe-paths · Workflow: dev-implement
 
 ## dev-implement Invoked (Story 1.2)
 **Timestamp**: 2026-12-07T06:23:34Z
@@ -117,5 +119,44 @@
 **Story**: "story-1.2"
 **AI Response**: "Verdict clean — zero Blocker, zero High. Remediation skipped. Proceeding to Section D (commit, push, PR)."
 **Context**: dev-implement Section B/C routing
+
+---
+
+## PR Target Branch — Prompt (Story 1.2)
+**Timestamp**: 2026-12-07T06:33:47Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(pending)"
+**TRACKER ITEM**: "[749](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/749)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.2"
+**AI Response**: "Which branch should this PR be raised into? A) feat/NovusTestSampleApp (Recommended — the recorded Base Branch) B) Another branch — type its name [Answer]:"
+**Context**: pr-generator Phase 1 Step 2 (workflow mode, invoked by dev-implement Section D). Preconditions: working tree clean, GitHub access OK, no open PR for the branch.
+
+---
+
+## PR Target Branch — Response (Story 1.2)
+**Timestamp**: 2026-12-07T06:35:48Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "A"
+**TRACKER ITEM**: "[749](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/749)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.2"
+**AI Response**: "Target resolved: feat/NovusTestSampleApp (same as the passed target; no extra pull-before-push needed)."
+**Context**: pr-generator Phase 1 Step 2
+
+---
+
+## PR Raised (Story 1.2)
+**Timestamp**: 2026-12-07T06:36:56Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "(none — automatic)"
+**TRACKER ITEM**: "[749](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/749)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.1"
+**Story**: "story-1.2"
+**AI Response**: "PR #3 https://github.com/SayyedAkram/NovusTestSampleApp/pull/3 — '[STORY][749] Refuse unknown and unsafe paths', story/1.2-refuse-unknown-and-unsafe-paths → feat/NovusTestSampleApp. Code commit 5a1bd12, docs commit 30e204d. Labels read back: ai-generated, aire-anx-v1.1. Body carries AB#749 and the Tests & Review block (verified). Work item link NOT present on ADO 749 after two checks (Azure Boards GitHub app not connected) — warned, non-blocking. Archive check: story PR, not triggered. R6 re-check: PR files = tests/unit/server-refusals.test.js (within declared touch set); no other open story PR into base. Story Tracker: PR #3, Merged=no, status stays In Progress."
+**Context**: dev-implement Section D; pr-generator Phases 1-7
 
 ---

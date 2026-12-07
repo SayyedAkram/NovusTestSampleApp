@@ -18,3 +18,4 @@ Result: `PASS` · `BLOCKED` (PreToolUse: the write was refused) · `FAIL` (PostT
 | 2026-12-07T06:32:06Z | 6689ee58 | PostToolUse Write | reports/unit-test-evidence/story-1.2/evidence-manifest.md | story-run | shape | PASS | — |
 | 2026-12-07T06:32:06Z | 6689ee58 | PreToolUse Write | reports/api-contract-test-evidence/story-1.2/evidence-manifest.md | story-run | prerequisites | PASS | — |
 | 2026-12-07T06:32:06Z | 6689ee58 | PostToolUse Write | reports/api-contract-test-evidence/story-1.2/evidence-manifest.md | story-run | shape | PASS | — |
+| 2026-12-07T06:33:50Z | 6689ee58 | Stop | 1 changed since HEAD: runtime-artifacts/stories/story-1.2/audit.md | story-run | documents | BLOCKED-STOP | [docs] runtime-artifacts/stories/story-1.2/audit.md: missing /^# Audit Trail — / |

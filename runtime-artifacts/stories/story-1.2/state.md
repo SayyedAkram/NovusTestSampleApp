@@ -4,7 +4,7 @@ Workflow: dev-implement · Branch: story/1.2-refuse-unknown-and-unsafe-paths · 
 ## Story Tracker Row
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
-| 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | In Progress | — | — | 2026-12-07 | | 2026-12-07T06:27:34Z |
+| 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | In Progress | [#3](https://github.com/SayyedAkram/NovusTestSampleApp/pull/3) | no | 2026-12-07 | | 2026-12-07T06:27:34Z |
 
 ## Claim
 - Tracker: ADO 749 · In Progress (Active/In Progress) — verified 2026-12-07T06:27:34Z
@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/1.2-refuse-unknown-and-unsafe-paths · 
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T06:33:15Z
+Current step/gate: Auto PR Review (Section E) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED, PR #3 raised · Last updated: 2026-12-07T06:36:56Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |
