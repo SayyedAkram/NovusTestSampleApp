@@ -12,7 +12,7 @@ Workflow: dev-implement · Branch: story/3.2-contact-information-page · Created
 - Parent Epic: already In Progress (Active) — no move
 
 ## Progress
-Current step/gate: Story Branch (Step 1.5) · Gates passed: Doability · Last updated: 2026-12-07T07:49:34Z
+Current step/gate: Commit + PR (Section D) · Gates passed: Doability, Story Branch, Baseline, Unit Tests (coverage N/A — HTML), API Contract (N/A), Placement, Regression, Static Evals, Judge J1/J2, Scorecard, Test Plan Check, Code Review v1 APPROVED · Last updated: 2026-12-07T07:50:39Z
 
 ## Self-Healing Counters
 | SH-LOOP | Attempts used | State |

@@ -1,0 +1,7 @@
+# Test placement check — story-3.2 — 2026-12-07T07:50:10Z
+# diff: git diff --name-only --diff-filter=ACMR 8dfe8d7ad0de15c16cc4abe84b4e84174f7399ad (intent-to-add for new files)
+src/site/contact-information.html | application | OK
+tests/unit/site/contact-information.test.js | unit-test | OK (rule 2: under tests/unit/; page tests in tests/unit/site/ per architecture Section 3)
+Rule 4: tests/unit/site/ is the architecture-defined page-test folder (architecture Section 3) — OK
+Rule 5: tests/e2e/ is not the Novus module on this branch (no tests/e2e/pom.xml) — not applicable; no path under tests/e2e/ changed
+VERDICT: PASS — 0 violations
