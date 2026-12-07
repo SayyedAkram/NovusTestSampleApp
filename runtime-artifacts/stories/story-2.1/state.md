@@ -1,0 +1,26 @@
+# Story State — story-2.1
+Workflow: dev-implement · Branch: story/2.1-welcome-user-home-page-heading · Created: 2026-12-07T06:57:42Z · AIRE v1.1
+
+## Story Tracker Row
+| Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
+|-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
+| 2.1 | Welcome User home page heading | 1.1 | 751 | In Progress | — | — | 2026-12-07 | | 2026-12-07T06:57:42Z |
+
+## Claim
+- Tracker: ADO 751 · In Progress (Active/In Progress) — verified 2026-12-07T06:57:42Z
+- Assignee: sayyed.akram@3pillarglobal.com — verified 2026-12-07T06:57:42Z
+- Parent Epic: already In Progress (Active) — no move
+
+## Progress
+Current step/gate: Story Branch (Step 1.5) · Gates passed: Doability · Last updated: 2026-12-07T06:57:42Z
+
+## Self-Healing Counters
+| SH-LOOP | Attempts used | State |
+|---|---|---|
+| SH-LOOP-1 | 0 | not started |
+| SH-LOOP-8 | 0 | not started |
+| SH-LOOP-2 | 0 | not started |
+| SH-LOOP-3 | 0 | not started |
+| SH-LOOP-9 | 0 | not started |
+| SH-LOOP-10 | 0 | not started |
+| SH-LOOP-4 | 0 | not started |
