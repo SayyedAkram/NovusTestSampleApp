@@ -1,0 +1,55 @@
+{
+  "check": "J2",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "score": 1,
+  "min": 0.85,
+  "status": "PASS",
+  "criteria": [
+    {
+      "id": "J2-A01",
+      "owasp": "A01:2025",
+      "weight": 0.35,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no request handling in this diff; the page is already on the allow-list"
+    },
+    {
+      "id": "J2-A02",
+      "owasp": "A02:2025",
+      "weight": 0.25,
+      "score": 1,
+      "citation": "src/site/hobby.html:7",
+      "violation": null,
+      "note": "external stylesheet only, no inline script or style, so the strict CSP stays unweakened"
+    },
+    {
+      "id": "J2-A03",
+      "owasp": "A03:2025",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no dependency change"
+    },
+    {
+      "id": "J2-A09",
+      "owasp": "A09:2025",
+      "weight": 0.1,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no logging in this diff"
+    },
+    {
+      "id": "J2-A10",
+      "owasp": "A10:2025",
+      "weight": 0.2,
+      "score": "N/A",
+      "citation": null,
+      "violation": null,
+      "note": "no error handling in this diff"
+    }
+  ]
+}

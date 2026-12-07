@@ -1,0 +1,20 @@
+{
+  "key": "story-3.3",
+  "base": "1af3c0a54ac870b3320b439bb3e6058a183ac17d",
+  "threshold": 90,
+  "files": [
+    {
+      "path": "src/site/hobby.html",
+      "changedExecutableLines": 0,
+      "coveredLines": 0,
+      "note": "HTML markup: no executable lines"
+    }
+  ],
+  "lineCoverage": null,
+  "status": "N/A",
+  "reason": "the only changed source file is HTML, which holds no executable lines; the stack coverage tool (node --experimental-test-coverage, V8) instruments JavaScript only and no line-coverage tool exists for HTML in this stack. Structural coverage instead: 21 unit tests assert every element of hobby.html asserted (doctype, lang, charset, viewport, title, stylesheet link, a.back-home, main > h1) plus the body's exact contents.",
+  "structural": {
+    "htmlElementsAsserted": "doctype, html[lang], meta charset, meta viewport, title, link[rel=stylesheet], body > a.back-home[href=/], body > main > h1",
+    "bodyContentsAsserted": true
+  }
+}

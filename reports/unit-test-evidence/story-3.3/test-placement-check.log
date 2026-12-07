@@ -1,0 +1,7 @@
+# Test placement check — story-3.3 — 2026-12-07T07:54:47Z
+# diff: git diff --name-only --diff-filter=ACMR 1af3c0a54ac870b3320b439bb3e6058a183ac17d (intent-to-add for new files)
+src/site/hobby.html | application | OK
+tests/unit/site/hobby.test.js | unit-test | OK (rule 2: under tests/unit/; page tests in tests/unit/site/ per architecture Section 3)
+Rule 4: tests/unit/site/ is the architecture-defined page-test folder (architecture Section 3) — OK
+Rule 5: tests/e2e/ is not the Novus module on this branch (no tests/e2e/pom.xml) — not applicable; no path under tests/e2e/ changed
+VERDICT: PASS — 0 violations

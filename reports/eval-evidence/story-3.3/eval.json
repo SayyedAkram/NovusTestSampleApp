@@ -1,0 +1,209 @@
+{
+  "key": "story-3.3",
+  "trackerId": "755",
+  "aireVersion": "1.1",
+  "rubricVersion": "1.0.0",
+  "judgeModel": "claude-opus-5-5",
+  "changedFiles": 2,
+  "results": {
+    "D1_lint": {
+      "status": "N/A",
+      "reason": "no linter in the repo (looked for eslint, stylelint, htmlhint)"
+    },
+    "D2_types": {
+      "status": "PASS",
+      "newErrors": 0,
+      "command": "node --check tests/unit/site/hobby.test.js"
+    },
+    "D3_sast": {
+      "status": "N/A",
+      "reason": "no SAST tool (looked for semgrep, bandit)"
+    },
+    "D4_deps": {
+      "status": "PASS",
+      "new": {
+        "critical": 0,
+        "high": 0
+      },
+      "command": "npm audit --json"
+    },
+    "D5_licenses": {
+      "status": "PASS",
+      "violations": [],
+      "note": "no package added or changed"
+    },
+    "D6_complexity": {
+      "status": "N/A",
+      "reason": "no complexity tool (looked for lizard, radon, eslint complexity rule)"
+    },
+    "D7_secrets": {
+      "status": "PASS",
+      "findings": 0,
+      "command": "git diff -U0 <base> | grep credential patterns"
+    },
+    "unitCoverage": {
+      "status": "N/A",
+      "value": null,
+      "threshold": 90,
+      "reason": "changed source is HTML (no executable lines; V8 coverage instruments JavaScript only); structural coverage: every element of hobby.html asserted (doctype, lang, charset, viewport, title, stylesheet link, a.back-home, main > h1) plus the body's exact contents"
+    },
+    "apiContract": {
+      "status": "N/A",
+      "reason": "no endpoint added or changed: a static page on the existing allow-list"
+    },
+    "regression": {
+      "status": "PASS",
+      "newFailures": 0
+    },
+    "J1_architecture": {
+      "status": "PASS",
+      "score": 1,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J1-01",
+          "weight": 0.25,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no server code in this diff"
+        },
+        {
+          "id": "J1-02",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no server code in this diff"
+        },
+        {
+          "id": "J1-03",
+          "weight": 0.15,
+          "score": 1,
+          "citation": "src/site/hobby.html:7",
+          "violation": null,
+          "note": "one stylesheet link to styles.css; no script, style block or style attribute"
+        },
+        {
+          "id": "J1-04",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no server code in this diff"
+        },
+        {
+          "id": "J1-05",
+          "weight": 0.15,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no response code in this diff"
+        },
+        {
+          "id": "J1-06",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "src/site/hobby.html:10",
+          "violation": null,
+          "note": "\"Back to Home\" points to /; no target attribute"
+        },
+        {
+          "id": "J1-07",
+          "weight": 0.1,
+          "score": 1,
+          "citation": "tests/unit/site/hobby.test.js:11",
+          "violation": null,
+          "note": "no dependency added; the test uses the approved node-html-parser dev dependency"
+        },
+        {
+          "id": "J1-08",
+          "weight": 0.05,
+          "score": 1,
+          "citation": null,
+          "violation": null,
+          "note": "no JavaScript in the page, no forms, storage, frameworks or templating"
+        }
+      ]
+    },
+    "J2_security": {
+      "status": "PASS",
+      "score": 1,
+      "min": 0.85,
+      "criteria": [
+        {
+          "id": "J2-A01",
+          "owasp": "A01:2025",
+          "weight": 0.35,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no request handling in this diff; the page is already on the allow-list"
+        },
+        {
+          "id": "J2-A02",
+          "owasp": "A02:2025",
+          "weight": 0.25,
+          "score": 1,
+          "citation": "src/site/hobby.html:7",
+          "violation": null,
+          "note": "external stylesheet only, no inline script or style, so the strict CSP stays unweakened"
+        },
+        {
+          "id": "J2-A03",
+          "owasp": "A03:2025",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no dependency change"
+        },
+        {
+          "id": "J2-A09",
+          "owasp": "A09:2025",
+          "weight": 0.1,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no logging in this diff"
+        },
+        {
+          "id": "J2-A10",
+          "owasp": "A10:2025",
+          "weight": 0.2,
+          "score": "N/A",
+          "citation": null,
+          "violation": null,
+          "note": "no error handling in this diff"
+        }
+      ]
+    }
+  },
+  "selfHealing": {
+    "SH-LOOP-1": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-8": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-2": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-3": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-9": {
+      "attempts": 0,
+      "budget": 3
+    },
+    "SH-LOOP-10": {
+      "attempts": 0,
+      "budget": 3
+    }
+  },
+  "verdict": "PASS"
+}
