@@ -9,6 +9,18 @@
 
 --------------------------------------------------------------------------------
 
+## Revision 2026-12-08: the lowercase tag; no "raise later"
+
+Two more author decisions. Where this section and anything below disagree, **this section and the
+rule files win** (`novus-automation.md` NA-18, NA-20, `novus-automate-agent.md` Step 14).
+
+| Topic | Before | Now |
+|---|---|---|
+| The tag | `Automation-Verified` | **`automation-verified`** everywhere: the rule files, `novus-tools.cjs` (`AUTOMATION_TAG`), the docs and diagrams. Tags are compared ignoring case, as ADO does, so a story already tagged with the older spelling still counts as tagged (a test covers it). ADO may keep a project's existing spelling of a tag; to show it lowercase, delete the old tag in the project's tag settings once no item uses it |
+| Defect hand-off (NA-18) | The failed-case list ended with "Raise the defects later", which recorded every case still pending as `raise later`; a second invalid answer counted as "later" | **No "later" choice**: the list holds only the failed cases. To put one off, answer Deferred with a reason. A second invalid answer goes back to the menu and records the cases still pending as `not raised`. The `raise later` state is removed from the drafts file, `## Defects` and the audit entry's `**Defects**` field |
+
+--------------------------------------------------------------------------------
+
 ## Revision 2026-12-08: Option C asks first, with Exit; no Epic question
 
 Two author decisions. Where this section and anything below disagree, **this section and the rule
@@ -16,7 +28,7 @@ files win** (`novus-automation.md` NA-20, `novus-automate-agent.md` Steps C3–C
 
 | Topic | Before | Now |
 |---|---|---|
-| The close question (NA-20) | The `Automation-Verified` tag was added first, then an In Testing story was asked "A) Close it B) Keep it In Testing"; a second invalid answer counted as B | **Asked first, before anything is written**: "A) Tag it and close it B) Tag it and keep it In Testing X) Exit". X goes back to the menu with nothing written (no tag, no move, no audit entry), so the story stays in Option C's list. A second invalid answer goes back to the list, also with nothing written. After A, B or a Closed story (tag only, no question), the list is rebuilt live and shown again; an empty list goes back to the menu |
+| The close question (NA-20) | The `automation-verified` tag was added first, then an In Testing story was asked "A) Close it B) Keep it In Testing"; a second invalid answer counted as B | **Asked first, before anything is written**: "A) Tag it and close it B) Tag it and keep it In Testing X) Exit". X goes back to the menu with nothing written (no tag, no move, no audit entry), so the story stays in Option C's list. A second invalid answer goes back to the list, also with nothing written. After A, B or a Closed story (tag only, no question), the list is rebuilt live and shown again; an empty list goes back to the menu |
 | Parent Epic | When the story closed was the cycle's last open one, Option C asked whether to move the Parent Epic to Closed | **Never checked, moved or asked about.** Epic closure is manual on the board. The audit entry's `**Board**` field no longer has a Parent Epic part, and `status-model.md` S10 says so |
 
 --------------------------------------------------------------------------------
@@ -48,12 +60,12 @@ exist.
 | Command | `/novus-automate <story> --url …`, plus `--publish`, `--fix-pr`, `--check-defects` | `/novus-automate` with no arguments opens a menu: **A** stories that can be automated, **B** stories with an Automation PR pending, **C** stories whose Automation PR has merged, **D** Exit. Every action returns to the menu (NA-19) |
 | Lists | The person names the story | `novus-tools.cjs lists` sorts the plan folders, every Automation PR (with its comments) and one live board query into the three lists. Each list takes exactly one choice |
 | Prerequisites | A preflight with "Install it for me / I'll do it myself" per item (NA-15) | Assumed installed. A silent check only learns where tools are; a missing one is named and the session stops. Nothing is installed. (Superseded 2026-12-07: no check at all.) |
-| Board gate (D8) | `In Testing` AND tagged `ve-verified` | `In Testing` OR `Closed`, NOT tagged `Automation-Verified`; the Verification Engineer's verification is not needed. Bugs never |
+| Board gate (D8) | `In Testing` AND tagged `ve-verified` | `In Testing` OR `Closed`, NOT tagged `automation-verified`; the Verification Engineer's verification is not needed. Bugs never |
 | PR name | `[AUTO]` | `[AUTOMATION]` — "the Automation PR", one per story round |
 | PR timing (D5) | Deferred until the story's code PR merges; `--publish` later | Raised right after the run (Alternative O, without its note). The merge check stays as a guard; when it fails the PR is not raised and the story stays in list A |
 | Defects (CUJ 8) | Multi-select (`1, 3`, All, later), then `--check-defects` | "Raise a defect? Yes / No", then ONE failed case at a time: the draft, `/raise-defect` in a new window, then "Defect raised" (checked on the board) or "Deferred" with a one-line reason, each recorded and pushed to the Automation PR (NA-18) |
 | Rework (CUJ 6) | `--fix-pr` on one named PR | Option B lists every open Automation PR with unanswered comments, one at a time (NA-17) |
-| After the merge | Nothing | Option C adds the `Automation-Verified` tag; a story still `In Testing` is moved to `Closed` only when the person chooses "Close it" — board and Story Tracker (NA-20, `status-model.md` S10). Superseded in part on 2026-12-08: see the revision below |
+| After the merge | Nothing | Option C adds the `automation-verified` tag; a story still `In Testing` is moved to `Closed` only when the person chooses "Close it" — board and Story Tracker (NA-20, `status-model.md` S10). Superseded in part on 2026-12-08: see the revision below |
 | Summary location | The automation branch | Unchanged: the Automation PR's branch. The epic branch keeps only the audit entries (new Modes `defects` and `close`) |
 
 --------------------------------------------------------------------------------

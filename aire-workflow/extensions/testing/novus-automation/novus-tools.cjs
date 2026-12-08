@@ -423,7 +423,7 @@ function probe(url, { timeoutMs = 15000, maxRedirects = 5 } = {}) {
 // git, the repo host and the board; this function only sorts them.
 
 const AUTOMATION_TITLE = '[AUTOMATION]';
-const AUTOMATION_TAG = 'Automation-Verified';
+const AUTOMATION_TAG = 'automation-verified';
 const OWN_REPLY = 'AIRE novus-automate:';
 
 const eqi = (a, b) => String(a == null ? '' : a).trim().toLowerCase() === String(b == null ? '' : b).trim().toLowerCase();

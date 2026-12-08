@@ -33,7 +33,7 @@ With `AUT_ADMIN_TOKEN` unset, both API cases become `not-automated` —
    opt-in: it is always available.
 4. Copy `plan/4821-item-management/` into the cycle's Test Plan Folder and merge it through the
    `[TEST]` PR.
-5. On the scratch board, move story 4821 to **In Testing** (no `Automation-Verified` tag). The menu's
+5. On the scratch board, move story 4821 to **In Testing** (no `automation-verified` tag). The menu's
    lists and Option A's gate read the status and tags live (NA-02, NA-19), local runs included.
 6. Start the app: `node app/server.js 3000` (optional: `FIXTURE_TOKEN=<token>`).
 7. Set `NOVUS_HOME` to a Novus clone, connect the browser MCP, and set the API cases' credential in
@@ -56,7 +56,7 @@ to that address for those runs.
 **Close-on-merge check (NA-20)**: merge the `[AUTOMATION]` PR, run `/novus-automate` and choose **C**.
 Expect 4821 in the list; picking it asks "Tag it and close it / Tag it and keep it In Testing / Exit"
 before anything is written. Exit → back to the menu; 4821 is still untagged and still in Option C's
-list. Pick it again, Keep → it is tagged `Automation-Verified`, stays In Testing and leaves every list;
+list. Pick it again, Keep → it is tagged `automation-verified`, stays In Testing and leaves every list;
 the list shows again (or the menu, when it is empty). On a second story, Close → it is tagged and
 moves to Closed on the board and in the Story Tracker, and the Parent Epic is not touched or asked
 about.

@@ -6,7 +6,7 @@
   runs them once against the URL you are given, records what happened to every case, raises the
   story's Automation PR, and walks the failed cases through a defect hand-off.
 - **B** applies the review comments on an open Automation PR.
-- **C** tags a story whose Automation PR has merged `Automation-Verified` and, for a story still
+- **C** tags a story whose Automation PR has merged `automation-verified` and, for a story still
   `In Testing`, moves it to `Closed` when the person chooses to.
 
 You are optional tooling, not a stage: you never sign anything off. The only status you ever move is
@@ -140,7 +140,7 @@ Build the lists (Step 1a). `A` empty → "No story In Testing or Closed is waiti
 go to Step 1. Otherwise print:
 
 ```text
-Stories that can be automated (In Testing or Closed, not yet Automation-Verified):
+Stories that can be automated (In Testing or Closed, not yet automation-verified):
  1. 4821 — Item management — In Testing
  2. 4822 — Item search — Closed
  X) Exit — back to the menu
@@ -192,7 +192,7 @@ per rerun. Any stop in this step goes back to Step 1.
    /novus-automate". Otherwise read the ticket live, in one call (`common/tracker-sync.md` Section 4):
    its status ("Reading a status live", through the Status Map) and its tags ("Reading tags live"). It
    passes only when the status is `In Testing` or `Closed` AND the tags do not contain
-   `Automation-Verified`. Otherwise name what changed since the list was built, for example: "4821
+   `automation-verified`. Otherwise name what changed since the list was built, for example: "4821
    cannot be automated: status is now Bug fixing (needs In Testing or Closed)". A refused read → Step
    1a item 3's message, and stop the session.
 
@@ -441,19 +441,18 @@ The worktree stays open through this step, so each answer is recorded in the Aut
 
    B → every `pending` case becomes `not raised`; record (item 7), then Step 15.
 4. **The failed cases** — give each `pending` case a letter once, in `## Defects` order (A, B, C …, at
-   most 25), and keep it for the whole loop; the letter after the last case is "later". Print only the
-   cases still `pending`:
+   most 25), and keep it for the whole loop. Print only the cases still `pending`, and nothing else —
+   there is no "later" choice:
 
    ```text
    Pick ONE failed test case to raise a defect for:
     A) Failed Test Case — TC-E2E-01 Save an item — Locator expected to contain text: Item stored · Received: Item saved
     B) Failed Test Case — TC-E2E-04 Delete an item — Expected 1 row, found 2
-    C) Raise the defects later
    ```
 
    Each case line: its TC-ID and title, then its first two error lines cut to 100 characters. Validate
-   the answer as critical rule 8 says (a second invalid answer is "later"). "later" → every `pending`
-   case becomes `raise later`; record (item 7), then Step 15.
+   the answer as critical rule 8 says; a second invalid answer goes back to the menu: every case still
+   `pending` becomes `not raised`; record (item 7), then Step 15.
 5. **One case** → print its draft block from the drafts file, then:
 
    ```text
@@ -576,13 +575,13 @@ comment arrived meanwhile). `B` empty → "All Automation PRs are updated." and 
 ## Step C1 — Pick the story
 
 Build the lists (Step 1a). `C` empty → when `waiting` and `B` are empty too: "All the Automation PRs
-are merged and the stories are Automation-Verified."; otherwise "No merged Automation PR is waiting —
+are merged and the stories are automation-verified."; otherwise "No merged Automation PR is waiting —
 [n] Automation PRs are still open." Then go to Step 1. Otherwise print:
 
 ```text
 Stories whose Automation PR has merged — pick ONE:
  1. 4825 — Item audit — Merged — In Testing → you choose: close it, keep it In Testing, or exit
- 2. 4826 — Item tags — Merged — Closed → tag Automation-Verified (the status stays Closed)
+ 2. 4826 — Item tags — Merged — Closed → tag automation-verified (the status stays Closed)
  X) Exit — back to the menu
 ```
 
@@ -593,7 +592,7 @@ Exit at Step C3 goes to Step 1 instead). The run clock starts at the pick.
 
 Run Step 2 items 1–4 (the cycle and the Story Tracker row; an archived cycle is fine — the board side
 only). Read the ticket live in one call (`common/tracker-sync.md` Section 4: status through the Status
-Map, and tags). It must still be `In Testing` or `Closed`, without `Automation-Verified`, and its
+Map, and tags). It must still be `In Testing` or `Closed`, without `automation-verified`, and its
 Automation PR must read `MERGED` with RH-2. Anything else → say what changed, then Step C7.
 
 ## Step C3 — The question (In Testing only)
@@ -605,8 +604,8 @@ Nothing has been written yet — the question comes before the tag, so Exit chan
 
   ```text
   Story 4825 is In Testing and its Automation PR has merged. What should I do?
-   A) Tag it Automation-Verified and close it (move to Closed)
-   B) Tag it Automation-Verified and keep it In Testing
+   A) Tag it automation-verified and close it (move to Closed)
+   B) Tag it automation-verified and keep it In Testing
    X) Exit — back to the menu (nothing changes)
   ```
 
@@ -618,23 +617,23 @@ Nothing has been written yet — the question comes before the tag, so Exit chan
 
 ## Step C4 — Add the tag
 
-`common/tracker-sync.md` Section 4 "Adding a tag": write `Automation-Verified` with every existing tag
+`common/tracker-sync.md` Section 4 "Adding a tag": write `automation-verified` with every existing tag
 kept, then re-read the tags. Not there → report the `az` output, then Step C7 (nothing else moves —
 an A answer never moves a story whose tag did not land).
 
 ## Step C5 — The status
 
-- **Closed** → nothing to move: "4826 — Automation-Verified (the status stays Closed)."
+- **Closed** → nothing to move: "4826 — automation-verified (the status stays Closed)."
 - **A** → move it to the Status Map's `Closed` with `common/tracker-sync.md` Section 4 and verify the
   move; add a work-item comment (`common/tracker-sync.md` Section 10): "Closed by /novus-automate
-  after its Automation PR <link> merged — Automation-Verified." A rejected move → report it with the
+  after its Automation PR <link> merged — automation-verified." A rejected move → report it with the
   states the item can move to; the tag stays; nothing else changes. After a verified move, the
   **Story Tracker**: open cycle → open `.aire-docs/` on the docs branch
   (`common/branching-strategy.md` Section 4 item 1) and write the story's full resolved row into
   `.aire-docs/runtime-artifacts/aire-state.md` exactly as `ve-list-work` Step 5 does: Status →
   `Closed`; Merged as read live; End → today (`YYYY-MM-DD`); Recorded → now (real clock). Never edit a
   fragment. Archived cycle → the board side only, and say so.
-- **B** → nothing moves: "4825 stays In Testing, tagged Automation-Verified — the Verification
+- **B** → nothing moves: "4825 stays In Testing, tagged automation-verified — the Verification
   Engineer can close it with ve-list-work."
 
 Option C never checks or moves the Parent Epic, and never asks about it — Epic closure is manual on
@@ -651,4 +650,4 @@ item 6). Otherwise place the audit entry as its placement table says.
 ## Step C7 — The list again
 
 Build the lists (Step 1a) and show Step C1's list again. `C` empty → "All the stories with a merged
-Automation PR are Automation-Verified." and go to Step 1.
+Automation PR are automation-verified." and go to Step 1.

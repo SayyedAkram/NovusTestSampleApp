@@ -10,7 +10,7 @@ every box are in `novus-automation.md` (NA-01 … NA-21) and the step-by-step pr
 2. [Option A: Automate One Story and Raise its Automation PR](#2-option-a-automate-one-story-and-raise-its-automation-pr)
 3. [Failed Tests to Defects: One Case at a Time](#3-failed-tests-to-defects-one-case-at-a-time)
 4. [Option B: Review Comments on an Automation PR](#4-option-b-review-comments-on-an-automation-pr)
-5. [Option C: Automation-Verified, then Close or Keep In Testing](#5-option-c-automation-verified-then-close-or-keep-in-testing)
+5. [Option C: automation-verified, then Close or Keep In Testing](#5-option-c-automation-verified-then-close-or-keep-in-testing)
 6. [Staying on the Latest Base Branch: Rounds and the Pre-Push Re-Check](#6-staying-on-the-latest-base-branch-rounds-and-the-pre-push-re-check)
 
 
@@ -28,9 +28,9 @@ flowchart TD
     SETUP --> MENU{"<b>Step 1 — the menu</b><br/>A) Stories that can be automated<br/>B) Stories with an Automation PR pending<br/>C) Stories whose Automation PR has merged<br/>D) Exit"}
     MENU -->|"D"| EXIT(["Novus Automation closed"])
     MENU --> LISTS["<b>Build the lists</b>, fresh every time<br/>Plan folders from origin, every Automation PR with its comments,<br/>and each ticket's status and tags read live in one board query,<br/>sorted by <b>novus-tools.cjs lists</b>. Bugs are never listed."]
-    LISTS -->|"A"| LIST_A["<b>A</b>: In Testing or Closed,<br/>no Automation-Verified tag, a test plan,<br/>no open or merged Automation PR"]
+    LISTS -->|"A"| LIST_A["<b>A</b>: In Testing or Closed,<br/>no automation-verified tag, a test plan,<br/>no open or merged Automation PR"]
     LISTS -->|"B"| LIST_B["<b>B</b>: In Testing or Closed,<br/>an open Automation PR<br/>with unanswered comments"]
-    LISTS -->|"C"| LIST_C["<b>C</b>: In Testing or Closed,<br/>no Automation-Verified tag,<br/>Automation PR merged"]
+    LISTS -->|"C"| LIST_C["<b>C</b>: In Testing or Closed,<br/>no automation-verified tag,<br/>Automation PR merged"]
     LIST_A --> FLOW_A["Pick ONE story and give the URL<br/>(see flow 2)"]
     LIST_B --> FLOW_B["Pick ONE Automation PR<br/>(see flow 4)"]
     LIST_C --> FLOW_C["Pick ONE story<br/>(see flow 5)"]
@@ -64,7 +64,7 @@ asked once more; a second one goes back to the menu. An empty list says why and 
 flowchart TD
     PICK(["<b>Option A</b>: the person types one number or one story ID<br/>and the URL, for example <b>1 http://localhost:3000</b><br/>(no URL: it is asked once)"])
     PICK --> CYCLE["<b>Cycle and state</b><br/>The framework finds the story's cycle on origin<br/>with git show, never checking anything out.<br/>Novus is always available: nothing to enable."]
-    CYCLE --> GATES{"<b>Readiness checks</b>, all run, failures reported together<br/>1) Host: local, or in aut.allowedHosts on the base branch<br/>2) Probe: the URL answers within 15 seconds<br/>3) Board gate, read live: <b>In Testing or Closed</b>,<br/>no <b>Automation-Verified</b> tag, not a bug"}
+    CYCLE --> GATES{"<b>Readiness checks</b>, all run, failures reported together<br/>1) Host: local, or in aut.allowedHosts on the base branch<br/>2) Probe: the URL answers within 15 seconds<br/>3) Board gate, read live: <b>In Testing or Closed</b>,<br/>no <b>automation-verified</b> tag, not a bug"}
     GATES -->|"A check fails"| GATE_STOP["Nothing is written. Each failure is named with its fix,<br/>then back to the menu."]
     GATES -->|"All pass"| PLAN["<b>Read the approved test plan</b> from origin<br/>and every field of every case. Cases with TO CONFIRM, an out-of-scope type<br/>or an unverifiable expected result are recorded as not automated."]
     PLAN --> CREDS{"<b>Credentials check</b><br/>Every AUT_ROLE variable the selected cases need is set?"}
@@ -122,9 +122,9 @@ flowchart TD
     SORT --> ANY{"Any candidate?"}
     ANY -->|"No"| OTHERS["Each failure is listed with its own next step<br/>(fix the test through Option B, or seed the data)"]
     ANY -->|"Yes"| ASK{"<b>Do you want to raise a defect<br/>for the failed test cases?</b><br/>A) Yes<br/>B) No"}
-    ASK -->|"B) No"| NOTRAISED["Every candidate is recorded as <b>not raised</b>"]
-    ASK -->|"A) Yes"| LIST{"<b>Pick ONE failed test case</b><br/>A) Failed Test Case — TC-… title — error<br/>B) Failed Test Case — …<br/>C) Raise the defects later<br/>(letters stay with their cases)"}
-    LIST -->|"Raise later"| LATER["Every case still pending is recorded as <b>raise later</b>"]
+    ASK -->|"B) No"| NOTRAISED["Every candidate still pending is recorded as <b>not raised</b>"]
+    ASK -->|"A) Yes"| LIST{"<b>Pick ONE failed test case</b><br/>A) Failed Test Case — TC-… title — error<br/>B) Failed Test Case — …<br/>(letters stay with their cases; no later choice)"}
+    LIST -->|"Second invalid answer"| NOTRAISED
     LIST -->|"One case"| DRAFT["<b>The draft</b>: Project, Title, Description<br/>(ending with Novus ref: &lt;ID&gt;/&lt;TC&gt;), Steps to reproduce,<br/>Expected and Actual result, Severity, Attachments, Linked story.<br/>Raise it with <b>/raise-defect</b> in a new Claude Code window."]
     DRAFT --> BACKQ{"Back in this window:<br/>A) Defect raised<br/>B) Deferred"}
     BACKQ -->|"A"| CHECK["The framework finds the bug by its <b>Novus ref:</b> line<br/>among the story's linked work items<br/>(not found: it asks once for the bug ID).<br/>Recorded as <b>logged: Bug &lt;id&gt;</b> or <b>no defect logged</b>."]
@@ -134,8 +134,7 @@ flowchart TD
     SAVE --> LEFT{"Cases still pending?"}
     LEFT -->|"Yes"| LIST
     LEFT -->|"No"| ALLDONE["<b>All failed test cases are handled</b>,<br/>with the totals"]
-    NOTRAISED --> RECORD
-    LATER --> RECORD["The summary's <b>## Defects</b> is rewritten and pushed"]
+    NOTRAISED --> RECORD["The summary's <b>## Defects</b> is rewritten and pushed"]
     RECORD --> MENU(["Back to the menu"])
     ALLDONE --> MENU
     OTHERS --> MENU
@@ -150,7 +149,7 @@ flowchart TD
     class START trigger
     class SORT,OTHERS,DRAFT planning
     class ANY,ASK,LIST,BACKQ,LEFT checkpoint
-    class CHECK,REASON,NOTRAISED,LATER build
+    class CHECK,REASON,NOTRAISED build
     class SAVE,RECORD pr
     class ALLDONE,MENU done
 ```
@@ -191,22 +190,22 @@ flowchart TD
 
 ---
 
-# 5. Option C: Automation-Verified, then Close or Keep In Testing
+# 5. Option C: automation-verified, then Close or Keep In Testing
 
 ```mermaid
 flowchart TD
-    LIST{"<b>Option C list</b><br/>Stories In Testing or Closed, no Automation-Verified tag,<br/>whose Automation PR has merged.<br/>Pick ONE, or X) Exit"}
-    LIST -->|"Empty"| NONE["<b>All the Automation PRs are merged<br/>and the stories are Automation-Verified</b>"]
+    LIST{"<b>Option C list</b><br/>Stories In Testing or Closed, no automation-verified tag,<br/>whose Automation PR has merged.<br/>Pick ONE, or X) Exit"}
+    LIST -->|"Empty"| NONE["<b>All the Automation PRs are merged<br/>and the stories are automation-verified</b>"]
     LIST -->|"X"| MENU
     LIST -->|"One story"| LIVE{"<b>Read it live</b><br/>Still In Testing or Closed, untagged,<br/>and its Automation PR merged?"}
     LIVE -->|"No"| CHANGED["Say what changed"]
     LIVE -->|"Yes"| STATUS{"Status?"}
-    STATUS -->|"Closed"| TAGONLY["<b>Add the Automation-Verified tag</b><br/>No question: the tag is the whole change"]
+    STATUS -->|"Closed"| TAGONLY["<b>Add the automation-verified tag</b><br/>No question: the tag is the whole change"]
     STATUS -->|"In Testing"| ASK{"<b>What should I do?</b> (asked before any write)<br/>A) Tag it and close it<br/>B) Tag it and keep it In Testing<br/>X) Exit, nothing changes"}
     ASK -->|"X"| MENU
     ASK -->|"Second invalid answer"| LIST
-    ASK -->|"A"| TAGA["<b>Add the Automation-Verified tag</b><br/>keeping every existing tag, then verify it"]
-    ASK -->|"B"| TAGB["<b>Add the Automation-Verified tag</b><br/>Nothing moves. The Verification Engineer<br/>can close it later with ve-list-work."]
+    ASK -->|"A"| TAGA["<b>Add the automation-verified tag</b><br/>keeping every existing tag, then verify it"]
+    ASK -->|"B"| TAGB["<b>Add the automation-verified tag</b><br/>Nothing moves. The Verification Engineer<br/>can close it later with ve-list-work."]
     TAGA --> CLOSE["<b>Move to Closed</b> on the board, verified,<br/>with a comment naming the merged Automation PR.<br/>The Story Tracker row is updated too (.aire-docs/).<br/>The Parent Epic is never checked or moved."]
     CLOSE --> AUDIT
     TAGONLY --> AUDIT

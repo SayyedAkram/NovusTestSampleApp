@@ -173,9 +173,9 @@ The HARD rule that two stories with no `requires` path between them never create
 `automation/<TICKET-ID>-<title>` — one branch per story, cut from the Base Branch, written only by `/novus-automate` and only under `tests/e2e/`. It is checked out beside the developer's own tree as the `.aire-automation/` worktree, excluded through `.git/info/exclude`. See `common/branching-strategy.md` Section 8.
 
 ### Automation PR (`[AUTOMATION]`)
-The PR that carries a story's generated Novus tests into the Base Branch, raised by `/novus-automate` Option A right after the run (its merge check is a guard). Option B applies its review; once it merges, Option C tags the story `Automation-Verified`.
+The PR that carries a story's generated Novus tests into the Base Branch, raised by `/novus-automate` Option A right after the run (its merge check is a guard). Option B applies its review; once it merges, Option C tags the story `automation-verified`.
 
-### `Automation-Verified`
+### `automation-verified`
 The board tag `/novus-automate` Option C adds to a story whose Automation PR has merged. For a story still `In Testing`, Option C asks first — before the tag — whether to close it, keep it `In Testing`, or exit with nothing changed.
 
 ### Automation Summary and Run Log

@@ -1237,7 +1237,7 @@ asked once more, and a second one goes back to the menu. Each list ends with `X)
 listed.
 
 **A — Stories that can be automated**: stories and enhancements that are **In Testing** or **Closed**,
-not tagged `Automation-Verified`, with an approved test plan and no open or merged Automation PR. The
+not tagged `automation-verified`, with an approved test plan and no open or merged Automation PR. The
 Verification Engineer does not have to verify the story first. Type the number or the story ID and
 the URL on one line:
 
@@ -1287,16 +1287,16 @@ PR is open and has review comments nobody has answered yet. Pick one; see 6.5.7.
 "All Automation PRs are updated."
 
 **C — Stories whose Automation PR has merged**: stories that are In Testing or Closed, not yet tagged
-`Automation-Verified`, whose Automation PR has merged. Pick one:
+`automation-verified`, whose Automation PR has merged. Pick one:
 
-- **Closed** story → it adds the **`Automation-Verified`** tag on the board (keeping the other tags).
+- **Closed** story → it adds the **`automation-verified`** tag on the board (keeping the other tags).
   That's all.
 - **In Testing** story → it asks first, before changing anything:
 
   ```text
   Story 4825 is In Testing and its Automation PR has merged. What should I do?
-   A) Tag it Automation-Verified and close it (move to Closed)
-   B) Tag it Automation-Verified and keep it In Testing
+   A) Tag it automation-verified and close it (move to Closed)
+   B) Tag it automation-verified and keep it In Testing
    X) Exit — back to the menu (nothing changes)
   ```
 
@@ -1332,7 +1332,7 @@ that no longer compiles is named so you can automate it again.
 | "<tool> is not installed or not on PATH" | Install it with section 1.2 of the reference (6.5.1), put it on `PATH`, restart Claude Code and run `/novus-automate` again |
 | No browser MCP connected | Run `claude mcp add playwright -- npx @playwright/mcp@0.0.86`, then restart Claude Code |
 | `Azure DevOps refused the board read` (expired or revoked token) | Run `az devops logout`, then `az devops login` with a new Personal Access Token that has **Work Items (Read & Write)** scope (or set `AZURE_DEVOPS_EXT_PAT`), then run again. `az login` alone does not replace a stored token |
-| A story is missing from list A | It must be In Testing or Closed, not tagged `Automation-Verified`, with a merged test plan and no open or merged Automation PR. Bugs are never listed; a story in Bug fixing returns once it is In Testing again |
+| A story is missing from list A | It must be In Testing or Closed, not tagged `automation-verified`, with a merged test plan and no open or merged Automation PR. Bugs are never listed; a story in Bug fixing returns once it is In Testing again |
 | Host not allowed | Use a loopback URL, or add the host (6.5.4) |
 | `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
 | `missing credentials: AUT_<ROLE>_*` | Set the named variables with the commands in 6.5.3, restart Claude Code and automate the story again |
@@ -1405,7 +1405,6 @@ On **Yes** it lists the failed cases, one letter each, and you pick **one** at a
 Pick ONE failed test case to raise a defect for:
  A) Failed Test Case — TC-E2E-01 Save an item — Locator expected to contain text: Item stored · Received: Item saved
  B) Failed Test Case — TC-E2E-04 Delete an item — Expected 1 row, found 2
- C) Raise the defects later
 ```
 
 - **Offered**: only failures labelled *likely product or environment*. A *likely generated test*
@@ -1420,8 +1419,9 @@ Pick ONE failed test case to raise a defect for:
 - **Come back** and answer *A) Defect raised* — it finds the bug by its `Novus ref:` line among the
   story's linked work items — or *B) Deferred* — it asks for the reason in one line.
 - Each answer is recorded in the summary's `## Defects` (state and reason) and pushed to the Automation
-  PR. The list then shows the cases still open; the same letters stay with the same cases. *Raise the
-  defects later* records the rest as `raise later`.
+  PR. The list then shows the cases still open; the same letters stay with the same cases. There is no
+  "raise later" choice: to put a case off, answer *Deferred* and give the reason. Two invalid answers
+  in a row go back to the menu and record the cases still open as `not raised`.
 - When every case is handled it says so and returns to the menu. It never creates a work item itself and
   never closes an AIRE cycle.
 

@@ -57,7 +57,7 @@ workflow loads this file (`common/extensions-loading.md` Sections 2 and 5).
   redirects followed, TLS errors reported as failures) for each URL.
 - **Board gate** (Option A, in local and env mode alike): the skill automates only a story or
   enhancement that is `In Testing` or `Closed` on the board and does not carry the tag
-  `Automation-Verified`. Both are read live in one call when the story is picked — the status through
+  `automation-verified`. Both are read live in one call when the story is picked — the status through
   `common/tracker-sync.md` Section 4 "Reading a status live" and the `### Status Map`, the tags through
   "Reading tags live" (compared ignoring case). The Verification Engineer's verification is not
   required: a story the Verification Engineer has not verified yet is automated too. **Bugs are never
@@ -67,7 +67,7 @@ workflow loads this file (`common/extensions-loading.md` Sections 2 and 5).
 **Verification**:
 - No browser walk, file write or commit happens before all four checks pass
 - Every Option A run read the ticket's status and tags live; a bug, a status other than `In Testing`
-  or `Closed`, or an `Automation-Verified` tag was refused
+  or `Closed`, or an `automation-verified` tag was refused
 - A local-mode summary carries "not Verification Engineer sign-off"
 - Production hosts are never listed (a team rule recorded in `aut.allowedHosts`' comment line)
 
@@ -478,10 +478,10 @@ AIRE cycle.
   1. "Do you want to raise a defect for the failed test cases? A) Yes B) No". B → every candidate
      `not raised`, back to the menu.
   2. The candidates still `pending`, one letter each — `Failed Test Case — <TC-ID> <title> — <first two
-     error lines, cut to 100 characters>` — plus one more letter, "Raise the defects later". Letters
+     error lines, cut to 100 characters>`, and nothing else (there is no "raise later" choice). Letters
      are given once and kept for the whole loop. **Exactly one choice per answer**; anything else is
-     asked once more, and a second invalid answer is "later". "Later" → every case still `pending`
-     becomes `raise later`, back to the menu.
+     asked once more, and a second invalid answer goes back to the menu: every case still `pending`
+     becomes `not raised`.
   3. For the chosen case: its draft block, the hand-off (a new window, `/raise-defect`, the evidence
      folder; raising it moves the story to `Bug fixing`, and the menu lists the story again once it is
      back `In Testing`), then "A) Defect raised B) Deferred".
@@ -495,7 +495,7 @@ AIRE cycle.
   without the story link) and verify the reference line on that bug; still not found →
   `no defect logged`.
 - **States**: `pending` (drafted, not answered yet), `logged: Bug <id>`, `no defect logged`,
-  `deferred` (with the reason), `raise later`, `not raised`; and, never offered, `already logged: Bug
+  `deferred` (with the reason), `not raised`; and, never offered, `already logged: Bug
   <id>`, `not offered — <label>`, `not offered — fix round` (NA-17).
 - **Reasons**: a deferred case's reason is the person's own one line, recorded as typed in the
   `Reason` column (a `|` becomes `/`, cut to 200 characters). A reason that looks like a secret, a token
@@ -523,11 +523,11 @@ returns to it after every action until the person exits.
   cycle branch, every Automation PR (head `automation/`, title `[AUTOMATION]`, all states, with the
   comments of the open ones), and each ticket's type, status, board column, title and tags read live in
   one board query. Bugs are never listed.
-  - **A**: `In Testing` or `Closed`; no `Automation-Verified` tag; a plan folder exists; no OPEN or
+  - **A**: `In Testing` or `Closed`; no `automation-verified` tag; a plan folder exists; no OPEN or
     MERGED Automation PR (a CLOSED one does not count).
   - **B**: `In Testing` or `Closed`; an OPEN Automation PR with at least one unanswered comment
     (NA-17 Feedback). An OPEN one with none is "waiting for review" and listed in no option.
-  - **C**: `In Testing` or `Closed`; no `Automation-Verified` tag; a MERGED Automation PR and no OPEN
+  - **C**: `In Testing` or `Closed`; no `automation-verified` tag; a MERGED Automation PR and no OPEN
     one.
   A story in `Bug fixing` (after a defect) or any other status appears in no list until it is back
   `In Testing` or `Closed`.
@@ -538,7 +538,7 @@ returns to it after every action until the person exits.
   Option C's close question (NA-20).
 - **Empty lists** say why and return to the menu: A "No story In Testing or Closed is waiting for
   automation."; B "No Automation PR has any comment to work on."; C "All the Automation PRs are merged
-  and the stories are Automation-Verified." (or, when Automation PRs are still open, how many).
+  and the stories are automation-verified." (or, when Automation PRs are still open, how many).
 - **Long sessions**: each action records its own state (summary, drafts file, board), so a session that
   ends in the middle loses nothing; `/novus-automate` started again rebuilds the lists from origin and
   the board.
@@ -552,10 +552,10 @@ returns to it after every action until the person exits.
 ## Rule NA-20: Close on Merge (Option C)
 
 **Rule**: For a story picked from Option C's list, the agent re-reads it live (`In Testing` or `Closed`,
-no `Automation-Verified` tag, Automation PR `MERGED`), then:
+no `automation-verified` tag, Automation PR `MERGED`), then:
 - **Closed story**: no question — adds the tag; nothing moves, the tag is the whole change.
-- **In Testing story**: asks first, before anything is written: "A) Tag it Automation-Verified and
-  close it B) Tag it Automation-Verified and keep it In Testing X) Exit — back to the menu (nothing
+- **In Testing story**: asks first, before anything is written: "A) Tag it automation-verified and
+  close it B) Tag it automation-verified and keep it In Testing X) Exit — back to the menu (nothing
   changes)". The answer is the confirmation for the move (`common/status-model.md` S10). A → the tag,
   then the move to the Status Map's `Closed`, verified, with a work-item comment naming the merged
   Automation PR; then the local Story Tracker row through `.aire-docs/` on the docs branch
@@ -563,7 +563,7 @@ no `Automation-Verified` tag, Automation PR `MERGED`), then:
   B → the tag only; nothing moves, and the Verification Engineer can still close it with
   `ve-list-work`. X → back to the menu with nothing written, so the story stays in Option C's list. A
   second invalid answer goes back to the list, with nothing written.
-- **Tag**: `Automation-Verified` is added keeping every existing tag (`common/tracker-sync.md`
+- **Tag**: `automation-verified` is added keeping every existing tag (`common/tracker-sync.md`
   Section 4 "Adding a tag") and verified by a re-read; a tag that did not land stops the story there —
   no move.
 - **After A, B or a Closed story**: the audit entry, then Option C's list is rebuilt live and shown

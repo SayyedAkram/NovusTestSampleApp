@@ -143,10 +143,10 @@ One entry per action — an Option A run, its defect hand-off, an Option B fix r
 **Base**: "[base] @ [run base SHA][ → [SHA] at push, compiled, not rerun]"
 **Counts**: "pass [n] · fail [n] · skip [n] · not-automated [n]"
 **Review**: "[local, env and fix-pr only: clean | clean after [n] fix rounds] — Blocker [n] · High [n] · Advisory [n]"
-**Defects**: "logged [n] · no defect logged [n] · deferred [n] · raise later [n] · not raised [n] · already logged [n] · not offered [n]"
+**Defects**: "logged [n] · no defect logged [n] · deferred [n] · not raised [n] · already logged [n] · not offered [n]"
 **Automation branch**: "automation/<TICKET-ID>-<title>[-r<n>]"
 **PR**: "[URL] | not raised — merge check | fix round [n] [URL] | merged [URL]"
-**Board**: "[close only: Automation-Verified added; In Testing → Closed (verified) | kept In Testing | Closed, tag only]"
+**Board**: "[close only: automation-verified added; In Testing → Closed (verified) | kept In Testing | Closed, tag only]"
 ```
 
 **Where the entry is written** — the skill never fails a run over its audit entry:

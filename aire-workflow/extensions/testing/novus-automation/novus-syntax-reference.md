@@ -843,7 +843,7 @@ When the run has failed cases, `## Defects` is a table (NA-10, NA-18) — one ro
 ### 9.13 Defect drafts — `<git-common-dir>/aire-novus-defects/<TICKET-ID>.md` (per story, never committed)
 
 One section per candidate; `State` is one of `pending`, `logged: Bug <id>`, `no defect logged`,
-`deferred — <reason>`, `raise later`, `not raised`. `## Defects` in the summary uses the same states (a
+`deferred — <reason>`, `not raised`. `## Defects` in the summary uses the same states (a
 deferred case's reason goes in its `Reason` column), plus `already logged: Bug <id>`,
 `not offered — <label>` and `not offered — fix round`.
 

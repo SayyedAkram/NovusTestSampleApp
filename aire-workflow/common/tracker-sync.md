@@ -189,8 +189,8 @@ Project Resolution.
 
 **Reading tags live**: the same `az boards work-item show --id X --project "{PROJECT}" -o json` call
 returns `fields."System.Tags"` — the tags separated by `;` (the field is absent when the item has
-none). Split on `;`, trim each one and compare ignoring case, as ADO does: `automation-verified` is
-`Automation-Verified`. Read tags only live, never from a local file. Used by `/novus-automate`
+none). Split on `;`, trim each one and compare ignoring case, as ADO does: `Automation-Verified` (the
+older spelling) is `automation-verified`. Read tags only live, never from a local file. Used by `/novus-automate`
 (`extensions/testing/novus-automation/novus-automation.md` NA-02, NA-19).
 
 **Adding a tag** (`/novus-automate` Option C only — NA-20): read the tags live, then write the whole

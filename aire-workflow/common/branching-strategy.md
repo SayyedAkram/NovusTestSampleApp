@@ -464,7 +464,7 @@ after its own code PR merged, so the check normally passes.
 
 Humans approve and merge the Automation PR under the Base Branch's policy. AIRE never merges it. Once it
 has merged, the story appears in Option C's list (`extensions/testing/novus-automation/novus-automation.md`
-NA-20), which tags it `Automation-Verified`. A later change to the tests starts a new round (Section 8.1).
+NA-20), which tags it `automation-verified`. A later change to the tests starts a new round (Section 8.1).
 
 ### 8.6 Applying the review on an Automation PR (Option B)
 

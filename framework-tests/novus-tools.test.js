@@ -414,7 +414,7 @@ const BOARD = [
   boardItem(4823, 'User Story', 'Active', 'In Testing'),                                    // B (open PR, new comment)
   boardItem(4824, 'User Story', 'Active', 'In Testing'),                                    // waiting (all answered)
   boardItem(4825, 'User Story', 'Closed', 'Closed'),                                        // C (merged)
-  boardItem(4826, 'User Story', 'Closed', 'Closed', 'Automation-Verified; ve-verified'),    // done: nowhere
+  boardItem(4826, 'User Story', 'Closed', 'Closed', 'automation-verified; ve-verified'),    // done: nowhere
   boardItem(4827, 'Bug', 'Active', 'In Testing'),                                           // bugs never
   boardItem(4828, 'User Story', 'Active', 'Bug fixing'),                                    // Bug fixing: nowhere
   boardItem(4900, 'Enhancement', 'Active', 'In Testing'),                                   // A, from its cycle branch
@@ -465,10 +465,23 @@ test('lists: A, B, C and waiting are sorted from plans, PRs and the board', () =
   assert.strictEqual(r.A.find((e) => e.id === '4900').plan.folder, 'test-plans/4900-csv-export');
 });
 
-test('lists: bugs, other statuses and Automation-Verified stories are never offered', () => {
+test('lists: bugs, other statuses and automation-verified stories (any spelling) are never offered', () => {
   const r = menu();
   const all = [...r.A, ...r.B, ...r.C, ...r.waiting].map((e) => e.id);
   for (const id of ['4826', '4827', '4828']) assert.ok(!all.includes(id), `${id} must not be listed`);
+});
+
+test('lists: the older Automation-Verified spelling still counts as tagged', () => {
+  const plansText = `${PLANS}
+origin/develop	test-plans/4800-items/4829-item-notes/e2e-test-steps.md`;
+  const prs = [...PRS, autoPr(18, 'automation/4829-item-notes', 'MERGED')];
+  const untagged = menu({ plansText, prs, board: [...BOARD, boardItem(4829, 'User Story', 'Active', 'In Testing')] });
+  assert.ok(ids(untagged.C).includes('4829'), 'untagged with a merged PR goes to C');
+  for (const tags of ['Automation-Verified', 'automation-verified', ' AUTOMATION-VERIFIED ; ve-verified']) {
+    const r = menu({ plansText, prs, board: [...BOARD, boardItem(4829, 'User Story', 'Active', 'In Testing', tags)] });
+    const all = [...r.A, ...r.B, ...r.C, ...r.waiting].map((e) => e.id);
+    assert.ok(!all.includes('4829'), `tagged "${tags}" must not be listed`);
+  }
 });
 
 test('lists: an open PR wins over a merged earlier round; a merged round alone goes to C', () => {
