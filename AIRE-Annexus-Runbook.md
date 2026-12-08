@@ -1253,23 +1253,44 @@ the URL on one line:
 - **Credentials**: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
   the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from. The value is the
   test account's for the environment under test (ask your test-data owner), never a production one.
-  Once the plan is read, the run lists any that are unset, prints the commands below with the real
-  name filled in, and asks: **A) Stop** (set them, restart, run again) or **B) Continue** (those cases
-  end `not-automated`). It never asks for, or runs anything with, a value. Run the commands in your own
-  terminal, not in the chat — each asks for the value without showing it:
+  Once the plan is read, the run lists any that are unset, prints the commands for your operating
+  system — one per terminal — with the real name filled in, and asks: **A) Stop** (set them, restart,
+  run again) or **B) Continue** (those cases end `not-automated`). It never asks for, or runs anything
+  with, a value. Run the block for the terminal you use, in that terminal, not in the chat — each asks
+  for the value without showing it:
 
-  Windows (PowerShell):
+  Windows, PowerShell:
 
   ```powershell
   $v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString
   [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
   ```
 
-  macOS (`~/.zshrc`; on Linux use `~/.bashrc`):
+  Windows, Command Prompt:
+
+  ```bat
+  powershell -NoProfile -Command "$v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString; [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User')"
+  ```
+
+  Windows, Git Bash (it still stores a Windows user variable, which is what Claude Code reads):
+
+  ```bash
+  printf 'AUT_ADMIN_TOKEN: '; read -rs v; echo
+  V="$v" powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', \$env:V, 'User')"; unset v
+  ```
+
+  macOS and Linux, zsh or bash — the profile is `~/.zshrc` for zsh (the macOS default), `~/.bashrc`
+  for bash on Linux (the Linux default) and `~/.bash_profile` for bash on macOS:
 
   ```bash
   printf 'AUT_ADMIN_TOKEN: '; stty -echo; read -r v; stty echo; echo
   printf 'export AUT_ADMIN_TOKEN=%q\n' "$v" >> ~/.zshrc; unset v
+  ```
+
+  macOS and Linux, fish:
+
+  ```fish
+  read -s -P 'AUT_ADMIN_TOKEN: ' v; set -Ux AUT_ADMIN_TOKEN $v; set -e v
   ```
 
   Then quit Claude Code completely (the desktop app too, not only its window), reopen it and run

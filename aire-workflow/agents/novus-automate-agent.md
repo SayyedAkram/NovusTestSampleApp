@@ -54,8 +54,7 @@ from `extensions/testing/novus-automation/novus-tools.cjs` (written `<tools>`). 
 /novus-automate
 ```
 
-No arguments. Anything typed after the command (a story ID, `--url`, or an old flag such as
-`--fix-pr`, `--publish` or `--check-defects`) is ignored with one line — "/novus-automate now opens a
+No arguments. Anything typed after the command is ignored with one line — "/novus-automate opens a
 menu; you choose the story and the URL there." — and the menu opens.
 
 ---
@@ -214,21 +213,31 @@ per rerun. Any stop in this step goes back to Step 1.
 4. **Credentials pre-check (NA-15 item `credentials`)** — derive each selected case's `<ROLE>` with
    NA-06's rule and list the `AUT_<ROLE>_*` variables it will use (`AUT_<ROLE>_TOKEN` for API cases with
    a token). Test each one without printing it: `node -e "process.exit(process.env.<NAME> ? 0 : 1)"`.
-   Any unset → show how to set them, then ask once (an inline one-line prompt). For each unset
-   variable, print the reference section 1.2 `credentials` block for this operating system with
-   `<NAME>` replaced, and its prose in one line (where the value comes from, the hidden prompt, the
-   restart):
+   Any unset → show how to set them, then ask once (an inline one-line prompt). Read the operating
+   system with `node -p process.platform` (`win32` → windows, `darwin` → macos, anything else → linux).
+   For each unset variable, print **every** reference section 1.2 `credentials` block for that
+   operating system — one per terminal, each under its terminal's label — with `<NAME>` replaced, and
+   the prose in one line (where the value comes from, the hidden prompt, the restart). The person uses
+   the block for the terminal they have open. Windows example:
 
    ```text
    These selected cases need credentials that are not set:
     - AUT_ADMIN_TOKEN — TC-API-01, TC-API-02 (role "admin user")
 
-   To set AUT_ADMIN_TOKEN, run this in your own PowerShell window (not in this chat). It asks for the
-   value without showing it; use the admin test account's token for this environment, never a
-   production one:
+   To set AUT_ADMIN_TOKEN, run the block for your terminal in your own terminal window (not in this
+   chat). It asks for the value without showing it; use the admin test account's token for this
+   environment, never a production one:
 
+   PowerShell:
      $v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString
      [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
+
+   Command Prompt:
+     powershell -NoProfile -Command "$v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString; [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User')"
+
+   Git Bash:
+     printf 'AUT_ADMIN_TOKEN: '; read -rs v; echo
+     V="$v" powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', \$env:V, 'User')"; unset v
 
    Then quit Claude Code completely, reopen it and run /novus-automate again.
 

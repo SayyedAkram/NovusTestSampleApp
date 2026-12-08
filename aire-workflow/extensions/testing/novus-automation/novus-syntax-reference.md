@@ -47,7 +47,8 @@ section 1.2 commands are for a person setting up a machine.
 ### 1.2 Install commands
 
 The install commands for a person setting up a machine, one block per item and operating system
-(`any` = every system). Windows blocks are PowerShell; the others are POSIX shell. `<folder>` is a
+(`any` = every system). Windows blocks are PowerShell and the others POSIX shell, except `credentials`,
+which has a block for each common terminal. `<folder>` is a
 folder of your choice. A `winget` command accepts the package's license terms.
 
 #### `node` — windows
@@ -210,42 +211,94 @@ Code and reruns `/novus-automate`.
 claude mcp add playwright -- npx @playwright/mcp@0.0.86
 ```
 
+#### `credentials` — any
+
+Never run by the agent: the person runs it in their own terminal (not in the chat), once per variable,
+with `<NAME>` replaced by the variable the run named (for example `AUT_ADMIN_TOKEN`). The value is the
+test account's username, password or token for that role in the environment under test — from the
+team's test-data owner, never a production account. It is typed at a hidden prompt, so it never appears
+on the command line, in shell history or in the chat. Claude Code sees it after a full restart (quit
+the desktop app, not only the window). The run prints every block for the person's operating system,
+each labelled with its terminal; the person uses the one for the terminal they have open.
+
 #### `credentials` — windows
 
-Never run by the agent: the person runs it in their own PowerShell window, once per variable, with
-`<NAME>` replaced by the variable the run named (for example `AUT_ADMIN_TOKEN`). The value is the test
-account's username, password or token for that role in the environment under test — from the team's
-test-data owner, never a production account. It is typed at a hidden prompt, so it never appears on the
-command line, in shell history or in the chat. It is stored as a user environment variable; Claude Code
-sees it after a full restart (quit the desktop app, not only the window).
+Each block stores a user environment variable, whatever the terminal: Command Prompt and Git Bash hand
+the value to PowerShell, because only a Windows user variable reaches Claude Code.
+
+PowerShell:
 
 ```powershell
 $v = Read-Host '<NAME>' -AsSecureString
 [Environment]::SetEnvironmentVariable('<NAME>', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
 ```
 
+Command Prompt:
+
+```bat
+powershell -NoProfile -Command "$v = Read-Host '<NAME>' -AsSecureString; [Environment]::SetEnvironmentVariable('<NAME>', [Net.NetworkCredential]::new('', $v).Password, 'User')"
+```
+
+Git Bash (the value goes to PowerShell through the environment, never on its command line):
+
+```bash
+printf '<NAME>: '; read -rs v; echo
+V="$v" powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('<NAME>', \$env:V, 'User')"; unset v
+```
+
 #### `credentials` — macos
 
-Never run by the agent: the person runs it in their own terminal, as for Windows. It appends an
-`export` line to `~/.zshrc`, where the value is stored as plain text (`%q` quotes any character in
-it); restart Claude Code afterwards.
+zsh and bash append an `export` line to the shell's profile, where the value is stored as plain text
+(`%q` quotes any character in it); fish stores a universal variable.
+
+zsh (the default):
 
 ```bash
 printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
 printf 'export <NAME>=%q\n' "$v" >> ~/.zshrc; unset v
 ```
 
+bash:
+
+```bash
+printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
+printf 'export <NAME>=%q\n' "$v" >> ~/.bash_profile; unset v
+```
+
+fish:
+
+```fish
+read -s -P '<NAME>: ' v; set -Ux <NAME> $v; set -e v
+```
+
 #### `credentials` — linux
 
-As for macOS, with `~/.bashrc`.
+As for macOS, with bash's profile in `~/.bashrc`.
+
+bash (the default):
 
 ```bash
 printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
 printf 'export <NAME>=%q\n' "$v" >> ~/.bashrc; unset v
 ```
 
-To remove a value later: Windows `[Environment]::SetEnvironmentVariable('<NAME>', $null, 'User')`;
-macOS and Linux, delete its `export` line from the profile.
+zsh:
+
+```bash
+printf '<NAME>: '; stty -echo; read -r v; stty echo; echo
+printf 'export <NAME>=%q\n' "$v" >> ~/.zshrc; unset v
+```
+
+fish:
+
+```fish
+read -s -P '<NAME>: ' v; set -Ux <NAME> $v; set -e v
+```
+
+To remove a value later: Windows, in PowerShell,
+`[Environment]::SetEnvironmentVariable('<NAME>', $null, 'User')` (from Command Prompt or Git Bash, run it
+through `powershell -NoProfile -Command "…"`); zsh and bash, delete its `export` line from the profile;
+fish, `set -Ue <NAME>`.
 
 Items with no block for an operating system (`gh` and `az` on Linux, `maven-central`) point the person
 to the item's own documentation: <https://cli.github.com>,
