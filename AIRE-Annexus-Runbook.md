@@ -1390,6 +1390,280 @@ actual result and evidence, the fields `/raise-defect` asks for.
 The developer then fixes it with `epic-bugfix` (while the Epic is open) or `ticket-implement`
 (otherwise).
 
+## 6.5 Novus Test Automation
+
+`/novus-automate` turns a story's **approved** manual test plan into Novus automated tests under
+`tests/e2e/`, runs them once against a URL you give it, records the result per test case, and looks
+after the story's Automation PR until it merges. It is not sign-off. The only status it moves is
+In Testing → Closed, in Option C, when you choose it. Rules: `aire-workflow/extensions/testing/novus-automation/`.
+
+### 6.5.1 Machine setup — done once, by you
+
+`/novus-automate` assumes the machine is ready. It never checks, installs or asks about prerequisites:
+every tool runs from your `PATH`, and a missing one shows up as the error of the first command that
+needs it — the run names the tool and stops. You need:
+
+| Item | Needed |
+|---|---|
+| Node.js (with npx) | 18 or later |
+| Git | 2.17.0 or later |
+| Java | 17–21 (22 or later cannot build the pinned Novus) |
+| Maven, running on Java 17–21 | 3.6.3 or later, on `PATH` |
+| Pinned Novus in your local Maven repository | `1.0.0-aire-<sha7>` |
+| A Novus clone (`NOVUS_HOME`) | only while the pinned Novus is not installed yet |
+| Playwright's Chromium | the build for Playwright 1.46.0 |
+| Browser MCP | `@playwright/mcp@0.0.86` connected to Claude Code |
+| GitHub CLI signed in, or Azure CLI with `azure-devops` | the repo host of `origin` |
+| `az login` / `az devops login` | always: the menu reads the board |
+| Test credentials `AUT_<ROLE>_*` | checked per story, once the plan's cases are known (6.5.3) |
+
+The install commands for each item and operating system are in `novus-syntax-reference.md` section
+1.2 (winget, brew, the checksum-verified Apache Maven archive, a Novus clone, the pinned Novus install,
+the Playwright browser install, `claude mcp add`). Put every tool on your `PATH` (Maven unpacked into a
+folder: add its `bin` folder) and restart Claude Code.
+
+### 6.5.2 Availability — nothing to enable
+
+`/novus-automate` is part of every AIRE project. Requirements Analysis asks no question about it and
+there is nothing to enable. It runs only when someone types `/novus-automate`; no other workflow loads
+its rules. A `Novus Test Automation` row left in an older cycle's `## Extension Configuration` is
+ignored.
+
+### 6.5.3 Running it — the menu
+
+```text
+/novus-automate
+```
+
+No arguments. It opens a menu and comes back to it after every action:
+
+```text
+Novus Automation — what would you like to do?
+ A) Stories that can be automated
+ B) Stories with an Automation PR pending (open review comments)
+ C) Stories whose Automation PR has merged
+ D) Exit
+```
+
+Every list is read fresh from origin and the board each time it is shown. Each list takes exactly
+**one** choice — one number or one story ID; an answer with two choices, or one not in the list, is
+asked once more, and a second one goes back to the menu. Each list ends with `X) Exit`. Bugs are never
+listed.
+
+**A — Stories that can be automated**: stories and enhancements that are **In Testing** or **Closed**,
+not tagged `automation-verified`, with an approved test plan and no open or merged Automation PR. The
+Verification Engineer does not have to verify the story first. Type the number or the story ID and
+the URL on one line:
+
+```text
+1 http://localhost:3000
+4822 https://dev.example.com
+```
+
+(no URL → it asks once; `--api-url <url>` may follow when the API is on another host).
+
+- **Local** (`localhost`, `127.0.0.1`, `[::1]`, `*.localhost`): no allow-list needed; never sign-off.
+- **Env** (any other host): the host must be in the Base Branch's allow-list (6.5.4).
+- **Credentials**: set `AUT_<ROLE>_USERNAME`, `AUT_<ROLE>_PASSWORD` or `AUT_<ROLE>_TOKEN` for each account
+  the cases use ("admin user" → `ADMIN`), in the environment Claude Code starts from. The value is the
+  test account's for the environment under test (ask your test-data owner), never a production one.
+  Once the plan is read, the run lists any that are unset, prints the commands below with the real
+  name filled in, and asks: **A) Stop** (set them, restart, run again) or **B) Continue** (those cases
+  end `not-automated`). It never asks for, or runs anything with, a value. Run the commands in your own
+  terminal, not in the chat — each asks for the value without showing it:
+
+  Windows (PowerShell):
+
+  ```powershell
+  $v = Read-Host 'AUT_ADMIN_TOKEN' -AsSecureString
+  [Environment]::SetEnvironmentVariable('AUT_ADMIN_TOKEN', [Net.NetworkCredential]::new('', $v).Password, 'User'); Remove-Variable v
+  ```
+
+  macOS (`~/.zshrc`; on Linux use `~/.bashrc`):
+
+  ```bash
+  printf 'AUT_ADMIN_TOKEN: '; stty -echo; read -r v; stty echo; echo
+  printf 'export AUT_ADMIN_TOKEN=%q\n' "$v" >> ~/.zshrc; unset v
+  ```
+
+  Then quit Claude Code completely (the desktop app too, not only its window), reopen it and run
+  `/novus-automate` again. At sign-in screens the skill hands you the browser — it never types a
+  password.
+- **The run** walks each case in the browser, generates the tests, compiles and scans them, **reviews
+  the code** (6.5.10) and runs them once,
+  then shows the counts (pass, fail, did not run, not-automated), commits `tests/e2e/automation/<TICKET-ID>.md`
+  and `<TICKET-ID>.runs.md` on `automation/<TICKET-ID>-<title>`, and **raises the Automation PR**
+  (`[AUTOMATION][<TICKET-ID>] Novus tests — <title>`) right away.
+- **Failed cases** → the defect hand-off (6.5.9), then back to the menu.
+
+**B — Stories with an Automation PR pending**: stories that are In Testing or Closed whose Automation
+PR is open and has review comments nobody has answered yet. Pick one; see 6.5.7. When none is left:
+"All Automation PRs are updated."
+
+**C — Stories whose Automation PR has merged**: stories that are In Testing or Closed, not yet tagged
+`automation-verified`, whose Automation PR has merged. Pick one:
+
+- **Closed** story → it adds the **`automation-verified`** tag on the board (keeping the other tags).
+  That's all.
+- **In Testing** story → it asks first, before changing anything:
+
+  ```text
+  Story 4825 is In Testing and its Automation PR has merged. What should I do?
+   A) Tag it automation-verified and close it (move to Closed)
+   B) Tag it automation-verified and keep it In Testing
+   X) Exit — back to the menu (nothing changes)
+  ```
+
+  **A** adds the tag, then moves the story to Closed on the board and in the Story Tracker (verified).
+  **B** adds the tag only and leaves the story for the Verification Engineer (`ve-list-work`). **X**
+  goes back to the menu with nothing changed; the story stays in this list for next time.
+- After A, B or a Closed story, the list is refreshed and shown again; when it is empty, you are back
+  at the menu. A story with an open bug is in Bug fixing, so it is never listed.
+- The Parent Epic is never checked or closed here: when every story is Closed, close the Epic on the
+  board yourself.
+
+Run the generated tests yourself:
+`mvn -f tests/e2e/pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url>`.
+
+### 6.5.4 Adding an allowed host
+
+Edit `aut.allowedHosts` (comma-separated host names) in
+`tests/e2e/src/test/resources/application-test.properties` and merge it through a normal reviewed PR.
+The skill reads the list only from the Base Branch. Listing a host accepts automated writes there,
+including while testing by hand. Never list a production host.
+
+### 6.5.5 Moving the Novus pin (maintainers)
+
+Follow `novus-syntax-reference.md` section 11: update the pin, re-check the catalogue, run
+`NOVUS_HOME=<clone> node --test framework-tests/check-novus-reference.test.js` until it passes, and bump
+the AIRE version. Each project's next run raises its `pom.xml` pin and re-compiles every story; a story
+that no longer compiles is named so you can automate it again.
+
+### 6.5.6 Troubleshooting
+
+| Message | What to do |
+|---|---|
+| "<tool> is not installed or not on PATH" | Install it with section 1.2 of the reference (6.5.1), put it on `PATH`, restart Claude Code and run `/novus-automate` again |
+| No browser MCP connected | Run `claude mcp add playwright -- npx @playwright/mcp@0.0.86`, then restart Claude Code |
+| `Azure DevOps refused the board read` (expired or revoked token) | Run `az devops logout`, then `az devops login` with a new Personal Access Token that has **Work Items (Read & Write)** scope (or set `AZURE_DEVOPS_EXT_PAT`), then run again. `az login` alone does not replace a stored token |
+| A story is missing from list A | It must be In Testing or Closed, not tagged `automation-verified`, with a merged test plan and no open or merged Automation PR. Bugs are never listed; a story in Bug fixing returns once it is In Testing again |
+| Host not allowed | Use a loopback URL, or add the host (6.5.4) |
+| `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
+| `missing credentials: AUT_<ROLE>_*` | Set the named variables with the commands in 6.5.3, restart Claude Code and automate the story again |
+| "Code review: … findings are still open after 3 fix rounds" | The tests were not run and no PR was raised. Read the listed findings in `.aire-automation/`; usually the plan needs a change (Verification Engineer, `ve-list-work` Option C) or the page needs a `data-testid`. Then automate the story again |
+| Compile gate failed 3 times, or failed outside this story | Read the reported errors; a pin move or base merge can break another story — automate the named stories again |
+| Leftover automation worktree | Inspect `.aire-automation/`, then `git worktree remove .aire-automation` (`--force` discards it) |
+| Base merge conflict | Resolve it by hand in `.aire-automation/`, commit, and run again |
+| Automation PR not raised — the story's code PR has not merged | The branch is pushed; once the code PR merges, pick the story from Option A again and the PR is raised |
+| Hand-edit conflict | The case changed and its method was edited by hand: merge the change into the method yourself |
+| Audit written in place, uncommitted | Commit `runtime-artifacts/stories/auto-<TICKET-ID>/audit.md` with your next change |
+| Docs push failed | Push the docs branch by hand; the automation branch is unaffected |
+| `pr-fix` refuses an Automation PR | Expected: run `/novus-automate` and choose **B** instead (6.5.7) |
+| Option B: "the Automation PR merged meanwhile" | A merged test is fixed by hand in a normal PR; its method then shows as hand-edited |
+| "Defect raised", but "no defect logged" | Raise it with the Linked story field set (it is pre-filled in the draft), or give the bug ID when asked |
+| A new `automation/<ID>-…-r2` branch appeared | Expected: the previous Automation PR merged, so this run started a new round from the latest Base Branch (6.5.8) |
+| `local <branch> has diverged from origin` | Someone committed to the automation branch on two machines. Inspect `.aire-automation`, push or reset it by hand, then run again |
+| Summary says `Base at push … compiled, not rerun` | The Base Branch moved during the run; the tests compiled against it but ran against the run base |
+| Option C: the tag landed but the move to Closed was refused | The board lists the states the story can move to; move it by hand, or leave it for the Verification Engineer |
+
+### 6.5.7 When the Automation PR has review comments (Option B)
+
+Reviewers comment on the Automation PR (or request changes) as on any PR. Then run `/novus-automate`
+and choose **B**: it lists the stories whose Automation PR has unanswered comments. Pick one.
+
+- It reads every unanswered comment, sorts each one into a class, announces the list, fixes what belongs
+  in the story's own test files, re-checks changed locators on the live page (it asks for the URL when a
+  locator, check or step changes), compiles, reviews the changed code (6.5.10), runs once, pushes to the
+  same branch (the PR updates) and
+  replies to every comment. Your own checkout and branch are never changed.
+- **Not fixed in the code, by design**: a check or step the test plan does not contain (the reply sends
+  it to the Verification Engineer — `ve-list-work` Option C; the next run picks up the merged plan
+  change); a sleep, retry or weaker check (declined, citing the rule); a product defect the test exposed
+  (`/raise-defect`); a method someone edited by hand (left for that person).
+- Failed cases in a fix round are listed in its message and recorded as `not offered — fix round`;
+  raise a defect yourself with `/raise-defect` when one is a product defect.
+- Then the list shows again. One round per pick. Reviewers resolve threads, approve and merge; AIRE
+  never does.
+
+### 6.5.8 Staying on the latest Base Branch
+
+You never need to pull or rebase before `/novus-automate`: it never uses your local Base Branch.
+
+- **Every run starts from origin.** It fetches, cuts or fast-forwards its own `automation/` branch and
+  merges `origin/<base>` into it before generating. Your own checkout and branch are never touched.
+- **After an Automation PR merges**, the next run for that story starts a new round branch,
+  `automation/<ID>-<title>-r2` (then `-r3` …), from the latest Base Branch, so a squash merge or a
+  deleted branch can never cause a conflict.
+- **If the Base Branch moves during the run**, it is merged again before the push and the tests are
+  re-compiled (not re-run); the summary and the PR body say so.
+- **Built on**: the summary, the audit entry and the Automation PR body record the Base Branch commit the
+  tests were built on.
+- **Tests written by hand, outside `/novus-automate`**, are not covered by any of this. Protect the
+  Base Branch with a policy: on GitHub, "Require branches to be up to date before merging"; on Azure
+  Repos, a build-validation policy that compiles `tests/e2e` (`mvn -f tests/e2e/pom.xml test-compile`)
+  and re-runs when the Base Branch changes.
+
+### 6.5.9 Failed tests → defects
+
+When an Option A run has failed cases, it asks:
+
+```text
+Do you want to raise a defect for the failed test cases?
+ A) Yes
+ B) No — back to the menu
+```
+
+On **Yes** it lists the failed cases, one letter each, and you pick **one** at a time:
+
+```text
+Pick ONE failed test case to raise a defect for:
+ A) Failed Test Case — TC-E2E-01 Save an item — Locator expected to contain text: Item stored · Received: Item saved
+ B) Failed Test Case — TC-E2E-04 Delete an item — Expected 1 row, found 2
+```
+
+- **Offered**: only failures labelled *likely product or environment*. A *likely generated test*
+  failure points to Option B; *precondition not met* points to seeding the data. A case that already
+  has an open bug shows as *already logged*.
+- **For the case you pick** it shows the draft with every `/raise-defect` field — project, title,
+  description (its last line is `Novus ref: <ID>/<TC-ID>`), steps to reproduce, expected and actual
+  result, suggested severity, attachments (the screenshot and error, copied to
+  `.git/aire-novus-evidence/`), linked story. Open a **new Claude Code window**, run `/raise-defect` and
+  paste it. Raising it moves the story to **Bug fixing**; the menu lists the story again once it is In
+  Testing.
+- **Come back** and answer *A) Defect raised* — it finds the bug by its `Novus ref:` line among the
+  story's linked work items — or *B) Deferred* — it asks for the reason in one line.
+- Each answer is recorded in the summary's `## Defects` (state and reason) and pushed to the Automation
+  PR. The list then shows the cases still open; the same letters stay with the same cases. There is no
+  "raise later" choice: to put a case off, answer *Deferred* and give the reason. Two invalid answers
+  in a row go back to the menu and record the cases still open as `not raised`.
+- When every case is handled it says so and returns to the menu. It never creates a work item itself and
+  never closes an AIRE cycle.
+
+### 6.5.10 The code review before the tests run
+
+Before the generated tests run, and so before the Automation PR is raised or updated, the run reviews
+the code it generated (Option A) or changed (Option B), the way AIRE's own code review checks a
+story's code — against the approved manual test plan instead of the acceptance criteria, plus the
+Security Baseline limited to these files (rule NA-21):
+
+| Part | What is checked |
+|---|---|
+| The test matches its manual case | One test per selected case; every step, in order; a real check for every expected result and pass/fail condition; test data as written; preconditions checked read-only; cleanup only of what the test created; the right reason for every not-automated case |
+| No false results | No test can pass without checking; waits instead of fixed pauses; locators as found on the live page; tests independent of each other |
+| Its own files only | Only the story's own test files changed; Novus names and layout; hand-edited tests left alone |
+| Security Baseline | No password, token, user name or URL in the code; nothing logs a secret; no certificate or storage shortcuts; no real personal data |
+| The record | The summary lists every case, and each case's check count matches its test |
+
+- **Blocker** and **High** findings are fixed in the story's own files, then compiled, scanned and
+  reviewed again — at most **3 fix rounds**. **Advisory** findings (style, Medium or Low security
+  points) are only recorded.
+- **Still open after 3 rounds** → the run stops: no test run, no commit, no pull request. The message
+  lists each open finding.
+- **Zero findings is a normal result.** The review never invents a finding.
+- **Where to see it**: the run's message (`Code review: clean …`), the summary's `## Code Review`
+  section (verdict, rounds and every finding), the Automation PR's description and the audit entry.
+- It is not a substitute for people: the Automation PR is still reviewed, approved and merged by people.
+
 
 ---
 

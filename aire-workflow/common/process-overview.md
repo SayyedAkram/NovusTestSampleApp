@@ -64,6 +64,7 @@ flowchart TD
     subgraph veTRACK["ve TRACK — parallel, not a phase"]
         BT["Test Plan execution<br/>plans written at the STOP checkpoint<br/><b>manual, by the ve</b>"]
         QS["Verification Engineer Sign-off<br/>In Testing → Closed or Bug fixing<br/><b>ve-list-work</b>"]
+        NA["Novus automation<br/>approved plan → Novus tests, never sign-off<br/><b>ON DEMAND — /novus-automate</b>"]
     end
     
     Start --> WD
@@ -90,6 +91,7 @@ flowchart TD
     SPECS -.->|plans already written & approved| BT
     BT -.->|repeat per story| BT
     BT --> QS
+    BT -.->|optional| NA
     CG --> QS
     QS --> End(["Complete"])
     
@@ -110,6 +112,7 @@ flowchart TD
     style NFRA fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
     style NFRD fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
     style ID fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style NA fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
     style PLANNING fill:#BBDEFB,stroke:#1565C0,stroke-width:3px, color:#000
     style IMPLEMENTATION fill:#C8E6C9,stroke:#2E7D32,stroke-width:3px, color:#000
     style veTRACK fill:#B2DFDB,stroke:#00695C,stroke-width:3px, color:#000

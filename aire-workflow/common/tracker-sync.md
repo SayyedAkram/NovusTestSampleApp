@@ -202,6 +202,19 @@ name back to the canonical status through the Status Map. An unmapped name is re
 it re-runs the board check (`common/status-model.md` Section 5), since columns can be added after
 Project Resolution.
 
+**Reading tags live**: the same `az boards work-item show --id X --project "{PROJECT}" -o json` call
+returns `fields."System.Tags"` — the tags separated by `;` (the field is absent when the item has
+none). Split on `;`, trim each one and compare ignoring case, as ADO does: `Automation-Verified` (the
+older spelling) is `automation-verified`. Read tags only live, never from a local file. Used by `/novus-automate`
+(`extensions/testing/novus-automation/novus-automation.md` NA-02, NA-19).
+
+**Adding a tag** (`/novus-automate` Option C only — NA-20): read the tags live, then write the whole
+list back with the new one added, so no existing tag is lost:
+`az boards work-item update --id X --project "{PROJECT}" --fields "System.Tags=<existing tags>; <new tag>"`
+(`<existing tags>` exactly as read; the tag alone when there were none). **Verify** by reading the tags
+live again: the new tag and every earlier one must be there. A tag is not a status: it never touches
+the Story Tracker.
+
 **Sync rule**:
 - Every status change moves the work item via the commands above AND the local Story Tracker.
   VERIFY the transition landed (re-read the item) before considering the change complete. A rejected
@@ -307,7 +320,8 @@ Regex extraction of an ID from commit subjects / PR titles / branch names (used 
 `epic/<EPIC-ID>-<kebab-title>`, `story/<N.M>-<kebab-title>` (the Story ID `N.M` is the prefix — a bare
 work item number reads poorly as one; mention the Tracker ID in the branch's PR body),
 `remediate/<n>-<kebab-title>` (remediation story `Remediate-<n>`), `bug/<TICKET-ID>-<kebab-title>`,
-`enhancement/<TICKET-ID>-<kebab-title>`.
+`enhancement/<TICKET-ID>-<kebab-title>`, and — Novus automation only — `automation/<TICKET-ID>-<kebab-title>`,
+at most 60 characters (`common/branching-strategy.md` Section 8).
 
 ---
 

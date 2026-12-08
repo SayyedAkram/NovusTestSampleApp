@@ -68,6 +68,8 @@
 - Test Plan (per story, via `/ve-implement`) — manual test steps for every applicable test plan, derived from the story's acceptance criteria; never reads application source code. The framework already generated every story's plan at the STOP CHECKPOINT, by invoking this same skill in WORKFLOW MODE, so a standalone run refreshes or extends an existing plan
 - Verification Engineer Sign-off (via `ve-list-work`, on the epic branch) — lists stories and bugs by live status; closes a tested story (`In Testing → Closed`) or sends it to `Bug fixing`, and closes or reopens retested bugs (`common/status-model.md`)
 
+**On-demand tooling** (always available, runs only when typed, never a stage, never sign-off): `/novus-automate` reads a story's approved manual test plan and generates Novus automated tests under `tests/e2e/` (`extensions/testing/novus-automation/novus-automation.md`).
+
 **Outputs**: Per-story manual test plans and AC→test-case coverage matrices
 
 ---
@@ -164,6 +166,32 @@ A status move a person makes in the tracker's own UI and AIRE never makes: a sto
 
 ### R6 — Conflict-Free Independence
 The HARD rule that two stories with no `requires` path between them never create, modify, delete or rename the same file, so their PRs can never conflict. Each story declares its paths in a `**Touches**:` line. Enforced when the stories are generated, by the Dependency Graph stage, at the STOP CHECKPOINT, and by the build-time check before every story commit and PR. See `planning/dependency-graph-generation.md`.
+
+## Novus Automation Terms (`extensions/testing/novus-automation/`)
+
+### Automation Branch and Automation Worktree
+`automation/<TICKET-ID>-<title>` — one branch per story, cut from the Base Branch, written only by `/novus-automate` and only under `tests/e2e/`. It is checked out beside the developer's own tree as the `.aire-automation/` worktree, excluded through `.git/info/exclude`. See `common/branching-strategy.md` Section 8.
+
+### Automation PR (`[AUTOMATION]`)
+The PR that carries a story's generated Novus tests into the Base Branch, raised by `/novus-automate` Option A right after the run (its merge check is a guard). Option B applies its review; once it merges, Option C tags the story `automation-verified`.
+
+### `automation-verified`
+The board tag `/novus-automate` Option C adds to a story whose Automation PR has merged. For a story still `In Testing`, Option C asks first — before the tag — whether to close it, keep it `In Testing`, or exit with nothing changed.
+
+### Automation Summary and Run Log
+`tests/e2e/automation/<TICKET-ID>.md` accounts for every case in the story's in-scope plan files (state, reason, test method) and records the code review. `tests/e2e/automation/<TICKET-ID>.runs.md` gets one appended row per run. Both are committed with the tests.
+
+### Novus code review
+The review `/novus-automate` runs on the code it generated or changed, after compile and scan and before the tests run (`novus-automation.md` NA-21): plan fidelity, false results, own files only, the diff-scoped Security Baseline and the record. Blocker and High findings are fixed, at most 3 fix rounds; still open → no run and no Automation PR. It never replaces the people who review and merge the Automation PR.
+
+### Local mode / Env mode
+Local mode: every target host is loopback, so the board check is skipped and the run is never Verification Engineer sign-off. Env mode: any other host — it must be on the Allowed Hosts list, and the story must be in a status after deploy.
+
+### Allowed Hosts
+`aut.allowedHosts` in `tests/e2e/src/test/resources/application-test.properties`, always read from the Base Branch. Adding a host takes a reviewed, merged PR. Production hosts are never listed.
+
+### Novus pin
+The one Novus commit the AIRE syntax reference was written against, installed locally as version `1.0.0-aire-<sha7>` and recorded in each project's `tests/e2e/pom.xml`.
 
 ## Terminology Guidelines
 

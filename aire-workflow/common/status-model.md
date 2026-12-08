@@ -38,6 +38,7 @@ Tracker (an `epic-bugfix` bugfix story, a bug cycle's ticket) uses the bug set.
 | S7 | `In Testing` → `Bug fixing` | Verification Engineer, rejecting with `ve-list-work` Option B — or `raise-defect` with this story as the Linked story | `ve-list-work`: confirm-first, and a rejection hands straight to `raise-defect` with the story linked. `raise-defect`: automatic once the defect is approved (also from `Ready for Testing`), verified and announced |
 | S8 | `Bug fixing` → `Ready for Testing` | Developer, **manually on the board**, once every linked bug is `Resolved` (fixed, merged, deployed to DEV) | **None.** `ve-list-work` Option A flags a story whose linked bugs are all `Resolved` or `Closed` |
 | S9 | `Bug fixing`, `Ready for Testing` or `In Testing` → `Closed` | Verification Engineer, closing the story's **last open linked bug** with `ve-list-work` Option B — a passed retest (B8) or agreed not a bug (B5) | Made with the bug's move, in the same confirm-first plan — never asked separately — and only once the bug's `Closed` is verified and every other bug linked to the story is `Closed` |
+| S10 | `In Testing` → `Closed` | The person running `/novus-automate` Option C, once the story's Automation PR has merged (`extensions/testing/novus-automation/novus-automation.md` NA-20) | Confirm-first: before anything is written, Option C asks "Tag it and close it, tag it and keep it In Testing, or exit?" and moves only on close (after the `automation-verified` tag). Verified and applied to the Story Tracker too. The Parent Epic is never checked or moved here — closing it is manual on the board. A story with an open linked bug is in `Bug fixing`, so it is never offered |
 
 Otherwise the Verification Engineer moves it to `In Testing` again (S5) and retests the story and its
 bugs together.
@@ -169,12 +170,18 @@ triggers a tracker call.
 **Merge state is never inferred from status** — whether a story's code is merged is decided by its
 PR (`common/tracker-sync.md` Section 4.1).
 
+**The `automation-verified` tag is not a status.** `/novus-automate` Option C adds it on the board, in
+the work item's Tags, once the story's Automation PR has merged (`common/tracker-sync.md` Section 4
+"Adding a tag"); nothing removes it. `/novus-automate` reads tags live ("Reading tags live") and
+automates a story or enhancement that is `In Testing` or `Closed` and does not carry it — never a bug
+(`extensions/testing/novus-automation/novus-automation.md` NA-02, NA-19).
+
 ---
 
 ## 7. Rules
 
 - Only S1, S2, B1, B2, B4, `raise-defect`'s S7 and the Epic `In Progress` moves are automatic. S5
-  is made only for the stories the Verification Engineer names in `ve-list-work` Option A. S6,
+  is made only for the stories the Verification Engineer names in `ve-list-work` Option A. S6, S10,
   `ve-list-work`'s S7, S9, B3, B5, B8, B9 and Epic `Closed` are confirm-first. S4, S8 and B7 are
   **manual on the board — AIRE never makes them**, not even when asked inside a workflow run; it tells the person to move the item on the
   board.

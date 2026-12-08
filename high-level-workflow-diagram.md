@@ -47,6 +47,8 @@ flowchart TD
 
     MORE -->|Yes| SIGNOFF["<div style='text-align:left'><b>Human approval gate</b><br/><b>Story Testing (ve-list-work, ve-validate, ve-regression)</b><br/>- The <b>Verification Engineer</b> runs <b>ve-list-work</b> Option A to see which stories are <b>Ready for Testing</b><br/>- The <b>Verification Engineer</b> moves the story to <b>In Testing</b> (on the board manually, or with <b>ve-list-work</b> Option A)<br/>- Then, for that story, the <b>Verification Engineer</b> runs <b>/ve-validate</b> and then <b>/ve-regression</b>, one story at a time: the skills read the story's test plan and go through the merged code on the base branch to check it is built the way each test case says, run the unit and API contract tests, and the integration (if applicable), end-to-end (if applicable) and accessibility (if applicable) tests, check coverage and the quality gates, compare the results with an earlier run to find anything else that broke, and write a <b>validation report</b> and a <b>regression report</b> into the story's folder under <b>test-plans/</b><br/>- The <b>Verification Engineer</b> reads the reports, checks on the DEV environment that every acceptance criterion of the story is met correctly, and decides whether the story is approved or rejected, and records it with <b>ve-list-work</b> Option B: approved, the story moves to <b>Closed on the board automatically</b><br/>- If they find a bug, the story is rejected by the <b>Verification Engineer</b> (<b>Story moves to Bug fixing status on the board automatically </b>) and they log the bug via <b>/raise-defect skill</b>"]
 
+    SPECS -.->|"on demand, once a story can be reached locally or on an allowed environment"| NOVUS["<div style='text-align:left'><b>Novus test automation (on demand)</b><br/>- A developer or the <b>Verification Engineer</b> runs <b>/novus-automate</b> and picks from its menu<br/>- A) For a story In Testing or Closed, AIRE walks the approved manual test plan in a browser, generates <b>Novus</b> tests under <b>tests/e2e/</b>, compiles them, <b>reviews the code</b> against the plan and the Security Baseline (Blocker and High fixed, at most 3 rounds), runs them once, and records every case's result<br/>- The tests go to the <b>base branch</b> in their own [AUTOMATION] pull request, raised right after the run<br/>- B) Applies review comments on that pull request; C) tags the story automation-verified once it merges<br/>- Never Verification Engineer sign-off</div>"]
+
     SIGNOFF --> EPIC_PR["<div style='text-align:left'><b>Epic Release (after every story is Closed)</b><br/>- Intent architect runs <b>/archive-epic on the epic branch</b><br/>- AIRE creates a <b>release archive</b>; the test plans stay on the base branch<br/>- AIRE raises the final Epic pull request, which carries only the archive</div>"]
 
     EPIC_PR --> COMPLETE["<div style='text-align:left'><b>Human approval gate</b><br/>Epic PR is merged manually<br/>- On the base branch, the user runs <b>stitch-delta</b> (or <b>stitch-delta-local</b>) once more to update the reverse engineering documents from the cycle's delta. Skip this step for a greenfield project</div>"]
@@ -67,7 +69,7 @@ flowchart TD
     class DESIGN,UIUX,SPECS design
     class HANDOFF approval
     class DELIVERY,STORY_PR delivery
-    class PR_REVIEW assurance
+    class PR_REVIEW,NOVUS assurance
     class MORE,ATLAS_SYNC approval
     class EPIC_PR,COMPLETE release
 ```
