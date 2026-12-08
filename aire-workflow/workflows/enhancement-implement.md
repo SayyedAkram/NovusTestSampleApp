@@ -320,6 +320,7 @@ After the design stages complete (or are all skipped), mark in `runtime-artifact
 > pick **C** — it updates the plan on the enhancement branch and pushes it (the `[ENH]` PR picks it
 > up). Once the enhancement is merged, deployed to DEV and the ticket is `In Testing`, verify it by executing this
 > test plan, then use `ve-list-work` to close the ticket or send it to `Bug fixing`.
+> Once this ticket is `In Testing` (or `Closed`), automate its manual cases in Novus: run `/novus-automate`, choose **A**, and give [TICKET-ID] and a local or allowed URL.
 
 > ** <u>**DEV — continue with the implementation plan and code generation**</u>**
 > **Ready to implement now? (yes / no)**

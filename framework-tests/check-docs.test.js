@@ -236,7 +236,7 @@ const FILES = {
   'spec/spec-generation/requirement-verification-questions.md': '## Question 1\nScope?\n\nA) Small\n\nX) Other (please describe after [Answer]: tag below)\n\n[Answer]: A\n',
   'spec/plans/requirements.md': '# Requirements\n\n### REQ-F-01 — Create invoice\n### REQ-F-02 — Pay invoice\n### REQ-NF-01 — Secure\n',
   'spec/spec-generation/team-size-question.md': '## Question 1\nHow many developers are in the pod that will implement these stories?\n\nB) 2 developers\n\n[Answer]: B\n',
-  'spec/spec-generation/story-generation.md': '- [x] plan\n\nHow many user stories should I create for this work?\nRecommended: 2 stories\n[Answer]: ok\n',
+  'spec/spec-generation/story-generation.md': '- [x] plan\n\nHow many user stories should I create for this work?\nRecommended: 2 stories\n[Answer]: ok\n\n## Question: Design References\nAny Design References to be attached in the story?\n\nA) Yes — paste the link(s) after [Answer]:, one per line\n\nB) No\n\n[Answer]: B\n',
   'spec/plans/stories.md': 'EPIC TICKET: https://dev.azure.com/acme/Billing/_workitems/edit/4800\n\n## Story 1.1 — Create invoice\n**Tracker ID**: 4821\n**Covers**: REQ-F-01, REQ-NF-01\n**Touches**: src/billing/invoice.js, tests/unit/billing/invoice.test.js\n- AC-1 creates\n- AC-2 validates\n\n## Story 1.2 — Pay invoice\n**Tracker ID**: 4822\n**Covers**: REQ-F-02\n**Touches**: src/billing/pay.js\n- AC-1 pays\n- AC-2 rejects\n\n## Requirements Coverage Matrix\n| REQ-ID | covering stories | status |\n|---|---|---|\n| REQ-F-01 | 1.1 | Full |\n',
   'spec/plans/personas.md': '# Personas\nClerk.\n',
   'spec/plans/dependency-graph.yml': 'version: 1\ngenerated_at: 2026-11-04\nteam_size: 2\nmax_parallel_width: 1\n\nshared_files: []\n\nwaves:\n  wave 1: ["1.1(4821)"]\n  wave 2: ["1.2(4822)"]\n\nlanes:\n  dev-1: ["1.1", "1.2"]\n  dev-2: []\n\nstories:\n  - id: "1.1"\n    title: Create invoice\n    tracker_id: "4821"\n    requires: []\n    enables: ["1.2"]\n  - id: "1.2"\n    title: Pay invoice\n    tracker_id: "4822"\n    requires:\n      - "1.1"\n    enables: []\n',
@@ -1041,4 +1041,151 @@ test('a write is judged on its own file: an older malformed file matching the sa
   const r = post(root, older);
   assert.equal(r.kind, 'feedback', 'the malformed file still fails when it is the one written');
   assert.match(r.text, /4701-sign-in\/api-test-steps\.md: no "### TC-<PLAN>-<nn> — <title>" test case/);
+});
+
+// ------------------------------------------------------------------ Novus automation worktree (on demand)
+//
+// The real layout: the main tree on a story branch, .aire-docs/ on the epic branch, and .aire-automation/
+// on automation/4821-create-invoice (cut from develop) — common/branching-strategy.md Section 8.
+
+const AUTO_AWS_KEY = 'AKIA' + 'Q7Z2M4N8P1R5T3V6';
+const E2E_JAVA = 'tests/e2e/src/test/java/com/tpg/automation/app/t4821/T4821E2eTests.java';
+// The ## Cases header is taken from the reference's summary template (section 9.11), so the hook's
+// pattern and the template the agent writes can never drift apart unnoticed.
+const AUTO_CASES_HEADER = fs.readFileSync(path.join(__dirname, '..', 'aire-workflow', 'extensions', 'testing',
+  'novus-automation', 'novus-syntax-reference.md'), 'utf8').match(/^\| TC \| Plan file \|.*$/m)[0].trim();
+const AUTO_CASES_COLS = AUTO_CASES_HEADER.split('|').length - 2;
+const AUTO_SUMMARY = '# Novus Automation — 4821 Create invoice\n\n## Source\n\n| Item | Value |\n|---|---|\n| Mode | local |\n\n## Cases\n\n'
+  + `${AUTO_CASES_HEADER}\n|${'---|'.repeat(AUTO_CASES_COLS)}\n| TC-API-01 | api-test-steps.md${' | x'.repeat(AUTO_CASES_COLS - 2)} |\n`
+  + '\n## Novus Gaps\n\nnone\n\n## Code Review\n\nnone\n\n## Changes This Run\n\nnone\n\n## Defects\n\nnone — no failed cases\n';
+
+function automationRun() {
+  const root = storyRun();
+  fs.appendFileSync(path.join(root, '.git', 'info', 'exclude'), '.aire-automation/\n');
+  git(root, 'worktree', 'add', '-q', '-b', 'automation/4821-create-invoice', '.aire-automation', 'develop');
+  return root;
+}
+const autoLog = (root) => path.join(root, '.git', 'aire-hooks-log', 'auto-4821.md');
+
+test('story keys: automation/<TICKET-ID>-<title> is auto-<TICKET-ID>', () => {
+  const { storyKeyForBranch } = require(SCRIPT);
+  assert.equal(storyKeyForBranch('automation/4821-create-invoice'), 'auto-4821');
+  assert.equal(storyKeyForBranch('automation/4821'), 'auto-4821');
+});
+
+test('automation worktree: tests/e2e/ writes are allowed; anything else is refused', () => {
+  const root = automationRun();
+  assert.ok(silent(preWrite(root, `.aire-automation/${E2E_JAVA}`, 'class T4821E2eTests {}\n')));
+  const r = preWrite(root, '.aire-automation/src/app.ts', 'export {};\n');
+  assert.equal(r.kind, 'deny');
+  assert.match(r.text, /may write only tests\/e2e\//);
+});
+
+test('automation worktree: a secret written under tests/e2e/ is refused, without echoing it', () => {
+  const root = automationRun();
+  const r = preWrite(root, `.aire-automation/${E2E_JAVA}`, `class A { String k = "${AUTO_AWS_KEY}"; }\n`);
+  assert.equal(r.kind, 'deny');
+  assert.match(r.text, /secret/);
+  assert.ok(!r.text.includes(AUTO_AWS_KEY));
+});
+
+test('automation worktree: on a branch that is not automation/... nothing may be written', () => {
+  const root = automationRun();
+  git(root, '-C', '.aire-automation', 'checkout', '-q', '-b', 'scratch');
+  const r = preWrite(root, `.aire-automation/${E2E_JAVA}`, 'class A {}\n');
+  assert.equal(r.kind, 'deny');
+  assert.match(r.text, /automation\/<TICKET-ID>-<title> branch/);
+});
+
+const NOVUS_POM = '<project>\n  <properties>\n    <aire.basePackage>com.tpg.automation.app</aire.basePackage>\n  </properties>\n</project>\n';
+
+test('main tree: once tests/e2e/ is the Novus module, story, bug, enhancement and ve runs may not write it; a null key may', () => {
+  for (const branch of ['story/1.1-create-invoice', 'bug/4840-login', 'enhancement/4850-export', 've/4821-reset']) {
+    const root = makeWorkspace({}, { gitInit: true });
+    git(root, 'checkout', '-q', '-b', branch);
+    write(root, 'tests/e2e/pom.xml', NOVUS_POM);
+    const r = preWrite(root, E2E_JAVA, 'class T4821E2eTests {}\n');
+    assert.equal(r.kind, 'deny', branch);
+    assert.match(r.text, /rule 4d/, branch);
+  }
+  const base = makeWorkspace({}, { gitInit: true }); // epic branch: no story key
+  write(base, 'tests/e2e/pom.xml', NOVUS_POM);
+  assert.notEqual(preWrite(base, E2E_JAVA, 'class A {}\n').kind, 'deny');
+});
+
+test('main tree: a project\'s own tests/e2e/ (no Novus module) is written as on a project without Novus', () => {
+  for (const branch of ['story/1.1-create-invoice', 'bug/4840-login', 'enhancement/4850-export', 've/4821-reset']) {
+    const root = makeWorkspace({}, { gitInit: true });
+    git(root, 'checkout', '-q', '-b', branch);
+    assert.notEqual(preWrite(root, 'tests/e2e/cypress/login.cy.ts', 'it("logs in", () => {});\n').kind, 'deny', `${branch}: no pom.xml`);
+    write(root, 'tests/e2e/pom.xml', '<project><artifactId>their-own-e2e</artifactId></project>\n');
+    assert.notEqual(preWrite(root, 'tests/e2e/src/test/java/LoginIT.java', 'class LoginIT {}\n').kind, 'deny', `${branch}: a pom without <aire.basePackage>`);
+  }
+});
+
+test('automation worktree: the summary is checked for its NA-10 headings; the run log is not', () => {
+  const root = automationRun();
+  write(root, '.aire-automation/tests/e2e/automation/4821.md', AUTO_SUMMARY);
+  assert.ok(silent(post(root, '.aire-automation/tests/e2e/automation/4821.md')));
+  write(root, '.aire-automation/tests/e2e/automation/4821.runs.md', '# Novus Automation Runs — 4821\n');
+  assert.ok(silent(post(root, '.aire-automation/tests/e2e/automation/4821.runs.md')), 'exceptPaths: the run log is not a summary');
+  write(root, '.aire-automation/tests/e2e/automation/4821.md', AUTO_SUMMARY.replace('## Novus Gaps', '## Gaps'));
+  const r = post(root, '.aire-automation/tests/e2e/automation/4821.md');
+  assert.equal(r.kind, 'feedback');
+  assert.match(r.text, /Novus Gaps/);
+  write(root, '.aire-automation/tests/e2e/automation/4821.md', AUTO_SUMMARY.replace('## Code Review', '## Review'));
+  const noReview = post(root, '.aire-automation/tests/e2e/automation/4821.md');
+  assert.equal(noReview.kind, 'feedback', 'NA-21: the summary must carry the code review');
+  assert.match(noReview.text, /Code Review/);
+});
+
+test('automation worktree: Stop diffs against the worktree HEAD and flags changes outside tests/e2e/', () => {
+  const root = automationRun();
+  const wt = path.join(root, '.aire-automation');
+  write(root, `.aire-automation/${E2E_JAVA}`, `class A {\n  String k = "${AUTO_AWS_KEY}";\n}\n`);
+  git(wt, 'add', '-A'); git(wt, 'commit', '-qm', 'existing line with a key');
+  fs.appendFileSync(path.join(wt, E2E_JAVA), '// a harmless new line\n');
+  assert.ok(silent(stop(root)), 'a secret already in the worktree HEAD is not a new line');
+  fs.appendFileSync(path.join(wt, E2E_JAVA), `// another: ${AUTO_AWS_KEY}\n`);
+  let r = stop(root);
+  assert.equal(r.kind, 'block');
+  assert.match(r.text, /secret/);
+  git(wt, 'checkout', '--', E2E_JAVA);
+  write(root, '.aire-automation/src/stray.js', 'x\n');
+  r = stop(root);
+  assert.equal(r.kind, 'block');
+  assert.match(r.text, /\.aire-automation\/src\/stray\.js is outside tests\/e2e\//);
+});
+
+test('automation worktree: Stop also runs when the main tree is not an AIRE workspace', () => {
+  const root = automationRun();
+  git(root, 'worktree', 'remove', '--force', '.aire-docs');
+  git(root, 'checkout', '-q', 'develop');
+  write(root, '.aire-automation/README.md', 'x\n');
+  const r = stop(root);
+  assert.equal(r.kind, 'block');
+  assert.match(r.text, /outside tests\/e2e\//);
+});
+
+test('automation worktree: the hook log goes to the common git dir, untracked, and survives worktree removal', () => {
+  const root = automationRun();
+  preWrite(root, `.aire-automation/${E2E_JAVA}`, 'class A {}\n');
+  preWrite(root, '.aire-automation/src/app.ts', 'x\n');
+  const text = fs.readFileSync(autoLog(root), 'utf8');
+  assert.match(text, /^# AIRE Hook Log — auto-4821/);
+  assert.equal(rows(text).length, 2);
+  assert.match(rows(text)[1], /BLOCKED/);
+  assert.equal(git(root, '-C', '.aire-automation', 'status', '--porcelain'), '', 'nothing written inside the worktree');
+  git(root, 'worktree', 'remove', '--force', '.aire-automation');
+  assert.ok(fs.existsSync(autoLog(root)));
+});
+
+test('automation audit fragment: written through .aire-docs/ and checked like any story fragment', () => {
+  const root = automationRun();
+  const frag = '.aire-docs/runtime-artifacts/stories/auto-4821/audit.md';
+  assert.notEqual(preWrite(root, frag, '# Audit Trail — auto-4821\n').kind, 'deny');
+  write(root, frag, '# Not an audit trail\n');
+  const r = post(root, frag);
+  assert.equal(r.kind, 'feedback');
+  assert.match(r.text, /Audit Trail/);
 });

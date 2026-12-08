@@ -2,7 +2,7 @@
 # On ANY software development request, ALWAYS follow this workflow FIRST
 
 ## AIRE Framework Version (SINGLE SOURCE OF TRUTH)
-**AIRE Framework Version: 1.0**
+**AIRE Framework Version: 1.1**
 
 Canonical version declaration. Bump here FIRST — every other file reads it at runtime and carries
 only a `[N]`/`v[N]` placeholder, never the literal number. **Size limit: this file stays at or under
@@ -46,6 +46,7 @@ Every rule-file reference below (e.g. `common/process-overview.md`) is relative 
 **CRITICAL**: At workflow start, scan `extensions/` recursively and load ONLY the lightweight
 `*.opt-in.md` files — never a full rule file at this stage; that loads on demand, after the user opts
 in during Requirements Analysis. An extension with no `*.opt-in.md` is always enforced — load it now.
+Exception: `extensions/testing/novus-automation/` is never loaded here — only `/novus-automate` loads it.
 
 - **Security Baseline is ALWAYS mandatory** — load `extensions/security/baseline/security-baseline.md`
   at workflow start for EVERY project, enforce as blocking. NEVER ask whether security applies; ignore
@@ -497,7 +498,7 @@ self-healing entries add `**SH-LOOP**:`, `**Root cause**:` and `**Verification**
 - **`src/`** — ALL application code, greenfield AND brownfield. If a brownfield repo keeps code
   elsewhere, record that root ONCE as `## Code Root` in `runtime-artifacts/aire-state.md` and treat it
   as `src/`. Never a second code location; never mass-move an existing tree.
-- **`tests/`** — `unit/` and `api/` only, each mirroring `src/`
+- **`tests/`** — `unit/`, `api/` (each mirroring `src/`); `e2e/`, once it is the Novus module, only via `/novus-automate`
 - **`spec/`** — specs/docs ONLY, never a source file. Subfolders: `plans/` — flat
   planning/design docs (`architecture.md`, `atlas-deep-dive.md` + the flat RE docs, `requirements.md`,
   `stories.md`, `personas.md`, `epic-brief.md`, `dependency-graph.yml`, the design docs, and

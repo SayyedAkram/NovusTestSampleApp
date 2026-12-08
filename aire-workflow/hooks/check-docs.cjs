@@ -36,7 +36,7 @@ const { execFileSync } = require('child_process');
 
 const MANIFEST = path.join(__dirname, 'doc-checks.json');
 const STATE = 'runtime-artifacts/aire-state.md';
-const KEY_RX = '(?:story|remediate|bug|enhancement|ve)-[^/]+';
+const KEY_RX = '(?:story|remediate|bug|enhancement|ve|auto)-[^/]+';
 
 function git(root, args, opts = {}) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, ...opts });
@@ -51,6 +51,12 @@ function git(root, args, opts = {}) {
 const DOCS_WORKTREE = '.aire-docs';
 const PLANS_WORKTREE = '.aire-test-plans';
 const SIDE_WORKTREES = new Set([DOCS_WORKTREE, PLANS_WORKTREE]);
+// The Novus automation worktree (common/branching-strategy.md Section 8). It is deliberately NOT a
+// side worktree: logical() would strip its prefix and make `.aire-automation/tests/e2e/X` and a main-tree
+// `tests/e2e/X` the same path. A path inside it is instead checked with the automation worktree itself as
+// the root — its own branch (automation/<TICKET-ID>-… → key auto-<TICKET-ID>) and its own HEAD — by
+// automationHook() and automationStop().
+const AUTOMATION_WORKTREE = '.aire-automation';
 const DOC_ROOT_RX = /^(?:spec|runtime-artifacts|reports)(?:\/|$)/;
 
 // True when the state file is not in the main tree and the docs worktree is checked out.
@@ -120,8 +126,8 @@ function relToRoot(root, p) {
   return logical(rel);
 }
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.mypy_cache', '.ruff_cache', 'dist', 'build', 'target', '.next', 'coverage', '.pytest_cache', DOCS_WORKTREE, PLANS_WORKTREE]);
-const LIST_ROOTS = ['spec', 'reports', 'runtime-artifacts', 'test-plans', 'aire-archives'];
+const SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.mypy_cache', '.ruff_cache', 'dist', 'build', 'target', '.next', 'coverage', '.pytest_cache', DOCS_WORKTREE, PLANS_WORKTREE, AUTOMATION_WORKTREE]);
+const LIST_ROOTS = ['spec', 'reports', 'runtime-artifacts', 'test-plans', 'aire-archives', 'tests/e2e/automation'];
 
 // Test Plan Folder recorded under ## Branching ("test-plans/<cycle>/"), or null.
 function recordedPlanFolder(state) {
@@ -391,6 +397,7 @@ function splitOutsideBraces(s) {
 //   bug/<TICKET-ID>-<title>[-r2]                          bug-<TICKET-ID>
 //   enhancement/<TICKET-ID>-<title>                       enhancement-<TICKET-ID>
 //   ve/<TICKET-ID>-<title>                                ve-<TICKET-ID>
+//   automation/<TICKET-ID>-<title>                        auto-<TICKET-ID>   (Novus automation)
 // Any other branch (the Base Branch, an epic or test-plans branch) carries no story key: null.
 function storyKeyForBranch(branch) {
   const b = String(branch || '').trim();
@@ -398,6 +405,8 @@ function storyKeyForBranch(branch) {
   if (m) return `story-${m[1]}`;
   m = /^remediate\/(\d+)(?=-|$)/.exec(b);
   if (m) return `remediate-${m[1]}`;
+  m = /^automation\/([^/-]+)(?=-|$)/.exec(b);
+  if (m) return `auto-${m[1]}`;
   m = /^(bug|enhancement|ve)\/([^/-]+)(?=-|$)/.exec(b);
   return m ? `${m[1]}-${m[2]}` : null;
 }
@@ -530,7 +539,9 @@ function resolveFiles(d, ctx) {
     else if (ctx.src.read(t) !== null) found.push(t);
     else if (ctx.src.isDir(t)) found.push(t + '/');
   }
-  return [...new Set(found)];
+  // exceptPaths name files the pattern matches but that are not this document (docsForPath skips them too).
+  const except = (d.exceptPaths || []).map((p) => templateToRegex(p));
+  return [...new Set(found)].filter((f) => !except.some((rx) => rx.test(f)));
 }
 
 // Evaluates a document at level 'exists', 'shape' or 'done'. Returns { state, problems } with state one
@@ -1338,15 +1349,7 @@ function appendHookLog(root, key, e) {
   if (!key && docsInWorktree(root)) return; // a story run: the cycle-level log is not this run's
   try {
     const p = physical(root, key ? `${HOOK_LOG_DIR}/${key}/hooks-log.md` : `${HOOK_LOG_DIR}/hooks-log.md`);
-    const file = path.join(p.dir, p.rel);
-    if (!fs.existsSync(file)) {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      const tmp = `${file}.${process.pid}.tmp`;
-      fs.writeFileSync(tmp, logHeader(key));
-      try { fs.linkSync(tmp, file); } catch (err) { if (err.code !== 'EEXIST') throw err; } finally { fs.rmSync(tmp, { force: true }); }
-    }
-    const row = [new Date().toISOString().replace(/\.\d+Z$/, 'Z'), String(e.session || '').slice(0, 8), e.event, e.target, (e.stages || []).join(', '), (e.checks || []).join(', '), e.result, e.reason];
-    fs.appendFileSync(file, `| ${row.map(logCell).join(' | ')} |\n`);
+    writeLogRow(path.join(p.dir, p.rel), key, e);
   } catch (_) { /* logging never changes the hook's answer */ }
 }
 
@@ -1433,15 +1436,163 @@ function recheckOpen(manifest, ctx, root, session, label, skip = new Set()) {
   return still;
 }
 
+function writeLogRow(file, key, e) {
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, logHeader(key));
+    try { fs.linkSync(tmp, file); } catch (err) { if (err.code !== 'EEXIST') throw err; } finally { fs.rmSync(tmp, { force: true }); }
+  }
+  const row = [new Date().toISOString().replace(/\.\d+Z$/, 'Z'), String(e.session || '').slice(0, 8), e.event, e.target, (e.stages || []).join(', '), (e.checks || []).join(', '), e.result, e.reason];
+  fs.appendFileSync(file, `| ${row.map(logCell).join(' | ')} |\n`);
+}
+
+// ------------------------------------------------------------------ automation worktree
+//
+// The /novus-automate skill writes only inside `.aire-automation/` (a linked worktree on
+// automation/<TICKET-ID>-<title>), and only under tests/e2e/ (common/directory-structure.md rule 4d;
+// extensions/testing/novus-automation/novus-automation.md NA-11). Its writes are checked with the
+// worktree as the root, so its own branch gives the key and its own HEAD gives the added lines; the main
+// tree's path handling is untouched. Its hook log goes to <common git dir>/aire-hooks-log/<key>.md —
+// untracked, so it can never be committed, and kept when the worktree is removed.
+
+// The automation worktree that contains `start`, or null.
+function automationRootOf(start) {
+  let d = path.resolve(start);
+  for (;;) {
+    if (path.basename(d) === AUTOMATION_WORKTREE && fs.existsSync(path.join(d, '.git')) && fs.existsSync(path.join(path.dirname(d), '.git'))) return d;
+    const up = path.dirname(d);
+    if (up === d) return null;
+    d = up;
+  }
+}
+
+// The repository's common git directory for a linked worktree, read from its .git file (no git spawn).
+function commonGitDir(worktree) {
+  const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(path.join(worktree, '.git'), 'utf8'));
+  if (!m) throw new Error(`${worktree}/.git names no gitdir`);
+  return path.resolve(worktree, m[1].trim(), '..', '..'); // <common>/worktrees/<name> -> <common>
+}
+
+function automationKey(autoRoot) {
+  try { return storyKeyForBranch(currentBranch(autoRoot)); } catch (_) { return null; }
+}
+
+function appendAutomationLog(autoRoot, key, e) {
+  if (process.env.AIRE_HOOK_LOG === '0') return;
+  try {
+    writeLogRow(path.join(commonGitDir(autoRoot), 'aire-hooks-log', `${key || 'automation'}.md`), key, e);
+  } catch (_) { /* logging never changes the hook's answer */ }
+}
+
+const inAutomation = (rel) => `${AUTOMATION_WORKTREE}/${rel}`;
+const E2E_RX = /^tests\/e2e\//;
+
+// True only when tests/e2e/ is the Novus module — its pom.xml carries <aire.basePackage>
+// (novus-automation.md NA-01, NA-06). A project's own E2E tests in tests/e2e/ (Cypress, Playwright JS,
+// Selenium …) are not the Novus module, and story, bug, enhancement and ve runs keep writing them as on
+// a project without Novus.
+function isNovusModule(root) {
+  try { return /<aire\.basePackage>/.test(fs.readFileSync(path.join(root, 'tests', 'e2e', 'pom.xml'), 'utf8')); } catch (_) { return false; }
+}
+
+// PreToolUse / PostToolUse for a file inside the automation worktree.
+function automationHook(ev, autoRoot, file) {
+  const manifest = loadManifest();
+  const key = automationKey(autoRoot);
+  const ctx = context(autoRoot, worktreeSource(autoRoot), key, manifest);
+  const log = (e) => appendAutomationLog(autoRoot, key, { session: ev.session_id, ...e });
+  const sec = security();
+  switch (ev.hook_event_name) {
+    case 'PreToolUse': {
+      const w = toolWrite(ev, autoRoot, ctx);
+      if (!w) return null;
+      const deny = (reason) => ({ code: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }) });
+      const entry = { event: `PreToolUse ${ev.tool_name || ''}`.trim(), target: inAutomation(w.rel) };
+      let lock = null;
+      if (!/^auto-/.test(key || '')) {
+        lock = `${AUTOMATION_WORKTREE}/ must be checked out on an automation/<TICKET-ID>-<title> branch before anything is written in it (common/branching-strategy.md Section 8).`;
+      } else if (!E2E_RX.test(w.rel)) {
+        lock = `${AUTOMATION_WORKTREE}/ may write only tests/e2e/ (common/directory-structure.md rule 4d; novus-automation.md NA-11) — refused: ${w.rel}`;
+      }
+      if (lock) {
+        log({ ...entry, checks: ['automation scope'], result: 'BLOCKED', reason: lock });
+        return deny(`${H}: ${lock}`);
+      }
+      const added = w.after === null ? new Set() : sec.newLines(w.before, w.after);
+      const s = w.after === null ? [] : sec.review([{ rel: w.rel, text: w.after, isNew: (n) => added.has(n) }], ctx.src.read, { only: (r) => r.secret });
+      const reason = reasons(securitySection(sec.LEAD_SECRET, s));
+      log({ ...entry, checks: ['automation scope', w.after !== null && sec.isScanned(w.rel) && 'secrets'].filter(Boolean), result: reason ? 'BLOCKED' : 'PASS', reason: logReason([], s) });
+      return reason ? deny(reason) : null;
+    }
+    case 'PostToolUse': {
+      const rel = relToRoot(autoRoot, file);
+      if (!rel || !E2E_RX.test(rel)) return null;
+      const p = checkPaths(manifest, ctx, [rel], { prereqs: false, shape: true });
+      let s = [];
+      if (sec.isScanned(rel)) {
+        const text = ctx.src.read(rel);
+        const input = ev.tool_input || {};
+        const undone = ev.tool_name === 'Edit' ? sec.textBeforeEdit(text, input.old_string, input.new_string, input.replace_all === true) : null;
+        const added = sec.newLines(undone !== null ? undone : headText(autoRoot, rel), text);
+        s = sec.review([{ rel, text, isNew: (n) => added.has(n) }], ctx.src.read);
+      }
+      const reason = reasons(docSection(`${inAutomation(rel)} does not have its required shape — fix it now:`, p), securitySection(sec.LEAD, s));
+      const docs = applicableDocs(manifest, ctx, rel);
+      const checks = [docs.some(({ d }) => !d.codeRoot) && 'shape', sec.isScanned(rel) && 'security'].filter(Boolean);
+      if (checks.length) {
+        log({ event: `PostToolUse ${ev.tool_name || ''}`.trim(), target: inAutomation(rel), stages: uniq(docs.map(({ d }) => d.stage)), checks, result: reason ? 'FAIL' : 'PASS', reason: logReason(p, s) });
+      }
+      return reason ? { code: 2, stderr: `${reason}\n` } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+// Stop: the automation worktree's own changes since its own HEAD. Returns the block reason, or null.
+function automationStop(root, ev) {
+  const autoRoot = path.join(root, AUTOMATION_WORKTREE);
+  if (!fs.existsSync(path.join(autoRoot, '.git'))) return null;
+  const rels = changedIn(autoRoot);
+  if (!rels.length) return null;
+  const manifest = loadManifest();
+  const key = automationKey(autoRoot);
+  const ctx = context(autoRoot, worktreeSource(autoRoot), key, manifest);
+  const e2e = rels.filter((r) => E2E_RX.test(r));
+  const p = uniq([
+    ...checkPaths(manifest, ctx, e2e, { prereqs: false, shape: true }),
+    ...rels.filter((r) => !E2E_RX.test(r)).map((r) => `${inAutomation(r)} is outside tests/e2e/ — revert it (novus-automation.md NA-11)`),
+  ]);
+  const sec = security();
+  const code = e2e.filter(sec.isScanned);
+  let s = [];
+  if (code.length) {
+    const added = sec.addedSinceHead(autoRoot, git);
+    s = sec.review(code.map((rel) => ({ rel, text: ctx.src.read(rel), isNew: sec.isNewIn(added, rel) })), ctx.src.read);
+  }
+  const reason = reasons(
+    docSection(`${AUTOMATION_WORKTREE}/ has changes to fix before finishing:`, p),
+    securitySection(sec.LEAD, s),
+  );
+  appendAutomationLog(autoRoot, key, { session: ev.session_id, event: 'Stop', target: `${rels.length} changed in ${AUTOMATION_WORKTREE}/`, checks: ['automation scope', 'documents', code.length && 'security'].filter(Boolean), result: reason ? 'BLOCKED-STOP' : 'PASS', reason: logReason(p, s) });
+  return reason || null;
+}
+
 // Handles one hook event. Returns null when there is nothing to report, else { code, stdout, stderr }.
 function hookMain(raw) {
   const text = String(raw || '').replace(/^﻿/, '').trim();
   const ev = text ? JSON.parse(text) : {};
   const cwd = ev.cwd || process.cwd();
   const file = ev.tool_input && typeof ev.tool_input.file_path === 'string' ? path.resolve(cwd, ev.tool_input.file_path) : null;
+  // A file inside the Novus automation worktree is checked with that worktree as the root.
+  const autoRoot = file ? automationRootOf(path.dirname(file)) : null;
+  if (autoRoot) return automationHook(ev, autoRoot, file);
   // The root comes from the written file's path, not from the session's working directory.
   const root = findRoot(file ? path.dirname(file) : cwd);
-  if (!isAireWorkspace(root)) return null;
+  // Stop also checks an open automation worktree, whether or not the main tree is an AIRE workspace.
+  const autoStop = ev.hook_event_name === 'Stop' && !ev.stop_hook_active ? automationStop(root, ev) : null;
+  if (!isAireWorkspace(root)) return autoStop ? { code: 0, stdout: JSON.stringify({ decision: 'block', reason: autoStop }) } : null;
   // Writes to the hook files are always allowed, so a broken doc-checks.json can still be fixed.
   if (file && (relToRoot(root, file) || '').startsWith('aire-workflow/hooks/')) return null;
   const manifest = loadManifest();
@@ -1459,6 +1610,13 @@ function hookMain(raw) {
       if (isHookLog(w.rel)) {
         log([w.rel], { ...entry, checks: ['hook log lock'], result: 'BLOCKED', reason: HOOK_LOG_LOCKED });
         return deny(`${H}: ${HOOK_LOG_LOCKED}`);
+      }
+      // Once tests/e2e/ is the Novus module, it belongs to /novus-automate's automation worktree, never to a
+      // story, bug, enhancement or ve run. Otherwise this check does not apply.
+      if (E2E_RX.test(w.rel) && /^(story|bug|enhancement|ve)-/.test(ctx.key || '') && isNovusModule(root)) {
+        const msg = `tests/e2e/ is the Novus module, written only by /novus-automate on an automation/ branch (common/directory-structure.md rule 4d) — not by a ${ctx.key} run.`;
+        log([w.rel], { ...entry, checks: ['e2e ownership'], result: 'BLOCKED', reason: msg });
+        return deny(`${H}: ${msg}`);
       }
       // architecture.md Section 11 cannot be changed on a story branch.
       if (isStoryRun(ctx) && w.rel === sec.ARCHITECTURE && w.after !== null
@@ -1545,7 +1703,8 @@ function hookMain(raw) {
       }
       // Earlier failures checked again (a file fixed, or fixed and committed, during the turn). Logged only.
       recheckOpen(manifest, ctx, root, ev.session_id, 'Re-check (Stop)');
-      return reason ? { code: 0, stdout: JSON.stringify({ decision: 'block', reason }) } : null;
+      const all = [reason, autoStop].filter(Boolean).join('\n\n');
+      return all ? { code: 0, stdout: JSON.stringify({ decision: 'block', reason: all }) } : null;
     }
     case 'SessionStart': {
       const p = [];
@@ -1569,6 +1728,13 @@ function logHookError(raw, err) {
     const ev = JSON.parse(String(raw || '').replace(/^﻿/, '').trim() || '{}');
     const cwd = ev.cwd || process.cwd();
     const file = ev.tool_input && typeof ev.tool_input.file_path === 'string' ? path.resolve(cwd, ev.tool_input.file_path) : null;
+    const autoRoot = file ? automationRootOf(path.dirname(file)) : null;
+    if (autoRoot) {
+      appendAutomationLog(autoRoot, automationKey(autoRoot), {
+        session: ev.session_id, event: `${ev.hook_event_name || 'hook'} ${ev.tool_name || ''}`.trim(), target: inAutomation(relToRoot(autoRoot, file) || ''), checks: ['checker'], result: 'ERROR', reason: err.message,
+      });
+      return;
+    }
     const root = findRoot(file ? path.dirname(file) : cwd);
     if (!isAireWorkspace(root)) return;
     const rel = file ? relToRoot(root, file) : null;

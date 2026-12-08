@@ -25,6 +25,10 @@ files — NOT the full rule files. Full rule files are loaded on demand, after t
 - **Opts OUT** → the full rules file is never loaded, saving context.
 - An extension with no matching `*.opt-in.md` is always enforced — load its rules file
   immediately at workflow start.
+- **Exception — Novus Test Automation** (`extensions/testing/novus-automation/`): it has no
+  `*.opt-in.md` and is never asked about, yet its rules file is NOT loaded at workflow start. It is
+  loaded only by the `/novus-automate` skill. Every other stage reports its rules (NA-01 … NA-21) as
+  N/A in its compliance summary.
 
 ## 3. The always-mandatory extension (never asked, never opt-out)
 
@@ -53,3 +57,8 @@ extensions and log the skip in `runtime-artifacts/audit.md`. Default to enforced
 Exception — UI/UX Mockups (`extensions/design/ui-ux/`): it is an optional stage, not a set of
 constraints, so a missing `## Extension Configuration` row means No. It runs only when the user
 opted in.
+
+Exception — Novus Test Automation (`extensions/testing/novus-automation/`): it is always available
+and has no `## Extension Configuration` row — nothing to enable, and a row left by an older cycle is
+ignored. It adds one skill that runs only when someone types `/novus-automate`, and imposes no
+constraint on any other stage; its rules apply only inside `/novus-automate`.

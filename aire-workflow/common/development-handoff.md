@@ -34,6 +34,7 @@ to type `dev-implement`.
 > It **reads** that story's test plan; it never rewrites it.
 > 2.  After the PR is approved and merged manually and is deployed to DEV, move the story to
 >     **Ready for Testing** on the board.
+> Once a story is `In Testing` (or `Closed`), automate its manual cases in Novus: run `/novus-automate`, choose **A**, and give the story and a local or allowed URL.
 
 > **<u>Verification Engineer — the manual test plans are in the `[TEST]` PR into `[base-branch]`.</u>**
 > Review every story's folder under `[test-plan-folder]` in that PR. Changes needed? Run
@@ -41,6 +42,7 @@ to type `dev-implement`.
 > Get that PR its approvals and merge it; until then, read the plans on its branch.
 > When a story reaches Ready for Testing, move it to **In Testing** on the board, execute its test plan
 > on DEV, then use `ve-list-work` to close the story or send it to Bug fixing.
+> To automate a story's manual cases in Novus, run `/novus-automate` and choose **A** (the story and a local or allowed URL).
 
 Type `dev-implement` EXACTLY as shown — do not describe what you want in your
    own words. Any other phrasing is not a framework trigger and the workflow will not advance.

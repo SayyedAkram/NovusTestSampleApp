@@ -239,7 +239,7 @@ Cross-platform: <none | <file> — <what is OS-sensitive> -> <how it is handled>
   - Database Migration Scripts (if data models exist)
   - **Unit Test & Coverage** — generate unit tests for ALL new/changed code, run them, and iterate until changed-line coverage is ≥90% (Step 11a — always the step after implementation)
   - **API Contract Tests** — for every endpoint this story adds or changes, generate the contract tests under `tests/api/<mirror-of-src>/`, run them, and iterate until they pass (Step 11a.5 — `N/A` when the story touches no endpoint)
-  - **Test Placement** — every new/changed unit test sits under `tests/unit/<mirror-of-src>/` and every API contract test under `tests/api/<mirror-of-src>/` (Step 11b)
+  - **Test Placement** — every new/changed unit test sits under `tests/unit/<mirror-of-src>/` and every API contract test under `tests/api/<mirror-of-src>/`, and, when `tests/e2e/` is the Novus module, the story touched nothing under it (Step 11b)
   - **Full Regression vs Baseline** — re-run the ENTIRE repo test suite and diff against the baseline captured at the Story Branch checkpoint; any NEW failure is fixed in the same run (Step 11c)
   - **Static Evals** — run the static checks as terminal commands and diff them against the static baseline; any NEW finding on a changed file is fixed in the same run (Step 11c.5)
   - **Judge Score Checkpoint** — score the diff for J1 architecture conformance and J2 security against `spec/plans/judge-rubrics.md`; each must reach 0.85 (Step 11c.6)
@@ -456,9 +456,10 @@ A deterministic check of WHERE this story's tests went (`common/directory-struct
   2. A `unit-test` file lives under `tests/` but outside `tests/unit/` (e.g. a new top-level `tests/components/`, or a file directly at `tests/` root).
   3. An `api-test` file lives outside `tests/api/`.
   4. `tests/unit/` or `tests/api/` gained a new top-level subfolder with no corresponding top-level folder under `src/` — a warning that needs a one-line justification in `evidence-manifest.md` tracing it to a real `src/` area.
-- [ ] **Zero violations required.** On a violation: move the file to its correct mirrored path, fix its relative imports, re-run it, and re-check. Capped at 3 attempts (SH-1); on exhaustion HALT with the Self-Heal Limit message. Never relax the rules to pass.
-- [ ] **Capture proof**: `reports/unit-test-evidence/<story-key>/test-placement-check.log` (files scanned, classification, verdict) and the result + any moved files in `evidence-manifest.md`.
-- [ ] **N/A** only when this story changed no test files at all — stated explicitly.
+  5. Only when `tests/e2e/` is the Novus module (`tests/e2e/pom.xml` contains `<aire.basePackage>` on the story branch): ANY changed path under `tests/e2e/`, whatever its classification (`*Tests.java`, page, impl and `pom.xml` files are otherwise `other` and would pass unflagged). Message: "written only by `/novus-automate` (directory-structure rule 4d)". Without that marker rule 5 does not apply, and a project's own tests under `tests/e2e/` are checked by rules 1–4 exactly as on a project without Novus.
+- [ ] **Zero violations required.** On a violation of rules 1–3: move the file to its correct mirrored path, fix its relative imports, re-run it, and re-check. On a violation of rule 5: unstage and revert the path (`git restore --staged --worktree -- <path>`, or `git rm --cached` plus delete for a new file) — never move it. Both count toward the same cap of 3 attempts (SH-1); rule 5's fix is deterministic and succeeds on the first attempt. On exhaustion HALT with the Self-Heal Limit message. Never relax the rules to pass.
+- [ ] **Capture proof**: `reports/unit-test-evidence/<story-key>/test-placement-check.log` (files scanned, classification, verdict) and the result + any moved or reverted files in `evidence-manifest.md`.
+- [ ] **N/A** only when this story changed no test files (and, when `tests/e2e/` is the Novus module, no path under it) — stated explicitly.
 
 ## Step 11c: Full Regression (MANDATORY — after Step 11b, same run) — SH-LOOP-3
 Step 11a is scoped to the story's new/changed code. It cannot detect assertions this story invalidated in pre-existing test files — that is what this step is for.
