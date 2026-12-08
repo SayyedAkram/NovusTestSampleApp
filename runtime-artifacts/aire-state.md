@@ -97,7 +97,7 @@
 | 2.1 | Welcome User home page heading | 1.1 | 751 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 2.2 | Home page link list | 2.1 | 752 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 3.1 | Personal Information page | 2.1 | 753 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
-| 3.2 | Contact Information page | 2.1 | 754 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 3.2 | Contact Information page | 2.1 | 754 | Closed | [#8](https://github.com/SayyedAkram/NovusTestSampleApp/pull/8) | yes | 2026-12-07 | 2026-12-08 | 2026-12-08T10:34:26Z |
 | 3.3 | Hobby page | 2.1 | 755 | Closed | [#9](https://github.com/SayyedAkram/NovusTestSampleApp/pull/9) | yes | 2026-12-07 | 2026-12-07 | 2026-12-07T16:20:01Z |
 
 ## Dependency Graph
