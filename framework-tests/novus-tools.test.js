@@ -383,225 +383,6 @@ test('failures: a failed method with no marker is reported (ok false); no screen
 });
 
 // ---------------------------------------------------------------------------------------------------
-// Preflight (NA-15) — every check runs against a fake machine: no real tool is called.
-
-const PREFLIGHT_IDS = ['node', 'git', 'java', 'maven', 'novus-pin', 'novus-home', 'playwright-browsers',
-  'maven-central', 'gh', 'gh-auth', 'az', 'az-devops', 'az-login', 'browser-mcp', 'credentials'];
-const { version: PIN_VERSION, pin: PIN_SHA } = tools.referencePin();
-const HOME = path.join(path.sep, 'home', 'dev');
-const LOCAL = path.join(HOME, 'AppData', 'Local');
-
-// files: paths that exist. execs: "<cmd> <args>" → { code, out } (missing key → command not found).
-function fakeMachine({ platform = 'win32', files = [], execs = {}, env = {}, reach = true, node = '24.1.0' } = {}) {
-  const set = new Set(files.map((f) => path.normalize(f)));
-  const written = {};
-  const calls = [];
-  const ctx = {
-    platform,
-    env: { PATH: '', LOCALAPPDATA: LOCAL, ...env },
-    home: HOME,
-    nodeVersion: node,
-    exec: (cmd, args, opts = {}) => {
-      const key = `${cmd} ${args.join(' ')}`;
-      calls.push({ key, env: opts.env });
-      return execs[key] || { code: null, out: '', error: 'ENOENT' };
-    },
-    exists: (p) => { const n = path.normalize(p); return set.has(n) || [...set].some((f) => f.startsWith(n + path.sep)); },
-    readdir: (p) => {
-      const n = path.normalize(p) + path.sep;
-      return [...new Set([...set].filter((f) => f.startsWith(n)).map((f) => f.slice(n.length).split(path.sep)[0]))];
-    },
-    readFile: (p) => written[p] || null,
-    writeFile: (p, t) => { written[p] = t; },
-    reach: async () => reach,
-  };
-  return { ctx, written, calls };
-}
-
-const PIN_FILES = ['novus', 'novus-core', 'novus-core-ui', 'novus-core-api'].map((a) =>
-  path.join(HOME, '.m2', 'repository', 'com', '3pillarglobal', a, PIN_VERSION, `${a}-${PIN_VERSION}.pom`));
-const CHROMIUM = path.join(LOCAL, 'ms-playwright', `chromium-${tools.REQUIRED.playwrightChromium}`, 'INSTALLATION_COMPLETE');
-const GOOD_EXECS = {
-  'npx --version': { code: 0, out: '10.8.0' },
-  'git --version': { code: 0, out: 'git version 2.56.1.windows.1' },
-  'java -version': { code: 0, out: 'java version "17.0.12" 2024-07-16 LTS' },
-  'mvn -v': { code: 0, out: 'Apache Maven 3.9.9 (8e8579a9)\nJava version: 17.0.12, vendor: Oracle' },
-  'gh --version': { code: 0, out: 'gh version 2.105.0 (2026-11-17)' },
-  'gh auth status': { code: 0, out: 'Logged in' },
-  'az --version': { code: 0, out: 'azure-cli                         2.93.0' },
-  'az extension show --name azure-devops': { code: 0, out: '{}' },
-  'az account show': { code: 0, out: '{}' },
-};
-const item = (r, id) => r.items.find((i) => i.id === id);
-
-test('preflight: the reference lists every item, and its Required column matches the tool', () => {
-  const table = tools.prerequisiteTable();
-  assert.deepStrictEqual(Object.keys(table).sort(), [...PREFLIGHT_IDS].sort());
-  assert.match(table.java.required, new RegExp(`${tools.REQUIRED.javaMin}–${tools.REQUIRED.javaMax}`));
-  assert.ok(table.maven.required.startsWith(tools.REQUIRED.maven));
-  assert.ok(table.git.required.startsWith(tools.REQUIRED.git));
-  assert.ok(table.node.required.startsWith(String(tools.REQUIRED.node)));
-  assert.ok(table['playwright-browsers'].required.includes(`chromium-${tools.REQUIRED.playwrightChromium}`));
-  assert.ok(table['novus-pin'].required.includes(PIN_VERSION));
-  const cmds = tools.installCommands();
-  for (const [id, row] of Object.entries(table)) {
-    if (row.agentMayInstall) assert.ok(cmds[id], `${id} may be installed by the agent but has no section 1.2 command`);
-  }
-  for (const id of Object.keys(cmds)) assert.ok(table[id], `section 1.2 command for unknown item ${id}`);
-  for (const id of ['gh-auth', 'az-login', 'credentials', 'maven-central']) assert.strictEqual(table[id].agentMayInstall, false, id);
-  assert.ok(cmds['novus-pin'].any.includes(PIN_SHA));
-  assert.ok(cmds.maven.windows.includes('Get-FileHash'), 'the Maven download is checksum-verified');
-  for (const os of ['windows', 'macos', 'linux']) {
-    const c = cmds.credentials[os];
-    assert.ok(c && c.includes('<NAME>'), `credentials block for ${os} uses the <NAME> placeholder`);
-    assert.match(c, os === 'windows' ? /Read-Host '<NAME>' -AsSecureString/ : /stty -echo; read -r v/, `${os}: the value is read at a hidden prompt`);
-    assert.doesNotMatch(c, /<value>|setx/, `${os}: the value never goes on the command line`);
-  }
-});
-
-test('preflight: version parsers', () => {
-  assert.strictEqual(tools.parseJavaMajor('java version "1.8.0_292"'), 8);
-  assert.strictEqual(tools.parseJavaMajor('openjdk version "21.0.2" 2024-01-16'), 21);
-  assert.strictEqual(tools.parseJavaMajor('openjdk version "23" 2024-09-17'), 23);
-  assert.strictEqual(tools.parseJavaMajor('nothing'), null);
-  assert.deepStrictEqual(tools.parseMaven('Apache Maven 4.0.0-rc-7 (x)\nJava version: 21.0.5, vendor'), { version: '4.0.0-rc-7', java: '21.0.5', javaMajor: 21 });
-  assert.ok(tools.compareVersions('3.9.9', '3.6.3') > 0);
-  assert.ok(tools.compareVersions('3.6.0', '3.6.3') < 0);
-  assert.strictEqual(tools.compareVersions('2.17.0', '2.17.0'), 0);
-});
-
-test('preflight: a complete machine passes; novus-home is not needed once the pin is installed', async () => {
-  const { ctx } = fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: GOOD_EXECS });
-  const r = await tools.preflight({ host: 'GITHUB' }, ctx);
-  assert.strictEqual(r.ok, true, JSON.stringify(r.failing));
-  assert.strictEqual(item(r, 'novus-home').status, 'skipped');
-  assert.strictEqual(item(r, 'novus-home').mandatory, false);
-  assert.strictEqual(item(r, 'gh-auth').status, 'ok');
-  assert.ok(r.items.every((i) => i.install === null));
-});
-
-test('preflight: Java 23 on PATH is refused; a Java 21 install off PATH is used and recorded', async () => {
-  const pf = path.join('C:', 'Program Files');
-  const jdk = path.join(pf, 'Microsoft', 'jdk-21.0.5', 'bin', 'java.exe');
-  const execs = { ...GOOD_EXECS, 'java -version': { code: 0, out: 'openjdk version "23" 2024-09-17' } };
-  let r = await tools.preflight({}, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs, env: { ProgramFiles: pf } }).ctx);
-  assert.strictEqual(item(r, 'java').status, 'wrong-version');
-  assert.ok(r.failing.includes('java'));
-  assert.match(item(r, 'java').install, /winget install --id Microsoft\.OpenJDK\.21/);
-  assert.strictEqual(item(r, 'java').agentMayInstall, true);
-
-  execs[`${jdk} -version`] = { code: 0, out: 'openjdk version "21.0.5"' };
-  const m = fakeMachine({ files: [...PIN_FILES, CHROMIUM, jdk], execs, env: { ProgramFiles: pf } });
-  r = await tools.preflight({ state: 'state.json' }, m.ctx);
-  assert.strictEqual(item(r, 'java').status, 'off-path');
-  assert.strictEqual(r.ok, true);
-  assert.strictEqual(r.env.JAVA_HOME, path.dirname(path.dirname(jdk)));
-  assert.ok(r.env.pathPrepend.includes(path.dirname(jdk)));
-  assert.strictEqual(JSON.parse(m.written['state.json']).JAVA_HOME, path.dirname(path.dirname(jdk)));
-  const mvnCall = m.calls.find((c) => c.key === 'mvn -v');
-  assert.strictEqual(mvnCall.env.JAVA_HOME, path.dirname(path.dirname(jdk)), 'Maven is checked on the chosen Java');
-});
-
-test('preflight: Maven off PATH is found and recorded; Maven on Java 23 is refused', async () => {
-  const mvn = path.join(HOME, 'tools', 'apache-maven-3.9.9', 'bin', 'mvn.cmd');
-  const execs = { ...GOOD_EXECS, 'mvn -v': { code: 9009, out: 'not recognized' }, [`${mvn} -v`]: GOOD_EXECS['mvn -v'] };
-  const m = fakeMachine({ files: [...PIN_FILES, CHROMIUM, mvn], execs });
-  let r = await tools.preflight({ state: 'state.json' }, m.ctx);
-  assert.strictEqual(item(r, 'maven').status, 'off-path');
-  assert.strictEqual(r.ok, true);
-  assert.strictEqual(JSON.parse(m.written['state.json']).MAVEN_BIN, path.dirname(mvn));
-
-  const execs23 = { ...GOOD_EXECS, 'mvn -v': { code: 0, out: 'Apache Maven 3.9.9\nJava version: 23.0.1, vendor' } };
-  r = await tools.preflight({}, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: execs23 }).ctx);
-  assert.strictEqual(item(r, 'maven').status, 'wrong-version');
-  assert.match(item(r, 'maven').note, /JAVA_HOME/);
-  assert.strictEqual(r.ok, false);
-});
-
-test('preflight: a missing pin needs a Novus clone holding the pinned commit', async () => {
-  const novus = path.join(HOME, 'Novus');
-  const clone = [path.join(novus, 'pom.xml'), path.join(novus, '.git', 'HEAD')];
-  let r = await tools.preflight({}, fakeMachine({ files: [CHROMIUM], execs: GOOD_EXECS }).ctx);
-  assert.deepStrictEqual(r.failing.sort(), ['novus-home', 'novus-pin']);
-  assert.strictEqual(item(r, 'novus-home').mandatory, true);
-  assert.match(item(r, 'novus-home').install, /git clone https:\/\/github\.com\/3pillarlabs\/Novus\.git/);
-
-  r = await tools.preflight({}, fakeMachine({ files: [CHROMIUM, ...clone], execs: GOOD_EXECS, env: { NOVUS_HOME: novus } }).ctx);
-  assert.strictEqual(item(r, 'novus-home').status, 'stale');
-
-  const execs = { ...GOOD_EXECS, [`git -C ${novus} cat-file -e ${PIN_SHA}^{commit}`]: { code: 0, out: '' } };
-  const m = fakeMachine({ files: [CHROMIUM, ...clone], execs });
-  r = await tools.preflight({ novusHome: novus, state: 'state.json' }, m.ctx);
-  assert.strictEqual(item(r, 'novus-home').status, 'ok');
-  assert.strictEqual(r.env.NOVUS_HOME, novus);
-  assert.strictEqual(JSON.parse(m.written['state.json']).NOVUS_HOME, novus);
-  assert.deepStrictEqual(r.failing, ['novus-pin']);
-  assert.strictEqual(item(r, 'novus-pin').agentMayInstall, true);
-});
-
-test('preflight: missing browsers and npx fail; an unreachable Maven Central only warns', async () => {
-  const execs = { ...GOOD_EXECS, 'npx --version': { code: 1, out: '' } };
-  const r = await tools.preflight({}, fakeMachine({ files: PIN_FILES, execs, reach: false }).ctx);
-  assert.strictEqual(item(r, 'playwright-browsers').status, 'missing');
-  assert.match(item(r, 'playwright-browsers').install, /npx -y playwright@1\.46\.0 install chromium/);
-  assert.strictEqual(item(r, 'node').status, 'missing');
-  assert.strictEqual(item(r, 'maven-central').status, 'unreachable');
-  assert.deepStrictEqual(r.failing.sort(), ['node', 'playwright-browsers']);
-});
-
-test('preflight: a sudo command and a sign-in are never the agent to run', async () => {
-  const execs = { ...GOOD_EXECS, 'java -version': { code: null, out: '' }, 'gh auth status': { code: 1, out: 'not logged in' } };
-  const lin = path.join(HOME, '.cache', 'ms-playwright', `chromium-${tools.REQUIRED.playwrightChromium}`, 'INSTALLATION_COMPLETE');
-  const r = await tools.preflight({ host: 'GITHUB' }, fakeMachine({ platform: 'linux', files: [...PIN_FILES, lin], execs }).ctx);
-  assert.strictEqual(r.platform, 'linux');
-  assert.strictEqual(item(r, 'java').status, 'missing');
-  assert.match(item(r, 'java').install, /sudo apt-get install -y openjdk-21-jdk/);
-  assert.strictEqual(item(r, 'java').agentMayInstall, false);
-  assert.strictEqual(item(r, 'gh-auth').status, 'signed-out');
-  assert.strictEqual(item(r, 'gh-auth').agentMayInstall, false);
-});
-
-test('preflight: --publish checks only node, git and the repo host; every other run needs az for the board gate', async () => {
-  let r = await tools.preflight({ publish: true, host: 'AZURE_REPOS' }, fakeMachine({ execs: GOOD_EXECS }).ctx);
-  assert.deepStrictEqual(r.items.map((i) => i.id), ['node', 'git', 'az', 'az-devops']);
-  assert.strictEqual(r.ok, true);
-  r = await tools.preflight({ publish: true, host: 'GITHUB' }, fakeMachine({ execs: GOOD_EXECS }).ctx);
-  assert.deepStrictEqual(r.items.map((i) => i.id), ['node', 'git', 'gh', 'gh-auth'], '--publish reads no board');
-
-  // NA-02: the board gate reads the ticket in local mode too, so az, its extension and its sign-in are mandatory.
-  const signedOut = { ...GOOD_EXECS, 'az account show': { code: 1, out: 'Please run az login' } };
-  for (const mode of ['local', 'env']) {
-    r = await tools.preflight({ mode, host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: signedOut }).ctx);
-    assert.strictEqual(item(r, 'az-login').status, 'signed-out', mode);
-    assert.deepStrictEqual(r.failing, ['az-login'], mode);
-  }
-  const noExt = { ...GOOD_EXECS, 'az extension show --name azure-devops': { code: 1, out: '' } };
-  r = await tools.preflight({ mode: 'local', host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noExt }).ctx);
-  assert.deepStrictEqual(r.failing, ['az-devops'], 'az boards needs the extension even on a GitHub repo');
-  assert.match(item(r, 'az-devops').install, /az extension add --name azure-devops/);
-  const noAz = { ...GOOD_EXECS, 'az --version': { code: null, out: '' } };
-  r = await tools.preflight({}, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noAz }).ctx);
-  assert.deepStrictEqual(r.failing, ['az']);
-
-  // --fix-pr (NA-17) runs with --no-board: no az needed on a GitHub repo, but Java, Maven and the rest are.
-  r = await tools.preflight({ noBoard: true, host: 'GITHUB' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: noAz }).ctx);
-  assert.strictEqual(r.ok, true);
-  assert.ok(!r.items.some((i) => i.id.startsWith('az')));
-  assert.ok(['java', 'maven', 'novus-pin', 'playwright-browsers'].every((id) => item(r, id)));
-  r = await tools.preflight({ noBoard: true, host: 'AZURE_REPOS' }, fakeMachine({ files: [...PIN_FILES, CHROMIUM], execs: signedOut }).ctx);
-  assert.deepStrictEqual(r.items.filter((i) => i.id.startsWith('az')).map((i) => i.id), ['az', 'az-devops'], 'Azure Repos still needs the CLI, not the board sign-in');
-  assert.strictEqual(r.ok, true);
-});
-
-test('preflight: flags are validated', () => {
-  assert.deepStrictEqual(tools.parseFlags(['--mode', 'env', '--host', 'GITHUB', '--publish']), { mode: 'env', host: 'GITHUB', publish: true });
-  assert.deepStrictEqual(tools.parseFlags(['--no-board', '--host', 'GITHUB']), { noBoard: true, host: 'GITHUB' });
-  assert.ok(tools.parseFlags(['--mode', 'prod']).error);
-  assert.ok(tools.parseFlags(['--host', 'GITLAB']).error);
-  assert.ok(tools.parseFlags(['--bogus']).error);
-});
-
-// ---------------------------------------------------------------------------------------------------
 // Menu lists (NA-19)
 
 const PLANS = [
@@ -633,7 +414,7 @@ const BOARD = [
   boardItem(4823, 'User Story', 'Active', 'In Testing'),                                    // B (open PR, new comment)
   boardItem(4824, 'User Story', 'Active', 'In Testing'),                                    // waiting (all answered)
   boardItem(4825, 'User Story', 'Closed', 'Closed'),                                        // C (merged)
-  boardItem(4826, 'User Story', 'Closed', 'Closed', 'Automation-Verified; ve-verified'),    // done: nowhere
+  boardItem(4826, 'User Story', 'Closed', 'Closed', 'automation-verified; ve-verified'),    // done: nowhere
   boardItem(4827, 'Bug', 'Active', 'In Testing'),                                           // bugs never
   boardItem(4828, 'User Story', 'Active', 'Bug fixing'),                                    // Bug fixing: nowhere
   boardItem(4900, 'Enhancement', 'Active', 'In Testing'),                                   // A, from its cycle branch
@@ -684,10 +465,23 @@ test('lists: A, B, C and waiting are sorted from plans, PRs and the board', () =
   assert.strictEqual(r.A.find((e) => e.id === '4900').plan.folder, 'test-plans/4900-csv-export');
 });
 
-test('lists: bugs, other statuses and Automation-Verified stories are never offered', () => {
+test('lists: bugs, other statuses and automation-verified stories (any spelling) are never offered', () => {
   const r = menu();
   const all = [...r.A, ...r.B, ...r.C, ...r.waiting].map((e) => e.id);
   for (const id of ['4826', '4827', '4828']) assert.ok(!all.includes(id), `${id} must not be listed`);
+});
+
+test('lists: the older Automation-Verified spelling still counts as tagged', () => {
+  const plansText = `${PLANS}
+origin/develop	test-plans/4800-items/4829-item-notes/e2e-test-steps.md`;
+  const prs = [...PRS, autoPr(18, 'automation/4829-item-notes', 'MERGED')];
+  const untagged = menu({ plansText, prs, board: [...BOARD, boardItem(4829, 'User Story', 'Active', 'In Testing')] });
+  assert.ok(ids(untagged.C).includes('4829'), 'untagged with a merged PR goes to C');
+  for (const tags of ['Automation-Verified', 'automation-verified', ' AUTOMATION-VERIFIED ; ve-verified']) {
+    const r = menu({ plansText, prs, board: [...BOARD, boardItem(4829, 'User Story', 'Active', 'In Testing', tags)] });
+    const all = [...r.A, ...r.B, ...r.C, ...r.waiting].map((e) => e.id);
+    assert.ok(!all.includes('4829'), `tagged "${tags}" must not be listed`);
+  }
 });
 
 test('lists: an open PR wins over a merged earlier round; a merged round alone goes to C', () => {

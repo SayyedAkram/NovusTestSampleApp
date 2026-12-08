@@ -111,7 +111,6 @@ test('the Novus automation skill and extension are mirrored: added, changed and 
     tree: {
       'aire-workflow/common/a.md': `a v${v}\n`,
       [`${ext}/novus-automation.md`]: `rules v${v}\n`,
-      [`${ext}/novus-automation.opt-in.md`]: 'opt-in\n',
       ...(tools ? { [`${ext}/novus-tools.cjs`]: 'tools\n' } : {}),
       '.claude/skills/novus-automate/SKILL.md': `skill v${v}\n`,
     },

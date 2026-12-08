@@ -918,7 +918,7 @@ test('hook log: a checker failure is logged ERROR where the event would have gon
   logHookError('{ not json', new Error('x'));
 });
 
-// ------------------------------------------------------------------ opt-in Novus automation worktree
+// ------------------------------------------------------------------ Novus automation worktree (on demand)
 //
 // The real layout: the main tree on a story branch, .aire-docs/ on the epic branch, and .aire-automation/
 // on automation/4821-create-invoice (cut from develop) — common/branching-strategy.md Section 8.
@@ -932,7 +932,7 @@ const AUTO_CASES_HEADER = fs.readFileSync(path.join(__dirname, '..', 'aire-workf
 const AUTO_CASES_COLS = AUTO_CASES_HEADER.split('|').length - 2;
 const AUTO_SUMMARY = '# Novus Automation — 4821 Create invoice\n\n## Source\n\n| Item | Value |\n|---|---|\n| Mode | local |\n\n## Cases\n\n'
   + `${AUTO_CASES_HEADER}\n|${'---|'.repeat(AUTO_CASES_COLS)}\n| TC-API-01 | api-test-steps.md${' | x'.repeat(AUTO_CASES_COLS - 2)} |\n`
-  + '\n## Novus Gaps\n\nnone\n\n## Changes This Run\n\nnone\n\n## Defects\n\nnone — no failed cases\n';
+  + '\n## Novus Gaps\n\nnone\n\n## Code Review\n\nnone\n\n## Changes This Run\n\nnone\n\n## Defects\n\nnone — no failed cases\n';
 
 function automationRun() {
   const root = storyRun();
@@ -1008,6 +1008,10 @@ test('automation worktree: the summary is checked for its NA-10 headings; the ru
   const r = post(root, '.aire-automation/tests/e2e/automation/4821.md');
   assert.equal(r.kind, 'feedback');
   assert.match(r.text, /Novus Gaps/);
+  write(root, '.aire-automation/tests/e2e/automation/4821.md', AUTO_SUMMARY.replace('## Code Review', '## Review'));
+  const noReview = post(root, '.aire-automation/tests/e2e/automation/4821.md');
+  assert.equal(noReview.kind, 'feedback', 'NA-21: the summary must carry the code review');
+  assert.match(noReview.text, /Code Review/);
 });
 
 test('automation worktree: Stop diffs against the worktree HEAD and flags changes outside tests/e2e/', () => {

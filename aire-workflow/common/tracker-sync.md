@@ -189,8 +189,8 @@ Project Resolution.
 
 **Reading tags live**: the same `az boards work-item show --id X --project "{PROJECT}" -o json` call
 returns `fields."System.Tags"` — the tags separated by `;` (the field is absent when the item has
-none). Split on `;`, trim each one and compare ignoring case, as ADO does: `automation-verified` is
-`Automation-Verified`. Read tags only live, never from a local file. Used by `/novus-automate`
+none). Split on `;`, trim each one and compare ignoring case, as ADO does: `Automation-Verified` (the
+older spelling) is `automation-verified`. Read tags only live, never from a local file. Used by `/novus-automate`
 (`extensions/testing/novus-automation/novus-automation.md` NA-02, NA-19).
 
 **Adding a tag** (`/novus-automate` Option C only — NA-20): read the tags live, then write the whole
@@ -304,7 +304,7 @@ Regex extraction of an ID from commit subjects / PR titles / branch names (used 
 
 `epic/<EPIC-ID>-<kebab-title>`, `story/<N.M>-<kebab-title>` (the Story ID `N.M` is the prefix — a bare
 work item number reads poorly as one; mention the Tracker ID in the branch's PR body),
-`bug/<TICKET-ID>-<kebab-title>`, `enhancement/<TICKET-ID>-<kebab-title>`, and — opt-in Novus
+`bug/<TICKET-ID>-<kebab-title>`, `enhancement/<TICKET-ID>-<kebab-title>`, and — Novus
 automation only — `automation/<TICKET-ID>-<kebab-title>`, at most 60 characters
 (`common/branching-strategy.md` Section 8).
 

@@ -27,7 +27,7 @@ AIRE Annexus is an adaptive, Agentic driven software development workflow framew
 19. [Keyword Workflows](#keyword-workflows)
 20. [Claude Code Skills](#claude-code-skills)
 21. [Agents](#agents)
-22. [Novus Test Automation (Optional Extension)](#novus-test-automation-optional-extension)
+22. [Novus Test Automation](#novus-test-automation)
 
 ---
 
@@ -257,10 +257,10 @@ and never blocks the work.
 If you chose Figma and it is not connected when the design stage runs, AIRE stops, shows these same
 steps, and lets you connect it or switch the cycle to HTML mockups.
 
-### 9. Novus test automation tools (optional)
+### 9. Novus test automation tools
 
 Only for people who will run `/novus-automate`
-([Novus Test Automation](#novus-test-automation-optional-extension)):
+([Novus Test Automation](#novus-test-automation)):
 
 1. **Java 17 to 21** — `java -version`. Java 22 or later cannot build the pinned Novus.
 2. **Maven** — `mvn -v`. Restart Claude Code after adding it to `PATH`.
@@ -273,8 +273,7 @@ Only for people who will run `/novus-automate`
    Then set `NOVUS_HOME` to that folder (Windows: `setx NOVUS_HOME "C:\path\to\Novus"`) and install
    the pinned Novus version with the `novus-pin` command in
    `aire-workflow/extensions/testing/novus-automation/novus-syntax-reference.md` section 1.2. The skill
-   assumes these are in place and installs nothing. Check a machine with
-   `node aire-workflow/extensions/testing/novus-automation/novus-tools.cjs preflight --host GITHUB`.
+   assumes these are in place: it never checks or installs them, and runs every tool from your `PATH`.
 4. **The Playwright browser MCP**, once per machine:
 
    ```bash
@@ -981,7 +980,7 @@ back to Active), Resolved (the developer, on the board, after the fix is merged 
 and Closed (the Verification Engineer approves the retest; reject sends it back to Active). When the
 Verification Engineer approves a story's last open bug, `/ve-list-work` closes the story too.
 
-If the project opted in to [Novus Test Automation](#novus-test-automation-optional-extension), either
+With [Novus Test Automation](#novus-test-automation), either
 role can turn the story's manual cases into automated Novus tests with `/novus-automate` once the story
 is In Testing or Closed — against a local build, or against DEV. It is never sign-off.
 
@@ -1327,7 +1326,7 @@ Skills live in `.claude/skills/`. Start one with `/<skill-name>` or by describin
 | `reverse-engineering-root` | Generates one set of existing-system documents for the whole repository, covering every module of a monorepo, flat in `spec/plans/`. Useful when Atlas has no deep dive for the system. Runs only on an open cycle's Epic, bug or enhancement branch, and stops on the base branch or a story branch. Between cycles, `stitch-delta` or `stitch-delta-local` keeps the documents current. |
 | `archive-epic` | Closes an Epic, bug or enhancement cycle: writes the change record, archives `spec/`, `reports/` and `runtime-artifacts/` into `aire-archives/epics/`, `bugs/` or `enhancements/`, then removes the live folders. For an Epic, run it once every story is Closed; it then raises the `[EPIC]` pull request, which carries only the archive. For bug and enhancement cycles, run it before their pull request merges. It never publishes to Atlas and never writes the stitch ledger. |
 | `stitch-delta` | Runs on the base branch after every story pull request merges and after a cycle's pull request has merged, and refreshes the whole Atlas deep dive against the merged code. After a story it only updates Atlas. After a cycle it also reads each unpublished change record from the archives and raises a `[STITCH]` pull request containing the ledger row. |
-| `novus-automate` | Optional ([Novus Test Automation](#novus-test-automation-optional-extension)). Turns one story's approved manual test plan into Novus automated tests under `tests/e2e/`, runs them once against a local or allowed URL, and records every case's state and reason. A menu: **A** automates a story that is In Testing or Closed and raises its `[AUTOMATION]` pull request, then helps you raise defects for failed cases one at a time; **B** applies review comments on an open Automation pull request; **C** tags a story whose Automation pull request merged `Automation-Verified` and, if you choose, closes it. Works on its own `automation/<TICKET-ID>-<title>` branch. Never sign-off. |
+| `novus-automate` | Runs only when you type it ([Novus Test Automation](#novus-test-automation)). Turns one story's approved manual test plan into Novus automated tests under `tests/e2e/`, runs them once against a local or allowed URL, and records every case's state and reason. A menu: **A** automates a story that is In Testing or Closed and raises its `[AUTOMATION]` pull request, then helps you raise defects for failed cases one at a time; **B** applies review comments on an open Automation pull request; **C** tags a story whose Automation pull request merged `automation-verified` and, if you choose, closes it. Works on its own `automation/<TICKET-ID>-<title>` branch. Never sign-off. |
 | `stitch-delta-local` | The local counterpart of `stitch-delta`, for cycles that works without Atlas. Runs on the base branch after every story pull request merges and after the cycle pull (Epic/Bug/Enhancement) request has merged, and refreshes the local reverse-engineering documents in `aire-archives/local-re/spec/plans/` against the merged code, in a `[STITCH]` pull request. The next cycle restores them from there. |
 
 ---
@@ -1346,11 +1345,11 @@ session, never as separate background agents.
 | `stitch-delta-local-agent` | `/stitch-delta-local` | Refreshes every local reverse-engineering document against the merged code, after every story merge and every cycle merge, seeds the local folder on its first run, appends the local ledger row in the same commit and raises the stitch pull request. It is the only writer of `aire-archives/local-re/`. |
 | `defect-provenance-analyst` | `bug-fix`, `bug-fix-implement` and `epic-bugfix` | Traces each defective line to the commit that introduced it and decides, on positive evidence only, whether that commit was AI-generated. It also finds the ticket that shipped the line, so the bug can be linked to it. |
 | `change-request-analyst` | `epic-change-request` | Reads the requirement change, compares requirements by identifier, and lists the affected stories, acceptance criteria, code and tests with evidence. It decides nothing; the workflow does. |
-| `novus-automate-agent` | `/novus-automate` | Reads one story's approved manual test plan, finds locators on the live page through a browser MCP, generates Novus page, impl and test classes from the pinned syntax reference, compiles and runs them once, and writes the automation summary on its automation branch. |
+| `novus-automate-agent` | `/novus-automate` | Reads one story's approved manual test plan, finds locators on the live page through a browser MCP, generates Novus page, impl and test classes from the pinned syntax reference, compiles them, reviews them against the plan and the Security Baseline, runs them once, and writes the automation summary on its automation branch. |
 
 ---
 
-## Novus Test Automation (Optional Extension)
+## Novus Test Automation
 
 `/novus-automate` turns a story's **approved** manual test plan into automated tests written in the
 [Novus](https://github.com/3pillarlabs/Novus) framework (Java 17, Spring Boot, TestNG, Playwright). You
@@ -1360,18 +1359,22 @@ and give it the URL then.
 **What it does**, for one story:
 
 1. Checks the story and the target: the story (or enhancement — never a bug) is In Testing or Closed
-   on the board and not yet tagged `Automation-Verified`; the URL is loopback (`localhost`,
+   on the board and not yet tagged `automation-verified`; the URL is loopback (`localhost`,
    `127.0.0.1`, `[::1]`, `*.localhost`) or a host the team has listed in `aut.allowedHosts` on the Base
    Branch.
 2. Reads the story's merged manual plan (E2E, API, integration and security steps).
 3. Walks each case in a real browser to find the page elements. It never reads application source.
    At a sign-in screen it hands the browser to you; it never types a password.
-4. Generates Novus classes using only what the pinned syntax reference lists, then compiles them and
-   runs them once.
-5. Writes `tests/e2e/automation/<TICKET-ID>.md`, which gives every case a state (pass, fail, skip,
+4. Generates Novus classes using only what the pinned syntax reference lists and compiles them.
+5. **Reviews the generated code** before anything runs: does each test do and check what its manual
+   case says, can it give a false result, does it stay in the story's own files, and does it pass the
+   Security Baseline (limited to these files). Blocker and High findings are fixed and reviewed again,
+   at most 3 rounds; still open after that → the run stops, with no run and no pull request. Then it
+   runs the tests once.
+6. Writes `tests/e2e/automation/<TICKET-ID>.md`, which gives every case a state (pass, fail, skip,
    not-automated) and, for not-automated, a reason (`TO CONFIRM`, unresolved locator, missing Novus
-   action, missing credentials …).
-6. Raises the story's Automation PR right away and, for failed cases, drafts each defect for you to
+   action, missing credentials …) and the code review's verdict and findings.
+7. Raises the story's Automation PR right away and, for failed cases, drafts each defect for you to
    raise with `/raise-defect`, one case at a time, recording "defect raised" or "deferred" with your
    reason.
 
@@ -1379,9 +1382,9 @@ and give it the URL then.
 never raises a defect itself, and it never retries a failing test until it passes. The only status it
 moves is Option C's In Testing → Closed, and only when you choose Close.
 
-**Enable it** by answering **Yes** to the Novus Test Automation question during Requirements Analysis.
-To enable it later, see `AIRE-Annexus-Runbook.md` section 6.5.2. Each person who runs it needs
-[Prerequisite 9](#9-novus-test-automation-tools-optional).
+**Always available**: there is nothing to enable and Requirements Analysis asks nothing about it. No
+other workflow loads its rules; it runs only when someone types `/novus-automate`. Each person who
+runs it needs [Prerequisite 9](#9-novus-test-automation-tools).
 
 **Run it**:
 
