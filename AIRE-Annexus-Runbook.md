@@ -1289,20 +1289,24 @@ PR is open and has review comments nobody has answered yet. Pick one; see 6.5.7.
 **C — Stories whose Automation PR has merged**: stories that are In Testing or Closed, not yet tagged
 `Automation-Verified`, whose Automation PR has merged. Pick one:
 
-- It adds the **`Automation-Verified`** tag on the board (keeping the other tags).
-- **Closed** story → that's all.
-- **In Testing** story → it asks:
+- **Closed** story → it adds the **`Automation-Verified`** tag on the board (keeping the other tags).
+  That's all.
+- **In Testing** story → it asks first, before changing anything:
 
   ```text
-  Story 4825 is In Testing and now tagged Automation-Verified. What should its status be?
-   A) Close it (move to Closed)
-   B) Keep it In Testing
+  Story 4825 is In Testing and its Automation PR has merged. What should I do?
+   A) Tag it Automation-Verified and close it (move to Closed)
+   B) Tag it Automation-Verified and keep it In Testing
+   X) Exit — back to the menu (nothing changes)
   ```
 
-  **A** moves it to Closed on the board and in the Story Tracker (verified), and, when it was the
-  Epic's last open story, asks whether to close the Epic too. **B** leaves it for the Verification
-  Engineer (`ve-list-work`).
-- Then the list shows again. A story with an open bug is in Bug fixing, so it is never listed.
+  **A** adds the tag, then moves the story to Closed on the board and in the Story Tracker (verified).
+  **B** adds the tag only and leaves the story for the Verification Engineer (`ve-list-work`). **X**
+  goes back to the menu with nothing changed; the story stays in this list for next time.
+- After A, B or a Closed story, the list is refreshed and shown again; when it is empty, you are back
+  at the menu. A story with an open bug is in Bug fixing, so it is never listed.
+- The Parent Epic is never checked or closed here: when every story is Closed, close the Epic on the
+  board yourself.
 
 Run the generated tests yourself:
 `mvn -f tests/e2e/pom.xml test -Dsurefire.suiteXmlFiles=suites/<TICKET-ID>.xml -Daut.baseUrl=<url>`.

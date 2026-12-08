@@ -534,7 +534,8 @@ returns to it after every action until the person exits.
 - **One choice per answer**: each list takes exactly one number or one story ID (Option A: plus the URL
   on the same line, `1 http://localhost:3000` or `4821 https://dev.example.com`; a missing URL is asked
   once). An answer that is not one offered choice, or holds more than one, is asked once more; a
-  second invalid answer goes back one level. Each list has `X) Exit` back to the menu.
+  second invalid answer goes back one level. Each list has `X) Exit` back to the menu, and so does
+  Option C's close question (NA-20).
 - **Empty lists** say why and return to the menu: A "No story In Testing or Closed is waiting for
   automation."; B "No Automation PR has any comment to work on."; C "All the Automation PRs are merged
   and the stories are Automation-Verified." (or, when Automation PRs are still open, how many).
@@ -552,23 +553,30 @@ returns to it after every action until the person exits.
 
 **Rule**: For a story picked from Option C's list, the agent re-reads it live (`In Testing` or `Closed`,
 no `Automation-Verified` tag, Automation PR `MERGED`), then:
-- **Tag**: adds `Automation-Verified` to its work item, keeping every existing tag
-  (`common/tracker-sync.md` Section 4 "Adding a tag"), and verifies it.
-- **Closed story**: nothing moves — the tag is the whole change.
-- **In Testing story**: asks "A) Close it (move to Closed) B) Keep it In Testing". The answer is the
-  confirmation for the move (`common/status-model.md` S10). A → the move to the Status Map's `Closed`,
-  verified, with a work-item comment naming the merged Automation PR; then the local Story Tracker row
-  through `.aire-docs/` on the docs branch (`ve-list-work` Step 5's way — both sides always agree; an
-  archived cycle has the board side only); then, on an epic cycle whose stories are now all `Closed`,
-  the confirm-first Parent Epic question (`ve-list-work` Step 7's). B → nothing moves; the Verification
-  Engineer can still close it with `ve-list-work`.
+- **Closed story**: no question — adds the tag; nothing moves, the tag is the whole change.
+- **In Testing story**: asks first, before anything is written: "A) Tag it Automation-Verified and
+  close it B) Tag it Automation-Verified and keep it In Testing X) Exit — back to the menu (nothing
+  changes)". The answer is the confirmation for the move (`common/status-model.md` S10). A → the tag,
+  then the move to the Status Map's `Closed`, verified, with a work-item comment naming the merged
+  Automation PR; then the local Story Tracker row through `.aire-docs/` on the docs branch
+  (`ve-list-work` Step 5's way — both sides always agree; an archived cycle has the board side only).
+  B → the tag only; nothing moves, and the Verification Engineer can still close it with
+  `ve-list-work`. X → back to the menu with nothing written, so the story stays in Option C's list. A
+  second invalid answer goes back to the list, with nothing written.
+- **Tag**: `Automation-Verified` is added keeping every existing tag (`common/tracker-sync.md`
+  Section 4 "Adding a tag") and verified by a re-read; a tag that did not land stops the story there —
+  no move.
+- **After A, B or a Closed story**: the audit entry, then Option C's list is rebuilt live and shown
+  again; an empty list goes back to the menu.
+- **Parent Epic**: never checked, never moved, never asked about — Epic closure is manual on the board.
 - **Linked bugs**: a story `In Testing` is taken to have every linked bug `Closed` — a story with an
   open bug is in `Bug fixing` (`/raise-defect` moves it there), and `Bug fixing` is never listed.
-- **Never**: move any other work item or any other status, remove a tag, or move a story the person did
-  not answer A for.
-- **Record**: one audit entry with Mode `close`.
+- **Never**: move any other work item (the Parent Epic included) or any other status, remove a tag,
+  move a story the person did not answer A for, or write anything before the answer.
+- **Record**: one audit entry with Mode `close` — none after an Exit, which wrote nothing.
 
 **Verification**:
+- No tag, move or audit entry followed an X answer or a second invalid answer
 - Every tag write kept the existing tags and was verified by a re-read
 - Every move to `Closed` followed an A answer for that story, was verified, and reached the Story
   Tracker too (or the cycle was archived)

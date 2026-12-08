@@ -54,6 +54,9 @@ is on the Base Branch) and a merged PR adding `127.0.0.2` to `aut.allowedHosts`;
 to that address for those runs.
 
 **Close-on-merge check (NA-20)**: merge the `[AUTOMATION]` PR, run `/novus-automate` and choose **C**.
-Expect 4821 in the list; picking it adds `Automation-Verified` and asks "Close it / Keep it In
-Testing". Keep → the story stays In Testing and leaves every list; on a second story, Close → it moves
-to Closed on the board and in the Story Tracker.
+Expect 4821 in the list; picking it asks "Tag it and close it / Tag it and keep it In Testing / Exit"
+before anything is written. Exit → back to the menu; 4821 is still untagged and still in Option C's
+list. Pick it again, Keep → it is tagged `Automation-Verified`, stays In Testing and leaves every list;
+the list shows again (or the menu, when it is empty). On a second story, Close → it is tagged and
+moves to Closed on the board and in the Story Tracker, and the Parent Epic is not touched or asked
+about.

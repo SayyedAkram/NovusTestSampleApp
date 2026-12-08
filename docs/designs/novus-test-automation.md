@@ -9,6 +9,18 @@
 
 --------------------------------------------------------------------------------
 
+## Revision 2026-12-08: Option C asks first, with Exit; no Epic question
+
+Two author decisions. Where this section and anything below disagree, **this section and the rule
+files win** (`novus-automation.md` NA-20, `novus-automate-agent.md` Steps C3–C7).
+
+| Topic | Before | Now |
+|---|---|---|
+| The close question (NA-20) | The `Automation-Verified` tag was added first, then an In Testing story was asked "A) Close it B) Keep it In Testing"; a second invalid answer counted as B | **Asked first, before anything is written**: "A) Tag it and close it B) Tag it and keep it In Testing X) Exit". X goes back to the menu with nothing written (no tag, no move, no audit entry), so the story stays in Option C's list. A second invalid answer goes back to the list, also with nothing written. After A, B or a Closed story (tag only, no question), the list is rebuilt live and shown again; an empty list goes back to the menu |
+| Parent Epic | When the story closed was the cycle's last open one, Option C asked whether to move the Parent Epic to Closed | **Never checked, moved or asked about.** Epic closure is manual on the board. The audit entry's `**Board**` field no longer has a Parent Epic part, and `status-model.md` S10 says so |
+
+--------------------------------------------------------------------------------
+
 ## Revision 2026-12-07: no preflight, no opt-in, a code review before the run
 
 Three author decisions. Where this section and anything below disagree, **this section and the rule
@@ -41,7 +53,7 @@ exist.
 | PR timing (D5) | Deferred until the story's code PR merges; `--publish` later | Raised right after the run (Alternative O, without its note). The merge check stays as a guard; when it fails the PR is not raised and the story stays in list A |
 | Defects (CUJ 8) | Multi-select (`1, 3`, All, later), then `--check-defects` | "Raise a defect? Yes / No", then ONE failed case at a time: the draft, `/raise-defect` in a new window, then "Defect raised" (checked on the board) or "Deferred" with a one-line reason, each recorded and pushed to the Automation PR (NA-18) |
 | Rework (CUJ 6) | `--fix-pr` on one named PR | Option B lists every open Automation PR with unanswered comments, one at a time (NA-17) |
-| After the merge | Nothing | Option C adds the `Automation-Verified` tag; a story still `In Testing` is moved to `Closed` only when the person chooses "Close it" — board and Story Tracker, then the Epic question when it was the last story (NA-20, `status-model.md` S10) |
+| After the merge | Nothing | Option C adds the `Automation-Verified` tag; a story still `In Testing` is moved to `Closed` only when the person chooses "Close it" — board and Story Tracker (NA-20, `status-model.md` S10). Superseded in part on 2026-12-08: see the revision below |
 | Summary location | The automation branch | Unchanged: the Automation PR's branch. The epic branch keeps only the audit entries (new Modes `defects` and `close`) |
 
 --------------------------------------------------------------------------------

@@ -18,8 +18,10 @@ description: >
   in a new window, then "Defect raised" (checked on the board) or "Deferred" with a reason, recorded in
   the summary. B) Stories with an Automation PR pending — applies the open review comments on one
   Automation PR inside the story's own test files, updates the same PR and replies to every comment.
-  C) Stories whose Automation PR has merged — adds the Automation-Verified tag and, for a story still
-  In Testing, asks whether to move it to Closed (board and Story Tracker). D) Exit. Prerequisites are
+  C) Stories whose Automation PR has merged — adds the Automation-Verified tag; for a story still In
+  Testing it asks first whether to tag and close it (board and Story Tracker), tag and keep it In
+  Testing, or exit with nothing changed, then shows the list again. It never closes the Parent Epic.
+  D) Exit. Prerequisites are
   assumed installed; it never checks or installs them. Works on its own automation/<TICKET-ID>-<title> branch in a
   .aire-automation/ worktree; never edits test-plans/, never raises a defect itself, and is never
   Verification Engineer sign-off.

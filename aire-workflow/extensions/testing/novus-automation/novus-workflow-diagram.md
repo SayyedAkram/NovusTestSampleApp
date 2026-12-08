@@ -200,20 +200,20 @@ flowchart TD
     LIST -->|"X"| MENU
     LIST -->|"One story"| LIVE{"<b>Read it live</b><br/>Still In Testing or Closed, untagged,<br/>and its Automation PR merged?"}
     LIVE -->|"No"| CHANGED["Say what changed"]
-    LIVE -->|"Yes"| TAG["<b>Add the Automation-Verified tag</b><br/>keeping every existing tag, then verify it"]
-    TAG --> STATUS{"Status?"}
-    STATUS -->|"Closed"| TAGONLY["Done: the tag is the whole change"]
-    STATUS -->|"In Testing"| ASK{"<b>What should its status be?</b><br/>A) Close it (move to Closed)<br/>B) Keep it In Testing"}
-    ASK -->|"B"| KEEP["Nothing moves. The Verification Engineer<br/>can close it later with ve-list-work."]
-    ASK -->|"A"| CLOSE["<b>Move to Closed</b> on the board, verified,<br/>with a comment naming the merged Automation PR.<br/>The Story Tracker row is updated too (.aire-docs/)."]
-    CLOSE --> EPIC{"Every story of the Epic is Closed now?"}
-    EPIC -->|"Yes"| EPICQ["Move the Parent Epic to Closed?<br/>(yes / skip — confirm-first)"]
-    EPIC -->|"No"| AUDIT
-    EPICQ --> AUDIT
+    LIVE -->|"Yes"| STATUS{"Status?"}
+    STATUS -->|"Closed"| TAGONLY["<b>Add the Automation-Verified tag</b><br/>No question: the tag is the whole change"]
+    STATUS -->|"In Testing"| ASK{"<b>What should I do?</b> (asked before any write)<br/>A) Tag it and close it<br/>B) Tag it and keep it In Testing<br/>X) Exit, nothing changes"}
+    ASK -->|"X"| MENU
+    ASK -->|"Second invalid answer"| LIST
+    ASK -->|"A"| TAGA["<b>Add the Automation-Verified tag</b><br/>keeping every existing tag, then verify it"]
+    ASK -->|"B"| TAGB["<b>Add the Automation-Verified tag</b><br/>Nothing moves. The Verification Engineer<br/>can close it later with ve-list-work."]
+    TAGA --> CLOSE["<b>Move to Closed</b> on the board, verified,<br/>with a comment naming the merged Automation PR.<br/>The Story Tracker row is updated too (.aire-docs/).<br/>The Parent Epic is never checked or moved."]
+    CLOSE --> AUDIT
     TAGONLY --> AUDIT
-    KEEP --> AUDIT
+    TAGB --> AUDIT
     CHANGED --> LIST
-    AUDIT["<b>One audit entry</b>, Mode close"] --> LIST
+    AUDIT["<b>One audit entry</b>, Mode close"] --> REFRESH["<b>Refresh</b> Option C's list, built live"]
+    REFRESH --> LIST
     NONE --> MENU(["Back to the menu"])
 
     classDef planning fill:#BBDEFB,stroke:#1565C0,stroke-width:2px,color:#1F1F1F
@@ -222,12 +222,17 @@ flowchart TD
     classDef pr fill:#B2EBF2,stroke:#00695C,stroke-width:2px,color:#1F1F1F
     classDef done fill:#A5D6A7,stroke:#2E7D32,stroke-width:3px,color:#1F1F1F
 
-    class CHANGED,KEEP planning
-    class LIST,LIVE,STATUS,ASK,EPIC checkpoint
-    class TAG,TAGONLY,AUDIT build
-    class CLOSE,EPICQ pr
+    class CHANGED,REFRESH planning
+    class LIST,LIVE,STATUS,ASK checkpoint
+    class TAGA,TAGB,TAGONLY,AUDIT build
+    class CLOSE pr
     class NONE,MENU done
 ```
+
+An In Testing story is asked first, before anything is written, so X leaves it exactly as it was —
+untagged and still in this list next time. A second invalid answer goes back to the list, also with
+nothing written. After A, B or a Closed story, the list is rebuilt live; when it is empty, you are back
+at the menu. The Parent Epic is never checked or moved: close it on the board yourself.
 
 A story with an open linked bug is in `Bug fixing` (`/raise-defect` moves it there), so it is never
 in this list.

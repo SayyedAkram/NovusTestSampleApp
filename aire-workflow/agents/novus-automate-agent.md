@@ -581,13 +581,13 @@ are merged and the stories are Automation-Verified."; otherwise "No merged Autom
 
 ```text
 Stories whose Automation PR has merged — pick ONE:
- 1. 4825 — Item audit — Merged — In Testing → tag Automation-Verified, then you choose Close or keep In Testing
+ 1. 4825 — Item audit — Merged — In Testing → you choose: close it, keep it In Testing, or exit
  2. 4826 — Item tags — Merged — Closed → tag Automation-Verified (the status stays Closed)
  X) Exit — back to the menu
 ```
 
-Validate the answer as critical rule 8 says. X → Step 1. One story → Steps C2–C6, then Step C7. The
-run clock starts at the pick.
+Validate the answer as critical rule 8 says. X → Step 1. One story → Steps C2–C6, then Step C7 (an
+Exit at Step C3 goes to Step 1 instead). The run clock starts at the pick.
 
 ## Step C2 — Read it live
 
@@ -596,48 +596,49 @@ only). Read the ticket live in one call (`common/tracker-sync.md` Section 4: sta
 Map, and tags). It must still be `In Testing` or `Closed`, without `Automation-Verified`, and its
 Automation PR must read `MERGED` with RH-2. Anything else → say what changed, then Step C7.
 
-## Step C3 — Add the tag
+## Step C3 — The question (In Testing only)
 
-`common/tracker-sync.md` Section 4 "Adding a tag": write `Automation-Verified` with every existing tag
-kept, then re-read the tags. Not there → report the `az` output, then Step C7 (nothing else moves).
+Nothing has been written yet — the question comes before the tag, so Exit changes nothing.
 
-## Step C4 — The status
-
-- **Closed** → nothing to move: "4826 — Automation-Verified (the status stays Closed)."
+- **Closed** → no question; go to Step C4.
 - **In Testing** → ask (an inline prompt):
 
   ```text
-  Story 4825 is In Testing and now tagged Automation-Verified. What should its status be?
-   A) Close it (move to Closed)
-   B) Keep it In Testing
+  Story 4825 is In Testing and its Automation PR has merged. What should I do?
+   A) Tag it Automation-Verified and close it (move to Closed)
+   B) Tag it Automation-Verified and keep it In Testing
+   X) Exit — back to the menu (nothing changes)
   ```
 
-  Validate the answer as critical rule 8 says (a second invalid answer is B).
-  - **A** → move it to the Status Map's `Closed` with `common/tracker-sync.md` Section 4 and verify
-    the move; add a work-item comment (`common/tracker-sync.md` Section 10): "Closed by
-    /novus-automate after its Automation PR <link> merged — Automation-Verified." A rejected move →
-    report it with the states the item can move to; the tag stays; nothing else changes.
-  - **B** → nothing moves: "4825 stays In Testing — the Verification Engineer can close it with
-    ve-list-work."
+  Validate the answer as critical rule 8 says; a second invalid answer goes back to the list —
+  Step C7, with nothing written.
+  - **A** or **B** → Step C4.
+  - **X** → Step 1, with nothing written: no tag, no move, no Story Tracker row, no audit entry. The
+    story stays untagged, so it is still in Option C's list next time.
 
-## Step C5 — Story Tracker and Parent Epic
+## Step C4 — Add the tag
 
-Only after a verified move to `Closed` (Step C4 A):
+`common/tracker-sync.md` Section 4 "Adding a tag": write `Automation-Verified` with every existing tag
+kept, then re-read the tags. Not there → report the `az` output, then Step C7 (nothing else moves —
+an A answer never moves a story whose tag did not land).
 
-1. **Story Tracker** — open cycle → open `.aire-docs/` on the docs branch
-   (`common/branching-strategy.md` Section 4 item 1) and write the story's full resolved row into
-   `.aire-docs/runtime-artifacts/aire-state.md` exactly as `ve-list-work` Step 5 does: Status →
-   `Closed`; Merged as read live; End → today (`YYYY-MM-DD`); Recorded → now (real clock). Never edit a
-   fragment. Archived cycle → the board side only, and say so.
-2. **Parent Epic** — an epic cycle whose `Parent Epic` is not `none`: re-read every story of the
-   cycle live; all `Closed` → ask (confirm-first, as `ve-list-work` Step 7):
+## Step C5 — The status
 
-   ```text
-    All [N] stories of Epic [EPIC-ID] are Closed.
-   Move Parent Epic [EPIC-ID] to "Closed"? (yes / skip)
-   ```
+- **Closed** → nothing to move: "4826 — Automation-Verified (the status stays Closed)."
+- **A** → move it to the Status Map's `Closed` with `common/tracker-sync.md` Section 4 and verify the
+  move; add a work-item comment (`common/tracker-sync.md` Section 10): "Closed by /novus-automate
+  after its Automation PR <link> merged — Automation-Verified." A rejected move → report it with the
+  states the item can move to; the tag stays; nothing else changes. After a verified move, the
+  **Story Tracker**: open cycle → open `.aire-docs/` on the docs branch
+  (`common/branching-strategy.md` Section 4 item 1) and write the story's full resolved row into
+  `.aire-docs/runtime-artifacts/aire-state.md` exactly as `ve-list-work` Step 5 does: Status →
+  `Closed`; Merged as read live; End → today (`YYYY-MM-DD`); Recorded → now (real clock). Never edit a
+  fragment. Archived cycle → the board side only, and say so.
+- **B** → nothing moves: "4825 stays In Testing, tagged Automation-Verified — the Verification
+  Engineer can close it with ve-list-work."
 
-   yes → move it with `common/tracker-sync.md` Section 4, verify, and add a comment. skip → note it.
+Option C never checks or moves the Parent Epic, and never asks about it — Epic closure is manual on
+the board.
 
 ## Step C6 — Record
 
