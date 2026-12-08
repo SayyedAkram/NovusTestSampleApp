@@ -64,7 +64,7 @@ flowchart TD
     subgraph veTRACK["ve TRACK — parallel, not a phase"]
         BT["Test Plan execution<br/>plans written at the STOP checkpoint<br/><b>manual, by the ve</b>"]
         QS["Verification Engineer Sign-off<br/>In Testing → Closed or Bug fixing<br/><b>ve-list-work</b>"]
-        NA["Novus automation<br/>approved plan → Novus tests, never sign-off<br/><b>OPTIONAL — /novus-automate</b>"]
+        NA["Novus automation<br/>approved plan → Novus tests, never sign-off<br/><b>ON DEMAND — /novus-automate</b>"]
     end
     
     Start --> WD

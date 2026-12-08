@@ -51,7 +51,7 @@ function git(root, args, opts = {}) {
 const DOCS_WORKTREE = '.aire-docs';
 const PLANS_WORKTREE = '.aire-test-plans';
 const SIDE_WORKTREES = new Set([DOCS_WORKTREE, PLANS_WORKTREE]);
-// The opt-in Novus automation worktree (common/branching-strategy.md Section 8). It is deliberately NOT a
+// The Novus automation worktree (common/branching-strategy.md Section 8). It is deliberately NOT a
 // side worktree: logical() would strip its prefix and make `.aire-automation/tests/e2e/X` and a main-tree
 // `tests/e2e/X` the same path. A path inside it is instead checked with the automation worktree itself as
 // the root — its own branch (automation/<TICKET-ID>-… → key auto-<TICKET-ID>) and its own HEAD — by
@@ -393,7 +393,7 @@ function splitOutsideBraces(s) {
 //   bug/<TICKET-ID>-<title>[-r2]                          bug-<TICKET-ID>
 //   enhancement/<TICKET-ID>-<title>                       enhancement-<TICKET-ID>
 //   ve/<TICKET-ID>-<title>                                ve-<TICKET-ID>
-//   automation/<TICKET-ID>-<title>                        auto-<TICKET-ID>   (opt-in Novus automation)
+//   automation/<TICKET-ID>-<title>                        auto-<TICKET-ID>   (Novus automation)
 // Any other branch (the Base Branch, an epic or test-plans branch) carries no story key: null.
 function storyKeyForBranch(branch) {
   const b = String(branch || '').trim();
@@ -1222,7 +1222,7 @@ function writeLogRow(file, key, e) {
 
 // ------------------------------------------------------------------ automation worktree
 //
-// The opt-in /novus-automate skill writes only inside `.aire-automation/` (a linked worktree on
+// The /novus-automate skill writes only inside `.aire-automation/` (a linked worktree on
 // automation/<TICKET-ID>-<title>), and only under tests/e2e/ (common/directory-structure.md rule 4d;
 // extensions/testing/novus-automation/novus-automation.md NA-11). Its writes are checked with the
 // worktree as the root, so its own branch gives the key and its own HEAD gives the added lines; the main
@@ -1261,7 +1261,7 @@ function appendAutomationLog(autoRoot, key, e) {
 const inAutomation = (rel) => `${AUTOMATION_WORKTREE}/${rel}`;
 const E2E_RX = /^tests\/e2e\//;
 
-// True only when tests/e2e/ is the opt-in Novus module — its pom.xml carries <aire.basePackage>
+// True only when tests/e2e/ is the Novus module — its pom.xml carries <aire.basePackage>
 // (novus-automation.md NA-01, NA-06). A project's own E2E tests in tests/e2e/ (Cypress, Playwright JS,
 // Selenium …) are not the Novus module, and story, bug, enhancement and ve runs keep writing them as on
 // a project without Novus.
@@ -1358,7 +1358,7 @@ function hookMain(raw) {
   const ev = text ? JSON.parse(text) : {};
   const cwd = ev.cwd || process.cwd();
   const file = ev.tool_input && typeof ev.tool_input.file_path === 'string' ? path.resolve(cwd, ev.tool_input.file_path) : null;
-  // A file inside the opt-in automation worktree is checked with that worktree as the root.
+  // A file inside the Novus automation worktree is checked with that worktree as the root.
   const autoRoot = file ? automationRootOf(path.dirname(file)) : null;
   if (autoRoot) return automationHook(ev, autoRoot, file);
   // The root comes from the written file's path, not from the session's working directory.
