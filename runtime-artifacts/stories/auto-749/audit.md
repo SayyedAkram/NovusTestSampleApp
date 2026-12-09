@@ -26,3 +26,25 @@
 
 ---
 
+
+## Novus Automation — Option C Tag and Close (749)
+**Timestamp**: 2026-12-09T14:49:22Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "C" → "1" → "A"
+**TRACKER ITEM**: "[749](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/749)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.0"
+**Story**: "auto-749"
+**Mode**: close
+**Hosts**: none
+**Plan ref**: "origin/feat/NovusTestSampleApp @ 65884cf5ce1534172d3f2a41d23c8f451d253bd0"
+**Base**: "feat/NovusTestSampleApp @ c3b53adaeadd65a0af9a7f0e02df89350c36d252"
+**Counts**: "pass 3 · fail 0 · skip 0 · not-automated 9"
+**Defects**: "logged 0 · no defect logged 0 · deferred 0 · not raised 0 · already logged 0 · not offered 0"
+**Automation branch**: "automation/749-refuse-unknown-and-unsafe-paths"
+**PR**: "merged https://github.com/SayyedAkram/NovusTestSampleApp/pull/14"
+**Board**: "automation-verified added; In Testing → Closed (verified)"
+**AI Response**: "Read live: 749 Active/In Testing, tags ai-generated; aire-anx-v1.1; PR #14 MERGED 2026-12-09T11:51:59Z (f72172a). Answer A. Tag automation-verified added with existing tags kept; ADO stored it under the project's existing casing Automation-Verified (matching is case-insensitive), verified. Moved to Closed/Closed (verified); closing comment added to the work item. Story Tracker row 1.2 → Closed, PR #3, Merged yes, Start 2026-12-07, End 2026-12-09. Parent Epic not checked (Option C never does)."
+**Context**: /novus-automate Option C, Steps C2–C6
+
+---

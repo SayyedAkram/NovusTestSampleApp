@@ -92,7 +92,7 @@
 | Story | Title | Requires | Tracker ID | Status | PR | Merged | Start | End | Recorded |
 |-------|-------|----------|------------|--------|----|--------|-------|-----|----------|
 | 1.1 | Serve the site on localhost | none | 748 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
-| 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | Closed | [#3](https://github.com/SayyedAkram/NovusTestSampleApp/pull/3) | yes | 2026-12-07 | 2026-12-09 | 2026-12-09T14:49:22Z |
 | 1.3 | Send security headers on every response | 1.2 | 750 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 2.1 | Welcome User home page heading | 1.1 | 751 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 2.2 | Home page link list | 2.1 | 752 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
