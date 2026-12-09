@@ -455,7 +455,8 @@ after its own code PR merged, so the check normally passes.
      `Built on <base> @ <short SHA>` line (the run base, plus `— base at push <short SHA>, compiled, not
      rerun` when Section 8.3's re-check moved it), the code review's verdict line
      `Code review: <clean | clean after <n> fix rounds> — Blocker <n> · High <n> fixed · Advisory <n>`
-     (`extensions/testing/novus-automation/novus-automation.md` NA-21), and `AIRE Framework: v[N]`;
+     (`extensions/testing/novus-automation/novus-automation.md` NA-21), and `AIRE Framework: v[N]`; a
+     later round (`-r2` …) adds `Round <n>: TO CONFIRM answered for <TC-IDs>`;
    - link the work item with RH-12.
 4. **Not passed** → the PR is not raised. The branch stays pushed, and the story stays in Option A's list
    (it has no open or merged Automation PR); its next run raises the PR.
@@ -464,7 +465,9 @@ after its own code PR merged, so the check normally passes.
 
 Humans approve and merge the Automation PR under the Base Branch's policy. AIRE never merges it. Once it
 has merged, the story appears in Option C's list (`extensions/testing/novus-automation/novus-automation.md`
-NA-20), which tags it `automation-verified`. A later change to the tests starts a new round (Section 8.1).
+NA-20), which tags it `automation-verified`. A later change to the tests starts a new round (Section 8.1)
+— for example when the test plan answers a case recorded as `TO CONFIRM`, which brings the story back
+to Option A's list (NA-19).
 
 ### 8.6 Applying the review on an Automation PR (Option B)
 

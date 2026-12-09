@@ -97,6 +97,10 @@ workflow loads this file (`common/extensions-loading.md` Sections 2 and 5).
   `precondition not met: <text>`, `unresolved locator`, `missing Novus action: <name>`,
   `auth not automatable`, `missing credentials: AUT_<ROLE>_*`. When several apply, the first in this
   list is recorded.
+- **A `TO CONFIRM` case is picked up later**: once the Verification Engineer answers it in the test plan
+  (`ve-list-work` Option C) and that change merges, the story is back in Option A's list as a later
+  round even after its Automation PR merged (NA-19). The round generates only the answered cases as
+  **new** (NA-09) and raises a new Automation PR.
 - A `fail` carries one label: `precondition not met` (it failed at a `Precondition:` step),
   `likely product or environment` (an Expected result was not seen during discovery) or
   `likely generated test` (all were seen).
@@ -267,7 +271,9 @@ case in NA-13.
 `[AUTOMATION][<TICKET-ID>] Novus tests — <title>`. Option A raises it right after the run's push. The
 merge check stays as a guard: a story is `In Testing` or `Closed` only after its code PR merged, but
 when the check fails anyway the PR is not raised, the branch stays pushed, and the story stays in
-Option A's list until the next run raises it.
+Option A's list until the next run raises it. A later round (NA-19: `TO CONFIRM` cases answered after the
+merge) runs on a new `-r<n>` branch and raises a new Automation PR whose body adds
+`Round <n>: TO CONFIRM answered for <TC-IDs>`.
 
 **Up to date, always** (`common/branching-strategy.md` Sections 8.1–8.3):
 - A branch whose Automation PR has merged is never reused: the next run starts round `-r<n+1>` from
@@ -518,17 +524,23 @@ AIRE cycle.
 **Rule**: `/novus-automate` takes no arguments and opens a menu — A) stories that can be automated,
 B) stories with an Automation PR pending, C) stories whose Automation PR has merged, D) Exit — and
 returns to it after every action until the person exits.
-- **The lists are computed, never judged**: `node <tools> lists` sorts three inputs the agent gathers
+- **The lists are computed, never judged**: `node <tools> lists` sorts four inputs the agent gathers
   fresh each time a list is shown — the plan folders on `origin/<base>` and on each open enhancement
   cycle branch, every Automation PR (head `automation/`, title `[AUTOMATION]`, all states, with the
-  comments of the open ones), and each ticket's type, status, board column, title and tags read live in
-  one board query. Bugs are never listed.
-  - **A**: `In Testing` or `Closed`; no `automation-verified` tag; a plan folder exists; no OPEN or
-    MERGED Automation PR (a CLOSED one does not count).
+  comments of the open ones), each ticket's type, status, board column, title and tags read live in
+  one board query, and the recheck folder (for each ticket with a MERGED Automation PR and no OPEN one:
+  its summary on `origin/<base>` and its in-scope plan files as they are now). Bugs are never listed.
+  - **A**: `In Testing` or `Closed`; a plan folder exists; and either
+    - no `automation-verified` tag and no OPEN or MERGED Automation PR (a CLOSED one does not count); or
+    - **a later round**: a MERGED Automation PR and no OPEN one, tagged or not, whose merged summary
+      records a case `not-automated` with the reason `TO CONFIRM` that the current plan still holds and
+      no longer marks `TO CONFIRM`. The entry names those cases and the round (`-r<n+1>`). A case still
+      marked, or gone from the plan, brings nothing back. Once that round's PR merges, its summary no
+      longer records them as `TO CONFIRM`, so the story leaves A by itself.
   - **B**: `In Testing` or `Closed`; an OPEN Automation PR with at least one unanswered comment
     (NA-17 Feedback). An OPEN one with none is "waiting for review" and listed in no option.
   - **C**: `In Testing` or `Closed`; no `automation-verified` tag; a MERGED Automation PR and no OPEN
-    one.
+    one. A story can be in C and, as a later round, in A at the same time.
   A story in `Bug fixing` (after a defect) or any other status appears in no list until it is back
   `In Testing` or `Closed`.
 - **One choice per answer**: each list takes exactly one number or one story ID (Option A: plus the URL
@@ -545,6 +557,7 @@ returns to it after every action until the person exits.
 
 **Verification**:
 - Every list shown came from one `lists` run on inputs gathered for it
+- A story with a merged Automation PR is in A only with a `resolved` list from `lists`
 - No answer with more than one choice was acted on
 
 ---

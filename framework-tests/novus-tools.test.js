@@ -525,3 +525,110 @@ test('lists: the CLI reads its three input files', async () => {
   assert.strictEqual(code, 0);
   assert.deepStrictEqual(ids(JSON.parse(out.join('')).C), ['4825']);
 });
+
+// A later round for answered TO CONFIRM cases (NA-19 Option A, NA-03)
+
+const SUMMARY_4825 = [
+  '# Novus Automation — 4825 Item audit', '', '## Source', '', 'none', '', '## Cases', '',
+  '| TC | Plan file | Priority | Selected | State | Reason | Test method | Checks | Preconditions | Cleanup | Locator sources | Case hash |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| TC-E2E-01 | `e2e-test-steps.md` | High | yes | pass | | tcE2e01 | 2 | 0 | 0 | data-testid | abc |',
+  '| TC-E2E-02 | `e2e-test-steps.md` | Medium | no | not-automated | TO CONFIRM | | | | | | |',
+  '| TC-E2E-03 | e2e-test-steps.md | Low | no | not-automated | TO CONFIRM | | | | | | |',
+  '| TC-API-01 | test-plans/4800-items/4825-item-audit/api-test-steps.md | High | no | not-automated | TO CONFIRM | | | | | | |',
+  '| TC-E2E-04 | e2e-test-steps.md | Low | no | not-automated | unresolved locator | | | | | | |',
+  '', '## Novus Gaps', '', 'none', '',
+].join('\n');
+
+const PLAN_4825 = (e2e02, e2e03) => [
+  '## Test cases', '',
+  '### TC-E2E-01 — Audit row', 'Steps: open the audit page', '',
+  `### TC-E2E-02 — Filter`, `Expected: ${e2e02}`, '',
+  `### TC-E2E-03 — Export`, `Expected: ${e2e03}`, '',
+].join('\n');
+
+function recheckDir(files) {
+  const dir = tmpDir();
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
+  return dir;
+}
+
+test('lists: toConfirmCases reads the not-automated TO CONFIRM rows of a summary', () => {
+  assert.deepStrictEqual(tools.toConfirmCases(SUMMARY_4825), [
+    { tc: 'TC-E2E-02', planFile: 'e2e-test-steps.md' },
+    { tc: 'TC-E2E-03', planFile: 'e2e-test-steps.md' },
+    { tc: 'TC-API-01', planFile: 'api-test-steps.md' },
+  ]);
+  assert.deepStrictEqual(tools.toConfirmCases('# no cases heading'), []);
+});
+
+test('lists: a merged story with an answered TO CONFIRM case is offered in A for the next round', () => {
+  const dir = recheckDir({
+    '4825/summary.md': SUMMARY_4825,
+    '4825/plans/e2e-test-steps.md': PLAN_4825('Rows filtered by date', 'TO CONFIRM: which columns'),
+  });
+  const r = menu({ recheckDir: dir });
+  const entry = r.A.find((e) => e.id === '4825');
+  assert.ok(entry, 'answered → back in A');
+  assert.deepStrictEqual(entry.resolved, ['TC-E2E-02'], 'only the case without the marker; a missing plan file answers nothing');
+  assert.strictEqual(entry.round, 2);
+  assert.strictEqual(entry.plan.folder, 'test-plans/4800-items/4825-item-audit');
+  assert.deepStrictEqual(ids(r.C), ['4825'], 'still in C until it is tagged');
+});
+
+test('lists: still marked, case removed, no summary or no recheck folder → no later round', () => {
+  const marked = recheckDir({
+    '4825/summary.md': SUMMARY_4825,
+    '4825/plans/e2e-test-steps.md': PLAN_4825('TO CONFIRM: date or name', 'TO CONFIRM: which columns'),
+  });
+  const removed = recheckDir({ '4825/summary.md': SUMMARY_4825, '4825/plans/e2e-test-steps.md': '## Test cases\n\n### TC-E2E-01 — Audit row\n' });
+  const noSummary = recheckDir({ '4825/plans/e2e-test-steps.md': PLAN_4825('Rows filtered', 'All columns') });
+  for (const dir of [marked, removed, noSummary, undefined]) {
+    const r = menu({ recheckDir: dir });
+    assert.ok(!ids(r.A).includes('4825'), `not in A (${dir})`);
+    assert.deepStrictEqual(ids(r.C), ['4825']);
+  }
+});
+
+test('lists: a tagged story comes back for answered cases; an open round still goes to B or waiting', () => {
+  const dir = recheckDir({
+    '4826/summary.md': SUMMARY_4825,
+    '4826/plans/e2e-test-steps.md': PLAN_4825('Rows filtered', 'All columns'),
+    '4823/summary.md': SUMMARY_4825,
+    '4823/plans/e2e-test-steps.md': PLAN_4825('Rows filtered', 'All columns'),
+  });
+  const prs = [...PRS, autoPr(17, 'automation/4823-item-export', 'MERGED')];
+  const r = menu({ recheckDir: dir, prs });
+  const tagged = r.A.find((e) => e.id === '4826');
+  assert.deepStrictEqual(tagged && tagged.resolved, ['TC-E2E-02', 'TC-E2E-03'], 'tagged automation-verified → still offered');
+  assert.ok(!ids(r.C).includes('4826'), 'a tagged story is never in C');
+  assert.ok(!ids(r.A).includes('4823') && ids(r.B).includes('4823'), 'an open round wins: B, not A');
+  const later = menu({ recheckDir: dir, prs: [...PRS.filter((p) => p.number !== 14), autoPr(14, 'automation/4826-item-tags-r2', 'MERGED')] });
+  assert.strictEqual(later.A.find((e) => e.id === '4826').round, 3, 'round follows the latest merged round');
+});
+
+test('lists: the CLI takes an optional --recheck folder', async () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'plans.txt'), PLANS);
+  fs.writeFileSync(path.join(dir, 'prs.json'), JSON.stringify(PRS));
+  fs.writeFileSync(path.join(dir, 'board.json'), JSON.stringify(BOARD));
+  const re = recheckDir({ '4825/summary.md': SUMMARY_4825, '4825/plans/e2e-test-steps.md': PLAN_4825('Rows filtered', 'All columns') });
+  const run = async (extra) => {
+    const out = [];
+    const write = process.stdout.write;
+    process.stdout.write = (s) => { out.push(String(s)); return true; };
+    try {
+      const code = await tools.main(['lists', '--plans', path.join(dir, 'plans.txt'), '--prs', path.join(dir, 'prs.json'),
+        '--board', path.join(dir, 'board.json'), '--in-testing', 'Active/In Testing', '--closed', 'Closed', ...extra]);
+      return { code, json: JSON.parse(out.join('')) };
+    } finally { process.stdout.write = write; }
+  };
+  const ok = await run(['--recheck', re]);
+  assert.strictEqual(ok.code, 0);
+  assert.deepStrictEqual(ok.json.A.find((e) => e.id === '4825').resolved, ['TC-E2E-02', 'TC-E2E-03']);
+  assert.strictEqual((await run(['--recheck', path.join(dir, 'plans.txt')])).code, 2, 'a file, not a folder, is refused');
+  assert.deepStrictEqual(tools.parseListFlags(['--plans', 'p', '--prs', 'r', '--board', 'b', '--in-testing', 'x', '--closed', 'y', '--recheck', 'd']).recheck, 'd');
+});

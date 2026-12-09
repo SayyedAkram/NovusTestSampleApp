@@ -27,8 +27,8 @@ flowchart TD
     TRIGGER --> SETUP["<b>Session setup</b><br/>The prerequisites are assumed installed:<br/>nothing is checked, asked or installed. Every tool runs from PATH.<br/>The project, its base branch and the board are found on origin."]
     SETUP --> MENU{"<b>Step 1 — the menu</b><br/>A) Stories that can be automated<br/>B) Stories with an Automation PR pending<br/>C) Stories whose Automation PR has merged<br/>D) Exit"}
     MENU -->|"D"| EXIT(["Novus Automation closed"])
-    MENU --> LISTS["<b>Build the lists</b>, fresh every time<br/>Plan folders from origin, every Automation PR with its comments,<br/>and each ticket's status and tags read live in one board query,<br/>sorted by <b>novus-tools.cjs lists</b>. Bugs are never listed."]
-    LISTS -->|"A"| LIST_A["<b>A</b>: In Testing or Closed,<br/>no automation-verified tag, a test plan,<br/>no open or merged Automation PR"]
+    MENU --> LISTS["<b>Build the lists</b>, fresh every time<br/>Plan folders from origin, every Automation PR with its comments,<br/>each ticket's status and tags read live in one board query,<br/>and, for merged stories, the summary and the current plan,<br/>sorted by <b>novus-tools.cjs lists</b>. Bugs are never listed."]
+    LISTS -->|"A"| LIST_A["<b>A</b>: In Testing or Closed, a test plan, and either<br/>no automation-verified tag and no open or merged Automation PR,<br/>or <b>a later round</b>: Automation PR merged (tagged or not)<br/>and a TO CONFIRM case answered in the plan since"]
     LISTS -->|"B"| LIST_B["<b>B</b>: In Testing or Closed,<br/>an open Automation PR<br/>with unanswered comments"]
     LISTS -->|"C"| LIST_C["<b>C</b>: In Testing or Closed,<br/>no automation-verified tag,<br/>Automation PR merged"]
     LIST_A --> FLOW_A["Pick ONE story and give the URL<br/>(see flow 2)"]
@@ -55,6 +55,12 @@ flowchart TD
 
 Each list takes exactly one choice. An answer with two choices, or one that is not in the list, is
 asked once more; a second one goes back to the menu. An empty list says why and goes back to the menu.
+
+A story whose Automation PR has merged is back in list A as **a later round** once its test plan
+answers a case the merged summary recorded as `TO CONFIRM` (tagged `automation-verified` or not). The
+entry names the round and the answered cases; picking it runs flow 2 on a new `-r<n>` branch, where only
+those cases are generated and a new Automation PR is raised. Until it is tagged, the story is in list C
+as well.
 
 ---
 
