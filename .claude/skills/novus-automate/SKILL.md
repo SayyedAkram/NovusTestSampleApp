@@ -5,7 +5,9 @@ description: >
   to enable. /novus-automate
   takes no arguments and opens a menu it returns to after every action. A) Stories that can be
   automated — stories and enhancements that are In Testing or Closed on the ADO board, not tagged
-  automation-verified, with no open or merged Automation PR (read live; bugs never): the person picks
+  automation-verified, with no open or merged Automation PR — or whose Automation PR merged and whose
+  test plan has since answered a TO CONFIRM case, automated again as a later round (read live; bugs
+  never): the person picks
   ONE and gives a loopback URL or a host on the Base Branch's aut.allowedHosts list; the agent turns
   its APPROVED manual test plan (test-plans/…/<TICKET-ID>-<title>/ — e2e, api, integration and security
   steps) into Novus automated tests (Java 17, Spring Boot, TestNG, Playwright) under tests/e2e/, using

@@ -16,7 +16,8 @@
 //   markers <java-file|dir>          every aire:novus marker and its method's state: clean (body hash
 //                                    matches), hand-edited, or no-method. Exit 1 only on no-method.
 //   lists --plans <file> --prs <file.json> --board <file.json> --in-testing <map value> --closed <map value>
-//                                    the /novus-automate menu lists (NA-19): A automatable stories,
+//         [--recheck <dir>]          the /novus-automate menu lists (NA-19): A automatable stories (and
+//                                    merged ones whose TO CONFIRM cases are answered, from <dir>),
 //                                    B open Automation PRs with unanswered comments, C merged ones.
 //
 // Hashes, scans and the menu lists are computed here, never by the model.
@@ -499,7 +500,49 @@ function hasStatus(item, mapValue) {
   return eqi(item.state, v.slice(0, slash)) && eqi(item.column, v.slice(slash + 1));
 }
 
-function menuLists({ plansText, prs, board, inTesting, closed }) {
+// The cases a merged summary (tests/e2e/automation/<ID>.md) recorded as not-automated with the reason
+// TO CONFIRM: [{ tc, planFile }] from its "## Cases" table. planFile is the base name of the Plan file cell.
+function toConfirmCases(summaryText) {
+  const lines = String(summaryText || '').replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex((l) => /^## Cases\s*$/.test(l));
+  if (start < 0) return [];
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim().replace(/^`|`$/g, '').trim());
+  let header = null;
+  const out = [];
+  for (let i = start + 1; i < lines.length && !/^## /.test(lines[i]); i++) {
+    const l = lines[i].trim();
+    if (!l.startsWith('|')) { if (header && l) break; continue; }
+    const row = cells(l);
+    if (!header) { header = row.map((c) => c.toLowerCase()); continue; }
+    if (row.every((c) => /^:?-+:?$/.test(c))) continue;
+    const col = (name) => row[header.indexOf(name)] || '';
+    if (!eqi(col('state'), 'not-automated') || !col('reason').includes('TO CONFIRM')) continue;
+    const tc = col('tc');
+    const planFile = col('plan file').replace(/\\/g, '/').split('/').pop();
+    if (tc && planFile) out.push({ tc, planFile });
+  }
+  return out;
+}
+
+// Recheck folder: <dir>/<ID>/summary.md (the merged summary on origin/<base>) and <dir>/<ID>/plans/<file>
+// (each in-scope plan file as it is now). A TO CONFIRM case is answered when the current plan still has
+// the case and its text no longer contains TO CONFIRM.
+function answeredToConfirm(recheckDir, id) {
+  if (!recheckDir) return [];
+  const read = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return null; } };
+  const summary = read(path.join(recheckDir, id, 'summary.md'));
+  if (summary === null) return [];
+  const answered = [];
+  for (const { tc, planFile } of toConfirmCases(summary)) {
+    const plan = read(path.join(recheckDir, id, 'plans', planFile));
+    if (plan === null) continue;
+    const text = caseText(plan, tc);
+    if (text !== null && !text.includes('TO CONFIRM')) answered.push(tc);
+  }
+  return answered;
+}
+
+function menuLists({ plansText, prs, board, inTesting, closed, recheckDir }) {
   if (!inTesting || !closed) return { ok: false, error: 'the In Testing and Closed Status Map values are required' };
   const plans = planFolders(plansText || '');
   const items = boardItems(board);
@@ -529,6 +572,11 @@ function menuLists({ plansText, prs, board, inTesting, closed }) {
       (n ? lists.B : lists.waiting).push({ ...base, pr: pr(open, { openComments: n }) });
       continue;
     }
+    if (merged && plans.has(id)) {
+      // A later round: TO CONFIRM cases answered since the merged round, tagged or not.
+      const resolved = answeredToConfirm(recheckDir, id);
+      if (resolved.length) lists.A.push({ ...base, plan: plans.get(id), round: prRound(merged) + 1, resolved });
+    }
     if (tagged) continue;
     if (merged) { lists.C.push({ ...base, pr: pr(merged) }); continue; }
     if (plans.has(id)) lists.A.push({ ...base, plan: plans.get(id) });
@@ -538,9 +586,10 @@ function menuLists({ plansText, prs, board, inTesting, closed }) {
 
 function parseListFlags(args) {
   const names = { '--plans': 'plans', '--prs': 'prs', '--board': 'board', '--in-testing': 'inTesting', '--closed': 'closed' };
+  const optional = { '--recheck': 'recheck' };
   const out = {};
   for (let i = 0; i < args.length; i++) {
-    const key = names[args[i]];
+    const key = names[args[i]] || optional[args[i]];
     if (!key || i + 1 >= args.length) return { error: `unknown or incomplete option: ${args[i]}` };
     out[key] = args[++i];
   }
@@ -555,7 +604,7 @@ function print(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n');
 
 async function main(argv) {
   const [cmd, a, b] = argv;
-  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | lists --plans <file> --prs <file> --board <file> --in-testing <value> --closed <value>` }); return 2; };
+  const usage = (detail) => { print({ ok: false, error: `${detail ? detail + ' — ' : ''}usage: probe <url> | hash-case <plan> <TC-ID> | hash-body <java> <method> | scan <dir> | url-scan <dir> | markers <java-file|dir> | failures <results.xml> <test-dir> [screenshots-dir] | lists --plans <file> --prs <file> --board <file> --in-testing <value> --closed <value> [--recheck <dir>]` }); return 2; };
   switch (cmd) {
     case 'probe': {
       if (!a) return usage();
@@ -580,7 +629,9 @@ async function main(argv) {
           board: JSON.parse(fs.readFileSync(flags.board, 'utf8')),
           inTesting: flags.inTesting,
           closed: flags.closed,
+          recheckDir: flags.recheck,
         };
+        if (flags.recheck && !fs.statSync(flags.recheck).isDirectory()) throw new Error(`${flags.recheck} is not a folder`);
       } catch (e) { print({ ok: false, error: `cannot read the inputs: ${e.message}` }); return 2; }
       const r = menuLists(input);
       print(r);
@@ -595,7 +646,7 @@ module.exports = {
   doNotUsePatterns, checkDoNotUse, checkAnnotations, urlProblem, checkUrlsJava, checkUrlsProperties,
   scanDir, probe, main,
   markersInSource, markersIn, failedMethods, failuresIn,
-  planFolders, unansweredComments, boardItems, hasStatus, menuLists, parseListFlags,
+  planFolders, unansweredComments, boardItems, hasStatus, toConfirmCases, answeredToConfirm, menuLists, parseListFlags,
 };
 
 if (require.main === module) {

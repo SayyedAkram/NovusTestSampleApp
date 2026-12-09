@@ -1238,7 +1238,15 @@ listed.
 
 **A — Stories that can be automated**: stories and enhancements that are **In Testing** or **Closed**,
 not tagged `automation-verified`, with an approved test plan and no open or merged Automation PR. The
-Verification Engineer does not have to verify the story first. Type the number or the story ID and
+Verification Engineer does not have to verify the story first.
+
+A story whose Automation PR has already merged comes back to list A when its test plan has since
+answered a case that was skipped as `TO CONFIRM`. The Verification Engineer answers it with
+`/ve-list-work` Option C, and once that change merges, the story shows as, for example,
+`4825 — Item audit — Closed — round 2: TO CONFIRM answered for TC-E2E-02`, tagged or not. Picking it
+runs the normal flow on a new `-r2` branch: existing tests stay as they are, only the answered cases
+are generated, the suite runs once, and a new Automation PR is raised. A case still marked
+`TO CONFIRM` brings nothing back. Type the number or the story ID and
 the URL on one line:
 
 ```text
@@ -1353,7 +1361,7 @@ that no longer compiles is named so you can automate it again.
 | "<tool> is not installed or not on PATH" | Install it with section 1.2 of the reference (6.5.1), put it on `PATH`, restart Claude Code and run `/novus-automate` again |
 | No browser MCP connected | Run `claude mcp add playwright -- npx @playwright/mcp@0.0.86`, then restart Claude Code |
 | `Azure DevOps refused the board read` (expired or revoked token) | Run `az devops logout`, then `az devops login` with a new Personal Access Token that has **Work Items (Read & Write)** scope (or set `AZURE_DEVOPS_EXT_PAT`), then run again. `az login` alone does not replace a stored token |
-| A story is missing from list A | It must be In Testing or Closed, not tagged `automation-verified`, with a merged test plan and no open or merged Automation PR. Bugs are never listed; a story in Bug fixing returns once it is In Testing again |
+| A story is missing from list A | It must be In Testing or Closed, not tagged `automation-verified`, with a merged test plan and no open or merged Automation PR — or, after its Automation PR merged, have a `TO CONFIRM` case answered in the merged test plan. Bugs are never listed; a story in Bug fixing returns once it is In Testing again |
 | Host not allowed | Use a loopback URL, or add the host (6.5.4) |
 | `feature likely not deployed at this URL` | The page lacks the story's elements: check the URL and that the right build is deployed |
 | `missing credentials: AUT_<ROLE>_*` | Set the named variables with the commands in 6.5.3, restart Claude Code and automate the story again |

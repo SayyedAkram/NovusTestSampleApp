@@ -103,7 +103,7 @@ answer as critical rule 8 says.
 ## Step 1a — Build the lists (NA-19)
 
 Run every time a list is shown — the menu's options always show the board and the repo host as they
-are now, never a cached list. Write the three inputs to a new temporary folder under
+are now, never a cached list. Write the inputs to a new temporary folder under
 `<git-common-dir>/aire-novus-menu/` and delete it after `lists` has run.
 
 1. **Plans** (`plans.txt`) — for `origin/<base>` and then each open `origin/enhancement/*` cycle branch,
@@ -124,10 +124,18 @@ are now, never a cached list. Write the three inputs to a new temporary folder u
    Renew your sign-in — `az devops logout`, then `az devops login` with a token that has
    **Work Items (Read & Write)** scope, or set `AZURE_DEVOPS_EXT_PAT` — then run /novus-automate
    again." Never sign in for the person and never ask for a token.
-4. **Sort** — `node <tools> lists --plans <plans.txt> --prs <prs.json> --board <board.json> --in-testing "<In Testing map value>" --closed "<Closed map value>"`.
+4. **Recheck** (`recheck/`) — for every ticket with a MERGED Automation PR in `prs.json`, no OPEN one,
+   and a plan folder in `plans.txt` (tagged or not): write
+   `git show origin/<base>:tests/e2e/automation/<ID>.md` to `recheck/<ID>/summary.md` (none on the Base
+   Branch → write nothing for that ticket), and each in-scope plan file of its plan folder, as it is now
+   on the ref `plans.txt` lists for it, to `recheck/<ID>/plans/<file name>` with `git show <ref>:<path>`.
+   Copy the files as they are: never edit, filter or judge them.
+5. **Sort** — `node <tools> lists --plans <plans.txt> --prs <prs.json> --board <board.json> --in-testing "<In Testing map value>" --closed "<Closed map value>" --recheck <recheck folder>`.
    It prints `A`, `B`, `C` (the three lists), `waiting` (open Automation PRs with no unanswered
-   comment) and `notes`. Never add, drop or reorder an entry yourself. Show each `notes` line under the
-   list.
+   comment) and `notes`. An `A` entry with `round` and `resolved` is a story whose Automation PR has
+   merged and whose test plan has since answered those `TO CONFIRM` cases (NA-19): it is automated
+   again as round `round`. Never add, drop or reorder an entry yourself. Show each `notes` line under
+   the list.
 
 ---
 
@@ -139,9 +147,11 @@ Build the lists (Step 1a). `A` empty → "No story In Testing or Closed is waiti
 go to Step 1. Otherwise print:
 
 ```text
-Stories that can be automated (In Testing or Closed, not yet automation-verified):
+Stories that can be automated (In Testing or Closed, not yet automated, or with TO CONFIRM cases
+answered since their Automation PR merged):
  1. 4821 — Item management — In Testing
  2. 4822 — Item search — Closed
+ 3. 4825 — Item audit — Closed — round 2: TO CONFIRM answered for TC-E2E-02, TC-E2E-03
  X) Exit — back to the menu
 
 Type ONE list number or ONE story ID, then the URL to test against (localhost or an allowed host).
@@ -156,6 +166,11 @@ For example: 1 http://localhost:3000   or   4822 https://dev.example.com
   (localhost or an allowed host)". Still none → back to this list.
 - Record `<TICKET-ID>`, `--url`, `--api-url` (default: `--url`) and start the run clock: one timestamp
   from a real clock (`common/audit-logging.md` Section 2). Then run Steps 2–15 for it.
+- **A later round** (an entry with `round`): the same Steps 2–15, nothing skipped. Step 5 starts the new
+  round's branch `-r<n>` from `origin/<base>` (`common/branching-strategy.md` Section 8.1); Step 8's
+  regeneration (NA-09) leaves every unchanged method alone and generates the answered cases as **new**;
+  the suite runs once (Step 10); Step 12 raises a new Automation PR. Record the entry's `resolved` list
+  for Step 12.
 
 ## Step 2 — Cycle and state (NA-01)
 
@@ -407,7 +422,8 @@ Only when Step 10 has a `fail`; otherwise `## Defects` is "none — no failed ca
    review or the tests), add the `Base at push` row, commit; a conflict or a failing gate → stop before
    the push and keep the worktree. Then push.
 2. Section 8.4: the merge check (a guard); passed → create or update the Automation PR right away;
-   not passed → the PR is not raised, and the completion message says why.
+   not passed → the PR is not raised, and the completion message says why. A later round's PR body
+   adds `Round <n>: TO CONFIRM answered for <TC-IDs>` (the `resolved` list from Step A1).
 
 ## Step 13 — Results
 

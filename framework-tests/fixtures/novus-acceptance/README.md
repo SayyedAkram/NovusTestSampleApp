@@ -47,6 +47,14 @@ re-stamped `clean` (`node <tools> markers`), and no `Thread.sleep` anywhere.
 **Env-mode check**: needs the `[AUTOMATION]` PR merged (so the scaffold is on the Base Branch) and a
 merged PR adding `127.0.0.2` to `aut.allowedHosts`; start the app bound to that address for those runs.
 
+**Later-round check (NA-19, TO CONFIRM)**: with the `[AUTOMATION]` PR merged, choose **A**: 4821 is not
+listed while its TO CONFIRM case still has the marker. Answer that case in the test plan
+(`/ve-list-work` Option C) and merge the change, then choose **A** again. Expect
+`4821 — … — round 2: TO CONFIRM answered for <TC-ID>`; picking it with `http://localhost:3000` runs on
+`automation/4821-item-management-r2`, leaves the earlier test methods unchanged (`node <tools> markers`
+shows them `clean`), generates only that case, and raises a new `[AUTOMATION]` PR whose body has
+`Round 2: TO CONFIRM answered for <TC-ID>`. After it merges, 4821 is no longer in A.
+
 **Close-on-merge check (NA-20)**: merge the `[AUTOMATION]` PR, run `/novus-automate` and choose **C**.
 Expect 4821 in the list; picking it asks "Tag it and close it / Tag it and keep it In Testing / Exit"
 before anything is written. Exit → back to the menu; 4821 is still untagged and still in Option C's
