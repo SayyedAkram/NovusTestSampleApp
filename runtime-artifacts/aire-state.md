@@ -95,7 +95,7 @@
 | 1.2 | Refuse unknown and unsafe paths | 1.1 | 749 | Closed | [#3](https://github.com/SayyedAkram/NovusTestSampleApp/pull/3) | yes | 2026-12-07 | 2026-12-09 | 2026-12-09T14:49:22Z |
 | 1.3 | Send security headers on every response | 1.2 | 750 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 2.1 | Welcome User home page heading | 1.1 | 751 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
-| 2.2 | Home page link list | 2.1 | 752 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
+| 2.2 | Home page link list | 2.1 | 752 | Closed | [#6](https://github.com/SayyedAkram/NovusTestSampleApp/pull/6) | yes | 2026-12-07 | 2026-12-15 | 2026-12-15T16:10:59Z |
 | 3.1 | Personal Information page | 2.1 | 753 | ToDo | — | — | | | 2026-12-04T12:05:54Z |
 | 3.2 | Contact Information page | 2.1 | 754 | Closed | [#8](https://github.com/SayyedAkram/NovusTestSampleApp/pull/8) | yes | 2026-12-07 | 2026-12-08 | 2026-12-08T10:34:26Z |
 | 3.3 | Hobby page | 2.1 | 755 | Closed | [#9](https://github.com/SayyedAkram/NovusTestSampleApp/pull/9) | yes | 2026-12-07 | 2026-12-07 | 2026-12-07T16:20:01Z |

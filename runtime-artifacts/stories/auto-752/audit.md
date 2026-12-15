@@ -48,3 +48,26 @@
 **Context**: /novus-automate Option B, Steps B2–B11
 
 ---
+
+## Novus Automation — Option C Close (752)
+**Timestamp**: 2026-12-15T16:11:18Z
+**User Email**: sayyed.akram@3pillarglobal.com
+**User Input**: "C" → "2" → "A"
+**TRACKER ITEM**: "[752](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/752)"
+**Epic Link**: "[737](https://dev.azure.com/aire-build-test/aire-anx-novus/_workitems/edit/737)"
+**AIRE VERSION**: "1.0"
+**Story**: "auto-752"
+**Mode**: close
+**Hosts**: none
+**Plan ref**: "origin/feat/NovusTestSampleApp @ d7e376fce62b07551a2a5f87382e3cd59f82442d"
+**Base**: "feat/NovusTestSampleApp @ d7e376fce62b07551a2a5f87382e3cd59f82442d"
+**Counts**: ""
+**Review**: ""
+**Defects**: ""
+**Automation branch**: "automation/752-home-page-link-list"
+**PR**: "merged https://github.com/SayyedAkram/NovusTestSampleApp/pull/19"
+**Board**: "automation-verified added; In Testing → Closed (verified)"
+**AI Response**: "Re-read live: 752 Active/In Testing, tags ai-generated; aire-anx-v1.1 (no automation-verified); PR #19 MERGED into feat/NovusTestSampleApp at 2026-12-15T16:07:02Z. Asked A/B/X; answer A. Tag written keeping both earlier tags; re-read shows ai-generated; aire-anx-v1.1; Automation-Verified (ADO reuses the project's existing tag spelling; matched ignoring case). Moved to Closed/Closed; re-read State Closed, column Closed. Work-item comment added naming PR #19. Story Tracker row 2.2 written: Closed, PR #6, Merged yes, Start 2026-12-07, End 2026-12-15. Parent Epic 737 not checked or moved."
+**Context**: /novus-automate Option C, Steps C2–C6
+
+---
